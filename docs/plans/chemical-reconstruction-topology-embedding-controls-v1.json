@@ -1,0 +1,129 @@
+{
+  "schema": "dvbfixer.topology-embedding-planned-controls.v1",
+  "date": "2026-11-30",
+  "baseline_commit": "13628b9",
+  "plan": "docs/plans/chemical-reconstruction-topology-embedding-v1.md",
+  "status": "coordinate-free-control-specification-not-implemented-tests-or-numerical-cohort",
+  "implementation_ready": false,
+  "numerical_profile_ready": false,
+  "coordinates_generated": 0,
+  "optimizer_calls": 0,
+  "new_native_sources_or_samples": 0,
+  "symbolic_graph_semantics": "Labels are topology-only identifiers, not elements, atom types, residue names or qualified chemical authorities. These specifications must later be bound to exact source/chemistry/ownership fixtures; graph planarity alone is not chemical/embedding admission.",
+  "metadata_budgets": {"target_heavy_nodes_inherited": 64, "heavy_edges_inherited": 128, "generated_variables_inherited": 16, "rotation_candidates_per_block": 4096, "embedding_outer_face_candidates_per_problem": 256, "exhaustion": "explicit-budget-refusal-never-truncate-or-call-nonplanar"},
+  "graph_controls": [
+    {
+      "id": "acyclic-path",
+      "nodes": ["v0", "v1", "v2", "v3"],
+      "edges": [["v0", "v1"], ["v1", "v2"], ["v2", "v3"]],
+      "expected_components": 1, "expected_cycle_rank": 0, "expected_cyclic_blocks": 0,
+      "theoretical_graph_planarity": true,
+      "assertion": "Keep all bridges/attachments; no invented ring or geometry capability."
+    },
+    {
+      "id": "single-six-cycle",
+      "nodes": ["v0", "v1", "v2", "v3", "v4", "v5"],
+      "edges": [["v0", "v1"], ["v1", "v2"], ["v2", "v3"], ["v3", "v4"], ["v4", "v5"], ["v5", "v0"]],
+      "expected_components": 1, "expected_cycle_rank": 1, "expected_cyclic_blocks": 1,
+      "theoretical_graph_planarity": true,
+      "assertion": "Canonical cyclic/reversed labels and dart incidence; no residue-name ring order."
+    },
+    {
+      "id": "edge-fused-five-six",
+      "nodes": ["v0", "v1", "v2", "v3", "v4", "v5", "v6", "v7", "v8"],
+      "edges": [["v0", "v1"], ["v1", "v2"], ["v2", "v3"], ["v3", "v4"], ["v4", "v5"], ["v5", "v0"], ["v0", "v6"], ["v6", "v7"], ["v7", "v8"], ["v8", "v1"]],
+      "expected_components": 1, "expected_cycle_rank": 2, "expected_cyclic_blocks": 1,
+      "theoretical_graph_planarity": true,
+      "assertion": "One shared variable per fused vertex/edge; retain outer-face ambiguity. A 5/6 bounded-face embedding exists, but do not silently choose the longest cycle as exterior or force that exterior convex."
+    },
+    {
+      "id": "edge-fused-six-six",
+      "nodes": ["v0", "v1", "v2", "v3", "v4", "v5", "v6", "v7", "v8", "v9"],
+      "edges": [["v0", "v1"], ["v1", "v2"], ["v2", "v3"], ["v3", "v4"], ["v4", "v5"], ["v5", "v0"], ["v0", "v6"], ["v6", "v7"], ["v7", "v8"], ["v8", "v9"], ["v9", "v1"]],
+      "expected_components": 1, "expected_cycle_rank": 2, "expected_cyclic_blocks": 1,
+      "theoretical_graph_planarity": true,
+      "assertion": "Two bounded six-faces are a labelled possibility, not two independently fitted molecular spans."
+    },
+    {
+      "id": "spiro-five-six",
+      "nodes": ["v0", "v1", "v2", "v3", "v4", "v5", "v6", "v7", "v8", "v9"],
+      "edges": [["v0", "v1"], ["v1", "v2"], ["v2", "v3"], ["v3", "v4"], ["v4", "v0"], ["v0", "v5"], ["v5", "v6"], ["v6", "v7"], ["v7", "v8"], ["v8", "v9"], ["v9", "v0"]],
+      "expected_components": 1, "expected_cycle_rank": 2, "expected_cyclic_blocks": 2,
+      "theoretical_graph_planarity": true,
+      "assertion": "Articulation v0 is one atom; graph proof may exist while 3-D placement/family support remains explicitly unqualified."
+    },
+    {
+      "id": "chorded-six-cycle",
+      "nodes": ["v0", "v1", "v2", "v3", "v4", "v5"],
+      "edges": [["v0", "v1"], ["v1", "v2"], ["v2", "v3"], ["v3", "v4"], ["v4", "v5"], ["v5", "v0"], ["v0", "v3"]],
+      "expected_components": 1, "expected_cycle_rank": 2, "expected_cyclic_blocks": 1,
+      "theoretical_graph_planarity": true,
+      "assertion": "Face incidence must agree with the chord; listing a ring basis alone is insufficient."
+    },
+    {
+      "id": "theta-K2-3",
+      "nodes": ["a", "b", "x", "y", "z"],
+      "edges": [["a", "x"], ["a", "y"], ["a", "z"], ["b", "x"], ["b", "y"], ["b", "z"]],
+      "expected_components": 1, "expected_cycle_rank": 2, "expected_cyclic_blocks": 1,
+      "theoretical_graph_planarity": true,
+      "assertion": "Three chordless cycles are not three bounded faces. Distinguish graph planarity from bridged/nonplanar-chemistry qualification."
+    },
+    {
+      "id": "nonplanar-K3-3",
+      "nodes": ["a", "b", "c", "x", "y", "z"],
+      "edges": [["a", "x"], ["a", "y"], ["a", "z"], ["b", "x"], ["b", "y"], ["b", "z"], ["c", "x"], ["c", "y"], ["c", "z"]],
+      "expected_components": 1, "expected_cycle_rank": 4, "expected_cyclic_blocks": 1,
+      "theoretical_graph_planarity": false,
+      "assertion": "No genus-zero rotation proof; never fabricate faces or replace this by a favourable coordinate drawing."
+    },
+    {
+      "id": "nonplanar-K5-budget-first",
+      "nodes": ["v0", "v1", "v2", "v3", "v4"],
+      "edges": [["v0", "v1"], ["v0", "v2"], ["v0", "v3"], ["v0", "v4"], ["v1", "v2"], ["v1", "v3"], ["v1", "v4"], ["v2", "v3"], ["v2", "v4"], ["v3", "v4"]],
+      "expected_components": 1, "expected_cycle_rank": 6, "expected_cyclic_blocks": 1,
+      "theoretical_graph_planarity": false,
+      "raw_rotation_candidates_before_reversal_equivalence": 7776,
+      "assertion": "An exhaustive 4096-candidate planner must budget-refuse before enumeration here, not claim it proved nonplanarity or silently truncate."
+    },
+    {
+      "id": "disconnected-two-triangles",
+      "nodes": ["v0", "v1", "v2", "v3", "v4", "v5"],
+      "edges": [["v0", "v1"], ["v1", "v2"], ["v2", "v0"], ["v3", "v4"], ["v4", "v5"], ["v5", "v3"]],
+      "expected_components": 2, "expected_cycle_rank": 2, "expected_cyclic_blocks": 2,
+      "theoretical_graph_planarity": true,
+      "assertion": "Keep all components/inventories; graph-only control does not relax the current source envelope or authorize unanchored placement."
+    }
+  ],
+  "metadata_mutation_and_admission_controls": [
+    "Exact chain D versus d, insertion/alternate/occurrence identity, relabelled atom names and serialization order preserve topology but never collapse identity.",
+    "Tampered source/graph/constraints/observations/mask/authority digests refuse; no foreign reference/source XYZ in numeric roles.",
+    "Later sealed numerical scalar view excludes ideal Cartesian poses; a rigid ideal-frame change can alter provenance but must not supply a fitted/copyable start.",
+    "Missing/duplicate darts, invented/omitted edges, wrong face orientation/shared-edge incidence, wrong Euler count and altered exterior choice reject saved proof.",
+    "One graph boundary versus three source-frame anchors is explicit; no generated/fixed ownership rewrite or fictitious graph anchors.",
+    "Several generated islands and fused/spiro shared atoms retain one exact variable alias map and all attachments/context.",
+    "Explicit saturated/puckered authority stays outside the planar family without changing legacy PRO handling.",
+    "Unknown/mixed planar authority and incompatible links/chemical state remain labelled unsupported, not guessed from name or coordinates.",
+    "Fixed-source contradiction, absent resources, unsupported chemistry, proven nonplanarity, outer-face ambiguity and budget exhaustion have different outcomes.",
+    "4096/4097 rotation and 256/257 embedding-candidate boundaries fail closed without truncated selectable vectors; inherited graph/codec budgets stay unchanged.",
+    "Coordinate constructors, numerical direct solves, PDBFixer and reference extraction disabled during metadata compilation/readback; all numerical/geometry/public flags false."
+  ],
+  "future_geometry_control_families_not_yet_numerically_frozen": [
+    {"id": "simple-planar-ring", "purpose": "Valid convex metric ring, independent bond/angle/plane and cyclic order audit."},
+    {"id": "concave-ring-negative", "purpose": "Planar but inward vertex: must not gain convex-face approval merely from planarity."},
+    {"id": "crossed-star-negative", "purpose": "Detect crossing even where local turns share sign; no turn-only acceptance."},
+    {"id": "fused-two-face", "purpose": "One shared edge/vertex variable, opposite bounded-face incidence and potentially nonconvex exterior."},
+    {"id": "face-overlap-containment-negative", "purpose": "Reject interior overlap/containment, including cases without proper edge crossings."},
+    {"id": "metric-inconsistent-planar-graph", "purpose": "Separate topological drawing from chemically feasible lengths/angles; retain numerical failure."},
+    {"id": "boundary-DOF-series", "purpose": "Zero/one/two/collinear/noncollinear observed boundaries, exact fixed retention and no invented anchor coordinates."},
+    {"id": "attached-chiral-linker", "purpose": "Intrinsic drawing reflection is not CIP; preserve actual observed chirality and substituent geometry."},
+    {"id": "partial-ring-observations-islands", "purpose": "Joint generation across fixed atoms without independent-span placement or overwriting observations; slightly nonplanar observations never get snapped to an intrinsic plane."},
+    {"id": "nonplanar-ring-negative", "purpose": "No flattening of saturated/puckered rings and no assumption the proposed planar route handles them."},
+    {"id": "retained-complex-context", "purpose": "Fixed opaque/ligand/glycan/fractional context retained under existing admission; never crop away blockers."},
+    {"id": "rounding-bound-separation-negative", "purpose": "Separate raw/rounded shape/chemical/global-L/movement checks and precise refusal accounting."},
+    {"id": "search-domain-ablation", "purpose": "Match world-space domains for causal initializer comparisons or explicitly retain own-box support confounding."},
+    {"id": "numerical-interrupt-budget-nonfinite", "purpose": "Complete partial evidence, all attempted branches and no fabricated trials or geometry passes."}
+  ],
+  "unfrozen_numerical_decisions": ["Intrinsic constructive seed", "Metric formulation and explicit embedding margins", "Gauge equations and exact solvers", "Start/outer-face/placement choices and counts", "Source-frame domain and movement policy", "Tolerances and numerical/work budgets", "Exact synthetic coordinates and independent validators", "Any later native cohort paths/states/masks/hashes and execution permission"],
+  "scope_boundary": "No future geometry-control entry has coordinates, an executable profile, measured result or scientific pass. S0 metadata tests require separate implementation approval; all later numerical work needs a separately frozen specification and explicit execution gate.",
+  "production_or_H_parent_or_general_qualification_enabled": false
+}

@@ -10,18 +10,17 @@ reconstruction and scientific acceptance remain
 incomplete. This document is the **starting point for
 future reconstruction work**, not a claim that a universal tool has shipped.
 
-**Current continuation:** Read-only [aromatic diagnosis](chemical-reconstruction-aromatic-diagnosis-v1.json)
-of the complete `cohort-02` is retained: all 48 PHE/TYR branches have inward-CZ
-concave rings, and all 16 TRP branches have a crossed five-ring in projection.
-Their fixed-only terms pass; all eight retained original witnesses pass full R1
-geometry, with PHE witnesses also inside four start boxes per structure. This
-supports a repeated folded-ring/search-basin hypothesis, not unique causality or
-a fix. The six separate PRO refusals are two immutable observed-port plane conflicts
-repeated across masks (0.198/0.237 A vs 0.05 A). No new poses, optimizer calls,
-sampling, thresholds or source repairs. [Complete cohort outcomes](chemical-reconstruction-cycle-cohort-results-v1.json)
-remain 15 PRO selections, six refusals, eight aromatic rejections, one absent TRP;
-the conditional PRO RMSD gains are not general qualification. Next, if requested,
-prospectively design generic cycle-embedding/search controls before new trials.
+**Current continuation:** A separate prospective
+[topology-aware embedding plan](chemical-reconstruction-topology-embedding-v1.md)
+and [coordinate-free control matrix](chemical-reconstruction-topology-embedding-controls-v1.json)
+are now documented, NOT implemented or numerical-ready. Next after explicit approval:
+**S0 metadata-only** graph/authority/boundary/rotation-system/face planning and
+independent readback/tests, with no coordinate API or native cohort. Intrinsic
+embedding/placement/search requires a later complete numerical freeze. Preserve
+the [aromatic diagnosis](chemical-reconstruction-aromatic-diagnosis-v1.json),
+all [cohort outcomes](chemical-reconstruction-cycle-cohort-results-v1.json) and the
+two immutable PRO port conflicts; topology is a hypothesis, not a proved fix.
+No new poses, optimizer calls, sampling, source repair or public/H/general approval.
 Protocol **26dd7ed**, amendment **02978ee**, old evidence/gates and version 0.10.2
 remain unchanged.
 
@@ -2676,3 +2675,62 @@ do not promise one proposed change will fix the current failures. Freeze any new
 policy before new numerical trials; never tune/reuse this cohort or feed saved
 comparator/native poses as starts. Existing PRO gains, aromatic failures and all
 H/general/native/MD/public/default/dependency/production/license gates stay unchanged.
+
+## Prospective topology-aware embedding plan — documentation only (2026-11-30)
+
+User approved a separate prospective plan after the read-only diagnosis, not a
+constructor implementation or new numerical run. See the
+[roadmap/contract](chemical-reconstruction-topology-embedding-v1.md) and
+[coordinate-free planned controls](chemical-reconstruction-topology-embedding-controls-v1.json).
+No source code, tests, scientific policy, coordinates, numerical profile, native
+cohort or qualification outcome changes in this planning slice. The control matrix
+contains **10 symbolic graph specifications** and **14 future geometry-control
+families**, not executed S0 tests or scientific passes. Documentation validation
+checks graph inventory/cycle-rank/block arithmetic and references only.
+
+The next implementation boundary is **S0 metadata-only**: reuse the exact
+`CycleConstructionProblem`, authority/constraints/source identity and fixed/generated
+ownership; inventory graph components/bridges/biconnected blocks/articulations,
+true graph boundaries versus source-frame anchors and shared-variable aliases.
+Enumerate bounded canonical rotation systems/darts/faces and explicit outer-face
+alternatives with independent incidence/Euler proof. Use 4,096 rotation candidates
+per block and 256 embedding/outer-face candidates per problem, retaining inherited
+graph/generated/codec limits. A budget refusal is not proof of nonplanarity, and
+an SSSR/chordless cycle list is not a face embedding. Global reversal must not erase
+future stereochemical alternatives or collapse distinct atom identities.
+
+The proposed numerical research family is oriented planar **bounded-face** metric
+embedding under explicit chemical authority, not a PHE/TYR/TRP name rule. Saturated/
+puckered rings must not be flattened; spiro/bridged topology can be inventoried
+without pretending their placement is qualified. Fused faces share one variable per
+atom/edge; only bounded faces have the declared convexity prior, not the exterior
+fused boundary. Local turn signs alone do not exclude a star polygon, so later
+independent shape audit must also check half-space convexity, nonadjacent edge
+crossing, coincidence and face-interior overlap/containment. Planar drawing is not
+chemical metric feasibility, and the research prior is not a new observation.
+
+Before any numerical code, define a scalar/graph-only input view that does not expose
+withheld/native source or ideal Cartesian poses; preserve external proof digests.
+Intrinsic geometry, real observed-boundary placement/DOFs and joint search stay
+separate. Never independently fit fused faces/islands or move known atoms onto a
+plane; slightly nonplanar partial observations require an explicitly qualified
+generated-only model or a retained unsupported status. A one-boundary ring is not
+three-boundary merely because a source frame has three anchors.
+
+Numerical seeds/formulation/solvers/margins/gauges/start counts/world-space domains/
+movement/tolerances/budgets and exact synthetic coordinate inputs are deliberately
+**not frozen by this document**. A new initializer with own-start bounds changes
+the world-space search support: initializer-only causality needs a prospectively
+domain-matched ablation or an explicit confounding caveat. Existing comparator/native
+witnesses cannot become starts or define a favourable box. Independent convex,
+concave, crossed, fused, partially observed, context, rounding and failure controls
+must be numerically declared before any new coordinates; known cohort-02 replays
+remain retrospective development evidence, not unseen validation.
+
+**Next after implementation approval:** S0 pure metadata contract/compiler/proof
+readback and tests only; do not add empty numerical DTOs, a public Strategy, new
+native cohort, coordinate construction or widened parser limits merely to plan
+topology. Then separately freeze the complete numerical profile before constructive
+implementation and separately authorize scientific execution. All prior failures,
+conditional PRO gains, source conflicts, ambient/dependency/timeout states and
+H/public/default/dependency/production/license gates remain unchanged.
