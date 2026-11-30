@@ -18,11 +18,14 @@ See [S0 validation](chemical-reconstruction-topology-s0-validation.json): 69 new
 tests, 486 focused, 766 boundaries and 4,330 fast passes. Eight retrospective
 aromatic metadata plans and 15 unqualified PRO records are NOT geometry results;
 seven inherited no-problem slots remain explicit. No new coordinates/native cohort.
-The separate prospective [S1 numerical profile](chemical-reconstruction-topology-s1-v1.md)
-and [exact settings/input ledger](chemical-reconstruction-topology-s1-controls-v1.json)
-are now specified, NOT implemented or executed. Next gate is explicit implementation
-approval for scalar views/admission/coverage and independent shape predicates;
-numerical execution requires later separate approval and a new sealed snapshot.
+The [S1 numerical profile](chemical-reconstruction-topology-s1-v1.md) and
+[exact ledger](chemical-reconstruction-topology-s1-controls-v1.json) remain frozen
+at **e351f8b**. Its first private scalar-view/admission/coverage and independent
+shape-predicate slice is now implemented; see
+[validation](chemical-reconstruction-topology-s1-contract-validation.json).
+No starts, intrinsic bodies, direct solves or optimizer dispatch are implemented.
+Next gate is explicit approval for the intrinsic-stage implementation slice;
+scientific numerical execution needs later separate approval/new snapshot.
 Preserve all [diagnosis](chemical-reconstruction-aromatic-diagnosis-v1.json)/
 [cohort](chemical-reconstruction-cycle-cohort-results-v1.json) negatives and fixed
 source conflicts. Historical ambient mypy was 814; current is 815, exactly reproduced
@@ -2863,3 +2866,65 @@ Native S3 requires its own prospective source/mask/state/byte ledger. H-parent,
 general/native/MD/public/default/dependency/production/data-license gates remain
 closed; version 0.10.2, old failures, fixed-source conflicts, ambient 815/historical
 814, optional dependencies and WP2F timeout stay visible. No release or main merge.
+
+## S1 first slice — scalar contracts and predicates, no starts (2026-11-30)
+
+User approved proceeding after **e351f8b**'s explicit offer of private scalar
+views/admission/coverage and independent shape predicates WITHOUT start generation.
+The [first-slice validation](chemical-reconstruction-topology-s1-contract-validation.json)
+records scope, source/evidence pins, tests and limitations. Frozen profile/ledger
+bytes, prior R1/S0 plans and all scientific failures are unchanged. This is not a
+new numerical execution preflight or an amendment to the numerical algorithm.
+
+Private owners are `cycle_s1_contract.py`, `cycle_s1_admission.py` and
+`cycle_s1_shape.py`. Admission reauthenticates the existing original problem/S0
+metadata and projects authoritative scalars outside any numerical kernel. Intrinsic
+views contain no observed/ideal/withheld Cartesian points. Known observations,
+declared links, exact generated identities, anchors and unassessed opaque context
+are retained in a separate **S1SourceContext**, intentionally NOT SourcePlacementView:
+there is no accepted intrinsic body, pose, starts or execution readiness.
+
+One fully generated planar cyclic block is required; partial observed rings,
+nonplanar PRO, shared/multiple active blocks and unsupported constraints are explicit
+unsupported-profile outcomes, not infeasible chemistry. Labels preserve every S0
+face/orientation choice, including TRP's four unsupported-face orientation labels.
+Coverage retains all original metrics/constraints and every eligible generated/
+generated or generated/observed pair, including far opaque context. There is no
+R1 initializer-relative far-pair crop. Scalar units, original indices, constant/
+dependent roles and future vector sizes are explicit; budget refusals expose no
+truncated usable views. No numerical constraint/optimizer callback is implemented.
+
+Independent shape predicates operate only on supplied points: full bounded-face
+halfspaces, crossings/coincidence/adjacent overlap, vertex/segment margins,
+containment/convex-interior overlap and exterior orientation. A separate authenticated
+embedding wrapper checks S0 proof/node order. Neither predicate success nor scalar
+admission means chemical geometry, global L chirality, source-bound rounded acceptance
+or H-parent approval. All construction/geometry/H/source-coverage/MD/production/
+numerical-execution flags remain false.
+
+**47 new unit tests**, **533 focused** and **4,377 full-fast tests** pass (three
+existing optional skips, 33 slow deselected). The five frozen literal predicate INPUTS are
+exercised, not used as starts. Existing external source fixtures and sign-only
+authority-frame mutation are test inputs, not new proposals; far D/d context,
+multiple generated islands and constraint mutations are unit controls, not execution
+of the eight frozen scientific source recipes. No intrinsic scaffold/start, direct
+solve, optimizer or scientific/native cohort call. Compile/transport/readback pass
+with coordinate engines/optimizer disabled. Saved scalar readback uses shared
+projection recomputation and original problem/S0 audits; it is NOT an independent
+numerical acceptance implementation. The independent shape owner has no constructor
+or residual dependency. Codec changes only one standalone root/import; old variants
+and parser limits remain unchanged.
+
+Scoped/source-bound scientific strict mypy passes **61/62 files**. Ambient remains
+**815**, identical to an e351f8b-codec/new-S1-modules-excluded shadow baseline with
+zero added/removed diagnostics; historical 814 drift remains unexplained/visible.
+No new skip, type ignore, dependency change or unrelated fix.
+
+**Next approval:** implement the intrinsic-stage slice under the unchanged S1
+profile/ledger, with its own tests and retained failures. Standalone geometric
+scalar controls, scaffold/start generation, direct solves, metric SLSQP, accepted
+intrinsic records, SourcePlacementView/rigid-flexible placement, source-bound
+raw/rounded/global-L/transport acceptance and numeric publication remain absent.
+Scientific control execution still requires explicit separate approval and a new
+sealed code/runtime/profile/ledger/input/JUnit snapshot. No native cohort or broader
+H/public/default/production/license qualification; version remains 0.10.2.

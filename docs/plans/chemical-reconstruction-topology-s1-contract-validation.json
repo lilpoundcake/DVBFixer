@@ -1,0 +1,74 @@
+{
+  "schema": "dvbfixer.chemical-topology-s1-contract-validation.v1",
+  "date": "2026-11-30",
+  "branch": "feature/chemical-reconstruction",
+  "baseline_commit": "e351f8b",
+  "version": "0.10.2",
+  "profile": "docs/plans/chemical-reconstruction-topology-s1-v1.md",
+  "profile_sha256": "9a879a171cd489e1a1ed1fcda78c1f4c2aac5f4cd41e4f6256a08e0ffd81e834",
+  "ledger": "docs/plans/chemical-reconstruction-topology-s1-controls-v1.json",
+  "ledger_sha256": "52d5040306af35b82bad789cd5c073eb7d2d0f548ff96953f6c99c6920b56375",
+  "status": "first-S1-private-scalar-admission-and-independent-predicates-only-no-starts",
+  "authorization": "User approved proceeding after the explicit offer of private scalar views/admission/coverage and independent shape predicates without generating starts. No numerical scientific run is authorized or executed.",
+  "scope": {
+    "cycle_s1_contract.py": "Frozen-profile bindings, ideal/observation-free intrinsic scalar view, known-observation-only source context, exact scalar coverage and candidate/orientation labels, typed metadata admission/refusals. All construction/geometry/H/source-coverage/MD/production/numerical-execution readiness flags remain false.",
+    "cycle_s1_admission.py": "External source/S0 reauthentication via existing owners; one fully generated active planar block; explicit unsupported partial/nonplanar/shared/multiblock/constraint cases; exact budget refusals; source-to-scalar projection, angstrom normalization, full declared-adjacency context-pair coverage with no R1 far-pair omission; constant/dependent/intrinsic term routing and per-label vector counts. All unsupported outer-face labels retained.",
+    "cycle_s1_shape.py": "Independent supplied-point predicates only: full bounded-face halfspaces, canonical graph-edge crossings and near-segment margins, coincidence, adjacent overlap, strict containment, convex-face interior separation and exterior orientation. Authenticated embedding wrapper rechecks S0 face proof and exact node order. No coordinate generation, fitting, reflection or repair.",
+    "source_context_limit": "S1SourceContext is intentionally NOT SourcePlacementView: it has no accepted intrinsic body, pose variables, starts, callbacks or optimizer dispatch. Known context, declared links, ownership, anchors and unassessed identities are retained; no full source/state/ideal PDB payload is in the numerical view.",
+    "codec": "One new standalone S1Admission root/import only. Existing polymorphic variants and byte/node/depth limits unchanged; removing this root/import reproduces e351f8b codec bytes.",
+    "not_implemented": ["standalone synthetic geometric scalar-authority adapter", "intrinsic scaffolds or starts", "Dirichlet/direct solves", "intrinsic metric optimizer", "accepted intrinsic geometry records", "SourcePlacementView and pose starts", "rigid/flexible joint optimization", "source-bound raw/rounded shape/physical/global-L acceptance", "optimizer callback guards", "initializer replay", "numeric result/audit/publication DTOs", "scientific control or native-cohort runner"],
+    "public_default_dependency_or_license_changes": false
+  },
+  "saved_scalar_readback": {
+    "status": "source-bound-shared-projection-recomputation-not-independent-numerical-acceptance",
+    "proof": "Reauthenticates original typed CycleConstructionProblem and S0 metadata through their existing owners and compares the complete sealed scalar projection/coverage/labels. Uses shared projection derivation, not a second independent numerical implementation. Does not call the S1 compiler, S0 compiler/enumeration producer, source fixture generators, coordinate constructors, direct solves or optimizer.",
+    "independent_shape_predicates": "Separate from all constructors/residual functions; passed literal predicate unit inputs do not establish admitted source geometry, metric correctness, rounded-source acceptance, global L chirality or numerical feasibility.",
+    "original_source_byte_authentication": "Still external caller-owned. S1 binding to admitted DTO/source/authority hashes is not a claim of new original-PDB byte authentication."
+  },
+  "unit_test_scope_not_scientific_sampling": {
+    "new_tests": 47,
+    "frozen_literal_predicate_inputs_exercised": 5,
+    "source_inputs": "Existing external source_case/synthetic_input fixture helpers for PHE/TYR/TRP/PRO; no new reconstruction starts. A sign-only proper authority-frame mutation is a nonleakage unit input, not a fitted ideal overlay. Far opaque D/d context, multiple generated islands and declared constraint-unit/stereo mutations are labelled unit controls, not execution of the eight frozen scientific source recipes.",
+    "coverage": "Strict fields/numeric tokens and source/authority/observation/mask/metric/pair/role/face/label tampering; nonleakage of ideal Cartesian points; source-only deferred constraints and normalized units; fixed/rigid/source-dependent scalar coverage; unsupported partial rings and nonplanar PRO; TRP unsupported face accounting; no far-pair crop; proper shared-edge contact vs overlap/crossing/containment; raw-vs-rounded literal collapse; compiler/constructor/optimizer-disabled transport/readback.",
+    "new_proposals_scaffolds_starts_direct_solves_optimizer_calls_or_native_samples": 0,
+    "frozen_intrinsic_metric_controls_executed": 0,
+    "frozen_scientific_source_recipes_executed": 0,
+    "positive_design_implies_solver_success": false,
+    "old_suite_numerical_unit_tests_are_new_S1_scientific_samples": false
+  },
+  "checks": {
+    "new_plus_S0": {"passed": 116, "failures": 0},
+    "focused": {"passed": 533, "failures": 0, "errors": 0, "junit": "focused-01.xml", "sha256": "62546e1f66117802182c2c8645e9da7920be6056510e355decf6a523c5e38131"},
+    "full_fast": {"passed": 4377, "failures": 0, "errors": 0, "existing_optional_skips": 3, "slow_deselected": 33, "junit": "fast-01.xml", "sha256": "6e3c78a339808a4b6c0a93d1f233829ef4e3d5bf5b1e2165cf1a322cd3721715"},
+    "scoped_strict_typing": {"passed_files": 61, "log": "mypy-scoped-01.log", "sha256": "b85ebe13f9e1d95db5aea5d2a2cb068ea397cb6d345a2925a7599753d574c762"},
+    "source_bound_strict_typing": {"passed_files": 62, "log": "mypy-source-bound-01.log", "sha256": "92ea66e8c50fb30911a19135a91f8f095b96b262beee3938e1b0badec7b2b743"},
+    "ambient_strict_typing": {
+      "status": "not-green-zero-new-diagnostics-vs-contemporaneous-shadow",
+      "current_errors": 815, "shadow_errors": 815, "added": 0, "removed": 0,
+      "historical_pre_S0_errors": 814,
+      "baseline": "e351f8b research_decode shadow with three S1 modules excluded; diagnostic multisets identical. Historical extra unchanged acpype_export.py:964 untyped writeGromacsTopolFiles call remains visible; cause of old drift not established.",
+      "log": "mypy-ambient-01.log", "sha256": "cc8734f065727244d5f69f9f51c0a5dc8cd79b5152c9a525ff3f7257c94b7afb",
+      "shadow_log": "mypy-ambient-shadow-baseline-01.log", "shadow_sha256": "1f5caf992206759a65718eb273ec528bb7983eca0ffc0e43c303cbbb8b521f52",
+      "baseline_codec": "baseline-research-decode.py", "baseline_codec_sha256": "fb7ee8b05f475b27eb83ce95f7d0c7188c2fd8e26a6dc8419ebb0570c030c06c"
+    },
+    "ruff": "passed: source and new tests",
+    "maps_versions_generated_links_hashes_whitespace": "passed: 14 resource pins, source/JUnit/typing/codec and old-evidence hashes verified; 1192 immutable tracked baseline files and 97 local links checked; maps/version/generated CLI/GUI/whitespace pass; fixture manifest covered by full fast suite"
+  },
+  "source_sha256": {
+    "src/dvbfixer/chemical_reconstruction/cycle_s1_contract.py": "3134b9b7fdad71468028a577ab57721a9075ceb2f98003eb8f45cce52064c463",
+    "src/dvbfixer/chemical_reconstruction/cycle_s1_admission.py": "67ee83baf7128b81eefd7bf3092d2beeaef4639d66688a82cd29c019b2ef1b6b",
+    "src/dvbfixer/chemical_reconstruction/cycle_s1_shape.py": "95f76d2771b22963fc9b326f9b5d4637d0f852b6227c7a65f8c47874d68e8efd",
+    "src/dvbfixer/chemical_reconstruction/research_decode.py": "e7461cce452a23480e8125b40c2a8186f2c5be4cab1449044a80a364b876284c",
+    "tests/test_chemical_reconstruction_cycle_s1.py": "c7e99bf4438621c98b1b247b502aafddc34f195dc02705d7da8e6149048ae9b8"
+  },
+  "evidence_root": "tmp/chemical-reconstruction-cycle-solver-v1/topology-s1-contracts",
+  "static_compatibility": {
+    "checker": "verify.py", "checker_sha256": "95e9aa56cd510b6d3c175540723d9a98269c046879de4fb2494fc577659ce29b",
+    "report": "compatibility-01.json", "report_sha256": "bb696ec9211695b3ba6e7a5dc929cd929a2a12558e55444a0c35d57ab22ad2d2",
+    "old_complete_partial_diagnostic_members_unchanged": [1184, 54, 9],
+    "constructor_or_scientific_replay_calls": 0,
+    "is_numerical_execution_preflight": false
+  },
+  "next_gate": "Explicit approval for the next intrinsic-stage implementation slice under the unchanged prospective profile/ledger. No source starts or numeric scientific controls merely because scalar admission/predicate tests passed. Retained scientific execution needs separate approval and a new code/runtime/JUnit/source/profile/ledger snapshot.",
+  "unchanged_claim_limits": "R1 26dd7ed/fixed-CD amendment 02978ee, S0 f199c5d/cb38ab7 and S1 e351f8b remain unchanged. Preserve eight aromatic R1 rejections, conditional PRO gains, two observed port conflicts, optional dependencies and WP2F timeout. No initializer-only superiority, qualified aromatic fix, H-parent, broad/native/MD/public/default/dependency/production/data-license approval, release or main merge."
+}
