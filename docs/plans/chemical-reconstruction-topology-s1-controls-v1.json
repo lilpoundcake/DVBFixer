@@ -1,0 +1,234 @@
+{
+  "schema": "dvbfixer.chemical-topology-s1-prospective-controls.v1",
+  "date": "2026-11-30",
+  "baseline_commit": "cb38ab7",
+  "branch": "feature/chemical-reconstruction",
+  "profile": "docs/plans/chemical-reconstruction-topology-s1-v1.md",
+  "status": "prospective-specification-only-not-implemented-not-executed",
+  "precedence": "This ledger and the profile are jointly normative. Any disagreement blocks implementation/execution pending a prospective amendment; neither silently overrides the other.",
+  "authorization": {
+    "specification": true,
+    "implementation": false,
+    "fixture_generator_calls": false,
+    "new_coordinate_proposals": false,
+    "optimizer_calls": false,
+    "scientific_control_or_native_cohort_execution": false,
+    "public_default_dependency_H_parent_production_or_license_approval": false
+  },
+  "settings": {
+    "dtype": "float64",
+    "scalar_units": {"length": "angstrom", "angle": "degree", "stereo": "dimensionless-normalized-ordered_stereo_volume"},
+    "physical": {"bond_tolerance_angstrom": 0.10, "angle_tolerance_degree": 12.0, "plane_tolerance_angstrom": 0.05, "severe_separation_angstrom": 0.7},
+    "optimizer": {
+      "api": "scipy.optimize.minimize",
+      "method": "SLSQP",
+      "jac": "2-point",
+      "options": {"maxiter": 600, "ftol": 1e-10, "finite_diff_rel_step": 1e-6, "disp": false, "workers": 1},
+      "constraints": "one canonical vector inequality dict, no supplied Jacobian, no equality functions",
+      "calls_per_start": 1,
+      "effective_option_verification_required": true,
+      "environment_versions": "Freeze actual supported Python/NumPy/SciPy/BLAS/platform with source and passing JUnit hashes before any approved execution; no silently ignored option. No runtime execution snapshot is created by this specification."
+    },
+    "budgets": {
+      "heavy_nodes": 64, "heavy_edges": 128, "generated_atoms": 16,
+      "s0_rotation_candidates_per_block": 4096, "s0_joint_candidates": 256,
+      "active_block_s0_candidates": 16, "intrinsic_labels": 32, "placement_labels": 256,
+      "optimizer_callbacks_evaluated_per_branch": 100000,
+      "first_blocked_callback_counted_not_evaluated": 100001,
+      "objective_residual_scalars": 65536, "inequality_scalars": 65536,
+      "truncate_or_retry": false
+    },
+    "intrinsic": {
+      "candidate_order": "S0 canonical candidate order; retain unsupported face candidates in accounting",
+      "orientation_order": [1, -1],
+      "starts_per_supported_candidate_orientation": 1,
+      "scale_L": "ordinary median of every internal bond target; mean of middle two for even count",
+      "bound_P": "sum of every internal bond target, once per authoritative heavy edge",
+      "minimum_bond_target_exclusive_angstrom": 0.1,
+      "scaffold": "regular exterior polygon: radius L/(2*sin(pi/m)); angle -orientation*2*pi*j/m; uniform-neighbour interior Dirichlet solve",
+      "linear_residual_limit_angstrom": 1e-10,
+      "gauge": "a=outer[0]=(0,0); b=outer[1] on positive x; eliminate x_a,y_a,y_b only",
+      "variable_order": "canonical block-node order, x then y, omitting x_a,y_a,y_b",
+      "x_b_bounds": "authoritative a-b bond target +/-0.10 angstrom; no fixing its value",
+      "other_axis_bounds": "[-P,+P] angstrom",
+      "variable_count": "2*n_block-3",
+      "shape": {
+        "bounded_face_full_halfspace_margin_L_squared": 0.0001,
+        "distinct_vertex_minimum_distance_L": 0.000001,
+        "nonincident_segment_minimum_distance_L": 0.000001,
+        "exterior_convexity_constraint": false,
+        "independent_audits": ["incidence", "bounded-face orientation and full halfspaces", "all graph-edge intersections", "vertex coincidence", "face-interior overlap", "face containment"]
+      }
+    },
+    "placement": {
+      "active_blocks": 1,
+      "active_block_all_generated_required": true,
+      "retain_all_passing_raw_intrinsic_records": true,
+      "variable_order": "t_x,t_y,t_z,w_x,w_y,w_z, then canonical acyclic identities with x,y,z",
+      "variable_count": "6+3*n_acyclic",
+      "label_order": [[1,0],[1,1],[1,2],[1,3],[-1,0],[-1,1],[-1,2],[-1,3]],
+      "frame": "O=a; e1=unit(b-a); e3=unit((b-a) cross (c-a)); e2=e3 cross e1; anchors from original admitted source",
+      "ring_centering": "subtract arithmetic centroid from accepted RAW intrinsic points",
+      "seed_rotation": "Rot_x(k*pi/2) * (I if sign=+1 else Rot_y(pi))",
+      "seed_translation": "(2*L, sign*L/2*cos(k*pi/2), sign*L/2*sin(k*pi/2))",
+      "seed_w": [0,0,0],
+      "transport": "O+E*(t+R_s*Exp(w)*(q_x,q_y,0))",
+      "acyclic_seed": "joint weighted graph Dirichlet solve, weights 1/ell_edge^2, boundary known target atoms plus generated ring seed; no incoming opaque atom treated as an internal heavy-graph neighbour",
+      "linear_residual_limit_inverse_angstrom": 1e-10,
+      "acyclic_offset": "sign*Rot_x(k*pi/2)*(ell_j/2)*(cos(theta),sin(theta),(-1)^j/2); j zero-based canonical acyclic index; theta=2*pi*(j+1)/(n_acyclic+1); ell_j median incident heavy-edge targets",
+      "centroid_and_acyclic_axis_bounds_angstrom": [-8,8],
+      "rotation_vector_component_bounds": "[-pi,+pi] radians",
+      "every_generated_world_source_frame_axis_bounds_angstrom": [-8,8],
+      "rodrigues_taylor_switch_radians": 1e-8,
+      "rodrigues_taylor_max_power": 6,
+      "separation_pairs": "all eligible generated/generated and generated/observed pairs, exact identities; exclude only authoritative 1-2/1-3; no initializer-relative far-pair omission",
+      "constant_terms": "all-observed or wholly rigid-body invariant terms externally checked and retained in objective/coverage, not zero-Jacobian inequality rows",
+      "seed_outside_domain": "retained seed-domain refusal; no clipping/retry"
+    },
+    "acceptance": {
+      "solver_success_required": true,
+      "raw_and_rounded_required": true,
+      "rounding": "float(format(value,'.3f')); intrinsic axes and source Cartesian axes audited separately; never feed rounded points back",
+      "chemical_bounds_slack": 0,
+      "shape_and_cube_bounds_slack": 0,
+      "raw_rotation_orthogonality_and_determinant_absolute_tolerance": 1e-10,
+      "raw_transport_max_coordinate_error_angstrom": 1e-10,
+      "rounded_transport": "must equal independent 0.001 angstrom rounding of the raw transport, not an exactly rigid rounded body",
+      "source_global_L": "existing assert_metadata_all_l owner on complete fixed+generated source, raw and rounded",
+      "selection_order": ["raw full-source sum of squared residuals", "raw maximum own-start generated-atom Euclidean movement", "S0 candidate index", "orientation index: + before -", "placement index: +0..+3,-0..-3"],
+      "native_or_comparator_selection": false
+    }
+  },
+  "scalar_control_conventions": {
+    "kind": "synthetic-geometric-scalar-authority-only-not-qualified-chemistry",
+    "nodes": "explicit integer identity labels; one shared node is one variable; sorted lexicographic normalized edges",
+    "edge_targets": "default length target applies once to every explicit edge except listed overrides; tolerance +/-0.10 angstrom",
+    "angle_targets": "For every degree-two vertex, its unique neighbour pair gets degree_two_angle_degree. At degree-three shared-edge endpoints use every explicit angle override below. All unordered neighbour pairs covered exactly once; centre is middle entry. Tolerance +/-12 degrees.",
+    "extra_constraints": [],
+    "nonbonded": "0.7 angstrom lower bound on all non-1-2/non-1-3 vertex pairs",
+    "enumeration": "run all canonical S0 embeddings/orientation labels; edge-fused-false candidates retained unsupported; no choice from a coordinate witness",
+    "expectations": "Feasible-designed is a mathematical design label, NOT a promised scaffold/solver pass. No required success rate, tuning or retry. Negative triangle must never be accepted; numerical rejection is not a general chemistry theorem."
+  },
+  "intrinsic_scalar_controls": [
+    {
+      "id": "regular-six",
+      "nodes": [0,1,2,3,4,5],
+      "edges": [[0,1],[0,5],[1,2],[2,3],[3,4],[4,5]],
+      "default_edge_target_angstrom": 1.4,
+      "edge_overrides": [], "degree_two_angle_degree": 120, "angle_overrides": [],
+      "design": "feasible-designed regular six-cycle"
+    },
+    {
+      "id": "regular-five",
+      "nodes": [0,1,2,3,4],
+      "edges": [[0,1],[0,4],[1,2],[2,3],[3,4]],
+      "default_edge_target_angstrom": 1.4,
+      "edge_overrides": [], "degree_two_angle_degree": 108, "angle_overrides": [],
+      "design": "feasible-designed regular five-cycle"
+    },
+    {
+      "id": "fused-five-six",
+      "nodes": [0,1,2,3,4,5,6,7,8],
+      "edges": [[0,1],[0,4],[0,5],[1,2],[1,8],[2,3],[3,4],[5,6],[6,7],[7,8]],
+      "default_edge_target_angstrom": 1.4, "edge_overrides": [],
+      "degree_two_angle_degree": {"2":108,"3":108,"4":108,"5":120,"6":120,"7":120,"8":120},
+      "angle_overrides": [
+        {"atoms":[1,0,4],"degree":108}, {"atoms":[1,0,5],"degree":120}, {"atoms":[4,0,5],"degree":132},
+        {"atoms":[0,1,2],"degree":108}, {"atoms":[0,1,8],"degree":120}, {"atoms":[2,1,8],"degree":132}
+      ],
+      "design": "feasible-designed regular 5/6 sharing edge 0-1; all junction neighbour angles included"
+    },
+    {
+      "id": "fused-six-six",
+      "nodes": [0,1,2,3,4,5,6,7,8,9],
+      "edges": [[0,1],[0,5],[0,6],[1,2],[1,9],[2,3],[3,4],[4,5],[6,7],[7,8],[8,9]],
+      "default_edge_target_angstrom": 1.4, "edge_overrides": [], "degree_two_angle_degree": 120,
+      "angle_overrides": [
+        {"atoms":[1,0,5],"degree":120}, {"atoms":[1,0,6],"degree":120}, {"atoms":[5,0,6],"degree":120},
+        {"atoms":[0,1,2],"degree":120}, {"atoms":[0,1,9],"degree":120}, {"atoms":[2,1,9],"degree":120}
+      ],
+      "design": "feasible-designed regular 6/6 sharing edge 0-1"
+    },
+    {
+      "id": "inconsistent-triangle",
+      "nodes": [0,1,2], "edges": [[0,1],[0,2],[1,2]],
+      "default_edge_target_angstrom": 1,
+      "edge_overrides": [{"atoms":[1,2],"target_angstrom":3}],
+      "degree_two_angle_degree": 60, "angle_overrides": [],
+      "design": "negative: maximum two short bonds 2.2 is below minimum long bond 2.9; no metric acceptance possible; no coordinate witness"
+    }
+  ],
+  "literal_audit_conventions": {
+    "purpose": "INPUT coordinates for isolated shape predicates ONLY. No solver, no seed construction, no source placement; do not require unrelated metric/chemistry/global-L acceptance.",
+    "unit": "angstrom", "L": 1, "orientation": 1,
+    "segments": "closed boundary edges in each listed walk; distinct disconnected face walks allowed for containment predicate tests only",
+    "predicate_comparisons": "float64 signed crosses and standard segment intersection/point-in-convex-face halfspaces; inclusive boundary contact is an intersection except declared common vertex/edge; strict containment checks every inner vertex and absence of boundary intersections; no epsilon rescue"
+  },
+  "literal_audit_inputs": [
+    {"id":"convex-six", "points":[[1,0],[0.5,0.8660254037844386],[-0.5,0.8660254037844386],[-1,0],[-0.5,-0.8660254037844386],[0.5,-0.8660254037844386]], "face_walks":[[0,1,2,3,4,5]], "expected_predicates":{"full_face_halfspaces":true,"nonincident_crossing":false}},
+    {"id":"inward-six", "points":[[1,0],[0.5,0.8660254037844386],[-0.5,0.8660254037844386],[0,0],[-0.5,-0.8660254037844386],[0.5,-0.8660254037844386]], "face_walks":[[0,1,2,3,4,5]], "expected_predicates":{"full_face_halfspaces":false,"nonincident_crossing":false}},
+    {"id":"crossed-five", "points":[[1,0],[-0.8090169943749475,0.5877852522924731],[0.30901699437494745,-0.9510565162951535],[0.30901699437494745,0.9510565162951535],[-0.8090169943749475,-0.5877852522924731]], "face_walks":[[0,1,2,3,4]], "expected_predicates":{"all_successive_turns_positive":true,"full_face_halfspaces":false,"nonincident_crossing":true}},
+    {"id":"nested-no-crossings", "points":[[0,0],[10,0],[0,10],[1,1],[2,1],[1,2]], "face_walks":[[0,1,2],[3,4,5]], "expected_predicates":{"full_face_halfspaces":true,"nonincident_crossing":false,"strict_face_containment":true,"disjoint_face_interiors":false}},
+    {"id":"rounded-collapse", "points":[[0,0],[1,0],[0,0.00011]], "face_walks":[[0,1,2]], "expected_predicates":{"raw_full_face_halfspaces":true,"rounded_full_face_halfspaces":false,"rounded_vertex_coincidence":true}, "note":"0.00011 is signed double area cross, not polygon area; rounding third point to 0.001 collapses it onto first"}
+  ],
+  "source_recipe_conventions": {
+    "external_helper": "tests/test_chemical_reconstruction_cycle_contract.py::source_case(name,mask,state)",
+    "base_helper": "scripts/chemical_reconstruction_all20_controls.py::synthetic_input and authority_for",
+    "target_identity": {"model":1,"chain_id":"a","sequence_number":"82","insertion_code":"B","alternate_location":"","occurrence":2},
+    "anchors": ["CA","N","C"],
+    "state": "same as parent name; existing peptide-state adaptation and incoming C link retained",
+    "mutation_order": "source_case base mask first; explicit context or constraints mutation second; preserve existing tuple order and append listed new items in their listed order",
+    "mutation_binding": "For EVERY source control (including no-op): mutation_sha256=contracts.digest_record(exact mutations array); new source_sha256=digest_record(('synthetic-topology-s1-input-v1',base_request.digest,case_id,mutation_sha256,digest_record(post_mutation_observations),digest_record(post_mutation_constraints))); origin=Origin('synthetic-topology-s1-input-v1',new_source_sha256,settings sorted (base_request_digest,case_id,mutation_sha256,observations_digest,constraints_digest)). Bind post-mutation components/connections/ownership through final request digest; retain base origin/request externally. This is synthetic provenance, NOT an original PDB byte digest.",
+    "authority": "retain existing CCD/RTP/FF scalar owners, no residue-specific replacement metric or ideal overlay",
+    "generated_only": "all source observations outside exact mask retained byte-for-byte in their input representation; never pass held-out points to numerical kernel",
+    "work_labels": "derive all S0 candidates before coordinates; orientation +,- and eight placement labels per candidate. Unsupported source means zero numeric starts; unsupported face remains recorded with zero numeric starts. No predeclared optimizer success rate."
+  },
+  "synthetic_source_controls": [
+    {"id":"PHE-full", "parent":"PHE", "mask":["CB","CG","CD1","CD2","CE1","CE2","CZ"], "mutations":[], "expected_admission":"eligible source scope; no promised metric/seed/optimizer result"},
+    {"id":"TYR-full", "parent":"TYR", "mask":["CB","CG","CD1","CD2","CE1","CE2","CZ","OH"], "mutations":[], "expected_admission":"eligible source scope; OH remains a jointly flexible acyclic variable"},
+    {"id":"TRP-full", "parent":"TRP", "mask":["CB","CG","CD1","CD2","NE1","CE2","CE3","CZ2","CZ3","CH2"], "mutations":[], "expected_admission":"eligible source scope; S0 three outer faces retained; edge-fused-false labels unsupported, not silently removed"},
+    {"id":"PHE-partial-CD1", "parent":"PHE", "mask":["CD1"], "mutations":[], "expected_admission":"unsupported-profile: partially observed active cyclic block; zero numeric starts"},
+    {"id":"PRO-full", "parent":"PRO", "mask":["CB","CG","CD"], "mutations":[], "expected_admission":"unsupported-profile: nonplanar-embedding-family-not-qualified; zero numeric starts, not infeasible chemistry"},
+    {"id":"PHE-context-D-d", "parent":"PHE", "mask":["CB","CG","CD1","CD2","CE1","CE2","CZ"], "mutations":[
+      {"kind":"append-opaque-component-observation","component":{"model":1,"chain_id":"D","sequence_number":"900","insertion_code":"","alternate_location":"","occurrence":1},"chemistry":"unknown","atom":"Q","element":"C","unit":"angstrom","occupancy":1,"position":"known target CA + (5,0,0) in original source Cartesian axes","connections":[]},
+      {"kind":"append-opaque-component-observation","component":{"model":1,"chain_id":"d","sequence_number":"900","insertion_code":"","alternate_location":"","occurrence":1},"chemistry":"unknown","atom":"Q","element":"C","unit":"angstrom","occupancy":1,"position":"known target CA + (0,5,0) in original source Cartesian axes","connections":[]}
+    ], "expected_admission":"eligible with unassessed opaque context, D/d identities distinct and both in complete separation/retention audit; no source-coverage approval"},
+    {"id":"PHE-two-generated-islands", "parent":"PHE", "mask":["CB","CG","CD1","CD2","CE1","CE2","CZ","O"], "mutations":[], "expected_admission":"eligible source scope: active ring plus CB and separate generated O island solved jointly; not multiple active cyclic blocks"},
+    {"id":"PHE-fixed-conflict", "parent":"PHE", "mask":["CB","CG","CD1","CD2","CE1","CE2","CZ"], "mutations":[{"kind":"append-constraint","constraint_kind":"distance","atoms":["target:N","target:CA"],"unit":"angstrom","lower":50,"upper":51,"label":"s1-fixed-conflict"}], "expected_admission":"existing fixed-source-conflict refusal before S1 coordinates; retain measurement and complete source"}
+  ],
+  "transport_failure_controls": [
+    {"id":"scalar-nonleakage", "base":"PHE-full", "recipe":"External authority-adapter unit control: map every authority ideal point (x,y,z) to (-y+7,x-3,z+2); hold source observations, graph identities and declared scalar targets constant. Rebind synthetic authority/input digests correctly. Kernel views may differ only in provenance bindings, not numerical fields. Also insert a forbidden ideal_position field in an otherwise valid view JSON as a separate strict-decode negative.","expected":"same numeric views/label order and, ONLY after separate numerical approval, same numerical output; forbidden field rejected before constructors. Do not assert identical authority hashes after changed ideal bytes."},
+    {"id":"strict-saved-readback", "base":"PHE-context-D-d", "recipe":"After implementation and approved execution only, read saved complete views/results with fixture helper, scaffolds, direct solves, optimizer, old proposer, comparator and reference extraction disabled. Separately tamper one field at a time: source digest; D to d identity; generated mask; face order; orientation token; rounded point by +0.001 x; selection index; rigid transform coefficient by +0.01. Recompute file checksum only, never trusted semantic source bindings.","expected":"untampered constructor-free readback passes; every mutation fails its independent binding/transport/selection proof; never repair saved output"},
+    {"id":"limits-and-numerical-faults", "base":"regular-six", "recipe":"Implementation-unit injections only: callback guard 100000 evaluated then block 100001st; inequality/residual declared sizes 65536 and 65537; active candidates 16/17 -> 32/34 intrinsic and 256/272 placement labels; injected singular direct solve; nonfinite callback; false solver success; unexpected RuntimeError/interrupt after retained complete prefix.","expected":"exact inclusive budget boundary; excess refused not truncated; declared numerical faults rejected without retries; unexpected errors abort visibly with partial evidence. Do not fabricate large chemistry or run 100001 objective evaluations merely to test counter state."},
+    {"id":"initializer-replay-and-unavailable", "base":"PHE-full", "recipe":"Only after separate execution approval, initialize twice in separate exclusive roots with optimizer/comparator/reference access disabled; compare complete labelled initializer payload bytes under the same runtime snapshot. Separately inject missing SciPy or unsupported effective workers option before coordinate dispatch.","expected":"replay equality is not independent sampling; unavailable/configuration failures retained, not chemical refusals, no fallback or silently dropped option"}
+  ],
+  "resource_sha256": {
+    "tests/test_chemical_reconstruction_cycle_contract.py": "bed6919a0de19801642367832c368ab577bdc05b141baff0df0dfaadcb1784d1",
+    "scripts/chemical_reconstruction_all20_controls.py": "3b07262e9bc1fa07d24547e8e82770972fe58381c2b79aa095967a14c9f197dc",
+    "scripts/chemical_reconstruction_naming_controls.py": "c4e3a2220327683ba1c68f4f6dd4f956e1b4d932a2fb6a403a6eaef92ae611cd",
+    "scripts/chemical_reconstruction_peptide_controls.py": "ec3b4b0e72de83bfda64f6ea5a1d3dfbd4db7e7ac7804c2e11f19823a93361f7",
+    "FF/amber19sb.ff/aminoacids.rtp": "ece03322c6df812c1467bfdb67240e694230ea28ba675d86cccb8a4823e9a419",
+    "FF/amber19sb.ff/ffbonded.itp": "b6fa511c5bd3f11a19484a418d10e32972e2c19788d464466926c7d8fbde1034",
+    "tests/fixtures/chemical_reconstruction/ccd/manifest.json": "29c4f83b28435a34b666b5c1489c4f3423c53beb276e75d16cd0d8c3c055dece",
+    "tests/fixtures/chemical_reconstruction/ccd/ALA.cif": "6d32b34d4f7b3ddf0cd3dff3f98ddaf7649bc5303ff9a8bd95ba62283f47a1ca",
+    "tests/fixtures/chemical_reconstruction/ccd/PHE.cif": "002c626d24aec78fd622459d4f4470c682c7c3f9f97d32414fec4313d780496e",
+    "tests/fixtures/chemical_reconstruction/ccd_h_groups_v1/manifest.json": "22c74384e25dbe735103b5d442d3c3c2cf6084492a68cf9b3ce887babc85b0a7",
+    "tests/fixtures/chemical_reconstruction/ccd_h_groups_v1/TRP.cif": "4cea7e281ee404f3e72fc20d3ba98064373cdd9309a7f5c75479a04c4b6e36d6",
+    "tests/fixtures/chemical_reconstruction/ccd_h_groups_v1/PRO.cif": "08674e4d60bc40ad5702b8de6e5e4abb66c2bbb603832c021c31194f4b4e593c",
+    "tests/fixtures/chemical_reconstruction/ccd_all20_v1/manifest.json": "acf270e09d298ca12c19c79013a54a85b5b845f602e863f91d6c886191e95f04",
+    "tests/fixtures/chemical_reconstruction/ccd_all20_v1/TYR.cif": "fa0ef32f9d623e087a527b0a146c0494a5a656037c6448d956072dd2406fa554"
+  },
+  "evidence_and_claim_limits": {
+    "controls_executed": 0,
+    "proposals_generated": 0,
+    "numeric_preflight": "not-created-not-authorized",
+    "all_old_R1_S0_plans_results_refusals_hashes_preserved": true,
+    "old_protocol_commit": "26dd7ed",
+    "fixed_CD_amendment_commit": "02978ee",
+    "S0_plan_commit": "f199c5d",
+    "S0_implementation_commit": "cb38ab7",
+    "comparison": "Not initializer-only: shape prior, rigid-body search, seeds, optimizer and domain differ from R1. External native/template/comparator witnesses diagnostic-only, never starts/conditioning/selection.",
+    "next_gate": "Explicit implementation approval for scalar views/admission/coverage/independent predicates first; separate later execution approval with exact code/runtime/profile/ledger/input hashes. No new native cohort in this ledger.",
+    "version": "0.10.2"
+  }
+}

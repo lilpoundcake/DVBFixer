@@ -18,8 +18,12 @@ See [S0 validation](chemical-reconstruction-topology-s0-validation.json): 69 new
 tests, 486 focused, 766 boundaries and 4,330 fast passes. Eight retrospective
 aromatic metadata plans and 15 unqualified PRO records are NOT geometry results;
 seven inherited no-problem slots remain explicit. No new coordinates/native cohort.
-Numerical embedding/placement/search remains unimplemented and requires a separately
-frozen S1 specification. Preserve all [diagnosis](chemical-reconstruction-aromatic-diagnosis-v1.json)/
+The separate prospective [S1 numerical profile](chemical-reconstruction-topology-s1-v1.md)
+and [exact settings/input ledger](chemical-reconstruction-topology-s1-controls-v1.json)
+are now specified, NOT implemented or executed. Next gate is explicit implementation
+approval for scalar views/admission/coverage and independent shape predicates;
+numerical execution requires later separate approval and a new sealed snapshot.
+Preserve all [diagnosis](chemical-reconstruction-aromatic-diagnosis-v1.json)/
 [cohort](chemical-reconstruction-cycle-cohort-results-v1.json) negatives and fixed
 source conflicts. Historical ambient mypy was 814; current is 815, exactly reproduced
 by an old-codec/new-modules-excluded shadow baseline, with no S0 diagnostic delta.
@@ -2807,8 +2811,55 @@ replay pairs and three saved R1 synthetic readbacks verify without resampling.
 Original cohort-01/02 and diagnostic evidence remain unchanged. Old numerical
 preflights are historical/stale for changed code, not reused as new run permission.
 
-**Next:** separately specify/freeze S1's scalar-only numerical view, intrinsic metric
-embedding, observed-boundary placement/DOFs and search profile, including exact
-gauges/seeds/solvers/shape margins/start counts/domains/budgets and independent
-synthetic coordinate controls BEFORE any new coordinates. S0 success does not
-prove a fix for the eight aromatic failures or qualify a public/H/general route.
+**S0 next gate, now specified below:** S1's scalar-only numerical view, intrinsic
+metric embedding, placement/search profile and exact prospective controls. S0
+success does not prove a fix for the eight aromatic failures or qualify a
+public/H/general route.
+
+## S1 prospective freeze — specification only (2026-11-30)
+
+After **cb38ab7**, user approved the separate numerical specification, not a
+constructor implementation or numerical run. The [S1 profile](chemical-reconstruction-topology-s1-v1.md)
+and [normative ledger](chemical-reconstruction-topology-s1-controls-v1.json) jointly
+define the new hypothesis; disagreement blocks work pending prospective amendment.
+R1 protocol **26dd7ed**, fixed-CD amendment **02978ee**, S0 plan **f199c5d** and
+all retained outcomes remain unchanged. No code, coordinates, fixture-generator
+calls, optimizer calls or new scientific tests/cohorts were added/executed in this
+documentation step. Literal coordinates are audit-only INPUTS, not generated poses.
+
+S1 chooses constrained intrinsic 2-D metric embedding, followed by a joint
+rigid-ring/flexible-acyclic source placement. It seals ideal/native-free numerical
+views, canonical exterior-polygon/uniform-Dirichlet scaffolds, proper gauges,
+full bounded-face halfspaces and independent crossing/containment audits. Exterior
+convexity is not imposed on final fused shapes. One SLSQP call/start uses the
+specified finite-difference/options/callback/vector budgets, without retry or repair.
+The source route admits one fully generated active planar cyclic block, all context
+retained; partial observed rings, multiple active blocks and spiro/unsupported
+bridged placement stay explicit unsupported profiles, not failed chemistry.
+
+Every accepted raw intrinsic record receives eight labelled pose starts. Its rigid
+ring and all flexible generated islands are solved jointly inside a common source-
+frame **[-8,+8]^3 A cube**, not R1's own-start 8 A ball. All eligible context pairs
+are included; no old far-pair shortcut. Independent raw/rounded physical/global-L/
+shape/domain/transport and unchanged-observation checks govern selection, never
+native RMSD. Shape prior, solver, body model, seeds and domain all differ from R1:
+this is NOT an initializer-only causal comparison or a qualified aromatic fix.
+
+The ledger specifies **five intrinsic scalar problems**, **five literal predicate
+inputs**, **eight pinned synthetic source recipes** and **four transport/failure
+recipes**, with exact masks/graphs/metrics/mutations/source-resource hashes and
+deterministic expectation labels. All remain UNEXECUTED. Positive-design cases have
+no promised optimizer pass rate; unsupported/failed labels remain in accounting.
+Opaque chains D/d remain distinct, as do insertion codes and component occurrences.
+Mutated requests get explicitly synthetic digest/origin bindings, not invented
+original-PDB byte provenance. External comparator/native witnesses stay diagnostic.
+
+**Next approval:** implement only the private scalar-view/admission/coverage/label
+contracts and independent shape predicates first; no coordinate starts just to
+test transport. Numerical stages and controls follow the profile's separate gates;
+a retained scientific run needs explicit execution approval and exact new code/
+profile/ledger/runtime/input/JUnit snapshot. This freeze is not such a snapshot.
+Native S3 requires its own prospective source/mask/state/byte ledger. H-parent,
+general/native/MD/public/default/dependency/production/data-license gates remain
+closed; version 0.10.2, old failures, fixed-source conflicts, ambient 815/historical
+814, optional dependencies and WP2F timeout stay visible. No release or main merge.
