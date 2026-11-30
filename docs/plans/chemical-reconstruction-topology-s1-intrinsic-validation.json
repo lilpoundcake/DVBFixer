@@ -1,0 +1,85 @@
+{
+  "schema": "dvbfixer.chemical-topology-s1-intrinsic-validation.v1",
+  "date": "2026-11-30",
+  "baseline_commit": "91d7299",
+  "branch": "feature/chemical-reconstruction",
+  "version": "0.10.2",
+  "profile": "docs/plans/chemical-reconstruction-topology-s1-v1.md",
+  "profile_sha256": "9a879a171cd489e1a1ed1fcda78c1f4c2aac5f4cd41e4f6256a08e0ffd81e834",
+  "ledger": "docs/plans/chemical-reconstruction-topology-s1-controls-v1.json",
+  "ledger_sha256": "52d5040306af35b82bad789cd5c073eb7d2d0f548ff96953f6c99c6920b56375",
+  "status": "private-intrinsic-mechanism-implemented-synthetic-unit-tested-no-source-placement-or-scientific-run",
+  "authorization": "User approved the intrinsic implementation slice after 91d7299, with explicitly labelled synthetic unit starts/solves. No source-bound starts, source/native cohort or separately retained scientific control execution is authorized by that approval.",
+  "owners": {
+    "cycle_s1_intrinsic_contract.py": "Distinct synthetic-geometric and source-bound scalar problem contracts; complete indexed graph metrics, exact profile/ledger binding, scalar adapters and bounded branch/seed/audit/result traces. Synthetic geometry has no chemical identities/constraints and cannot enter the source adapter. Source caller must reauthenticate existing admission outside the kernel.",
+    "cycle_s1_intrinsic_geometry.py": "One canonical regular-exterior/uniform-Dirichlet scaffold per supported face/orientation, proper gauge and free a-b length, finite intrinsic bounds, complete normalized metric/constraint/separation residual and hard vectors plus full bounded-face halfspaces/vertex/nonincident-segment margins. Optimizer segment primitive is separate from independent shape predicates. No retry, alternate seed, ideal overlay or source frame.",
+    "cycle_s1_intrinsic.py": "Effective SLSQP-option/dependency preflight before coordinates; frozen SLSQP two-point/maxiter600/ftol1e-10/step1e-6/workers1; shared 100000 objective+inequality callback limit with blocked100001 counted/not evaluated; independent initial/raw/rounded audits; all face/orientation labels retained; complete-prefix/last-finite abort evidence; exclusive no-resume directories and durable no-replace payloads with manifest-last hashes. No scientific matrix driver or automatic execution approval.",
+    "cycle_s1_intrinsic_audit.py": "Independent scalar/shape/gauge/bounds/raw-rounded acceptance and saved scaffold equations/proper transport; never calls constructor, direct solve or optimizer. Stored optimizer vectors additionally use shared arithmetic re-evaluation, explicitly NOT independent numerical acceptance. Counters, solver status and failed-solve reports remain telemetry, not a verified optimization trajectory or proof of chemical infeasibility."
+  },
+  "implementation_limits": {
+    "source_starts_or_source_frame_proposals": 0,
+    "source_placement": "Not implemented: SourcePlacementView, rigid/flexible source starts/solver, context attachment search, source-bound raw/rounded/global-L/transport acceptance and source publication remain absent.",
+    "acceptance": "Branch intrinsic_passed needs solver success plus independent raw AND rounded intrinsic audits. All passing intrinsic labels remain available without best-native or lowest-objective pruning. This does not approve chemical/source geometry, H-parent, MD, public/production use or broader qualification.",
+    "storage": "Unit-owned roots are retained below evidence_root/unit-01. A scientific caller would additionally need explicit project-owned execution approval and sealed code/runtime/JUnit/input/profile/ledger snapshot, not created here. Directory existence or complete.json without the manifest is not a committed readable run. Never adopt/overwrite a reservation.",
+    "codec": "One new standalone IntrinsicResult root/import only; prior variants/parser budgets and S1/S0 contracts unchanged.",
+    "public_default_dependency_license_release_or_main_merge_changes": false
+  },
+  "retained_unit_mechanism_outcomes_not_scientific_sampling": {
+    "inputs": "The five frozen intrinsic scalar graph definitions, exercised within implementation unit tests. Additional K4 direct-solve and numerical fault probes are separately labelled unit inputs, not new chemical controls. Source adapters are only tested for scalar identity/metric/count mapping, without initializing source coordinates.",
+    "labels": 18,
+    "unsupported_face_labels": 8,
+    "actual_SLSQP_calls_in_one_retained_five_input_unit_invocation": 10,
+    "solver_successes": 4,
+    "raw_and_rounded_intrinsic_passes": 4,
+    "cases": [
+      {"id":"regular-six","labels":2,"solver_calls":2,"solver_successes":2,"raw_rounded_passes":2},
+      {"id":"regular-five","labels":2,"solver_calls":2,"solver_successes":2,"raw_rounded_passes":2},
+      {"id":"fused-five-six","labels":6,"unsupported_face_labels":4,"solver_calls":2,"solver_successes":0,"raw_rounded_passes":0,"findings":"Both supported orientations return metric violations, raw and rounded; retained failures, no retry/tuning."},
+      {"id":"fused-six-six","labels":6,"unsupported_face_labels":4,"solver_calls":2,"solver_successes":0,"raw_rounded_passes":0,"findings":"Both supported orientations return metric violations, raw and rounded; retained failures, no retry/tuning."},
+      {"id":"inconsistent-triangle","labels":2,"solver_calls":2,"solver_successes":0,"raw_rounded_passes":0,"findings":"Metric-contradiction negative remains rejected in both orientations."}
+    ],
+    "independent_native_or_source_samples": 0,
+    "interpretation": "35 unit tests passing means mechanism checks passed, NOT that all positive-designed geometries passed. Fused designs failed under the unchanged prospective profile. These results are not an aromatic fix, native comparison, initializer-only causal proof or a qualification rate. Focused/full-suite repeats are repeated unit tests, not independent samples. Preserve failed geometry rather than change bounds/seeds/optimizer after seeing it."
+  },
+  "checks": {
+    "new_unit": {"passed":35,"failures":0,"errors":0,"junit":"unit-01.xml","sha256":"1530f02dbc678689b12f205c65b4074a46843705960b00109e738fa1cbee734c"},
+    "focused": {"passed":568,"failures":0,"errors":0,"junit":"focused-01.xml","sha256":"3f4b62f4045d4ecd34bdc7404640059b637600301f6ce8817ed7540a0560b385"},
+    "full_fast": {"passed":4412,"failures":0,"errors":0,"existing_optional_skips":3,"slow_deselected":33,"junit":"fast-01.xml","sha256":"5f226257003222ab1a9322effa946e90c8d491c2431583115d44021c1020f15f"},
+    "coverage": "Exact SLSQP dispatch and one-call/start, singular direct-solve and nonfinite callback paths, 100000/100001 shared callback and 65536/65537 vector guards without fabricated oversized graphs, all label accounting, no clipping/retries, source adapter isolation, no constructor/direct-solve/optimizer readback, separate independent acceptance, false success with bad geometry, scalar/seed/variable/rounding/audit/vector/label/status tampering, missing/unsupported runtime before coordinates, RuntimeError/KeyboardInterrupt abort and no-completion retention, hash/manifest/no-resume checks.",
+    "scoped_strict_typing": {"passed_files":65,"log":"mypy-scoped-01.log","sha256":"b0ace9fa65214a0173d654eb85c8e448e9b3ef16afd34ed8ee583a66146336f1"},
+    "source_bound_strict_typing": {"passed_files":66,"log":"mypy-source-bound-01.log","sha256":"e01191578d3a3bac202cef72aec747f3048def999e4a0906368a5b91b8849682"},
+    "ambient_strict_typing": {
+      "status":"not-green-identical-to-contemporaneous-shadow-baseline",
+      "current_errors":815,"shadow_errors":815,"added":0,"removed":0,"historical_pre_S0_errors":814,
+      "baseline":"91d7299 codec shadow with all four new intrinsic modules excluded; identical diagnostic multisets. Old acpype_export.py:964 untyped writeGromacsTopolFiles diagnostic remains; cause of historical drift not established.",
+      "log":"mypy-ambient-01.log","sha256":"16b54a932694bb9120de31198accd86d4ebd4e22c8aa3f2dc7dfe2b008205f1d",
+      "shadow_log":"mypy-ambient-shadow-baseline-01.log","shadow_sha256":"cc8734f065727244d5f69f9f51c0a5dc8cd79b5152c9a525ff3f7257c94b7afb",
+      "baseline_codec":"baseline-research-decode.py","baseline_codec_sha256":"e7461cce452a23480e8125b40c2a8186f2c5be4cab1449044a80a364b876284c"
+    },
+    "ruff":"passed: source and new tests",
+    "maps_versions_generated_links_hashes_whitespace":"passed: 14 resource pins, source/JUnit/typing/codec/33 unit payload hashes, 1197 immutable baseline files, 99 local links, old complete/partial/diagnostic evidence, maps/version/generated CLI/GUI/whitespace; fixture manifest covered by full fast suite"
+  },
+  "source_sha256": {
+    "src/dvbfixer/chemical_reconstruction/cycle_s1_intrinsic_contract.py":"94781877cc6af6bbaa648ec4651b2787ce6f5faf70a15b5f6015f9b669d70239",
+    "src/dvbfixer/chemical_reconstruction/cycle_s1_intrinsic_geometry.py":"61e0b04a7971d4179d899a2bbb98c18213c82c4fabd837fedf3b357c81221a89",
+    "src/dvbfixer/chemical_reconstruction/cycle_s1_intrinsic.py":"e3aaaa1a3cfb0c097d54e9a02554978955d633400b7e484a0aa48e18945a824d",
+    "src/dvbfixer/chemical_reconstruction/cycle_s1_intrinsic_audit.py":"5fb21076e40e2a5ef1750bb565054d74bf10a75656769c6d753d30d29117eee8",
+    "src/dvbfixer/chemical_reconstruction/research_decode.py":"e7a9724f4788a47490918a0b97406d777024bc824e50d2b6d473b4d80bbf2048",
+    "tests/test_chemical_reconstruction_cycle_s1_intrinsic.py":"20e64021ce26b2b6b82a1c0a4878ffa99f755f47530411c7ee8ea581de6cef1b"
+  },
+  "evidence_root":"tmp/chemical-reconstruction-cycle-solver-v1/topology-s1-intrinsic",
+  "unit_outcome_evidence": {
+    "summary":"unit-outcomes-01.json","summary_sha256":"2cd6f0d3e5006dba25a7640550697ede951a64f7292b2b6cf47ed474a320a1e3",
+    "script":"unit-summary.py","script_sha256":"d7729bbec1917d8518e7aba5cb3bce4d8b9955ed0b21b1937f6625c6c27fbe6c",
+    "unit_payloads":"Per-case exclusive manifest-last payloads under unit-01/test_frozen_scalar_inputs_unit0..4/unit-evidence; all five graph inputs and all failed/unsupported labels retained unchanged. Summary reads existing JSON only, not a resample or constructor replay."
+  },
+  "static_compatibility": {
+    "checker":"verify.py","checker_sha256":"019a37da0319aabf37248e793057e03c146f0e04bf62a8c5aab2e3a5c8aeb020",
+    "report":"compatibility-01.json","report_sha256":"2344547c317e9edd1c427883ffdd1f1340f7d5e40d57a2effc755a1a02d5def2",
+    "old_complete_partial_diagnostic_members":[1184,54,9],
+    "new_numeric_or_constructor_replay_calls":0,
+    "is_scientific_execution_preflight":false
+  },
+  "next_gate":"Read-only diagnosis/review of retained fused-unit metric failures before considering any prospective numerical amendment or further placement implementation. No new starts or retries from this diagnostic step; scientific controls require separate approval/new sealed snapshot. Source placement and source/native qualification remain unopened.",
+  "unchanged_evidence_and_limits":"R1 protocol 26dd7ed/amendment 02978ee, S0 f199c5d/cb38ab7, S1 profile e351f8b and first slice 91d7299 remain unchanged. Preserve prior aromatic rejections, conditional PRO gains, fixed-port conflicts, optional dependencies and WP2F timeout. No general/native/H-parent/MD/public/default/dependency/production/data-license approval or release/main merge."
+}

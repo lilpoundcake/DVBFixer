@@ -23,9 +23,12 @@ The [S1 numerical profile](chemical-reconstruction-topology-s1-v1.md) and
 at **e351f8b**. Its first private scalar-view/admission/coverage and independent
 shape-predicate slice is now implemented; see
 [validation](chemical-reconstruction-topology-s1-contract-validation.json).
-No starts, intrinsic bodies, direct solves or optimizer dispatch are implemented.
-Next gate is explicit approval for the intrinsic-stage implementation slice;
-scientific numerical execution needs later separate approval/new snapshot.
+The subsequent [intrinsic mechanism](chemical-reconstruction-topology-s1-intrinsic-validation.json)
+is now implemented and synthetic-unit-tested: 35 new tests, with source starts/
+placement still absent. Regular 5/6 unit inputs pass; BOTH fused inputs fail
+metrics in both orientations under the unchanged profile. Preserve those failures;
+next gate is read-only diagnosis/review, not a retry/profile change or source run.
+Scientific numerical execution still needs separate approval/new snapshot.
 Preserve all [diagnosis](chemical-reconstruction-aromatic-diagnosis-v1.json)/
 [cohort](chemical-reconstruction-cycle-cohort-results-v1.json) negatives and fixed
 source conflicts. Historical ambient mypy was 814; current is 815, exactly reproduced
@@ -2928,3 +2931,73 @@ raw/rounded/global-L/transport acceptance and numeric publication remain absent.
 Scientific control execution still requires explicit separate approval and a new
 sealed code/runtime/profile/ledger/input/JUnit snapshot. No native cohort or broader
 H/public/default/production/license qualification; version remains 0.10.2.
+
+## S1 intrinsic mechanism — synthetic unit implementation, fused failures retained
+
+After **91d7299**, user approved the intrinsic-stage implementation, with explicitly
+labelled synthetic unit coordinates/SLSQP calls, NOT source placement or a scientific
+control/native cohort. See [intrinsic validation](chemical-reconstruction-topology-s1-intrinsic-validation.json)
+for exact source/evidence hashes and qualification limits. The frozen S1 profile/
+ledger and prior contracts/results remain unchanged; no alternative seed/solver/
+tolerance/domain amendment was made after observing a failed unit geometry.
+
+Private owners are `cycle_s1_intrinsic_contract.py`,
+`cycle_s1_intrinsic_geometry.py`, `cycle_s1_intrinsic.py` and
+`cycle_s1_intrinsic_audit.py`. Synthetic geometric authority is explicitly distinct
+from source-bound scalar input, with no fabricated chemical identities or source
+admission. Source adapters only project already authenticated intrinsic scalar views;
+their tests check identity/metric/vector counts WITHOUT constructing source starts.
+One additional standalone result codec root/import preserves old limits/variants.
+
+The mechanism builds exactly one canonical regular-exterior/uniform-Dirichlet
+scaffold per supported S0 face/orientation; uses only proper intrinsic gauge,
+retains variable a-b length and refuses invalid seed bounds without clipping.
+One frozen SLSQP call/start uses declared metric/constraint/separation terms and
+full bounded-face/vertex/nonincident-segment inequalities. Exterior convexity is
+not a final constraint. It checks effective workers/relative-step options before
+coordinates, counts objective AND inequality callbacks (including invalid/finite-
+difference calls), blocks/counts 100,001st without evaluating it and enforces
+65,536-scalar vector limits. No retry, alternate optimizer, repair or native input.
+
+Independent raw/rounded scalar/shape/gauge/bounds audits, not `success` alone,
+govern intrinsic_passed. All passing intrinsic labels remain unpruned; no lowest-
+objective/native selector exists here. Saved readback verifies scaffold equations/
+proper gauge, input/labels/rounding and independently remeasures geometry without
+constructors, direct solve or optimizer. Stored optimizer vectors additionally use
+shared arithmetic re-evaluation, NOT a second independent numerical implementation;
+solver status/counters/failed-solve explanations remain telemetry, not trajectory
+proof or demonstrated chemical infeasibility.
+
+Exclusive private evidence roots retain complete-prefix and last-finite state on
+RuntimeError/KeyboardInterrupt, with no silent resume/adoption. Durable no-replace
+payloads and manifest-last hashes establish completion; directory existence or a
+complete.json without its index is not readable completion. Unit-owned artifacts
+are under `tmp/chemical-reconstruction-cycle-solver-v1/topology-s1-intrinsic/`.
+These are private intrinsic traces, not PDB/public diffusion bundles or a scientific
+execution snapshot. Full source-byte/admission/runtime qualification stays external.
+
+**35 new unit tests**, **568 focused** and **4,412 full-fast** pass (three existing
+optional skips, 33 slow deselected).
+Scoped/source-bound strict typing passes **65/66 files**; ambient **815** exactly
+matches the 91d7299-codec/new-intrinsic-modules-excluded shadow baseline, zero delta.
+Old 814 drift, optional dependencies and earlier WP2F timeout remain visible.
+
+**Crucial unit outcomes:** one retained invocation of the five scalar input
+definitions has **18 labels**, **8 unsupported-face labels** and **10 actual SLSQP
+calls**. Regular six/five pass raw/rounded in both orientations (**4 total passes**).
+Fused five/six and six/six each retain both supported orientations with unsuccessful
+solver status and raw/rounded **metric violations**; the inconsistent triangle also
+rejects both orientations. Passing the implementation tests is NOT passing every
+positive-designed geometry. No unit success-rate requirement was added, no failed
+branch discarded and no profile tuning/retry used. Focused/full-suite repeats are
+unit tests, not independent samples. Additional K4 singular/direct-solve and fault
+probes are synthetic mechanism tests, not qualified chemical components.
+
+**Next:** read-only diagnosis/review of the retained fused-unit failures and intrinsic
+implementation before any prospective numerical amendment or placement work. Do not
+generate new starts/retries merely to diagnose. A new scientific control run still
+requires explicit approval and a sealed code/runtime/JUnit/input/profile/ledger
+snapshot. SourcePlacementView, source-frame rigid/flexible starts/solver, full-context
+source acceptance/global-L checks, source publication and native/H-parent/MD/public/
+default/dependency/production/license qualification remain absent/unopened. No release
+or main merge; version remains 0.10.2.

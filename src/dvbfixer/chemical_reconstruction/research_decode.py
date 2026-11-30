@@ -20,6 +20,7 @@ from .cycle_audit import CycleGeometryAudit, CyclePairAudit
 from .cycle_contract import CycleConstructionProblem, CyclePlanningAdmission
 from .cycle_initialization import CycleInitializerRecord
 from .cycle_s1_contract import S1Admission
+from .cycle_s1_intrinsic_contract import IntrinsicResult
 from .cycle_solve_plan import CycleSolvePlan
 from .cycle_solver import CycleConstructionResult
 from .cycle_solver_audit import CycleConstructionAudit
@@ -50,7 +51,7 @@ ROOTS = (ReconstructionRequest, DeclaredPeptideAuthority, ConformerSearchResult,
          ProjectedHeavyParent, ProjectedHydrogenResult, IncomingCarbonylTypeProof, IncomingSourceBinding, IncomingTypeCatalog,
          SeededHeavyBaseline, CommonHeavyMeasurement, CycleConstructionProblem, CyclePlanningAdmission, CycleInitializerRecord,
          CycleSourceMetadata, CycleGeometryAudit, CyclePairAudit, CycleSolvePlan, CycleConstructionResult, CycleConstructionAudit,
-         CycleTopologyPlan, S1Admission)
+         CycleTopologyPlan, S1Admission, IntrinsicResult)
 VARIANTS: dict[type, tuple[type, ...]] = {
     PlanarPortDeclaration: (PlanarPortDeclaration, TypeProvenPlanarPortDeclaration),
     ReconstructionRequest: (ReconstructionRequest, PreparedContextRequest, HeavyConditionedRequest, ProjectedConditionedRequest),
