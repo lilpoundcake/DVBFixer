@@ -1,0 +1,100 @@
+{
+  "schema": "dvbfixer.chemical-topology-s0-validation.v1",
+  "date": "2026-11-30",
+  "branch": "feature/chemical-reconstruction",
+  "baseline_commit": "f199c5d",
+  "prospective_plan": "docs/plans/chemical-reconstruction-topology-embedding-v1.md",
+  "prospective_plan_sha256": "aeaae9083273875ddb793d59c3c2b479502bbcf35e52fd5202980abd57ce5b3a",
+  "control_matrix": "docs/plans/chemical-reconstruction-topology-embedding-controls-v1.json",
+  "control_matrix_sha256": "f57b6c6497994afbe61a58d1126911c7f6236991ebe95cd785638ee3680b7635",
+  "status": "S0-private-metadata-planner-and-proof-readback-implemented-no-numerical-embedding",
+  "scope": {
+    "owners": ["cycle_topology_graph.py", "cycle_topology_plan.py", "cycle_topology_readback.py"],
+    "input": "Existing admitted CycleConstructionProblem; source byte authentication stays outside S0 under existing owners. No new source envelope or chemical qualification.",
+    "metadata": "Complete heavy graph components/bridges/biconnected blocks/articulations, cycle rank, node-to-block aliases and edge assignment; exact generated islands, directed attachments/real graph boundaries and separate observed frame anchors; authority/constraint/context/policy/source digests.",
+    "plane_proof": "Canonical cyclic neighbour orders, complete dart walks, genus-zero Euler/simple facial proof, exact labelled outer-face alternatives, global-reversal canonicalization with both future orientation tokens retained. No atom-identity automorphism merging or arbitrary SSSR/longest-cycle face selection.",
+    "eligibility": "Explicit aromatic or full-block plane-constraint authority supplies a candidate family only. Mixed authority remains unqualified; saturated PRO remains nonplanar-embedding-family-not-qualified. Spiro/shared cyclic articulations and complex bounded-face incidence retain placement-unqualified diagnostics.",
+    "placement_and_geometry": "No DOF-solving, intrinsic embedding, pose fitting, coordinate API, optimizer, native scoring or H-parent. Topology-only plans retain all numerical/geometry/public readiness flags false.",
+    "metadata_payload": "No prepared/withheld source bytes, observation positions, ideal Cartesian positions, starts or reference candidates stored in CycleTopologyPlan; exact provenance digests remain bound.",
+    "codec": "One new standalone metadata root/import only. Old codec normalized bytes match f199c5d; old parser limits and polymorphic variants unchanged.",
+    "numerical_construction_defaults_dependencies_public_API_or_license_changes": false,
+    "new_S0_generated_coordinates_or_tracked_source_scientific_samples": 0,
+    "version_unchanged": "0.10.2"
+  },
+  "budgets_and_failure_semantics": {
+    "inherited_nodes_edges_generated_variables": [64, 128, 16],
+    "rotation_candidates_per_block": 4096,
+    "embedding_outer_face_candidates_per_problem": 256,
+    "raw_rotation_count": "Product of (degree-1)! before global-reversal equivalence, counted before enumeration. K5 retains exact 7776 count and zero evaluated candidates, as a budget refusal rather than a proof of nonplanarity.",
+    "enumeration_exhaustiveness": "Proof-only, proven graph-nonplanar, rotation-budget and embedding-budget outcomes remain distinct. First blocked embedding candidate is retained in counts with no usable truncated list; complete per-block proofs may remain as diagnostic metadata if their joint Cartesian product exceeds the problem budget, but no partial joint alternatives are selected/materialized.",
+    "graph_nonplanarity_is_chemical_infeasibility": false,
+    "other_failures": "Fixed-source conflicts and unsupported source/resource states stay with existing admission owners before S0; no blanket ValueError-to-chemical-refusal fallback. Metadata planning is not numerical feasibility."
+  },
+  "independent_saved_readback": {
+    "source_binding": "Rebinds all metadata/digests/roles to the original admitted problem, not a cached plan alone.",
+    "graph_inventory": "Separate deletion-based connectivity, bridge/articulation checks, block biconnectivity/cycle-rank additivity/block-cut forest maximality, complete edge partition and exact shared-atom alias proof.",
+    "plane_enumeration": "Separate recursive enumeration checks counters/exhaustiveness/status and exact canonical candidate set; rewalks darts and verifies face incidence/Euler/orientation/outer-face/placement diagnostics. Does not call compiler, inventory builder or enumeration producer.",
+    "coordinate_constructors_and_numerical_engines_disabled_in_tests_and_retained_controls": true,
+    "approval_flags": "coordinates_produced, embedding_ready, geometry_approved, solver_defined, H_parent_approved, source_coverage_verified, md_ready, constructor_approved and production_enabled are false."
+  },
+  "checks": {
+    "new_tests": 69,
+    "frozen_symbolic_graph_specs_exercised": 10,
+    "future_geometry_families_not_executed": 14,
+    "coverage": "Simple/fused/spiro/chorded/theta/disconnected/nonplanar graphs; chemical PHE/TYR/TRP/HIP metadata; all seven PRO subsets and separated generated islands; explicit/mixed plane authority; exact lower-case chain/insertion/occurrence identity; source/authority/context/policy/boundary/role/face/counter/status/cache tampering, strict numeric representation, compiler/constructor-disabled decode/readback.",
+    "budget_controls": "Production 4096-rotation prism boundary and 16384 overflow; K5 7776 refusal; 243/729 complete joint-candidate product checks. The embedding first-blocked-candidate path uses an explicitly labelled two-choice metadata-only unit injection on a three-choice graph, not a changed production budget or scientific run.",
+    "focused": {"passed": 486, "failures": 0, "errors": 0, "junit": "focused-01.xml", "sha256": "94b588ca67ab3ff17890477e4802d7a8256a1ede01a34441cca5fe22a94eded6"},
+    "split_boundaries": {"passed": 766, "failures": 0, "errors": 0, "junit": "boundaries-01.xml", "sha256": "e5baaab50defbf78696eef8895edd982aa6ec09ab5f276fc1ec377247259191b"},
+    "full_fast": {"passed": 4330, "failures": 0, "errors": 0, "existing_optional_skips": 3, "slow_deselected": 33, "junit": "fast-01.xml", "sha256": "992c30997c190840b88b120fd977d1b9ac1afc1f6afeb26f780c7ff87b21b05d"},
+    "existing_numerical_unit_tests_are_new_scientific_samples": false,
+    "ruff": "passed: src/dvbfixer and new tests",
+    "scoped_strict_typing": {"passed_files": 58, "log": "mypy-scoped-01.log", "sha256": "8797c60315242ee16057cb107ea1ec62e2678d358c86bc2be797e23d87e87578"},
+    "source_bound_strict_typing": {"passed_files": 59, "log": "mypy-source-bound-01.log", "sha256": "960745a059df2e6bf5556b518f6404c7707247bf3da084d48c3008145eb95a5d"},
+    "ambient_strict_typing": {
+      "status": "not-green-no-S0-delta-against-contemporaneous-shadow-baseline",
+      "historical_errors": 814, "current_errors": 815, "shadow_baseline_errors": 815,
+      "new_vs_shadow": 0, "removed_vs_shadow": 0,
+      "additional_vs_historical": "src/dvbfixer/acpype_export.py:964: Call to untyped function writeGromacsTopolFiles in typed context [no-untyped-call]",
+      "baseline_control": "Old f199c5d codec supplied with --shadow-file and all three new S0 modules excluded; identical full diagnostic multiset. acpype_export.py itself is byte-identical to f199c5d. Cause of historical-to-current drift is not established; no skip/ignore or unrelated source fix added.",
+      "log": "mypy-ambient-01.log", "sha256": "1f5caf992206759a65718eb273ec528bb7983eca0ffc0e43c303cbbb8b521f52",
+      "shadow_log": "mypy-ambient-shadow-baseline-01.log", "shadow_sha256": "e72f52955e73e7bf681319368aa1616f84b0f2d68ea7a0bb3e706ebada0e06d7"
+    },
+    "maps_versions_generated_fixture_links_hashes_whitespace": "passed: fixture manifest covered in 766 boundary tests; all S0 source/artifact/JUnit/typing/baseline/25-file replay hashes/counts and 92 local plan/handoff links verified; original complete/partial/diagnostic evidence unchanged; agent maps/version/generated CLI/GUI/whitespace pass"
+  },
+  "retrospective_metadata_controls_not_native_cohort": {
+    "source": "Already saved cohort-02 problem DTOs; no new source selection, coordinates, proposals or native extraction",
+    "inherited_declared_slots": 30, "existing_admitted_problems": 23,
+    "planned_topology_only": 8, "unqualified_saturated_PRO": 15,
+    "prior_no_problem_entries_preserved": 7,
+    "no_problem_breakdown": "Six existing fixed-source refusals and one absent TRP; never reclassified by S0",
+    "compiler_enumerator_constructor_disabled_readback": "passed",
+    "byte_identical_metadata_replay_files": 25,
+    "independent_scientific_samples_or_geometry_passes": 0,
+    "metadata_preflight_is_numeric_execution_permission": false
+  },
+  "source_sha256": {
+    "src/dvbfixer/chemical_reconstruction/cycle_topology_graph.py": "5744c1c8eb0a5cd1b6b2eafa9f6190af4951de5a212bf54db56288bf223ae539",
+    "src/dvbfixer/chemical_reconstruction/cycle_topology_plan.py": "1ee267fa6b6f3daffed7b93b4b63534613c086000736682504d1561b2199fd6a",
+    "src/dvbfixer/chemical_reconstruction/cycle_topology_readback.py": "2e8f0147ff9ff347015c1381863b561f94c9ec7d464e4f40e089a9e9309a4baf",
+    "src/dvbfixer/chemical_reconstruction/research_decode.py": "fb7ee8b05f475b27eb83ce95f7d0c7188c2fd8e26a6dc8419ebb0570c030c06c",
+    "tests/test_chemical_reconstruction_cycle_topology.py": "09ecc90342f974e3984f31089f2add60a1893e0ade37004c85cd334bb1b19d52"
+  },
+  "evidence": {
+    "root": "tmp/chemical-reconstruction-cycle-solver-v1/topology-s0",
+    "artifact_sha256": {
+      "controls.py": "ff7a225534ff8aaf9872d94b9e2858b598110d07870821d8b8cce32c738cf9ec",
+      "controls-01/preflight.json": "eb943bdaaa85955d0e4ea10d1e8f55bf0414a952b0b4c36b60188f972153f68c",
+      "controls-01/summary.json": "b046c65840dfa7033d6409f038a629bb093a9db913e94b12869b2e2ab3d4c1bd",
+      "controls-01.log": "92be512998d95bc207fec70ddc7319aaa4675f28fb56186885e3d42bf918d8d0",
+      "readback-01.log": "fd72fd856310756717f8366a1c1c790ef0327dcca1d23f129344001490ab88ff",
+      "replay-check-01.json": "0ced7369764c265ba3e8fbd0f4c5d42ec972214fcc849bf28d9cc2deddfa9f7c",
+      "baseline-research-decode.py": "4cf65f3447d5159e12a8eec666966d05158504b0961fb248ebe4a9900374dc71",
+      "compatibility-01.json": "4c8e863245ac45b635e6b8dc5db6b9a22cf89d13038282d52068348c028e7d87",
+      "history-01.log": "6f18dcf26cc8bae62464dccca5fb2828d3b4af0420d8020e9587c445ffce5eb0"
+    },
+    "historical_verification": {"path": "tmp/chemical-reconstruction-cycle-runner-v1/topology-s0-history-01.json", "sha256": "3e17845904b0eee4e0439f993c67a57eb83bff149795215b729057866b81aedb", "byte_identical_scientific_replay_pairs": 525, "saved_R1_cases_audited_without_constructors": 3},
+    "old_scientific_results_reclassified_or_rerun": false
+  },
+  "next_gate": "Separately specify/freeze S1 intrinsic embedding and attachment/placement/search numerics, scalar-only input view, gauges/seeds/solvers/margins/start counts/domains/budgets and exact independent synthetic geometry controls before any new coordinates. No numerical-ready implication from S0 metadata success.",
+  "remaining_gates": "Intrinsic metric embedding, observed-boundary placement/DOFs, embedding-preserving joint search, new numerical controls/cohorts, H-parent/general/native/full-complex/MD qualification and public/default/dependency/production/data-license changes remain unopened. Preserve all old R1 aromatic failures, conditional PRO gains, fixed-source conflicts, optional dependencies and WP2F timeout."
+}

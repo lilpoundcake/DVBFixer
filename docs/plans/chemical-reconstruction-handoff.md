@@ -10,17 +10,19 @@ reconstruction and scientific acceptance remain
 incomplete. This document is the **starting point for
 future reconstruction work**, not a claim that a universal tool has shipped.
 
-**Current continuation:** A separate prospective
-[topology-aware embedding plan](chemical-reconstruction-topology-embedding-v1.md)
-and [coordinate-free control matrix](chemical-reconstruction-topology-embedding-controls-v1.json)
-are now documented, NOT implemented or numerical-ready. Next after explicit approval:
-**S0 metadata-only** graph/authority/boundary/rotation-system/face planning and
-independent readback/tests, with no coordinate API or native cohort. Intrinsic
-embedding/placement/search requires a later complete numerical freeze. Preserve
-the [aromatic diagnosis](chemical-reconstruction-aromatic-diagnosis-v1.json),
-all [cohort outcomes](chemical-reconstruction-cycle-cohort-results-v1.json) and the
-two immutable PRO port conflicts; topology is a hypothesis, not a proved fix.
-No new poses, optimizer calls, sampling, source repair or public/H/general approval.
+**Current continuation:** **S0 metadata-only** graph/authority/boundary/rotation/
+face compiler and independent saved-proof readback are implemented under the
+unchanged [prospective plan](chemical-reconstruction-topology-embedding-v1.md)
+and [control matrix](chemical-reconstruction-topology-embedding-controls-v1.json).
+See [S0 validation](chemical-reconstruction-topology-s0-validation.json): 69 new
+tests, 486 focused, 766 boundaries and 4,330 fast passes. Eight retrospective
+aromatic metadata plans and 15 unqualified PRO records are NOT geometry results;
+seven inherited no-problem slots remain explicit. No new coordinates/native cohort.
+Numerical embedding/placement/search remains unimplemented and requires a separately
+frozen S1 specification. Preserve all [diagnosis](chemical-reconstruction-aromatic-diagnosis-v1.json)/
+[cohort](chemical-reconstruction-cycle-cohort-results-v1.json) negatives and fixed
+source conflicts. Historical ambient mypy was 814; current is 815, exactly reproduced
+by an old-codec/new-modules-excluded shadow baseline, with no S0 diagnostic delta.
 Protocol **26dd7ed**, amendment **02978ee**, old evidence/gates and version 0.10.2
 remain unchanged.
 
@@ -2734,3 +2736,79 @@ topology. Then separately freeze the complete numerical profile before construct
 implementation and separately authorize scientific execution. All prior failures,
 conditional PRO gains, source conflicts, ambient/dependency/timeout states and
 H/public/default/dependency/production/license gates remain unchanged.
+
+## S0 implemented — pure topology proof, no geometry (2026-11-30)
+
+User explicitly approved S0 after **f199c5d**. The private owners are
+`cycle_topology_graph.py`, `cycle_topology_plan.py` and
+`cycle_topology_readback.py`; see [validation](chemical-reconstruction-topology-s0-validation.json)
+for code/test/evidence hashes, exact scope and open gates. No native cohort, scalar
+metric changes, intrinsic/placement/search DTOs, coordinate API, new dependency,
+public Strategy/default, H integration or production/license capability was added.
+The input remains an existing admitted `CycleConstructionProblem`; source byte
+authentication stays with its existing external owner. S0 does not widen admission.
+
+The compiler inventories complete heavy components/bridges/biconnected blocks/
+articulations, cycle rank, unique node/block aliases and edge assignment. It binds
+authority/source/observation/constraint/context/policy digests, generated islands,
+directed attachments and true graph boundaries separately from observed frame
+anchors. The saved metadata contains no ideal/observed Cartesian poses, starts or
+references. Aromatic/full-block plane authority gives only a candidate family;
+mixed authority and saturated PRO are unqualified rather than forcibly planar.
+Shared cyclic articulations/complex face incidence retain placement diagnostics.
+
+Plane proof enumerates canonical cyclic neighbour orders and complete dart/face
+walks with genus-zero Euler/simple-face checks. It retains exact outer-face
+alternatives and both future orientation tokens without atom-identity merging.
+TRP's three outer-face candidates remain visible; only one has the simple edge-fused
+bounded-face incidence diagnostic. This is NOT convexity, metric feasibility or
+qualified source-frame placement. Every numerical/geometry/H/public approval flag
+stays false, including for `planned-topology-only` status.
+
+Budgets remain **4,096 rotation candidates/block** and **256 joint embedding/
+outer-face choices/problem**, with inherited graph/generated/parser limits. Counts
+are exact where complete; a blocked per-block candidate records a refusal/count
+without a usable truncated list. Complete per-block proofs can remain diagnostic
+when their product exceeds 256; no truncated joint alternatives are produced.
+Graph-theoretic nonplanarity, resource refusal and chemical/placement qualification
+are different states. K5's 7,776 raw rotations cause budget refusal, not a claimed
+nonplanarity proof. K3,3 is exhaustively graph-nonplanar within budget.
+
+Saved readback does not call compiler, inventory builder, enumeration producer,
+coordinate constructors or numerical engines. It uses deletion-based connectivity,
+bridge/articulation and block-biconnectivity checks, cycle-rank additivity/block-cut
+forest maximality, edge partition/shared aliases and a separate recursive exhaustive
+rotation readback with dart/face/orientation/outer-choice proofs. Source/digest/
+boundary/authority/counter/cache tampering and strict numeric representation are
+covered. Codec delta is ONE standalone metadata root/import, normalized byte-identical
+to the old codec otherwise; no old variants/parser limits were changed.
+
+**69 new tests**, all ten coordinate-free graph controls, **486 focused**,
+**766 split boundaries** and **4,330 full-fast passed** (three existing optional
+skips, 33 slow deselected). The 14 prospective geometry-control families are NOT
+executed. Existing numerical unit tests in the suite are not new scientific samples.
+Ruff and scientific scoped/source-bound mypy pass 58/59 files.
+
+Ambient typing remains NOT GREEN: historical 814 diagnostics became **815** on the
+current host. The extra untyped `writeGromacsTopolFiles` call in unchanged
+`acpype_export.py:964` also appears with the old f199c5d codec supplied by mypy
+`--shadow-file` and all three new S0 modules excluded. Full diagnostic multisets
+are identical (zero S0 additions/removals). Do not call this an unchanged 814-error
+pass or hide it with skip/ignore; the cause of historical/current drift is not
+established and no unrelated source fix was made. The shadow evidence is retained.
+
+Retrospective metadata controls reuse only the **23 saved admitted problem DTOs**
+from cohort-02: eight aromatic `planned-topology-only`, 15 unqualified PRO, plus
+seven explicit inherited no-problem entries (six fixed-source refusals and absent
+TRP). No new source selection, native extraction, poses, optimizers or independent
+samples. Compiler/engine-disabled readback passes; **25 metadata replay files**
+are byte-identical. Prior six validation pin sets, all 525 historical scientific
+replay pairs and three saved R1 synthetic readbacks verify without resampling.
+Original cohort-01/02 and diagnostic evidence remain unchanged. Old numerical
+preflights are historical/stale for changed code, not reused as new run permission.
+
+**Next:** separately specify/freeze S1's scalar-only numerical view, intrinsic metric
+embedding, observed-boundary placement/DOFs and search profile, including exact
+gauges/seeds/solvers/shape margins/start counts/domains/budgets and independent
+synthetic coordinate controls BEFORE any new coordinates. S0 success does not
+prove a fix for the eight aromatic failures or qualify a public/H/general route.
