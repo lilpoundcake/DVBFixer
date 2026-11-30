@@ -31,8 +31,11 @@ metrics in both orientations under the unchanged profile. The subsequent
 finds a convex junction-angle chart obstruction: three normalized hard rows sum
 identically to -5 (5/6) or -7 (6/6), so their exact analytic linearization is
 infeasible in that chart. This is not global infeasibility or sole-cause proof for
-SLSQP status 8. Next gate is a separately approved prospective numerical amendment,
-not a rescue retry, silent change, source placement or source run.
+SLSQP status 8. The subsequent [FT1 prospective amendment](chemical-reconstruction-intrinsic-face-tree-v1.md)
+and [exact ledger](chemical-reconstruction-intrinsic-face-tree-controls-v1.json)
+are now specified, NOT implemented or numerically executed. Next gate is explicit
+implementation-only approval for FT1 family/tree contracts and independent audit
+rules, not rescue trials, source placement or a source run.
 Scientific numerical execution still needs separate approval/new snapshot.
 Preserve all [diagnosis](chemical-reconstruction-aromatic-diagnosis-v1.json)/
 [cohort](chemical-reconstruction-cycle-cohort-results-v1.json) negatives and fixed
@@ -3069,3 +3072,64 @@ instrumentation/clarification, if needed, must also be explicit. Source placemen
 scientific/native/H-parent/MD/public/default/dependency/production/license gates stay
 closed; all old R1/S0/S1 outcomes, ambient/optional/timeout caveats and version
 0.10.2 remain unchanged.
+
+## FT1 prospective amendment — face-tree cyclic polygons (2026-12-01)
+
+After **53316fa**, user approved a separate numerical amendment WITHOUT trials.
+The [FT1 profile](chemical-reconstruction-intrinsic-face-tree-v1.md) and
+[normative settings/control ledger](chemical-reconstruction-intrinsic-face-tree-controls-v1.json)
+now specify one hypothesis: construct bounded faces as centre-inside cyclic polygons
+from their OWN authoritative edge targets, then assemble them across an exact
+face-dual TREE. No coordinate initializer, radius evaluation/bisection, optimizer,
+direct solve, source fixture or pytest run occurred in this specification step.
+Existing production code/tests, S1 v1 profile/ledger and every failed result remain
+unchanged. This document is not numerical execution permission or an execution snapshot.
+
+The intended initializer preserves exact shared vertex identity, opposite shared
+darts and proper positive-similarity transports. Root and BFS order come only from
+S0 canonical bounded faces. Every child must share exactly its parent edge endpoints
+with the entire earlier assembly; no arbitrary spanning tree from a cyclic dual,
+duplicate vertices, root/order search, child reflection, closure optimizer, averaging
+or old convex-exterior fallback. Dual cycles/unsupported aliases remain explicitly
+unsupported numerical families, not chemical infeasibility or new public restrictions.
+The old scalar K4 direct-solve probe is a deliberate dual-cycle family negative.
+
+Face radius uses one prescribed bracket and **64 fixed bisection rounds**, at most
+**66 scalar F evaluations/face**, **924/label**, **29,568/work plan**; failed strict
+polygon/minor-arc admission happens before points, with actual partial counts.
+Centre-outside/on-edge cyclic polygons are a different family, not silently handled
+by a major arc. Float/closure/edge-quality failures retain prefixes without retries.
+Shared generated endpoints are mathematical assembly boundaries, not observations.
+Global shape remains independently checked: opposite sides of each parent edge alone
+do not rule out non-parent overlap. Junction chart values are diagnostics, not a
+new concavity wall, constraint deletion or favourable-label selection.
+
+All chemical metrics (including exterior-neighbour angles), weights, SLSQP settings,
+variables, original exterior-based free-length gauge, L/P domain, shape/physical
+tolerances and independent raw/rounded acceptance remain as S1 v1. A separate FT1
+envelope must not be accepted by v1 readers. Trace plumbing additionally specifies
+every bounded major-iteration x without extra objective/geometry evaluations, not a
+claim to record the full FD/line-search/QP/Jacobian history. It has explicit per-line,
+sidecar and owned-run byte limits, unchanged individual DTO parser limits, fsynced
+prefixes and manifest-last/no-resume publication. New family/construction checks and
+trace I/O prevent blanket initializer-only/matched-work or scope-equivalence claims.
+
+The ledger contains **nine scalar inputs** (five unchanged known v1 definitions and
+heterogeneous-edge fused 6/6, a three-face six-cycle tree, dual-cycle K4 and a
+centre-outside triangle) plus **six failure/trace recipes**. All numerical outcomes
+are UNEXECUTED and positive-designed controls have no required optimizer pass rate.
+Pure existing S0 graph/face enumeration and independent metadata proof checks validate
+all inputs without trigonometry/radius/coordinate/optimizer calls. The three-face
+case retains all **8 S0 candidates / 16 orientation labels**, with only two labels
+meeting the general tree-family rule; all K4 candidates are unsupported. This is
+planning metadata, not a new native/chemical cohort, implementation or scientific pass.
+
+**Next approval:** IMPLEMENTATION ONLY, starting with private FT1 family/tree
+contracts and independent scalar/root/transport audit rules. Numerical initializer/
+trace unit scope must then be explicit; retained scientific controls/comparisons,
+source placement and native cohorts each need separate approval and a sealed new
+code/input/runtime/profile/ledger/JUnit snapshot. Do not silently drop mandatory
+angles, relax thresholds, overwrite old failures or start sampling because a profile
+exists. H-parent/general/source/native/MD/public/default/dependency/production/license
+gates, ambient 815/historical814, optional dependencies and WP2F timeout remain
+visible; version 0.10.2, no release/main merge.

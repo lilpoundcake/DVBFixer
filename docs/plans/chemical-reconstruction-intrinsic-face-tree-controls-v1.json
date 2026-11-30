@@ -1,0 +1,179 @@
+{
+  "schema": "dvbfixer.intrinsic-face-tree-prospective-controls.v1",
+  "date": "2026-12-01",
+  "baseline_commit": "53316fa",
+  "branch": "feature/chemical-reconstruction",
+  "version": "0.10.2",
+  "profile": "docs/plans/chemical-reconstruction-intrinsic-face-tree-v1.md",
+  "numeric_profile_id": "cycle-s1-intrinsic-face-tree-v1",
+  "status": "prospective-specification-only-no-implementation-or-trials",
+  "precedence": "This ledger and the FT1 profile are jointly normative; conflicts block work pending a prospective amendment. Inherited v1 rules apply except the explicitly declared initializer/family/trace changes.",
+  "authorization": {"specification":true,"implementation":false,"radius_evaluations_or_bisection":false,"coordinate_generation":false,"optimizer_calls":false,"source_or_native_or_scientific_control_execution":false,"public_default_H_parent_production_or_license_approval":false},
+  "inherited": {
+    "profile":"docs/plans/chemical-reconstruction-topology-s1-v1.md",
+    "profile_sha256":"9a879a171cd489e1a1ed1fcda78c1f4c2aac5f4cd41e4f6256a08e0ffd81e834",
+    "ledger":"docs/plans/chemical-reconstruction-topology-s1-controls-v1.json",
+    "ledger_sha256":"52d5040306af35b82bad789cd5c073eb7d2d0f548ff96953f6c99c6920b56375",
+    "diagnosis":"docs/plans/chemical-reconstruction-intrinsic-fused-diagnosis-v1.json",
+    "diagnosis_sha256":"e5a7f1ebef24822ed87419cca21afc66818b278bdde430fcf11b6e7a781ffaea",
+    "scientific_resources":"Verify every resource_sha256 entry in the inherited v1 ledger, not merely this ledger's references. Helpers/CCD/RTP/FF resources remain unchanged; no fixture generator call here.",
+    "source_requests":"The eight existing source-recipe definitions and original admission limits remain planning evidence, not new source requests or permission to execute source starts. Source placement is not part of FT1.",
+    "literal_shape_inputs":"All five existing audit-only literal inputs retain their original purpose; never use them as starts."
+  },
+  "settings": {
+    "dtype":"float64",
+    "units":{"length":"angstrom","angle":"degree","face_central_angle":"radian","stereo":"dimensionless-normalized"},
+    "physical":{"bond_tolerance_angstrom":0.1,"angle_tolerance_degree":12,"plane_tolerance_angstrom":0.05,"minimum_separation_angstrom":0.7,"acceptance_slack":0},
+    "optimizer":{"api":"scipy.optimize.minimize","method":"SLSQP","jac":"2-point","options":{"maxiter":600,"ftol":1e-10,"finite_diff_rel_step":1e-6,"disp":false,"workers":1},"calls_per_admitted_start":1,"effective_options_check_before_coordinates":true},
+    "unchanged_objective":"All v1 metric/constraint/separation residuals, weights, hard rows, scalar ordering, gauge/variable order, L/P, finite variable bounds, shape margins and independent raw/rounded acceptance unchanged. Exterior-neighbour angles are retained, never removed as supposedly redundant.",
+    "unchanged_shape":{"halfspace_margin_L_squared":1e-4,"vertex_distance_L":1e-6,"nonincident_segment_distance_L":1e-6,"exterior_convexity_constraint":false},
+    "budgets":{"heavy_nodes":64,"heavy_edges":128,"generated_atoms":16,"S0_raw_rotations_per_block":4096,"S0_joint_candidates":256,"active_candidates":16,"intrinsic_labels":32,"bounded_faces_per_label":14,"objective_residual_scalars":65536,"inequality_scalars":65536,"optimizer_callbacks_evaluated_per_label":100000,"optimizer_first_blocked_counted_not_evaluated":100001},
+    "family": {
+      "source_scope":"one fully generated active cyclic block; inherited planar authority; no partial observed ring, spiro/multiblock/source-policy widening",
+      "candidate_rule":"retain all S0 choices/orientations. edge_fused=false is unsupported; otherwise require connected acyclic bounded-face weak dual, opposite shared darts and exact child-prefix vertex reuse proof",
+      "root":"lexicographically smallest directed canonical bounded walk, identified by original S0 face index",
+      "traversal":"breadth-first, neighbours sorted by original S0 face index",
+      "child_intersection":"child vertices intersect all earlier face vertices exactly in the parent shared-edge endpoints; all remaining child vertices new",
+      "coverage":"union of bounded-face vertices/edges equals active block exactly",
+      "fallback_spanning_tree_or_alternate_root":false
+    },
+    "face_radius": {
+      "directed_edge_lengths":"unique authoritative bond targets in exact S0 face-walk order, each >0.10 angstrom; no bond-order/name/ideal/angle substitution",
+      "strict_polygon_inequality":"max(ell) < math.fsum(all ell except the first maximal face-edge entry), finite sums; equality refused, no tolerance endpoints substituted",
+      "function":"F(R)=math.fsum(2*math.asin(ell_i/(2*R)) for each directed face edge)",
+      "bracket":"lo=max(ell)/2; hi=math.fsum(ell)",
+      "endpoint_evaluation_order":["lo","hi"],
+      "admission":"finite endpoints and 0<asin_argument<=1; F(lo)>2*pi and F(hi)<2*pi. Low failure is minor-arc-face-family-unsupported, not chemical infeasibility.",
+      "rounds":64,
+      "midpoint":"lo+(hi-lo)/2",
+      "update":"if F(mid)>2*pi: lo=mid; else hi=mid",
+      "early_stop_or_Newton_or_retry":false,
+      "stagnation":"record, continue fixed rounds; never change bracket",
+      "chosen_radius":"last evaluated midpoint, with its saved per-edge theta_i; no extra final F evaluation",
+      "closure_residual_max_radian":1e-12,
+      "bracket_width_max":"1e-12*max(1,R) angstrom",
+      "final_minor_sweeps":"every theta_i and actual closing sweep 2*pi-math.fsum(theta[:-1]) strictly in (0,pi); refuse unrepresentable boundary solution, no clipping",
+      "F_evaluations_max_per_face":66,
+      "first_blocked_per_face":67,
+      "F_evaluations_max_per_label":924,
+      "first_blocked_per_label":925,
+      "F_evaluations_max_per_work_plan":29568,
+      "first_blocked_per_work_plan":29569,
+      "partial_counts":"polygon/bracket/failure paths retain actual partial counts; never fabricate the unexecuted 64 rounds",
+      "invalid_argument_clipping_or_major_arc":false
+    },
+    "face_points": {
+      "orientation_order":[1,-1],
+      "phi":"phi_0=0; phi_j=orientation*math.fsum(theta_i for i<j)",
+      "point":"(R*cos(phi_j),R*sin(phi_j))",
+      "closing_node":"reuse original v[0] identity; no duplicate vertex or closure shift",
+      "starts_per_supported_label":1
+    },
+    "assembly": {
+      "root":"root face local coordinates",
+      "child":"p_w=p_u+kappa*Rot*(q_w-q_u), kappa=norm(parent_v-parent_u)/norm(local_v-local_u), proper Rot maps unit local shared vector to unit parent shared vector",
+      "scale_positive_required":true,
+      "scale_error_from_one_max":1e-8,
+      "rotation_orthogonality_and_determinant_error_max":1e-10,
+      "shared_endpoints":"reuse exact parent entries; never overwrite/average or mark as observed",
+      "child_side":"opposite parent by opposite shared darts and common orientation; no reflection or side search",
+      "every_final_seed_edge_error_max":"1e-8*max(1,own_authoritative_target) angstrom; initializer quality ONLY",
+      "proper_final_gauge":"original S0 exterior a=walk[0], b=walk[1], not root-edge gauge; keep variable x_b length",
+      "global_seed_shape_and_original_bounds_required":true,
+      "metric_parent_required":false,
+      "junction_chart_diagnostics":"log A/B/E and interval identities at saved seed/raw/rounded points; no new stop/constraint, chart-flip or label selection rule",
+      "retry_reorder_refit_or_v1_fallback":false
+    },
+    "trace": {
+      "major_iteration_checkpoints_max_per_branch":600,
+      "callback_signature":"callback(xk); never request intermediate_result.fun or trigger extra evaluations",
+      "blocked_counted_not_saved":601,
+      "fields":["index","x","objective_calls","inequality_calls","last_finite_kind"],
+      "index":"zero-based consecutive recorded indices 0..599; blocked record attempt has counted total 601",
+      "x":"exact finite optimizer-supplied 2*n-3 vector; no rounding/modification; duplicates permitted",
+      "callback_geometry_or_objective_or_inequality_evaluations":0,
+      "encoding":"canonical compact sorted-key UTF-8 NDJSON, allow_nan=false, newline each record",
+      "bytes_per_line_max":4096,
+      "iteration_sidecar_bytes_per_branch_max":3145728,
+      "owned_run_bytes_max":268435456,
+      "durability":"bound before write, flush/fsync every record; exclusive roots/no-replace manifest-last; prefix retained on errors/limits; never truncate/adopt/resume",
+      "individual_DTO_MAX_BYTES":67108864,"individual_DTO_MAX_NODES":2000000,"individual_DTO_MAX_DEPTH":64,
+      "full_Jacobian_QP_line_search_history_claim":false
+    },
+    "acceptance":"solver success plus independent raw and separately rounded intrinsic audits; old physical/shape/domain bounds have zero slack. Construction-quality and trace tolerances do not widen them. No source/H/global-L/MD/production approval."
+  },
+  "scalar_control_conventions": {
+    "kind":"synthetic-geometric-scalar-authority-only-not-qualified-chemistry",
+    "edge_targets":"default applies once to each explicit unique edge; override only where listed; +/-0.10 angstrom physical tolerance",
+    "angles":"for every vertex and every unordered pair of its graph neighbours, use all_neighbour_angle_degree unless explicit overrides; complete coverage required; +/-12 degree physical tolerance",
+    "extra_constraints":[],
+    "nonbonded":"unchanged 0.7 angstrom on non-1-2/non-1-3 pairs",
+    "case_specific_initializer_or_face_index_override":false,
+    "expectations":"deterministic metadata/failure predicate expectations only; no positive optimizer pass-rate requirement, post-hoc tuning, reference coordinates or automatic scientific execution",
+    "retrospective_vs_prospective":"first five are unchanged known v1 scalar controls; heterogeneous/three-face/centre-outside definitions are declared before FT1 construction. K4 is a previously known direct-solve unit graph, now explicit numerical-family negative. No native/source cohort here."
+  },
+  "inherited_scalar_inputs": [
+    {"id":"regular-six","from":"intrinsic_scalar_controls/regular-six","expected_metadata":"single bounded face; eligible family; numerical result unknown"},
+    {"id":"regular-five","from":"intrinsic_scalar_controls/regular-five","expected_metadata":"single bounded face; eligible family; numerical result unknown"},
+    {"id":"fused-five-six","from":"intrinsic_scalar_controls/fused-five-six","expected_metadata":"all three S0 choices retained; simple edge-fused family candidate eligible; no numeric pass promised"},
+    {"id":"fused-six-six","from":"intrinsic_scalar_controls/fused-six-six","expected_metadata":"all three S0 choices retained; simple edge-fused family candidate eligible; no numeric pass promised"},
+    {"id":"inconsistent-triangle","from":"intrinsic_scalar_controls/inconsistent-triangle","expected_metadata":"single face metadata retained; target polygon 1/1/3 seed refusal before radius or points; must never be accepted"}
+  ],
+  "additional_scalar_inputs": [
+    {
+      "id":"heterogeneous-six-six",
+      "nodes":[0,1,2,3,4,5,6,7,8,9],
+      "edges":[[0,1],[0,5],[0,6],[1,2],[1,9],[2,3],[3,4],[4,5],[6,7],[7,8],[8,9]],
+      "default_edge_target_angstrom":1.35,
+      "edge_overrides":[{"atoms":[0,5],"target_angstrom":1.45},{"atoms":[0,6],"target_angstrom":1.45},{"atoms":[1,2],"target_angstrom":1.45},{"atoms":[1,9],"target_angstrom":1.45},{"atoms":[3,4],"target_angstrom":1.45},{"atoms":[7,8],"target_angstrom":1.45}],
+      "all_neighbour_angle_degree":120,
+      "angle_overrides":[],
+      "design":"two six-cycles share 0-1; each alternates 1.35/1.45 targets, shared target 1.35. No all-equal-edge seed substitution; eligible tree family, not a promised numerical pass"
+    },
+    {
+      "id":"three-six-face-tree",
+      "nodes":[0,1,2,3,4,5,6,7,8,9,10,11,12,13],
+      "edges":[[0,1],[0,5],[0,6],[1,2],[1,9],[2,3],[3,4],[4,5],[6,7],[6,10],[7,8],[7,13],[8,9],[10,11],[11,12],[12,13]],
+      "default_edge_target_angstrom":1.4,"edge_overrides":[],"all_neighbour_angle_degree":120,"angle_overrides":[],
+      "design":"three six-cycles (0,1,2,3,4,5), (1,0,6,7,8,9), (7,6,10,11,12,13); all nodes shared by exact identity, no pairwise two-ring special case. Count ALL S0 rotations/outer choices; general family rule alone selects eligible labels. Global overlap/shape still independently audited."
+    },
+    {
+      "id":"dual-cycle-K4",
+      "nodes":[0,1,2,3],"edges":[[0,1],[0,2],[0,3],[1,2],[1,3],[2,3]],
+      "default_edge_target_angstrom":1.4,"edge_overrides":[],"all_neighbour_angle_degree":60,"angle_overrides":[],
+      "design":"previous scalar direct-solve unit probe, not a new qualified chemical target; all four plane candidates have a bounded-face dual cycle. Expected unsupported-profile BEFORE radius/points, not inferred chemical infeasibility or a selected spanning-tree workaround."
+    },
+    {
+      "id":"centre-outside-triangle",
+      "nodes":[0,1,2],"edges":[[0,1],[0,2],[1,2]],
+      "default_edge_target_angstrom":1.5,"edge_overrides":[{"atoms":[0,1],"target_angstrom":2.9}],
+      "all_neighbour_angle_degree":15,"angle_overrides":[{"atoms":[0,2,1],"degree":150}],
+      "design":"valid strict target polygon inequality 2.9<1.5+1.5, but centre-outside minor-arc family: F(maxell/2)<2*pi. Expected seed-family refusal after scalar bracket checks and before coordinate points; NOT a full-geometry infeasibility claim."
+    }
+  ],
+  "failure_and_trace_recipes": [
+    {"id":"canonical-dual-and-alias-proof","base":"three-six-face-tree","recipe":"metadata unit mutations: missing shared dart, duplicate child identity, reused non-parent vertex, altered BFS/root order or omitted S0 candidate; source observation/identity/state/digest tampering remains inherited","expected":"reject proof/transport, retain all labels; no alternate spanning tree or fabricated observations"},
+    {"id":"radius-guards","base":"regular-six","recipe":"unit counter-state injections at 66/67 face, 924/925 label, 29568/29569 plan; bad asin argument, invalid bracket, NaN, fixed-round stagnation and closure-residual failure; never run huge loops merely to test guards","expected":"exact cap/blocked accounting and numerical/seed-family refusals without clipping/Newton/retry or coordinate generation after failed admission"},
+    {"id":"positive-similarity-and-prefix","base":"heterogeneous-six-six","recipe":"unit faults: kappa<=0, |kappa-1|>1e-8, determinant negative, shifted shared endpoint, edge error beyond 1e-8*max(1,target), unexpected failure after completed root/child prefix","expected":"retain local records/tree/partial assembly and fail without moving parent vertices or averaging/snapping new source observations"},
+    {"id":"global-not-pairwise-only","base":"three-six-face-tree","recipe":"validator-only literal/held saved-point mutation AFTER a separately approved implementation: overlapping non-parent faces or crossed edge while immediate parent opposite-side relation remains valid. Never use such points as starts","expected":"independent global shape rejection, no label reorder or local repair"},
+    {"id":"major-iteration-trace","base":"regular-six","recipe":"unit callback injections: records 600/601, line 4096/4097 bytes, sidecar 3145728/3145729 bytes, run 268435456/268435457 bytes; duplicate x allowed; nonfinite x, missing middle record, changed counters/hash or interrupted write","expected":"no objective/inequality/geometry calls by trace callback; exact bounded telemetry, durable prefix, no ready manifest on any limit/error, no truncation"},
+    {"id":"strict-readback-and-profile-separation","base":"heterogeneous-six-six","recipe":"after approved implementation only: constructor/bisection/optimizer/fixture disabled readback; mutate stored radius midpoint/update, local edge order, tree/child transform, shared index, final gauge, rounded value or sidecar digest. Attempt FT1 evidence through old v1 reader","expected":"reject semantic/hash/profile mismatches without producing alternate coordinates. Arithmetic trace checks distinct from independent geometry acceptance; original v1 remains replayable under its unchanged declared code/runtime."}
+  ],
+  "source_resource_sha256": {
+    "src/dvbfixer/chemical_reconstruction/cycle_topology_graph.py":"5744c1c8eb0a5cd1b6b2eafa9f6190af4951de5a212bf54db56288bf223ae539",
+    "src/dvbfixer/chemical_reconstruction/cycle_topology_readback.py":"2e8f0147ff9ff347015c1381863b561f94c9ec7d464e4f40e089a9e9309a4baf",
+    "src/dvbfixer/chemical_reconstruction/cycle_s1_contract.py":"3134b9b7fdad71468028a577ab57721a9075ceb2f98003eb8f45cce52064c463",
+    "src/dvbfixer/chemical_reconstruction/cycle_s1_intrinsic_contract.py":"94781877cc6af6bbaa648ec4651b2787ce6f5faf70a15b5f6015f9b669d70239",
+    "src/dvbfixer/chemical_reconstruction/cycle_s1_intrinsic_geometry.py":"61e0b04a7971d4179d899a2bbb98c18213c82c4fabd837fedf3b357c81221a89",
+    "src/dvbfixer/chemical_reconstruction/cycle_s1_intrinsic_audit.py":"5fb21076e40e2a5ef1750bb565054d74bf10a75656769c6d753d30d29117eee8",
+    "src/dvbfixer/chemical_reconstruction/cycle_s1_shape.py":"95f76d2771b22963fc9b326f9b5d4637d0f852b6227c7a65f8c47874d68e8efd"
+  },
+  "claim_limits": {
+    "FT1_radius_or_coordinate_controls_executed":0,
+    "native_or_source_samples":0,
+    "numeric_execution_snapshot_created":false,
+    "comparison":"Unchanged intrinsic solver/domain/acceptance on common eligibility does not erase new family/construction checks and trace I/O. No blanket matched-work/scope or native/initializer-only superiority claim; old five controls are retrospective.",
+    "next_gate":"explicit implementation-only approval, beginning with private family/tree contracts and independent scalar/root/transport audit rules; numerical mechanism unit scope declared separately, scientific runs require later approval/new snapshot",
+    "unchanged_negatives":"All original R1/S0/S1 outcomes and fused-unit/convex-chart certificates preserved; no failures rewritten as passes. Ambient 815/historical814, optional dependencies, WP2F timeout and broader H/source/public/production/license gates unchanged."
+  }
+}
