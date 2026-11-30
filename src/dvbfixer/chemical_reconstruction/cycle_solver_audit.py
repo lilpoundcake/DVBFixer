@@ -74,6 +74,14 @@ def _audit_trace(plan: CycleSolvePlan, branch: CycleBranchResult) -> None:
         return
     if branch.status == "refused" or branch.external_residual_calls < 1:
         raise ValueError("cycle-trace-admitted-branch-accounting")
+    if branch.status == "aborted" and branch.initial_residuals is None:
+        # An interrupt/programming error may precede completion of the first
+        # objective evaluation. Preserve the absence; do not fabricate a value.
+        if (branch.external_residual_calls != 1 or branch.optimizer_residual_calls or branch.solver_calls
+                or branch.returned_x is not None or branch.stats is not None or branch.raw or branch.rounded
+                or branch.final_residuals is not None or branch.last_finite_x is not None):
+            raise ValueError("cycle-trace-initial-abort-binding")
+        return
     zero = tuple(0. for _ in range(3*len(plan.initializer.problem.coverage.variables)))
     try:
         initial = residual_values(plan, branch.index, zero)

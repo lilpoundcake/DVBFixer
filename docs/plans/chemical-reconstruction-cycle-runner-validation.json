@@ -1,0 +1,92 @@
+{
+  "schema": "dvbfixer.chemical-cycle-runner-validation.v1",
+  "date": "2026-11-30",
+  "branch": "feature/chemical-reconstruction",
+  "baseline_commit": "9a804ba",
+  "frozen_protocol_commit": "26dd7ed",
+  "protocol": "docs/plans/chemical-reconstruction-cycle-solver-v1.md",
+  "protocol_sha256": "88cb776bdf3bb35053d9e463307d8d36ca8b765bab8b18e8d1350bd87ff3bd7b",
+  "cohort_ledger": "docs/plans/chemical-reconstruction-cycle-solver-cohort-v1.json",
+  "cohort_ledger_sha256": "f6c097f6c14d1394b2fc0b9c64984fd7a35eb488b7e207d73137b8407f695075",
+  "status": "private-runner-implementation-and-tests-only-not-cohort-execution",
+  "scope": {
+    "runner": "scripts/chemical_reconstruction_cycle_runner.py",
+    "declared_cells": 30,
+    "PRO_cells": 21,
+    "aromatic_cells": 9,
+    "absent_1CRN_TRP_retained_in_denominator": true,
+    "real_source_adapters_tested_without_coordinate_construction": ["1TIM-PRO", "1TIM-PHE", "1TIM-TYR", "1TIM-TRP", "1CRN-absent-TRP"],
+    "independent_arms": ["r1", "original", "seeded-PDBFixer"],
+    "new_tracked_source_numerical_cohort_cells": 0,
+    "new_tracked_source_native_scores": 0,
+    "unit_tests_include_synthetic_numerical_controls": true,
+    "H_old_projector_public_materialization_called": false,
+    "old_masks_states_thresholds_or_results_changed": false,
+    "public_defaults_dependencies_or_data_redistribution_changed": false,
+    "version_unchanged": "0.10.2"
+  },
+  "admission_and_execution": {
+    "preflight": "Exclusive project-owned snapshot seals frozen authority/source/protocol/ledger pins, checkout scientific Python and research driver/test code hashes, numerical/template runtime/resource state and nonempty passing JUnit hashes before output reservation. Stale snapshots fail before creating output.",
+    "sources": "Exact literal source/first-chain/target/mask/state enrollment; unchanged R0 PRO incoming-type/v2-port adapter compared by request digest; PHE/TYR/TRP use original explicit-state authority, not an invented PRO port. Natural incompleteness cannot enlarge the frozen mask.",
+    "transport": "Original/prepared/masked bytes and authority/selection/preparation/probe/proof evidence retained. Numeric engine receives only sealed problem/starts/masked metadata, never complete source or withheld/native coordinates.",
+    "independence": "Each available arm returns before reference extraction; expected refusals/unavailable statuses do not suppress the remaining arms. Unexpected exceptions abort visibly rather than becoming scientific rejections.",
+    "reference": "Exact-name fixed-frame extraction occurs only after all three arm-return journal events. All complete R1 branch phases plus selected/original/template phases receive common measurement-only scores; no native branch selection or fitting.",
+    "failure_evidence": "Fsynced exclusive writes and ordered event journals retain branch snapshots, source refusals, complete-prefix partial numerical results and all declared cells on interruption. SIGTERM maps to KeyboardInterrupt. Existing or crash-left output roots are never adopted/resumed.",
+    "completion": "Atomic exclusive hardlink complete.json is readiness, not directory existence; member hashes bind payloads, symlinks fail closed, Finder .DS_Store metadata alone is ignored. No-replace publication failure remains explicit; no overwrite fallback.",
+    "interrupt_patch": "Numerical branch and sink KeyboardInterrupt now propagate through CycleExecutionAborted with retained prefix. Independent audit permits only a strictly empty first-evaluation abort without fabricating a completed objective.",
+    "known_limits": "Uncatchable process death or storage failure cannot guarantee a newly written abort summary. Earlier durable files remain partial evidence and no missing completion marker is treated as ready. Template exception text and execution counters are trusted pinned execution metadata, not independently reproduced trajectories."
+  },
+  "readback_and_summary": {
+    "constructor_free": "Requires completion manifest and exact member hashes, reauthenticates preflight and source adapters, recompiles metadata-only plans/proofs, independently audits saved numerical/candidate/template transport and geometry, checks event ordering before delayed-reference readback, and recomputes reference/common measurements. Never calls initializer, optimizer, original proposer or PDBFixer constructor.",
+    "partial_runs": "Refused as completed readback; retained interrupted-run.json is explicit evidence, not a measured cohort.",
+    "paired_summary": "Raw and rounded comparisons are separate; available/excluded IDs, every R1-minus-comparator RMSD delta, worsening IDs and descriptive median are explicit. Only selected R1 geometry is compared, never reranked by native scores.",
+    "dependence": "Three known systems, dependent sites/nested masks/branches; no independent-protein denominator, statistical superiority or general H/native/MD/public qualification.",
+    "CLI": ["--preflight PATH --junit REPORT [--junit REPORT]", "--run DIRECTORY --snapshot PATH", "--readback DIRECTORY", "--summary DIRECTORY"]
+  },
+  "checks": {
+    "new_runner_tests": 19,
+    "focused": {"passed": 326, "failures": 0, "errors": 0, "junit": "runner-focused-01.xml", "sha256": "673bd675ce4431ab12bbfceafd82ae59a4b7f1b18e1bc2f22e289e9278e6c731"},
+    "split_boundaries": {"passed": 662, "failures": 0, "errors": 0, "junit": "runner-boundaries-01.xml", "sha256": "cf9adf5b6ccc6c7590e8099d0839f2072c83dc2bef28af015c50aa0550b491ed"},
+    "full_fast": {"passed": 4226, "failures": 0, "errors": 0, "existing_optional_skips": 3, "slow_deselected": 33, "junit": "runner-fast-01.xml", "sha256": "74be7ec078468b95df4286f59e21e9b0d6a40d2cb289b34bb590e83f78eb2e9f"},
+    "ruff": "passed: src/dvbfixer, new runner and new runner tests",
+    "scoped_strict_typing": {"passed_files": 55, "log": "runner-mypy-scoped-01.log", "sha256": "8e71d79dbad0b69ea084d2b82ffa1e884da682da321d892911c2549f0a4a4d72"},
+    "source_bound_strict_typing": {"passed_files": 56, "log": "runner-mypy-source-bound-01.log", "sha256": "070c9c331a2e491aabe528a802fadba01ab960cc6017b0199149ee76a8b866b5"},
+    "ambient_strict_typing": {"status": "unchanged-not-green", "errors": 814, "new_lines": 0, "removed_lines": 0, "log": "runner-mypy-ambient-01.log", "sha256": "34a4884de5bf16147f038cb6d4382786b532bd6a42ec4d2732c95cbef620bae8"},
+    "typecheck_scope": "Scientific source owners only; legacy-style orchestration script is not claimed strict-typed.",
+    "maps_versions_generated_fixture_links_hashes_whitespace": "passed; fixture manifest covered by 662 boundary tests; all 77 local protocol/handoff links resolve; final code/artifact/protocol/ledger/JUnit/typing hashes and test counts verified"
+  },
+  "source_sha256": {
+    "scripts/chemical_reconstruction_cycle_runner.py": "fd6050c5c8646c5ac551fa89bdcafce2561f1539a12d37fc0ac236161a284368",
+    "tests/test_chemical_reconstruction_cycle_runner.py": "96a1c624d698c387cd4b3745c405026e26a3bc1bfd17ddd0f243e004a7c86357",
+    "src/dvbfixer/chemical_reconstruction/cycle_solver.py": "7ec1d6c4e6fff662117d659e0705b758d559dcef37972ae0ec6a3993afd67d3a",
+    "src/dvbfixer/chemical_reconstruction/cycle_solver_audit.py": "bcae4e8b275e20e9d2270f0068db19966cf4828b9f8f26928329291b5bea824c"
+  },
+  "evidence": {
+    "root": "tmp/chemical-reconstruction-cycle-runner-v1",
+    "artifact_sha256": {
+      "verify_history.py": "cc3efa3a366761bb498b983179a27fc0c76a403282c456bfd6b85a3e702b6f1a",
+      "history-01.json": "631576008cd631044182c1537a1ad647eefaa9cf4018352151a1aa723420925d",
+      "history-01.log": "6f18dcf26cc8bae62464dccca5fb2828d3b4af0420d8020e9587c445ffce5eb0",
+      "guarded-history-01.log": "0bfd56683a6b7ead647f361c124d6c51abc0ea71da5f6e1c962532b8c75f1524",
+      "final-preflight-01.json": "0da1ffd233861a03a17f2372ea366e757bc0072ad579617fa49363efc8cfc9b2"
+    },
+    "historical_integrity": "All source/artifact pins in the six prior comparison/closure/R0/initializer/audit/solver validation records verified against current bytes or explicitly original commits. All 525 scientific replay pairs remain identical. Three saved R1 synthetic cases reaudited with constructors and optimizer disabled; guarded R0/WP2Q/comparator readbacks passed without overwrites; no resampling or negative-result reclassification."
+  },
+  "preflight_for_future_scientific_execution": {
+    "status": "sealed-and-reverified-no-scientific-execution",
+    "path": "tmp/chemical-reconstruction-cycle-runner-v1/final-preflight-01.json",
+    "sha256": "0da1ffd233861a03a17f2372ea366e757bc0072ad579617fa49363efc8cfc9b2",
+    "code_pins": 276,
+    "passing_JUnit_reports": 3,
+    "scientific_execution_started": false,
+    "continued_validity": "Exact current code/runtime/test hashes must still verify at execution; no implicit permission to bypass stale snapshot admission."
+  },
+  "next_gate": "Execute the unchanged prospective 30-cell cohort only with this final code/environment/passing-test preflight, a fresh exclusive project-owned root and suitable outer orchestration limits; retain every failure and independently read back completion before interpreting descriptive paired measurements. No tuning masks, states, numerical settings or thresholds to obtain passes.",
+  "remaining_gates": [
+    "Real 30-cell numerical execution and constructor-free cohort readback have not run",
+    "Native/template superiority, general heavy/H/retained-complex scientific qualification remain unopened",
+    "Old real-source CD-only failures and negative diffusion/template/native results remain unchanged",
+    "Ambient mypy errors, optional missing dependencies and historical WP2F slow-inclusive timeout remain visible",
+    "Public/default/dependency replacement, production integration and licensed-data redistribution remain disabled"
+  ]
+}

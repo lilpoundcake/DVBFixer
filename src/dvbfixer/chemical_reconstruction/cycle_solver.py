@@ -229,7 +229,7 @@ def _run_branch(plan: CycleSolvePlan, index: int) -> CycleBranchResult:
         raise _BranchAborted(record("aborted", type(exc).__name__+":"+str(exc))) from exc
     except CycleNumericalError as exc:
         return record("numerical-failed", str(exc))
-    except Exception as exc:
+    except (Exception, KeyboardInterrupt) as exc:
         # NOT a scientific refusal: propagate with the partial numeric evidence.
         raise _BranchAborted(record("aborted", type(exc).__name__+":"+str(exc))) from exc
 
@@ -259,7 +259,7 @@ def solve_cycle_plan(plan: CycleSolvePlan, *, on_branch: Callable[[CycleBranchRe
             branches.append(branch)
             if on_branch is not None:
                 on_branch(branch)
-    except Exception as exc:
+    except (Exception, KeyboardInterrupt) as exc:
         reason = branches[-1].reason if isinstance(exc, _BranchAborted) else type(exc).__name__+":"+str(exc)
         raise CycleExecutionAborted(CycleConstructionResult(plan.digest, environment, tuple(branches), reason)) from exc
     return CycleConstructionResult(plan.digest, environment, tuple(branches))

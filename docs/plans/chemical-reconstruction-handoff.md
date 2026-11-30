@@ -1,6 +1,6 @@
 # Chemical reconstruction — active development handoff
 
-Date: 2026-11-27. Status: WP0–WP2E, bounded WP2F complete-selected-H, WP2G
+Date: 2026-11-30. Status: WP0–WP2E, bounded WP2F complete-selected-H, WP2G
 joint-sp3-H, WP2H planar-N/thiol and WP2I declared PRO/HIP controls checked;
 WP2J all20 source coverage and WP2K fragment-grid/steric ranking are case-tested,
 not native-quality qualification. Earlier WP2I fast suite passed (3754); latest
@@ -10,14 +10,13 @@ reconstruction and scientific acceptance remain
 incomplete. This document is the **starting point for
 future reconstruction work**, not a claim that a universal tool has shipped.
 
-**Current continuation:** WP2R1C implements the frozen joint numerical plan,
-context/far-pair proof, SciPy solver, budgets, branch/partial/abort traces and
-independent source/physical readback/selection. Real SciPy tests use ONLY synthetic
-unit fixtures, not the prospective 30-cell tracked-source comparison. Numeric
-returns are not geometry approval; selection is declared-heavy-geometry-only,
-never an H parent or native/MD/public qualification. Protocol remains **26dd7ed**;
-old projectors/H gates and failures are unchanged. Next build/preflight the frozen
-three-arm comparison runner and delay native extraction until all arms return.
+**Current continuation:** WP2R1D implements the private frozen 30-cell comparative
+runner, exclusive preflight/completion, durable failures, independent arms, delayed
+reference extraction, constructor-free readback and descriptive paired summaries.
+The real tracked-source numerical cohort has NOT executed. Protocol remains
+**26dd7ed**; old projectors/H gates/failures and version 0.10.2 are unchanged.
+Next execute only against the final code/environment/passing-test preflight with
+suitable outer limits, then independently read back before interpreting results.
 
 ## 1. Persistent branch and authorization
 
@@ -2351,3 +2350,79 @@ extract native references ONLY after all available arms/branches for a cell retu
 Do not rerank starts, change masks/thresholds or discard failed evidence to win.
 Native/H/full-complex qualification, H integration/publication and public/default/
 dependency/production/data-license gates remain separate and closed.
+
+## WP2R1D — comparative runner implementation, no cohort execution (2026-11-30)
+
+User approved the runner continuation after R1C. The private driver is
+`scripts/chemical_reconstruction_cycle_runner.py`; see its
+[validation record](chemical-reconstruction-cycle-runner-validation.json) for code,
+test/evidence hashes, scope and remaining gates. It enumerates the frozen 21 PRO
+and nine aromatic cells, including absent 1CRN TRP in the 30-cell denominator.
+Source preparation refuses a naturally incomplete target rather than enlarging its
+literal mask. PRO reuses the unchanged R0 incoming-type/v2-port adapter and checks
+request digests; PHE/TYR/TRP use original explicit-state authority without inventing
+a PRO port. Metadata-only adapter tests cover all four parents and absent TRP.
+
+Preflight seals frozen authority/source/protocol/ledger pins, current checkout
+scientific Python plus research driver/test code, runtime/resource state and
+nonempty passing JUnit hashes. Verification precedes new output reservation.
+Original/prepared/masked bytes and selection/preparation/authority/probe/proof
+records remain external evidence. Numerical construction receives only the sealed
+problem/starts/masked metadata, not complete source/native coordinates.
+
+All available R1/original/seeded-PDBFixer arms execute independently. Expected
+refusals/unavailable dependencies do not suppress other arms. Unexpected errors
+abort, not chemical-reject. Reference extraction follows all three arm-return
+journal events; common measurement-only scores retain raw/rounded complete branch
+and selected/original/template outcomes. No native reranking, H, old projector or
+public structure materialization. Paired summaries separate raw and rounded,
+enumerate available/excluded/worsened IDs and every R1-minus-comparator RMSD delta.
+These are descriptive dependent observations from three known systems, not
+independent proteins/trials, statistical superiority or general qualification.
+
+Exclusive fsynced writes retain branches, ordered events and partial numerical
+evidence. KeyboardInterrupt inside a numerical branch or persistence callback now
+carries a CycleExecutionAborted prefix. The independent auditor accepts a strictly
+empty first-evaluation abort without inventing objective values. SIGTERM maps to
+KeyboardInterrupt at the runner boundary. Interrupted-run evidence lists all
+declared cells, including unexecuted ones; an existing/crash-left root is never
+adopted or resumed. Uncatchable process death/storage failure cannot promise a new
+abort summary; previously durable files remain partial, not completed results.
+
+Atomic no-replace `complete.json`, not directory existence, establishes readiness.
+Readback requires exact member hashes and source/preflight bindings, independently
+reaudits saved plans/proofs/candidates/template transport/geometry, checks event
+ordering before reference readback and recomputes common measurements. It never
+calls the initializer, optimizer, original proposer or PDBFixer constructor.
+Symlinks fail closed; Finder `.DS_Store` alone is excluded from scientific members.
+Execution counters and exception text remain pinned execution evidence, not a
+reproduced optimizer trajectory or independently reconstructed exception.
+
+**19 new runner tests**, **326 focused** and **662 split-boundary tests** pass,
+including synthetic complete/incomplete orchestration and constructor-free saved
+readback. Full-fast: **4,226 passed**, three existing optional skips and 33 slow
+deselected. Final preflight is sealed/reverified at
+`tmp/chemical-reconstruction-cycle-runner-v1/final-preflight-01.json` (276 code pins,
+three passing JUnit reports); scientific execution remains false.
+Ruff passes. Scientific scoped/source-bound strict typing pass 55/56 files;
+the legacy-style driver is not claimed strict-typed. Ambient still has the same
+814 diagnostics, with zero new/removed lines. Prior validation source/artifact pins,
+525 scientific replay pairs and three saved R1 synthetic readbacks verify without
+constructors/resampling. Historical failures are not repaired or reclassified.
+
+Example invocation from the checkout with its scientific interpreter and
+`PYTHONPATH=src:.` (paths must be new and project-owned):
+
+```bash
+python scripts/chemical_reconstruction_cycle_runner.py --preflight tmp/r1-preflight.json --junit tmp/passing-tests.xml
+python scripts/chemical_reconstruction_cycle_runner.py --run tmp/r1-new-cohort --snapshot tmp/r1-preflight.json
+python scripts/chemical_reconstruction_cycle_runner.py --readback tmp/r1-new-cohort
+python scripts/chemical_reconstruction_cycle_runner.py --summary tmp/r1-new-cohort
+```
+
+The example is NOT evidence these scientific commands ran. Final preflight must
+match actual code/runtime/tests; any changed input/code requires a new snapshot.
+Do not adopt an old root, resume a partial run, tune masks/states/settings/thresholds
+to win, count unavailable arms as chemical failures or present rejected/partial
+structures as successful outputs. Native/H/full-complex qualification and all
+public/default/dependency/production/data-license gates remain separate and closed.
