@@ -8,6 +8,15 @@ Backfilled from git history — commits before v0.3.0 are grouped by
 feature area rather than by strict release. Older entries are
 best-effort summaries; consult `git log` for exact provenance.
 
+## [0.10.7] — 2026-11-30
+
+### Fixed
+
+- Reject false ASN/SER/THR–sugar proximity bonds unless both atoms match a
+  canonical glycosylation attachment. Apply the same check to inherited CONECT,
+  prepare/GLYCAM detection, and RDKit perception before hydrogen addition,
+  preserving genuine inter-sugar bonds without disabling CONECT inference.
+
 ## [0.10.6] — 2026-11-22
 
 ### Fixed

@@ -16,6 +16,16 @@ import atexit
 import os
 import tempfile
 
+from dvbfixer.ffutils.glycosylation import (
+    GLYCOSYLATION_ANCHORS as _GLYCOSYLATION_DONOR_ATOMS,
+)
+from dvbfixer.ffutils.glycosylation import (
+    anomeric_carbon as _anomeric_carbon,
+)
+from dvbfixer.ffutils.glycosylation import (
+    is_glycosylation_pair,
+)
+
 # Sugar / glycoprotein-attachment knowledge used by the inference domain
 # overrides. Imported lazily where needed to avoid circular imports.
 #
@@ -26,21 +36,8 @@ import tempfile
 # Both name sets now live solely in `ffutils`; `_is_sugar_resname` below
 # delegates to `ffutils.is_pdb_sugar_resname`, the canonical check.
 
-# Anomeric carbon atom names. Sialic acid uses C2 (it's a ketose);
-# all aldose hexoses/pentoses use C1.
-_ANOMERIC_C_HEXOSE = 'C1'
-_ANOMERIC_C_SIALIC = 'C2'
-_SIALIC_RESNAMES = {'SIA', 'NAN', 'ANE5', 'BNE5', 'ANE5AC', 'BNE5AC'}
-
 # Ring oxygens that participate in glycosidic linkages (acceptor side).
 _GLYCOSIDIC_LINKAGE_OXYGENS = {'O2', 'O3', 'O4', 'O6'}
-
-# Protein attachment atoms for N- and O-glycosylation (donor side).
-_GLYCOSYLATION_DONOR_ATOMS = {
-    'ASN': 'ND2', 'NLN': 'ND2',
-    'SER': 'OG',  'OLS': 'OG',
-    'THR': 'OG1', 'OLT': 'OG1',
-}
 
 # CYS family for SS bond detection.
 _CYS_RESNAMES = {'CYS', 'CYX', 'CYM'}
@@ -55,16 +52,6 @@ def _is_sugar_resname(resname):
     """True if resname is a recognised sugar (PDB, CHARMM-GUI, or GLYCAM)."""
     from dvbfixer.ffutils import is_pdb_sugar_resname
     return is_pdb_sugar_resname(resname)
-
-
-def _anomeric_carbon(resname):
-    """Return the anomeric carbon atom name for a sugar resname."""
-    if resname in _SIALIC_RESNAMES:
-        return _ANOMERIC_C_SIALIC
-    # GLYCAM sialic codes match `?S?` (e.g. 0SA, 4SB)
-    if len(resname) == 3 and resname[1] in ('S', 's'):
-        return _ANOMERIC_C_SIALIC
-    return _ANOMERIC_C_HEXOSE
 
 
 def _has_any_conect(pdb_path):
@@ -352,6 +339,18 @@ def _apply_filter(bonds, atoms, by_serial):
         if a['resname'] in _WATER or b['resname'] in _WATER:
             continue
         same_res = _residue_key(a) == _residue_key(b)
+        # Proximity perception can mistake a short ND2–sugar O contact
+        # for glycosylation. Sanitize inherited CONECT with the same rule.
+        if not same_res:
+            protein, sugar = (a, b)
+            if b['resname'] in PROTEIN_RESIDUES:
+                protein, sugar = b, a
+            if (protein['resname'] in _GLYCOSYLATION_DONOR_ATOMS
+                    and _is_sugar_resname(sugar['resname'])
+                    and not is_glycosylation_pair(
+                        protein['resname'], protein['name'],
+                        sugar['resname'], sugar['name'])):
+                continue
         is_ss = (a['name'] == 'SG' and b['name'] == 'SG'
                  and a['resname'] in _CYS_RESNAMES
                  and b['resname'] in _CYS_RESNAMES)
@@ -655,4 +654,3 @@ def _materialise_inferred_pdb(pdb_path, *, verbose=False):
             pass
     atexit.register(_cleanup)
     return tmp_path
-

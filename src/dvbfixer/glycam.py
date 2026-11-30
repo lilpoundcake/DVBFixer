@@ -577,6 +577,8 @@ def _detect_glycosidic_bonds(atoms, residues, bond_graph):
         glyco_bonds: list of (parent_reskey, child_reskey, linkage_position)
         protein_links: list of (protein_reskey, sugar_reskey)
     """
+    from dvbfixer.ffutils.glycosylation import is_glycosylation_pair
+
     glyco_bonds = []
     protein_links = []
 
@@ -606,13 +608,11 @@ def _detect_glycosidic_bonds(atoms, residues, bond_graph):
 
             # Check for protein-sugar bond
             if src['resname'] in PROTEIN_TO_GLYCAM and dst['resname'] in PDB_TO_GLYCAM:
-                glycam_name, link_atom = PROTEIN_TO_GLYCAM[src['resname']]
-                if src['name'] == link_atom:
+                if is_glycosylation_pair(src['resname'], src['name'], dst['resname'], dst['name']):
                     protein_links.append((src_reskey, dst_reskey))
                     continue
             if dst['resname'] in PROTEIN_TO_GLYCAM and src['resname'] in PDB_TO_GLYCAM:
-                glycam_name, link_atom = PROTEIN_TO_GLYCAM[dst['resname']]
-                if dst['name'] == link_atom:
+                if is_glycosylation_pair(dst['resname'], dst['name'], src['resname'], src['name']):
                     protein_links.append((dst_reskey, src_reskey))
                     continue
 

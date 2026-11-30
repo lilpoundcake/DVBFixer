@@ -26,7 +26,8 @@ from __future__ import annotations
 
 from openmm.app import Modeller
 
-from dvbfixer.prepare.cli import GLYCOSYLATED_RESIDUES, SUGAR_RESNAMES
+from dvbfixer.ffutils.glycosylation import GLYCOSYLATION_ANCHORS, is_glycosylation_pair
+from dvbfixer.prepare.cli import SUGAR_RESNAMES
 
 
 def find_glycosylated_atoms(input_path):
@@ -111,9 +112,9 @@ def find_glycosylated_atoms_with_sugar(input_path):
             s_info, d_info = serials[src], serials[dst]
             d_sugar = _sugar_class(d_info[1])
             s_sugar = _sugar_class(s_info[1])
-            if s_info[1] in GLYCOSYLATED_RESIDUES and d_sugar:
+            if d_sugar and is_glycosylation_pair(s_info[1], s_info[3], d_info[1], d_info[3]):
                 glycosylated[(s_info[0], s_info[2], s_info[3])] = d_sugar
-            elif d_info[1] in GLYCOSYLATED_RESIDUES and s_sugar:
+            elif s_sugar and is_glycosylation_pair(d_info[1], d_info[3], s_info[1], s_info[3]):
                 glycosylated[(d_info[0], d_info[2], d_info[3])] = s_sugar
 
     # Pass 2: distance-based fallback. Iterate over protein anchor atoms
@@ -369,6 +370,30 @@ def _build_glycan_trees(topology, positions, known_set):
     return trees, tree_anchors, extra_inter_bonds
 
 
+def _filter_rdkit_protein_sugar_contacts(mol):
+    """Remove false protein–sugar proximity bonds before computing H valence."""
+    from rdkit import Chem
+
+    from dvbfixer.ffutils import PROTEIN_RESIDUES, is_pdb_sugar_resname
+
+    editable = Chem.RWMol(mol)
+    for bond in mol.GetBonds():
+        a, b = bond.GetBeginAtom(), bond.GetEndAtom()
+        ai, bi = a.GetPDBResidueInfo(), b.GetPDBResidueInfo()
+        if ai is None or bi is None:
+            continue
+        if bi.GetResidueName().strip() in PROTEIN_RESIDUES:
+            a, b, ai, bi = b, a, bi, ai
+        protein, sugar = ai.GetResidueName().strip(), bi.GetResidueName().strip()
+        if (protein in GLYCOSYLATION_ANCHORS and is_pdb_sugar_resname(sugar)
+                and not is_glycosylation_pair(
+                    protein, ai.GetName().strip(), sugar, bi.GetName().strip())):
+            editable.RemoveBond(a.GetIdx(), b.GetIdx())
+    result = editable.GetMol()
+    result.UpdatePropertyCache(strict=False)
+    return result
+
+
 def add_heterogen_h_via_rdkit(topology, positions, output_pdb_path,
                                verbose=False, excluded_resnames=None):
     """BioLuminate-style H addition for all heterogens via RDKit.
@@ -418,6 +443,10 @@ def add_heterogen_h_via_rdkit(topology, positions, output_pdb_path,
         if verbose:
             print("  RDKit failed to parse PDB — skipping heterogen H polish")
         return topology, positions
+
+    # RDKit independently repeats proximity perception even after CONECT
+    # sanitization; remove false contacts before they affect hydrogen counts.
+    mol = _filter_rdkit_protein_sugar_contacts(mol)
 
     # Some ligands have a genuine double bond that a pure-distance bond
     # perception can't recover (e.g. DAN's ring C2=C3 — "2,3-didehydro"
