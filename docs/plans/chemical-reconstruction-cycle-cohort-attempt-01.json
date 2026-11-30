@@ -1,0 +1,56 @@
+{
+  "schema": "dvbfixer.chemical-cycle-cohort-attempt.v1",
+  "date": "2026-11-30",
+  "branch": "feature/chemical-reconstruction",
+  "runner_commit": "b6be0ae",
+  "frozen_protocol_commit": "26dd7ed",
+  "status": "aborted-adapter-incompatibility-not-completed-cohort",
+  "preflight": {
+    "path": "tmp/chemical-reconstruction-cycle-runner-v1/final-preflight-01.json",
+    "sha256": "0da1ffd233861a03a17f2372ea366e757bc0072ad579617fa49363efc8cfc9b2",
+    "verified_before_reservation_and_again_during_partial_audit": true,
+    "code_runtime_or_scientific_policy_changed_for_this_attempt": false
+  },
+  "execution": {
+    "output": "tmp/chemical-reconstruction-cycle-solver-v1/cohort-01",
+    "orchestration": "Background execution without an outer timeout; exclusive output reservation and run-log creation",
+    "declared_cells": 30,
+    "measured_cells": ["1TIM-PRO-CD"],
+    "aborted_cell": "1TIM-PRO-CG",
+    "not_executed_cells": 28,
+    "complete_manifest_exists": false,
+    "complete_cohort_readback_or_paired_summary_available": false,
+    "retries_resumes_or_replacement_cohorts_executed": false
+  },
+  "blocker": {
+    "exception": "ValueError",
+    "reason": "planar-port-needs-real-fixed-incoming-link-and-generated-distal",
+    "owner": "src/dvbfixer/chemical_reconstruction/planar_port.py::planar_port_constraints",
+    "call_path": "runner prepare_cell -> unchanged R0 prepare_cell -> planar_port_constraints",
+    "cause": "The unchanged R0 planar-port primitive requires CD to be generated. Nine declared PRO subset cells omit CD and retain its observed coordinate. The runner assumed that primitive admitted all seven frozen subset masks; its real-source adapter tests covered CD only.",
+    "classification": "Runner/source-adapter compatibility error, not chemical infeasibility, optimizer failure or an unavailable scientific dependency",
+    "forbidden_implicit_repairs": "Do not remove fixed-CD cells, enlarge masks, silently drop the port constraints, relax the primitive gate, reclassify this ValueError as a chemical source refusal, adopt/resume the partial root or silently rerun the first measured cell."
+  },
+  "partial_audit": {
+    "constructor_free_first_measured_cell_audit": "passed: source/plan/branch/candidate/template audits, event order, exact reference and common measurements; no coordinate constructors or optimizer",
+    "retained_cohort_bytes_changed": false,
+    "metadata_only_inventory": {
+      "cells_checked_without_coordinate_construction": 30,
+      "metadata_source_admitted": 20,
+      "fixed_CD_planar_port_exceptions": 9,
+      "enrolled_absent_1CRN_TRP": 1,
+      "inventory_is_scientific_geometry_or_chemical_admission": false
+    },
+    "new_numerical_trials_during_audit": 0,
+    "completed_cohort_or_superiority_claim": false,
+    "initializer_only_full_cohort_replay": "not executed; no completed cohort exists"
+  },
+  "artifact_sha256": {
+    "tmp/chemical-reconstruction-cycle-solver-v1/cohort-01-run.log": "85cceb6c3d847e6a3eeb2fc55525ad987eccfe7508c4ac76f7a07e2b83e3dc8b",
+    "tmp/chemical-reconstruction-cycle-solver-v1/cohort-01/interrupted-run.json": "2d86072d6dccd9b6f5511c518cb32b0a9f00196ba04a80b3a231891f43c8dd56",
+    "tmp/chemical-reconstruction-cycle-solver-v1/cohort-01-audit/partial-audit.json": "4fba6f374876015eda2ec9bd478bc6b23a7068f6397f95aaca9ec08899655627",
+    "tmp/chemical-reconstruction-cycle-solver-v1/cohort-01-audit/metadata-inventory.json": "eed7952fbe0cbe08b3842a0ee593ee2490f1537dd91f84dbabd8765766a4722e"
+  },
+  "next_gate": "Review fixed-CD port semantics in metadata-only work, add all-seven-subset real-source adapter tests and prospectively document a compatibility decision before changing admission or executing any new numerical cohort. Preserve this attempt and label any future repeats explicitly; do not overwrite or treat this root as resumable.",
+  "unchanged_gates": "No numerical setting/mask/state/threshold/source-selection tuning, H/projector integration, public/default/dependency replacement, version bump, main merge, release, production or data-license approval."
+}

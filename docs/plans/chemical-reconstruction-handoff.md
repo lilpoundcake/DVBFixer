@@ -10,13 +10,16 @@ reconstruction and scientific acceptance remain
 incomplete. This document is the **starting point for
 future reconstruction work**, not a claim that a universal tool has shipped.
 
-**Current continuation:** WP2R1D implements the private frozen 30-cell comparative
-runner, exclusive preflight/completion, durable failures, independent arms, delayed
-reference extraction, constructor-free readback and descriptive paired summaries.
-The real tracked-source numerical cohort has NOT executed. Protocol remains
-**26dd7ed**; old projectors/H gates/failures and version 0.10.2 are unchanged.
-Next execute only against the final code/environment/passing-test preflight with
-suitable outer limits, then independently read back before interpreting results.
+**Current continuation:** The first real R1 cohort attempt at runner **b6be0ae**
+aborted on the second cell: unchanged R0 planar-port admission requires generated
+CD, incompatible with nine frozen PRO masks retaining CD. One cell was measured,
+one aborted and 28 did not execute; no completed cohort/readback/paired result.
+See [attempt record](chemical-reconstruction-cycle-cohort-attempt-01.json).
+Partial evidence is retained and the measured cell independently reaudited without
+constructors. No silent refusal conversion, constraint removal, mask enlargement,
+primitive relaxation, resume or rerun was performed. Next review fixed-CD semantics
+and prospectively resolve compatibility before another numerical cohort. Protocol
+**26dd7ed**, old results/gates and version 0.10.2 remain unchanged.
 
 ## 1. Persistent branch and authorization
 
@@ -2426,3 +2429,37 @@ Do not adopt an old root, resume a partial run, tune masks/states/settings/thres
 to win, count unavailable arms as chemical failures or present rejected/partial
 structures as successful outputs. Native/H/full-complex qualification and all
 public/default/dependency/production/data-license gates remain separate and closed.
+
+## First real cohort attempt — aborted adapter compatibility (2026-11-30)
+
+After explicit user approval, runner **b6be0ae** verified the final preflight and
+reserved `tmp/chemical-reconstruction-cycle-solver-v1/cohort-01` exclusively. The
+background execution had no short outer timeout. `1TIM-PRO-CD` completed all three
+arms and delayed scoring. `1TIM-PRO-CG` then aborted in the unchanged R0 adapter:
+`planar-port-needs-real-fixed-incoming-link-and-generated-distal`. This is a runner
+compatibility error, NOT a chemical failure or optimizer result. The full 30-cell
+attempt remains incomplete: one measured, one aborted, 28 unexecuted, with no
+`complete.json`. Do not adopt/resume/overwrite this root or describe it as a cohort
+comparison. The earlier implementation validation/preflight are historical facts,
+not evidence that this scientific execution succeeded.
+
+A subsequent constructor-disabled partial audit reauthenticated the first cell's
+source/plans/branches/candidates/template transport, event order, reference and
+common measurements without altering its bytes or resampling. A separate
+metadata-only inventory of all 30 frozen cells found 20 source-admitted entries,
+nine identical fixed-CD planar-port exceptions and the declared absent 1CRN TRP.
+These metadata counts are not geometry passes or chemical infeasibility findings.
+The narrow real-source runner tests had covered the PRO CD mask, not all seven
+subsets; synthetic orchestration did not exercise that compatibility boundary.
+
+The immutable [attempt record](chemical-reconstruction-cycle-cohort-attempt-01.json)
+binds logs, complete declared-cell abort accounting and partial-audit/inventory
+hashes. No constructor policy, mask, source/state, metric/threshold or primitive
+gate changed after viewing the partial result. No complete-cohort paired summary
+or initializer-only replay was run. Before another numerical cohort: review the
+existing fixed-CD restriction in metadata-only work, prospectively decide compatible
+port/admission semantics and add all-seven-mask source tests. Do not simply drop
+the nine cells or port constraints, enlarge masks or relabel their ValueError as
+chemical rejection. Any future repeat of the first measured cell must be explicit,
+not counted as new independent evidence. All scientific/public/production gates
+remain separate and unopened by this incomplete attempt.
