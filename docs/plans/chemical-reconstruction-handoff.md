@@ -10,16 +10,17 @@ reconstruction and scientific acceptance remain
 incomplete. This document is the **starting point for
 future reconstruction work**, not a claim that a universal tool has shipped.
 
-**Current continuation:** The first real R1 cohort attempt at runner **b6be0ae**
-aborted on the second cell: unchanged R0 planar-port admission requires generated
-CD, incompatible with nine frozen PRO masks retaining CD. One cell was measured,
-one aborted and 28 did not execute; no completed cohort/readback/paired result.
-See [attempt record](chemical-reconstruction-cycle-cohort-attempt-01.json).
-Partial evidence is retained and the measured cell independently reaudited without
-constructors. No silent refusal conversion, constraint removal, mask enlargement,
-primitive relaxation, resume or rerun was performed. Next review fixed-CD semantics
-and prospectively resolve compatibility before another numerical cohort. Protocol
-**26dd7ed**, old results/gates and version 0.10.2 remain unchanged.
+**Current continuation:** Metadata-only fixed-CD compatibility is implemented under
+the separate [prospective amendment](chemical-reconstruction-fixed-distal-amendment-v1.md)
+(**02978ee**), preserving the old R0 gate and every port term. All 21 PRO subsets
+now bind source metadata; six fixed-CD cells retain genuine fixed-constraint
+refusals, not repaired passes. See [validation](chemical-reconstruction-fixed-distal-validation.json).
+No new scientific cohort/coordinate/native-score execution occurred. The original
+[aborted attempt](chemical-reconstruction-cycle-cohort-attempt-01.json) remains one
+measured, one aborted, 28 unexecuted cells, never resumed or reclassified.
+Old preflight is stale for changed code; a future cohort requires separate execution
+authorization and a new amendment-bound snapshot/root with repeats labelled.
+Protocol **26dd7ed**, old results/gates and version 0.10.2 remain unchanged.
 
 ## 1. Persistent branch and authorization
 
@@ -2463,3 +2464,65 @@ the nine cells or port constraints, enlarge masks or relabel their ValueError as
 chemical rejection. Any future repeat of the first measured cell must be explicit,
 not counted as new independent evidence. All scientific/public/production gates
 remain separate and unopened by this incomplete attempt.
+
+## Fixed-CD compatibility — metadata only (2026-11-30)
+
+User approved metadata-only review and a compatible adapter, explicitly without a
+new scientific execution. The separate
+[admission amendment](chemical-reconstruction-fixed-distal-amendment-v1.md) was
+committed prospectively as **02978ee**, before implementation. It does not rewrite
+the **26dd7ed** protocol/ledger, old failure records or the first partial cohort.
+See [implementation validation](chemical-reconstruction-fixed-distal-validation.json)
+for final source/test/evidence hashes and remaining gates.
+
+`planar_port.py` now has a distinct `fixed_distal_planar_port_constraints` route:
+exact source-proven v2 declaration, observed/fixed incoming C/N/CA/CD, occupancy one,
+angstrom units, directed authoritative identity/state/type/chemistry and real C–N
+link. It shares chemistry validation and the scalar-term owner with the old helper.
+The old `planar_port_constraints` generated-CD gate, errors and exact constraints
+remain unchanged. No permissive flag or fake generated ownership was added; v1
+caller declarations cannot enter the fixed route. Both routes retain exactly five
+ordered terms/labels/bounds. For observed CD, ALL five are fixed-only and remain
+enforced, even when contradictory.
+
+`scripts/chemical_reconstruction_fixed_distal_controls.py` reuses the existing
+source binding, byte audit, invariant incoming-type proof and pinned parameters.
+The runner routes only PRO masks omitting CD through it and records explicit
+`source-proven-fixed-distal-v1` provenance. Generated-CD masks continue through the
+unchanged R0 source adapter. No observed coordinates/occupancy, ownership, mask,
+source records/links or chemistry state changes. New preflight metadata explicitly
+binds the amendment hash; the old final snapshot remains retained but stale, not
+rewritten or reused. No new execution-ready snapshot is published by this task.
+
+Constructor-disabled metadata inventory: **29 source-bound**, one declared absent
+1CRN TRP; **23 planned-contract-only**, **six refused** for
+`cycle-source-admission:fixed-constraint-conflict`. The six are CG, CB and CB/CG
+subsets on each of 1TIM and 1CRN. Of the nine fixed-CD cells, three plan and six
+refuse. These are fixed-source constraints, not a goal to retune. Do not omit their
+terms, move CD or convert them into geometry successes. The counts describe source/
+constraint planning ONLY: no new starts, optimizer/cohort proposals, native scores,
+source-coverage, H-parent or MD qualification.
+
+**35 new tests** include all seven literal PRO subsets on all three systems with
+constructor/reference guards, old gate/output regressions, explicit five-term
+semantics, wrong declaration/source/ownership/identity/type/link guards, fixed
+conflict retention and stale preflight checks. **417 focused**, **697 split
+boundaries**, **4,261 full-fast passed**, three existing optional skips and 33 slow
+deselected. Existing synthetic numerical unit tests are not new tracked-source
+scientific samples. Scoped/source-bound strict mypy pass 55/56 scientific files;
+ambient remains exactly 814 errors with no new/removed lines. The legacy-style
+research scripts are not claimed strict-typed.
+
+All 525 old scientific replay pairs, prior validation source/artifact pins and
+three saved R1 synthetic audits remain intact without resampling. Guarded R0/WP2Q/
+comparator readback also passes without overwrite after term factoring. The
+original cohort-01 and its partial audit hashes remain unchanged. Its one measured
+cell is still not a completed cohort. Full-cohort constructor-free readback,
+initializer-only deterministic replay, native/template comparison and broader
+scientific/public/production/data-license gates remain unexecuted/separate.
+
+**Next, only after separate execution approval:** seal/reverify final amended
+code/runtime/passing-test hashes, reserve a fresh exclusive root, explicitly label
+the repeated first cell, retain all expected fixed refusals and perform independent
+completion/readback. Never resume/adopt/overwrite cohort-01 or change numerical
+settings, masks, state, source selection or thresholds to obtain passes.

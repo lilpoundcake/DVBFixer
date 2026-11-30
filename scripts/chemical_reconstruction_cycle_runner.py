@@ -22,6 +22,7 @@ from scripts.chemical_reconstruction_all20_controls import HEAVY_POLICY, authori
 from scripts.chemical_reconstruction_ccd_controls import ROOT, _json
 from scripts.chemical_reconstruction_cycle_contract_controls import check_pins as check_r0_pins
 from scripts.chemical_reconstruction_cycle_contract_controls import prepare_cell as prepare_r0_pro
+from scripts.chemical_reconstruction_fixed_distal_controls import prepare_fixed_pro_port
 
 from dvbfixer.chemical_reconstruction.candidate_audit import audit_candidate
 from dvbfixer.chemical_reconstruction.comparison_metrics import measure_common_heavy
@@ -88,6 +89,8 @@ PROTOCOL = ROOT/'docs/plans/chemical-reconstruction-cycle-solver-v1.md'
 LEDGER = ROOT/'docs/plans/chemical-reconstruction-cycle-solver-cohort-v1.json'
 PROTOCOL_SHA256 = '88cb776bdf3bb35053d9e463307d8d36ca8b765bab8b18e8d1350bd87ff3bd7b'
 LEDGER_SHA256 = 'f6c097f6c14d1394b2fc0b9c64984fd7a35eb488b7e207d73137b8407f695075'
+ADMISSION_AMENDMENT = ROOT/'docs/plans/chemical-reconstruction-fixed-distal-amendment-v1.md'
+ADMISSION_AMENDMENT_SHA256 = '452f8eb35d2dc32546c5b1b03be41379cdb992b8896c48dad677138bb7dbc073'
 ARMS = ('r1', 'original', 'seeded-PDBFixer')
 
 
@@ -167,7 +170,8 @@ def source_bytes(row):
 
 def check_pins():
     _, catalog = check_r0_pins()
-    for path, pin in ((PROTOCOL, PROTOCOL_SHA256), (LEDGER, LEDGER_SHA256)):
+    for path, pin in ((PROTOCOL, PROTOCOL_SHA256), (LEDGER, LEDGER_SHA256),
+                      (ADMISSION_AMENDMENT, ADMISSION_AMENDMENT_SHA256)):
         if sha(path) != pin:
             raise ValueError('frozen R1 protocol/ledger mismatch')
     cohort = read(LEDGER)
@@ -216,6 +220,7 @@ def make_preflight(path, reports):
     if not reports:
         raise ValueError('passing JUnit evidence required before scientific execution')
     record = {'schema': 'dvbfixer.cycle-cohort-preflight.v1', 'protocol_sha256': PROTOCOL_SHA256,
+        'admission_amendment_sha256': ADMISSION_AMENDMENT_SHA256,
         'ledger_sha256': LEDGER_SHA256, 'cells': [c[3] for c in cells(cohort)],
         'code_sha256': code_pins(), 'runtime': runtime(), 'test_reports': [test_report(p) for p in reports],
         'scientific_execution_started': False, 'production_enabled': False}
@@ -229,6 +234,7 @@ def verify_preflight(path):
     record = read(owned(path))
     cohort, catalog = check_pins()
     expected = {'schema': 'dvbfixer.cycle-cohort-preflight.v1', 'protocol_sha256': PROTOCOL_SHA256,
+        'admission_amendment_sha256': ADMISSION_AMENDMENT_SHA256,
         'ledger_sha256': LEDGER_SHA256, 'cells': [c[3] for c in cells(cohort)], 'code_sha256': code_pins(),
         'runtime': runtime(), 'test_reports': [test_report(ROOT/p['path']) for p in record['test_reports']],
         'scientific_execution_started': False, 'production_enabled': False}
@@ -286,10 +292,13 @@ def prepare_cell(row, profile, mask, catalog, emit=lambda name, value: None):
     anchors = tuple(ExactAtomRef(identity, n) for n in ('CA', 'N', 'C'))
     extra = ()
     if parent == 'PRO':
-        legacy_row = dict(row, residue_number=identity.sequence_number, insertion_code=identity.insertion_code)
-        same_request, anchors, extra, proof = prepare_r0_pro(legacy_row, mask, catalog)
-        if same_request.digest != request.digest:
-            raise RuntimeError('unchanged R0 PRO source adapter drift')
+        if 'CD' in mask:
+            legacy_row = dict(row, residue_number=identity.sequence_number, insertion_code=identity.insertion_code)
+            same_request, anchors, extra, proof = prepare_r0_pro(legacy_row, mask, catalog)
+            if same_request.digest != request.digest:
+                raise RuntimeError('unchanged R0 PRO source adapter drift')
+        else:
+            extra, proof = prepare_fixed_pro_port(preparation, authority, probe, catalog)
         evidence['incoming_type_port'] = proof
         emit('incoming-type-port', proof)
     effective = constraint_request(request, extra)

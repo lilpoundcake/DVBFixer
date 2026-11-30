@@ -1,0 +1,72 @@
+{
+  "schema": "dvbfixer.chemical-fixed-distal-validation.v1",
+  "date": "2026-11-30",
+  "branch": "feature/chemical-reconstruction",
+  "baseline_commit": "0070e68",
+  "prospective_amendment_commit": "02978ee",
+  "amendment": "docs/plans/chemical-reconstruction-fixed-distal-amendment-v1.md",
+  "amendment_sha256": "452f8eb35d2dc32546c5b1b03be41379cdb992b8896c48dad677138bb7dbc073",
+  "status": "metadata-only-fixed-distal-compatibility-implemented-not-scientific-execution",
+  "scope": {
+    "legacy_generated_CD_gate": "Unchanged behavior, output terms/labels and fixed-CD refusal. R0 source adapter remains byte-identical; only shared chemistry/term ownership is factored in planar_port.py.",
+    "separate_fixed_CD_helper": "fixed_distal_planar_port_constraints requires the exact source-proven v2 declaration and observed/fixed incoming C,N,CA,CD with pinned directed identities, state/types/chemistry/link, angstrom units and occupancy one. No caller-declared v1 or manufactured generated ownership.",
+    "shared_terms": "Same ordered distance, three angles and plane, pinned parameters/bounds/labels. All five terms are fixed-only when CD is observed; none are softened, omitted or repaired.",
+    "source_adapter": "prepare_fixed_pro_port uses existing incoming source binding, independent byte audit, invariant type proof and parameter owners. Runner routes only PRO masks without CD to it, explicitly recording source-proven-fixed-distal-v1; generated-CD masks remain on the unchanged R0 adapter.",
+    "preflight": "New records explicitly bind the amendment hash. Changed source/test code makes old snapshots stale; none were overwritten or reused. No new execution-ready scientific preflight was published in this metadata-only task.",
+    "immutable_original_protocol_and_ledger": "26dd7ed bytes unchanged",
+    "aborted_attempt": "cohort-01 preserved, not resumed/adopted/reclassified; one measured cell remains a partial result, not a completed cohort",
+    "new_tracked_source_coordinates_native_scores_or_scientific_cohorts": 0,
+    "tests_may_run_existing_synthetic_numerical_controls": true,
+    "numerical_settings_masks_states_thresholds_source_selection_changed": false,
+    "H_projector_public_defaults_dependencies_production_or_license_changes": false,
+    "version_unchanged": "0.10.2"
+  },
+  "metadata_inventory": {
+    "declared_cells": 30,
+    "source_metadata_bound": 29,
+    "enrolled_absent_TRP": 1,
+    "planned_contract_only": 23,
+    "fixed_constraint_refusals": 6,
+    "fixed_CD_cells": 9,
+    "fixed_CD_planned_contract_only": 3,
+    "fixed_CD_refused": 6,
+    "refused_ids": ["1TIM-PRO-CG", "1TIM-PRO-CB", "1TIM-PRO-CB-CG", "1CRN-PRO-CG", "1CRN-PRO-CB", "1CRN-PRO-CB-CG"],
+    "refusal_reason": "cycle-source-admission:fixed-constraint-conflict",
+    "meaning": "Only metadata/source/constraint admission. Not initial geometry, convergence, native quality, source coverage, H-parent or MD qualification. Fixed conflicts are retained, not a pass criterion to tune.",
+    "construction_guard": "initializer, optimizer, original proposer, template baseline/PDBFixer and reference scoring disabled in retained inventory and new metadata tests"
+  },
+  "checks": {
+    "new_tests": 35,
+    "all_21_PRO_source_subset_tests": "passed across 1TIM/1CRN/2CI2; exact literal masks/source/ownership/proofs, five terms, fixed-only role and legacy-generated outputs checked with constructors disabled",
+    "negative_tests": "Legacy fixed-CD rejection, separate fixed route refusing generated CD/caller v1/bad source-binding or ownership/element/unit/occupancy/link/identity/type/authority; fixed conflicts stay explicit; old snapshot missing amendment rejected. Existing stronger PreparedContextRequest observation binding was not weakened to exercise redundant guards.",
+    "focused": {"passed": 417, "failures": 0, "errors": 0, "junit": "fixed-focused-01.xml", "sha256": "b3c1f1b28ef6c768105df4ac71c46c7b86bbff246ab88e60ac3d9e6a84a5711b"},
+    "split_boundaries": {"passed": 697, "failures": 0, "errors": 0, "junit": "fixed-boundaries-01.xml", "sha256": "40aab4e1cca11c75e548c163c1d37fe4dea944faeebcf76c082dbe365820f741"},
+    "full_fast": {"passed": 4261, "failures": 0, "errors": 0, "existing_optional_skips": 3, "slow_deselected": 33, "junit": "fixed-fast-01.xml", "sha256": "283910e620a9f114db7749c912223dd78d5349a98f1f1667302795a344258475"},
+    "ruff": "passed: src/dvbfixer, runner, fixed-distal adapter and new tests",
+    "scoped_strict_typing": {"passed_files": 55, "log": "fixed-mypy-scoped-01.log", "sha256": "8e71d79dbad0b69ea084d2b82ffa1e884da682da321d892911c2549f0a4a4d72"},
+    "source_bound_strict_typing": {"passed_files": 56, "log": "fixed-mypy-source-bound-01.log", "sha256": "070c9c331a2e491aabe528a802fadba01ab960cc6017b0199149ee76a8b866b5"},
+    "ambient_strict_typing": {"status": "unchanged-not-green", "errors": 814, "new_lines": 0, "removed_lines": 0, "log": "fixed-mypy-ambient-01.log", "sha256": "34a4884de5bf16147f038cb6d4382786b532bd6a42ec4d2732c95cbef620bae8"},
+    "typing_scope": "Scientific source owners only; legacy-style research orchestration scripts are not claimed strict-typed.",
+    "maps_versions_generated_fixture_links_hashes_whitespace": "passed; fixture manifest included in 697 boundary tests; 85 local amendment/handoff links resolve; all final amendment/code/artifact/JUnit/typing/inventory hashes/counts verified and original attempt partial members remain byte-identical"
+  },
+  "source_sha256": {
+    "src/dvbfixer/chemical_reconstruction/planar_port.py": "d339a6d2657324cf69562ae1fac5b11de059c3acf6087cdf152b186cbdcf419a",
+    "scripts/chemical_reconstruction_fixed_distal_controls.py": "d83b430394b3523fbd2bb7c593e30519ae1eef8d04f519bba8724dec75bed3e9",
+    "scripts/chemical_reconstruction_cycle_runner.py": "7202ab6bcd68321c7caf596210bddf82de3fac9a7ec95149b4e76a408e879489",
+    "tests/test_chemical_reconstruction_fixed_distal.py": "df065443ab4dc0ee9ca2ce94a79beb5493be8f64002eecbabd174f9e3ab9ec93"
+  },
+  "evidence": {
+    "root": "tmp/chemical-reconstruction-cycle-runner-v1",
+    "artifact_sha256": {
+      "fixed_distal_inventory.py": "472747c9b6cc0a7f598b2722826de05173d5059ed34b635e05a2ae162635fe7e",
+      "fixed-metadata-01.json": "643d82b9638ce60f425f20432b5d0fe2c76891dd780eab14300524465cea5577",
+      "fixed-metadata-01.log": "be303360dcbdf02b256fb7166d9b021034d3b085bdb80acab9f4f0956f032e85",
+      "fixed-history-01.json": "631576008cd631044182c1537a1ad647eefaa9cf4018352151a1aa723420925d",
+      "fixed-history-01.log": "6f18dcf26cc8bae62464dccca5fb2828d3b4af0420d8020e9587c445ffce5eb0",
+      "fixed-guarded-history-01.log": "16b48d33ec42665128633b40a206283e6fdb35438fe54d750d74d52aef4cae45"
+    },
+    "historical_integrity": "Prior six validation source/artifact records authenticated against current bytes or explicitly original commits; all 525 scientific replay pairs remain identical; three saved R1 synthetic cases reaudited without constructors/resampling. Guarded R0/WP2Q/comparator readbacks also passed without overwrites under the factored term owner. Original cohort-attempt partial members/hashes remain retained."
+  },
+  "next_gate": "Before any further scientific cohort: obtain separate execution authorization, seal/reverify a new preflight binding this prospective amendment and final code/runtime/passing tests, reserve a new exclusive root, explicitly label repeats of the first measured cell, and preserve fixed refusals. Do not resume or overwrite cohort-01.",
+  "remaining_gates": "Real complete-cohort execution/readback/initializer-only replay, native/template comparison and general retained-complex/H qualification remain unexecuted. Public/default/dependency/production/data-license gates stay closed; old negatives, WP2F timeout, optional dependency and ambient typing states remain visible."
+}

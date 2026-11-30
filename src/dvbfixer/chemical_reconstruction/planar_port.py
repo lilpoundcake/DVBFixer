@@ -76,9 +76,9 @@ class PlanarPortDeclaration:
         """V1 is caller-declared typing; explicit v2 subclasses add source proof."""
 
 
-def planar_port_constraints(original: ReconstructionRequest, authority: DeclaredPeptideAuthority,
-                             declaration: PlanarPortDeclaration, parameters: PlanarPortAuthority) -> tuple[Constraint, ...]:
-    """Use real fixed port positions and declared exact types; never witness XYZ."""
+def _validate_port_chemistry(original: ReconstructionRequest, authority: DeclaredPeptideAuthority,
+                             declaration: PlanarPortDeclaration, parameters: PlanarPortAuthority) -> None:
+    """Shared exact chemistry/type authority, independent of distal ownership."""
     incoming, n, ca, cd = declaration.incoming, declaration.nitrogen, declaration.alpha, declaration.distal
     if (declaration.peptide_authority_digest != authority.digest or declaration.parameter_authority_digest != parameters.digest
             or declaration.atom_types != ("C", "N", "XC", "CT")
@@ -97,6 +97,13 @@ def planar_port_constraints(original: ReconstructionRequest, authority: Declared
             or atoms["N"].aromatic or any(atoms[name].element != "C" for name in neighbours)
             or any(b.order != 1 or b.aromatic for b in graph.bonds if "N" in {b.atom1, b.atom2})):
         raise ValueError("planar-port-needs-neutral-two-carbon-no-H-nitrogen")
+
+
+def planar_port_constraints(original: ReconstructionRequest, authority: DeclaredPeptideAuthority,
+                             declaration: PlanarPortDeclaration, parameters: PlanarPortAuthority) -> tuple[Constraint, ...]:
+    """Legacy generated-distal gate; fixed CD remains explicitly unsupported here."""
+    _validate_port_chemistry(original, authority, declaration, parameters)
+    incoming, n, ca, cd = declaration.incoming, declaration.nitrogen, declaration.alpha, declaration.distal
     observed = {o.identity: o for o in original.observations}
     if (not {incoming, n, ca} <= observed.keys() or cd not in original.ownership.generated
             or any(observed[a].occupancy != 1 or observed[a].element != element
@@ -104,6 +111,37 @@ def planar_port_constraints(original: ReconstructionRequest, authority: Declared
             or not any(c.kind == LinkKind.COVALENT and c.link.order == 1
                        and {c.link.component_atom, c.link.other_atom} == {incoming, n} for c in original.connections)):
         raise ValueError("planar-port-needs-real-fixed-incoming-link-and-generated-distal")
+    return _port_constraint_terms(declaration, parameters)
+
+
+def fixed_distal_planar_port_constraints(original: ReconstructionRequest, authority: DeclaredPeptideAuthority,
+                                         declaration: PlanarPortDeclaration, parameters: PlanarPortAuthority) -> tuple[Constraint, ...]:
+    """Separate v2-only observed-CD metadata route; never rewrites ownership/XYZ.
+
+    All five terms remain fixed-only, including conflicts. The original helper's
+    generated-distal gate and caller-declared v1 behavior are NOT broadened.
+    """
+    from .type_proven_port import TypeProvenPlanarPortDeclaration
+
+    if type(declaration) is not TypeProvenPlanarPortDeclaration:
+        raise ValueError("fixed-distal-port-needs-source-proven-v2-declaration")
+    _validate_port_chemistry(original, authority, declaration, parameters)
+    incoming, n, ca, cd = declaration.incoming, declaration.nitrogen, declaration.alpha, declaration.distal
+    observed = {o.identity: o for o in original.observations}
+    ports = {incoming, n, ca, cd}
+    active = original.ownership.generated | original.ownership.mobile | original.ownership.temporary
+    if (not ports <= observed.keys() or ports & active
+            or any(observed[a].occupancy != 1 or observed[a].element != element or observed[a].unit != Unit.ANGSTROM
+                   for a, element in ((incoming, "C"), (n, "N"), (ca, "C"), (cd, "C")))
+            or not any(c.kind == LinkKind.COVALENT and c.link.order == 1
+                       and {c.link.component_atom, c.link.other_atom} == {incoming, n} for c in original.connections)):
+        raise ValueError("fixed-distal-port-needs-real-fixed-unit-occupancy-port-and-link")
+    return _port_constraint_terms(declaration, parameters)
+
+
+def _port_constraint_terms(declaration: PlanarPortDeclaration, parameters: PlanarPortAuthority) -> tuple[Constraint, ...]:
+    """Single scalar/label owner for generated- and observed-distal metadata."""
+    incoming, n, ca, cd = declaration.incoming, declaration.nitrogen, declaration.alpha, declaration.distal
     label = "real-planar-peptide-port:" + declaration.digest
     length = 10 * float(parameters.rows[0][-2])
     angles = tuple(float(row[-2]) for row in parameters.rows[1:])
