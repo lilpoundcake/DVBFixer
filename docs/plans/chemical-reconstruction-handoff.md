@@ -26,8 +26,13 @@ shape-predicate slice is now implemented; see
 The subsequent [intrinsic mechanism](chemical-reconstruction-topology-s1-intrinsic-validation.json)
 is now implemented and synthetic-unit-tested: 35 new tests, with source starts/
 placement still absent. Regular 5/6 unit inputs pass; BOTH fused inputs fail
-metrics in both orientations under the unchanged profile. Preserve those failures;
-next gate is read-only diagnosis/review, not a retry/profile change or source run.
+metrics in both orientations under the unchanged profile. The subsequent
+[read-only diagnosis](chemical-reconstruction-intrinsic-fused-diagnosis-v1.json)
+finds a convex junction-angle chart obstruction: three normalized hard rows sum
+identically to -5 (5/6) or -7 (6/6), so their exact analytic linearization is
+infeasible in that chart. This is not global infeasibility or sole-cause proof for
+SLSQP status 8. Next gate is a separately approved prospective numerical amendment,
+not a rescue retry, silent change, source placement or source run.
 Scientific numerical execution still needs separate approval/new snapshot.
 Preserve all [diagnosis](chemical-reconstruction-aromatic-diagnosis-v1.json)/
 [cohort](chemical-reconstruction-cycle-cohort-results-v1.json) negatives and fixed
@@ -3001,3 +3006,66 @@ snapshot. SourcePlacementView, source-frame rigid/flexible starts/solver, full-c
 source acceptance/global-L checks, source publication and native/H-parent/MD/public/
 default/dependency/production/license qualification remain absent/unopened. No release
 or main merge; version remains 0.10.2.
+
+## Read-only fused-unit diagnosis — angular chart obstruction (2026-11-30)
+
+User approved read-only diagnosis after **c6ab08e**, not new starts, direct solves,
+optimizer calls, coordinate perturbations or a profile change. See the
+[diagnosis record](chemical-reconstruction-intrinsic-fused-diagnosis-v1.json) for
+the full proof, per-case measurements, scope limits and immutable evidence hashes.
+Production code/tests, frozen S1 profile/ledger and prior validation/results remain
+unchanged. No full pytest rerun: it would generate starts under read-only approval.
+
+All five saved scalar cases and 18 labels remain in accounting, including the
+eight unsupported fused-face labels. The four executed fused branches used correct
+S0 outer candidate 2 and returned **status 8**, with 7–15 iterations and 100–384
+objective+inequality calls: neither maxiter 600 nor callback ceiling 100,000 was
+reached. These candidates have all nodes on the exterior, no interior solve and a
+saved zero linear residual. This is not a singular-Dirichlet or work-budget failure.
+
+Independent saved-point shape checks pass at seed/raw/rounded/last-finite checkpoints.
+Raw separation/face-halfspace/vertex/nonincident-segment inequality groups have
+positive minima; only metric rows are negative. No final exterior-convexity wall
+exists in the code. Nevertheless, every retained fused checkpoint is in a convex
+exterior-junction chart. Rounding cannot explain the raw failures. Shared edge 0–1
+starts at **4.031/4.530 A** versus a 1.4 A target and remains **3.632/4.207 A** in
+returned raw points; it accounts for most squared metric cost. Regular 5/6 and
+inconsistent triangle retain their prior outcomes, not new independent samples.
+
+**Analytic obstruction:** at either shared-edge endpoint, let A/B be the two bounded-
+face angles and E the unsigned exterior-neighbour angle. In the observed open convex
+chart, **A+B=E**. Frozen 5/6 bounds require A+B >=204 degrees but E <=144; 6/6
+requires >=216 but <=132. The normalized lower-A/lower-B/upper-E rows sum identically
+to **-5/-7**, and their analytic gradients sum to zero. Thus no displacement can make
+all three EXACT analytic linearized rows nonnegative. This is a local certificate
+from geometry/algebra, with no Jacobian/LP solver or perturbed point evaluations.
+Both mirror tokens preserve the same unsigned angular chart; they do not diversify
+this particular basin.
+
+The desired target triples sum to 360 degrees (108+120+132 or 120+120+120), consistent
+with the complementary **A+B+E=360** relation of a reflex exterior junction. This
+does NOT prove every full-profile constraint feasible: no new feasible XYZ witness
+or chart-transition path was constructed. Nor does it prove this obstruction is the
+sole cause of status 8 or that SciPy's actual finite-difference/relaxed-QP/line-search
+state satisfies an exact analytic certificate. Only counts and saved checkpoints
+exist, not the full iterate/Jacobian/QP history; no whole-trajectory claim is allowed.
+The inspected metric indexing/signs, all-neighbour angle coverage, free-length gauge,
+bounded-face-only shape rows and SLSQP dispatch match the frozen formulation.
+
+Diagnostic files are under
+`tmp/chemical-reconstruction-cycle-solver-v1/intrinsic-fused-diagnosis-01/`, with a
+separate byte-identical two-file arithmetic replay. Forty input members remain
+unchanged; imports of numeric engines/initializers/generators are explicitly blocked.
+This is saved-point readback, NOT an initializer replay or scientific execution
+snapshot. Acceptance bounds were not loosened by diagnostic identity tolerances.
+
+**Next approval:** design/freeze a separate prospective numerical amendment addressing
+junction angular charts and feasibility before new trials. A generic scalar face/
+metric-aware initializer or an explicitly specified feasibility-restoration/search
+profile is a hypothesis, not an implemented/guaranteed fix. Do not silently remove
+the exterior-neighbour angle, relax chemistry/shape thresholds, reuse native/ideal
+Cartesian witnesses or overwrite S1 failures to obtain passes. Full trace
+instrumentation/clarification, if needed, must also be explicit. Source placement,
+scientific/native/H-parent/MD/public/default/dependency/production/license gates stay
+closed; all old R1/S0/S1 outcomes, ambient/optional/timeout caveats and version
+0.10.2 remain unchanged.

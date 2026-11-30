@@ -1,0 +1,107 @@
+{
+  "schema": "dvbfixer.chemical-intrinsic-fused-read-only-diagnosis.v1",
+  "date": "2026-11-30",
+  "baseline_commit": "c6ab08e",
+  "branch": "feature/chemical-reconstruction",
+  "version": "0.10.2",
+  "status": "read-only-diagnosis-complete-local-angular-chart-obstruction-no-fix-or-new-trials",
+  "input_validation": "docs/plans/chemical-reconstruction-topology-s1-intrinsic-validation.json",
+  "profile": "docs/plans/chemical-reconstruction-topology-s1-v1.md",
+  "profile_sha256": "9a879a171cd489e1a1ed1fcda78c1f4c2aac5f4cd41e4f6256a08e0ffd81e834",
+  "ledger": "docs/plans/chemical-reconstruction-topology-s1-controls-v1.json",
+  "ledger_sha256": "52d5040306af35b82bad789cd5c073eb7d2d0f548ff96953f6c99c6920b56375",
+  "authorization": "User approved read-only diagnosis after c6ab08e. No initializer, fixture generator, optimizer, direct solve, numerical Jacobian/finite-difference perturbation, feasibility search, new coordinates/proposals, source/native cohort or numerical amendment was executed.",
+  "scope": {
+    "inputs": "One already-retained synthetic UNIT invocation of the five intrinsic scalar inputs; all five cases and all eighteen labels remain accounted for, including eight unsupported-face labels. No new source adapter or native witness materialization.",
+    "measurements": "Re-authenticated code/profile/ledger/unit manifest hashes; measured only saved gauged seed/raw/rounded points and the saved last-finite vector interpreted in its original gauge without changing any component. Complete per-metric measurements, independently checked face predicates/exterior turns, raw stored inequality groups and junction identities retained.",
+    "engine_guard": "Diagnostic script blocks numpy/scipy/pdbfixer, intrinsic engines, old construction/initialization and fixture-generator imports. Uses only stdlib plus the independent supplied-point shape predicate owner.",
+    "new_starts_proposals_optimizer_direct_solve_and_perturbation_calls": 0,
+    "production_code_tests_frozen_protocols_or_old_evidence_changed": false,
+    "test_execution": "No pytest rerun: the intrinsic unit tests would create new starts. Historical 35 unit/568 focused/4412 fast passes remain historical, not new diagnostic trial counts."
+  },
+  "observations": {
+    "supported_fused_labels": 4,
+    "unsupported_fused_labels_retained": 8,
+    "solver_status": "All four supported fused labels recorded status 8: Positive directional derivative for linesearch; not a proof of global infeasibility.",
+    "correct_outer_face": "Both fused cases retain all three S0 outer choices. Only candidate 2 has the simple edge-fused bounded-face family; it is the executed candidate in both orientations. Other labels remain unsupported, not failed numerical trials.",
+    "direct_solve": "All vertices of these supported candidates lie on their exterior walks. The saved interior arrays are empty and linear residual is zero. No Dirichlet interior solve occurred in these fused labels; this is not a singular-Laplacian failure.",
+    "geometry": "Independent face/shape checks pass at seed, raw, rounded and last-finite checkpoints. Exterior walks, including both shared-edge endpoints, remain convex at each retained checkpoint. This is an observation at checkpoints, not a claim about all intervening iterations.",
+    "raw_inequality_failures": "All negative saved raw inequality rows are bond/angle metric rows. Separation, bounded-face halfspace, distinct-vertex and nonincident-segment groups have strictly positive minima in all four raw returns. Rounding is not the origin of the failure: large metric violations already exist in raw output.",
+    "budget": "Recorded iterations are 7..15 versus maxiter 600; total objective+inequality callbacks are 100..384 versus 100000. Neither declared ceiling was exhausted.",
+    "simple_controls": "Previously successful regular five/six controls have no degree-three fused junction. The inconsistent triangle remains a separate metric-contradiction negative; it is not explained/reclassified by this junction diagnosis."
+  },
+  "case_measurements": [
+    {
+      "id": "fused-five-six",
+      "nodes": 9, "edges": 10, "metric_rows": 23, "outer_vertices": 9,
+      "shared_edge": [0,1], "shared_edge_target_angstrom": 1.4,
+      "seed_shared_edge_angstrom": 4.031139338200544,
+      "seed_junction_face_angles_degree": [60,80],
+      "seed_junction_exterior_neighbour_angle_degree": 140,
+      "targets_degree": [108,120,132],
+      "seed_metric_objective": 779.8449772581951,
+      "seed_objective_share_from_shared_bond": 0.8877269738103766,
+      "branches": [
+        {"orientation":1,"nit":15,"objective_calls":186,"inequality_calls":198,"raw_shared_edge_angstrom":3.63184958017855,"rounded_shared_edge_angstrom":3.63184484800769,"raw_metric_objective":586.4394280626175,"raw_strict_metric_violations":20,"rounded_strict_metric_violations":15,"max_seed_to_raw_movement_angstrom":0.41982050652838504,"minimum_raw_metric_hard_row":-21.3184958017855},
+        {"orientation":-1,"nit":7,"objective_calls":48,"inequality_calls":52,"raw_shared_edge_angstrom":3.6318557191755256,"rounded_shared_edge_angstrom":3.63184484800769,"raw_metric_objective":586.4424772862441,"raw_strict_metric_violations":15,"rounded_strict_metric_violations":15,"max_seed_to_raw_movement_angstrom":0.41981493477118015,"minimum_raw_metric_hard_row":-21.318557191755257}
+      ]
+    },
+    {
+      "id": "fused-six-six",
+      "nodes": 10, "edges": 11, "metric_rows": 25, "outer_vertices": 10,
+      "shared_edge": [0,1], "shared_edge_target_angstrom": 1.4,
+      "seed_shared_edge_angstrom": 4.530495168499706,
+      "seed_junction_face_angles_degree": [72,72],
+      "seed_junction_exterior_neighbour_angle_degree": 144,
+      "targets_degree": [120,120,120],
+      "seed_metric_objective": 1084,
+      "seed_objective_share_from_shared_bond": 0.904059040590406,
+      "branches": [
+        {"orientation":1,"nit":11,"objective_calls":144,"inequality_calls":152,"raw_shared_edge_angstrom":4.206883862934242,"rounded_shared_edge_angstrom":4.206899214385817,"raw_metric_objective":901.8594365874472,"raw_strict_metric_violations":18,"rounded_strict_metric_violations":17,"max_seed_to_raw_movement_angstrom":0.3236113055655119,"minimum_raw_metric_hard_row":-27.068838629342416},
+        {"orientation":-1,"nit":8,"objective_calls":72,"inequality_calls":77,"raw_shared_edge_angstrom":4.206888829260942,"rounded_shared_edge_angstrom":4.206899214385817,"raw_metric_objective":901.8624841102237,"raw_strict_metric_violations":21,"rounded_strict_metric_violations":17,"max_seed_to_raw_movement_angstrom":0.32360633923877635,"minimum_raw_metric_hard_row":-27.06888829260942}
+      ]
+    }
+  ],
+  "analytic_local_certificate": {
+    "definitions": "At either shared-edge endpoint let A and B be the two bounded-face angles adjacent to the shared bond, and E the canonical unsigned angle between the two exterior neighbours. All three neighbour-pair metrics are authoritative and retained.",
+    "convex_chart_identity": "In the open convex exterior-junction chart containing the saved seeds/checkpoints, A+B=E<180 degrees. All three angles are smooth at these noncollinear checkpoints.",
+    "fused_five_six": {"minimum_A_plus_B_degree":204,"maximum_E_degree":144,"gap_degree":60,"normalized_hard_row_sum":-5},
+    "fused_six_six": {"minimum_A_plus_B_degree":216,"maximum_E_degree":132,"gap_degree":84,"normalized_hard_row_sum":-7},
+    "hard_rows": "g1=1+(A-TA)/12, g2=1+(B-TB)/12, g3=1-(E-TE)/12. The three required g>=0 rows satisfy g1+g2+g3=3+(A+B-E-TA-TB+TE)/12, identically -5 or -7 in the convex chart.",
+    "linearization_proof": "Differentiate the exact smooth chart identity: grad(g1)+grad(g2)+grad(g3)=0. Consequently, for any displacement d, the sum of the three EXACT ANALYTIC linearized rows g_i+grad(g_i).d remains -5 or -7. They cannot all be nonnegative. Nonnegative multipliers (1,1,1) give an explicit local linearization infeasibility certificate; no LP/Jacobian solver or coordinate perturbation was used.",
+    "measured_verification": "The angular identity and corresponding negative hard-row sum were checked at both endpoints, both orientations, and all four retained phases for each fused case; raw row indices also match the saved optimizer inequality vector. A 1e-9 diagnostic identity check does not relax chemical/shape acceptance.",
+    "concave_chart": "The desired junction requires the complementary relation A+B+E=360 degrees, i.e. a reflex exterior polygon interior angle A+B. Target triples 108+120+132 and 120+120+120 both sum to 360. These target triples are not intrinsically contradictory; the obstruction is their incompatible convex chart. Reaching a different chart requires a collinear angular transition. No transition path or full-profile feasible XYZ witness was constructed here.",
+    "mirror_labels": "The + and - orientations mirror coordinates but keep the same unsigned angle chart and interval contradiction. They are not two distinct junction-angle basins.",
+    "limits": "This is not a global geometric/chemical infeasibility proof. It does not establish the exact finite-difference Jacobian, relaxed QP, restoration or line-search state actually used inside SciPy, nor prove sole causality for status 8. SLSQP can use inconsistent-constraint relaxations; a local certificate is not a theorem that it can never cross charts. Only saved checkpoints exist, not a full iterate history."
+  },
+  "implementation_review": {
+    "consistent_inspected_parts": [
+      "Regular EXTERIOR polygon scaffold and proper free-length gauge match frozen specification; no interior solve in these cases.",
+      "All edge metrics and all neighbour-pair angles, including the junction exterior-neighbour pair, are present with the correct scalar targets and normalized lower/upper row signs.",
+      "SLSQP dispatch and effective arguments match frozen settings; no retry or hidden repair found in the inspected driver.",
+      "Halfspace inequalities constrain bounded faces only; there is NO final exterior-convexity constraint in the implementation. Remaining convex at checkpoints is not an imposed final requirement.",
+      "No scalar target indexing/sign mismatch was found in the inspected junction rows. The local contradiction is already implied by the frozen convex initializer plus hard all-neighbour angle formulation."
+    ],
+    "trace_limit": "Implementation retains counts/nit/last-finite checkpoints, not the complete iterate/line-search/Jacobian/QP history. The profile's diagnostic-iterate wording does not justify inventing such a history from counters. Any future trace instrumentation/clarification must be explicit and must preserve these old traces.",
+    "not_authorized": "No implementation fix, instrumentation change, numerical settings amendment, altered constraints, alternative seed or experimental rescue run in this task."
+  },
+  "conclusion": "The saved convex scaffold has a severely overlong fused shared edge and lies in an angular chart where three frozen hard metric rows have no simultaneous feasible exact linearization. Both orientations return in that chart with large raw metric violations and non-exhausted budgets. This establishes a concrete formulation/initialization obstruction and supports a local-feasibility explanation for these unit failures, not a sole-cause optimizer diagnosis or an aromatic/source-quality claim.",
+  "next_gate": "Explicitly approve and prospectively freeze a separate numerical amendment addressing junction angular charts/feasibility before any new starts. A generic scalar face/metric-aware initializer and an explicitly specified feasibility-restoration/search profile are candidate hypotheses, not implemented fixes or guaranteed passes. Preserve all-neighbour chemical metric coverage, fixed acceptance thresholds, graph identities and old negative evidence; do not simply drop the exterior-neighbour angle or relax tolerances to obtain passes. No placement/source/native/scientific run follows automatically.",
+  "evidence": {
+    "script":"tmp/chemical-reconstruction-cycle-solver-v1/intrinsic-fused-diagnose.py",
+    "script_sha256":"04233e97461749bce3c9a0ba30b1910a8f94434712d7a41b98a985392e6e014b",
+    "root":"tmp/chemical-reconstruction-cycle-solver-v1/intrinsic-fused-diagnosis-01",
+    "replay_root":"tmp/chemical-reconstruction-cycle-solver-v1/intrinsic-fused-diagnosis-replay-01",
+    "diagnosis_sha256":"ff95087696345178d87743af185b167a3e4fbe81b86d21977177959e2967f4cf",
+    "manifest_sha256":"45d87ba5a62b83593389332ca8c3d3c5305d28dcb89e5e626f5df77f6249a15c",
+    "byte_identical_diagnostic_replay_files":2,
+    "immutable_input_members":40,
+    "replay_scope":"Repeated read-only arithmetic on unchanged saved points, not initializer replay, new proposals or independent sampling.",
+    "verification_script":"tmp/chemical-reconstruction-cycle-solver-v1/intrinsic-fused-verify.py",
+    "verification_script_sha256":"64a8415eebea36880f4862cd38a8d25d713e5f46c0e4de07d0ffb27b633616a3",
+    "verification":"tmp/chemical-reconstruction-cycle-solver-v1/intrinsic-fused-verification-01.json",
+    "verification_sha256":"e66e3c5d225326e2bb6943b169f69aed87aff51fe4f9ebbe9172d7869da86a01"
+  },
+  "checks": {"maps_versions_generated_links_hashes_whitespace":"passed: two byte-identical diagnostic replay files, 40 immutable input members, 32 junction/checkpoint certificates, 1204 unchanged tracked baseline files, 1184/54/9 prior complete/partial/diagnostic members and 101 local links; maps/version/generated CLI/GUI/whitespace pass. No scientific tests, starts, solves or source replay rerun."},
+  "unchanged_limits":"Version 0.10.2; all R1/S0/S1 plans, failures, fixed-source conflicts and native/H-parent/MD/public/default/dependency/production/data-license gates unchanged. Historical ambient 815/814, optional dependencies and WP2F timeout remain visible. No release or main merge."
+}

@@ -304,6 +304,7 @@ start = [
   "docs/plans/chemical-reconstruction-topology-s1-controls-v1.json",
   "docs/plans/chemical-reconstruction-topology-s1-contract-validation.json",
   "docs/plans/chemical-reconstruction-topology-s1-intrinsic-validation.json",
+  "docs/plans/chemical-reconstruction-intrinsic-fused-diagnosis-v1.json",
   "docs/research/pdbfixer-usage-inventory-metadata-chirality.json",
   "docs/research/chemical-reconstruction-closure-diagnosis.md",
   "docs/research/pdbfixer-usage-inventory-comparison.json",
