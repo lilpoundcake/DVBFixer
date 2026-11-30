@@ -15,6 +15,7 @@ class InstallResult:
     retry: str = "Repeat the same operation and select the same environment."
     prefix: Path | None = None
     logs: Path | None = None
+    shortcut: Path | None = None
     preview: bool = False
     cancelled: bool = False
     started: bool = False
@@ -165,6 +166,13 @@ def finish(result: InstallResult, code: int) -> None:
         print("ERROR — installation did not complete successfully.", flush=True)
     if result.prefix is not None:
         print(f"Installation: {result.prefix}", flush=True)
+    if result.shortcut is not None:
+        print(f"GUI launcher: {result.shortcut}", flush=True)
+        if result.shortcut.suffix == ".app":
+            print("Location: your user's Applications folder (~/Applications), not the system /Applications.", flush=True)
+            print(f"Show in Finder: open -R {shlex.quote(str(result.shortcut))}", flush=True)
+        else:
+            print("Open DVBFixer from your user's applications menu.", flush=True)
     if code not in (0, 130):
         # Action-required is not a subprocess failure. Successful version snapshots
         # contain arbitrary package metadata, not evidence of a network problem.

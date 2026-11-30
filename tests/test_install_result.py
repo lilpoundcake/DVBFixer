@@ -24,6 +24,25 @@ def test_final_status(code, preview, cancelled, expected, capsys):
         assert "SUCCESS —" not in output
 
 
+@pytest.mark.parametrize("kind", ["app", "desktop", "none"])
+def test_final_summary_locates_only_created_launchers(tmp_path, capsys, kind):
+    import shlex
+
+    shortcut = tmp_path / f"DVBFixer (my environment).{kind}" if kind != "none" else None
+    install_result.finish(install_result.InstallResult(shortcut=shortcut), 0)
+    output = capsys.readouterr().out
+    if kind == "none":
+        assert "GUI launcher:" not in output
+    else:
+        assert f"GUI launcher: {shortcut}" in output
+        if kind == "app":
+            assert "~/Applications" in output and "not the system /Applications" in output
+            assert f"open -R {shlex.quote(str(shortcut))}" in output
+        else:
+            assert "applications menu" in output
+            assert "Finder" not in output
+
+
 def test_main_always_finishes_and_restores_context(monkeypatch, capsys):
     monkeypatch.setattr(install, "_main", lambda argv: 0)
     assert install.main([]) == 0

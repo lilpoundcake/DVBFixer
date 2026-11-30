@@ -57,6 +57,35 @@ class Manager:
         return [self.executable, *subcommand, *flags, "--prefix", str(prefix), "--file", str(spec)]
 
 
+# Prefer an older compatible wheel over a newer source-only PySCF release.
+# Source builds require a separate native toolchain and may ship incomplete
+# archives; never discover that only after applying the native transaction.
+PROFILE_PIP_FLAGS = ("--only-binary=pyscf",)
+
+
+# Run in the selected interpreter, not the installer's Python. A stale/incomplete
+# RECORD can make pip report "satisfied" even when the import package is absent.
+# Recovery is limited to the exact profile pin and never overlays conda ownership.
+OPENMMFORCEFIELDS_REPAIR = """
+import importlib.util
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+if importlib.util.find_spec('openmmforcefields') is None:
+    for path in (Path(sys.prefix) / 'conda-meta').glob('*.json'):
+        if json.loads(path.read_text()).get('name') == 'openmmforcefields':
+            raise RuntimeError('Cannot repair pip openmmforcefields over a conda-owned package; no repair applied')
+    print('WARNING: openmmforcefields module is absent despite the profile installation; '
+          'rebuilding the exact profile version without cache or dependency changes.', flush=True)
+    subprocess.run([sys.executable, '-m', 'pip', 'install', '--force-reinstall',
+                    '--no-cache-dir', '--no-deps', 'openmmforcefields==' + sys.argv[1]], check=True)
+    subprocess.run([sys.executable, '-c',
+                    'from openmmforcefields.generators import GAFFTemplateGenerator'], check=True)
+"""
+
+
 def child_environment() -> dict[str, str]:
     """Never leak another editable source, user packages or MODELLER key into a child."""
     env = os.environ.copy()
@@ -292,7 +321,11 @@ def _main(argv: list[str] | None = None) -> int:
         from dvbfixer.install_ui import addons, ask, confirm
 
         if args.profile == "desktop" and not args.desktop_shortcut and not args.package_only:
-            args.desktop_shortcut = confirm("Create a user application shortcut?")
+            if sys.platform == "darwin":
+                prompt = "Create a GUI launcher app in ~/Applications (your user folder, not /Applications)?"
+            else:
+                prompt = "Create a GUI launcher in your user's applications menu (not on the desktop)?"
+            args.desktop_shortcut = confirm(prompt)
         if not args.addon and not args.runtime and not (args.update or args.resume or args.gui_only or args.full_update_selected):
             args.addon = addons([(name, name) for name in load_catalog()["addons"]])
         if args.runtime:
@@ -562,7 +595,7 @@ def _main(argv: list[str] | None = None) -> int:
                         else:
                             run("Install scientific dependencies", manager.create(prefix, spec))
                 pip_specs = [p["spec"] for p in packages if p.get("source") == "pip"]
-                pip_flags = ["--upgrade"] if args.update else []
+                pip_flags = [*PROFILE_PIP_FLAGS, *(["--upgrade"] if args.update else [])]
                 command = extension.pip_command if extension is not None else manager.run(prefix, ["python", "-m", "pip", "install", *pip_flags, *pip_specs, str(root)])
                 if args.gui_only:
                     from dvbfixer.install_native_tools import preserve_native_openbabel_tool
@@ -571,6 +604,14 @@ def _main(argv: list[str] | None = None) -> int:
                         run("Install DVBFixer package", command)
                 else:
                     run("Install DVBFixer package", command)
+                if not args.gui_only:
+                    spec = next(p["spec"] for p in packages if p.get("source") == "pip"
+                                and p.get("module") == "openmmforcefields")
+                    pin = re.fullmatch(r"openmmforcefields\s*==\s*([A-Za-z0-9][A-Za-z0-9.+!_-]*)", spec)
+                    if pin is None:
+                        raise ValueError("openmmforcefields recovery requires an exact profile version pin")
+                    run("Verify and repair profile openmmforcefields", manager.run(
+                        prefix, ["python", "-c", OPENMMFORCEFIELDS_REPAIR, pin.group(1)]))
         except BaseException:
             if saved_license is not None:
                 try:
@@ -625,8 +666,9 @@ def _main(argv: list[str] | None = None) -> int:
                 smoke.append("--with-modeller")
             if args.configure_only:
                 smoke.extend(["--only", "model", "--only", "homology"])
-            run("Run functional science checks", manager.run(prefix, smoke))
             print(f"Functional smoke evidence: {evidence}", flush=True)
+            print("Per-check logs are retained there; report.json is written when the checks finish.", flush=True)
+            run("Run functional science checks", manager.run(prefix, smoke))
         doctor_options = [] if args.gui_only else ["--profile", args.profile, *[arg for addon in args.addon for arg in ("--addon", addon)]]
         result = logged_run(manager.run(prefix, ["dvbfixer", "doctor", *doctor_options]),
                             env=child_environment(), log=logs / "Verify installation readiness.log",
@@ -637,6 +679,8 @@ def _main(argv: list[str] | None = None) -> int:
             if args.desktop_shortcut:
                 from dvbfixer.desktop_shortcuts import install_desktop_shortcut
                 shortcut = install_desktop_shortcut(prefix)
+                if outcome := install_result.current.get():
+                    outcome.shortcut = shortcut
                 print(f"Desktop application shortcut: {shortcut}", flush=True)
             print("Start the GUI: dvbfixer gui\nStop the GUI: dvbfixer gui --stop", flush=True)
         if extension is not None and result.returncode in (0, 2):

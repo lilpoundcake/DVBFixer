@@ -19,7 +19,13 @@ import uuid
 from importlib import metadata as package_metadata
 from pathlib import Path
 
-from dvbfixer.install import Manager, child_environment, recorded_installation, validate_prefix_path
+from dvbfixer.install import (
+    PROFILE_PIP_FLAGS,
+    Manager,
+    child_environment,
+    recorded_installation,
+    validate_prefix_path,
+)
 from dvbfixer.install_discovery import (
     MARKER_SUFFIX,
     manager_base,
@@ -254,7 +260,7 @@ class ExtensionPlan:
                 constraints.append(f"{mapped}=={entry['version']}")
         self.constraints.write_text("\n".join(constraints) + "\n")
         pip_specs = [] if args.gui_only else [p["spec"] for p in packages if p.get("source") == "pip"]
-        flags = ["--no-deps"] if args.gui_only else ["--constraint", str(self.constraints)]
+        flags = ["--no-deps"] if args.gui_only else [*PROFILE_PIP_FLAGS, "--constraint", str(self.constraints)]
         editable_flags = ["-e"] if self.editable else []
         self.pip_command = self.manager.run(self.prefix, ["python", "-m", "pip", "install", "--upgrade", *flags,
                                                        *pip_specs, *editable_flags, str(self.repository)])

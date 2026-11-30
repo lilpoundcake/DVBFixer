@@ -91,6 +91,8 @@ def test_preview_and_cancel_leave_environment_and_ownership_unchanged(tmp_path, 
         assert any("--report" in argv and "pyscf" in argv for argv, _ in calls)
         assert "conda-forge::mdanalysis" in plan.native_command
         assert "conda-forge::python=3.12.*" in plan.native_command
+        assert "--only-binary=pyscf" in plan.pip_command
+        assert all("--only-binary=pyscf" in argv for argv, _ in calls if "--report" in argv)
         assert not plan.marker.exists()
         assert before == {str(path.relative_to(prefix)): path.read_bytes() for path in prefix.rglob("*") if path.is_file()}
     finally:
@@ -146,6 +148,7 @@ def test_gui_only_does_not_request_scientific_dependencies_or_change_ownership(t
         assert all(not value.startswith("conda-forge::python") for value in plan.native_command)
         assert not any("openmm" in arg or "pyscf" in arg or "ambertools" in arg for arg in plan.native_command)
         assert "--no-deps" in plan.pip_command
+        assert "--only-binary=pyscf" not in plan.pip_command
         plan.commit()
         assert not plan.marker.exists()
     finally:

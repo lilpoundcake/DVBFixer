@@ -44,6 +44,29 @@ class Installation:
         return f"DVBFixer {self.profile.title()} {self.version} — {self.prefix.name}"
 
 
+def package_sites(prefix: Path) -> list[Path]:
+    """Use the installed Python ABI, not leftovers from earlier interpreters."""
+    minors = set()
+    for path in (prefix / "conda-meta").glob("python-*.json"):
+        try:
+            record = json.loads(path.read_text())
+        except (OSError, ValueError):
+            continue
+        if not isinstance(record, dict) or record.get("name") != "python":
+            continue
+        match = re.match(r"^(\d+\.\d+)(?:\.|$)", str(record.get("version", "")))
+        if match:
+            minors.add(match.group(1))
+    sites = sorted(prefix.glob("lib/python*/site-packages"))
+    if len(minors) == 1:
+        active = prefix / f"lib/python{next(iter(minors))}/site-packages"
+        return [active] if active.is_dir() else []
+    if len(minors) > 1:
+        print(f"WARNING: Conflicting Python metadata in {prefix}: {', '.join(sorted(minors))}; "
+              "cannot select one interpreter's package metadata.", flush=True)
+    return sites
+
+
 def package_details(prefix: Path) -> tuple[str, bool, bool]:
     """Find wheel, legacy egg-info/egg-link and metadata-incomplete CLI installs.
 
@@ -51,9 +74,10 @@ def package_details(prefix: Path) -> tuple[str, bool, bool]:
     the discovered environment's Python.
     """
     versions = set()
+    evidence = []
     editable = False
     found = False
-    for site in prefix.glob("lib/python*/site-packages"):
+    for site in package_sites(prefix):
         if any(site.glob("__editable__.dvbfixer*.pth")):
             found, editable = True, True
         locations = [site]
@@ -72,6 +96,7 @@ def package_details(prefix: Path) -> tuple[str, bool, bool]:
             found = True
             if distribution.version:
                 versions.add(distribution.version)
+                evidence.append(f"{distribution.version} at {distribution.locate_file('')}")
             direct = distribution.read_text("direct_url.json")
             if direct:
                 try:
@@ -83,7 +108,17 @@ def package_details(prefix: Path) -> tuple[str, bool, bool]:
                 if isinstance(payload, dict) and isinstance(payload.get("dir_info"), dict):
                     editable |= payload["dir_info"].get("editable") is True
     found |= (prefix / "bin/dvbfixer").is_file()
-    version = next(iter(versions)) if len(versions) == 1 else "(version unknown)"
+    if len(versions) == 1:
+        version = next(iter(versions))
+    elif versions:
+        version = f"(conflicting versions: {', '.join(sorted(versions))})"
+        print(f"WARNING: Conflicting DVBFixer metadata in {prefix}: {'; '.join(sorted(evidence))}. "
+              "No metadata was removed.", flush=True)
+    else:
+        version = "(version unknown)"
+        if found:
+            print(f"WARNING: DVBFixer entry point/editable marker found in {prefix}, but no version "
+                  "was found in the selected Python's distribution metadata.", flush=True)
     return version, editable, found
 
 

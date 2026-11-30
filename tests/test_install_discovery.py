@@ -143,6 +143,60 @@ def test_unknown_version_is_not_fabricated(tmp_path):
     assert installed_version(tmp_path) == "(version unknown)"
 
 
+def python_record(prefix, version="3.12.13"):
+    path = prefix / f"conda-meta/python-{version}-test.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"name": "python", "version": version}))
+
+
+def package_metadata(prefix, minor, version):
+    path = prefix / f"lib/python{minor}/site-packages/dvbfixer-{version}.dist-info/METADATA"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(f"Name: dvbfixer\nVersion: {version}\n")
+
+
+def test_version_uses_conda_python_not_stale_site_packages(tmp_path, monkeypatch):
+    python_record(tmp_path)
+    package_metadata(tmp_path, "3.11", "0.1.0")
+    package_metadata(tmp_path, "3.12", "0.10.7")
+    stale = tmp_path / "lib/python3.11/site-packages/__editable__.dvbfixer-0.1.0.pth"
+    stale.write_text("raise RuntimeError('must not execute')\n")
+    monkeypatch.setattr(subprocess, "run", lambda *args, **kwargs: pytest.fail("Discovery must not execute Python"))
+    before = {str(p): p.read_bytes() for p in tmp_path.rglob("*") if p.is_file()}
+    assert install_discovery.package_details(tmp_path) == ("0.10.7", False, True)
+    assert {str(p): p.read_bytes() for p in tmp_path.rglob("*") if p.is_file()} == before
+
+
+def test_missing_active_metadata_does_not_report_old_python_version(tmp_path, capsys):
+    python_record(tmp_path)
+    package_metadata(tmp_path, "3.11", "0.1.0")
+    (tmp_path / "bin").mkdir()
+    (tmp_path / "bin/dvbfixer").write_text("# existing entry point\n")
+    assert install_discovery.package_details(tmp_path) == ("(version unknown)", False, True)
+    assert "no version was found" in capsys.readouterr().out
+
+
+def test_conflicting_active_metadata_reports_versions_and_locations(tmp_path, capsys):
+    python_record(tmp_path)
+    package_metadata(tmp_path, "3.12", "0.1.0")
+    package_metadata(tmp_path, "3.12", "0.10.7")
+    version, editable, found = install_discovery.package_details(tmp_path)
+    assert version == "(conflicting versions: 0.1.0, 0.10.7)"
+    assert found and not editable
+    output = capsys.readouterr().out
+    assert "0.1.0 at" in output and "0.10.7 at" in output
+    assert str(tmp_path / "lib/python3.12/site-packages") in output
+
+
+def test_ambiguous_python_metadata_is_not_silently_resolved(tmp_path, capsys):
+    python_record(tmp_path, "3.11.9")
+    python_record(tmp_path)
+    package_metadata(tmp_path, "3.11", "0.1.0")
+    package_metadata(tmp_path, "3.12", "0.10.7")
+    assert "conflicting versions" in installed_version(tmp_path)
+    assert "Conflicting Python metadata" in capsys.readouterr().out
+
+
 def test_noninteractive_named_install_never_prompts(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(install.shutil, "which", lambda _: "/tools/micromamba")
     monkeypatch.setattr(Manager, "validate", lambda _: "2.9.0")

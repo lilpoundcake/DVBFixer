@@ -74,6 +74,10 @@ def test_install_profile_and_manager_are_selectable_using_only_numbers(tmp_path,
     assert install.main(["--dry-run"]) == 0
     output = capsys.readouterr().out
     assert "Install DVBFixer desktop" in output
+    if sys.platform == "darwin":
+        assert "~/Applications (your user folder, not /Applications)" in output
+    else:
+        assert "applications menu (not on the desktop)" in output
     assert "1. micromamba" in output
     assert "1. Yes" in output and "2. No" in output
     assert not (tmp_path / "envs").exists()

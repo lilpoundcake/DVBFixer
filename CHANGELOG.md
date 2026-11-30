@@ -8,6 +8,20 @@ Backfilled from git history — commits before v0.3.0 are grouped by
 feature area rather than by strict release. Older entries are
 best-effort summaries; consult `git log` for exact provenance.
 
+## [0.10.8] — 2026-11-30
+
+### Fixed
+
+- Prefer compatible prebuilt PySCF wheels during profile installation and update,
+  rather than attempting newer source-only releases with incomplete build assets.
+- Recover a missing pip-owned openmmforcefields module at the exact profile pin,
+  without changing dependencies or overwriting conda ownership; verify its import
+  before scientific acceptance and retain the smoke output location on failure.
+- Detect installed DVBFixer versions using the current conda Python's metadata,
+  ignoring stale interpreter directories and reporting ambiguous versions explicitly.
+- Explain where the optional GUI launcher is created and include its full path
+  and macOS Finder reveal command in the final installation summary.
+
 ## [0.10.7] — 2026-11-30
 
 ### Fixed

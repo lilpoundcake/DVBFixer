@@ -135,7 +135,7 @@ def test_desktop_shortcut_dry_run_never_writes_a_launcher(tmp_path, monkeypatch,
 
 
 @pytest.mark.parametrize("doctor_code", [0, 1, 2])
-def test_desktop_helper_preflights_launcher_before_opt_in_shortcut(tmp_path, monkeypatch, doctor_code):
+def test_desktop_helper_preflights_launcher_before_opt_in_shortcut(tmp_path, monkeypatch, doctor_code, capsys):
     import subprocess
 
     from dvbfixer import desktop_shortcuts
@@ -151,12 +151,88 @@ def test_desktop_helper_preflights_launcher_before_opt_in_shortcut(tmp_path, mon
     monkeypatch.setattr(desktop_shortcuts, "install_desktop_shortcut",
                         lambda target: calls.append(["shortcut", str(target)]) or (tmp_path / "DVBFixer.app"))
     assert install.main(["--profile", "desktop", "--manager", "micromamba", "--prefix", str(prefix),
-                         "--desktop-shortcut", "--non-interactive", "--skip-modeller"]) == doctor_code
+                          "--desktop-shortcut", "--non-interactive", "--skip-modeller"]) == doctor_code
+    pip_commands = [argv for argv in calls if "pip" in argv and "install" in argv]
+    assert len(pip_commands) == 1
+    assert "--only-binary=pyscf" in pip_commands[0]
     if doctor_code in (0, 2):
         assert calls[-1] == ["shortcut", str(prefix)]
         assert calls[-2][-4:] == ["python", "-m", "dvbfixer.gui_launcher", "--check"]
+        summary = capsys.readouterr().out.split("=== Installation result ===")[1]
+        assert f"GUI launcher: {tmp_path / 'DVBFixer.app'}" in summary
+        assert "Show in Finder: open -R" in summary
     else:
         assert not any(call[0] == "shortcut" for call in calls)
+        assert "GUI launcher:" not in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("state", ["healthy", "missing", "native-owned", "pip-failure", "import-failure"])
+def test_profile_repairs_only_missing_pip_module_at_exact_pin(tmp_path, monkeypatch, state):
+    import importlib.util
+    import json
+    import subprocess
+    import sys
+
+    if state == "native-owned":
+        (tmp_path / "conda-meta").mkdir()
+        (tmp_path / "conda-meta/openmmforcefields.json").write_text(json.dumps({"name": "openmmforcefields"}))
+    calls = []
+
+    def run(argv, **kwargs):
+        calls.append(argv)
+        assert kwargs == {"check": True}
+        if state == "pip-failure" or (state == "import-failure" and len(calls) == 2):
+            raise subprocess.CalledProcessError(1, argv)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(sys, "prefix", str(tmp_path))
+        patch.setattr(sys, "argv", ["-c", "0.15.1"])
+        patch.setattr(importlib.util, "find_spec", lambda _: object() if state == "healthy" else None)
+        patch.setattr(subprocess, "run", run)
+        if state == "native-owned":
+            with pytest.raises(RuntimeError, match="conda-owned"):
+                exec(install.OPENMMFORCEFIELDS_REPAIR, {})
+        elif state in {"pip-failure", "import-failure"}:
+            with pytest.raises(subprocess.CalledProcessError):
+                exec(install.OPENMMFORCEFIELDS_REPAIR, {})
+        else:
+            exec(install.OPENMMFORCEFIELDS_REPAIR, {})
+    if state in {"healthy", "native-owned"}:
+        assert calls == []
+    else:
+        assert calls[0] == [sys.executable, "-m", "pip", "install", "--force-reinstall",
+                            "--no-cache-dir", "--no-deps", "openmmforcefields==0.15.1"]
+        assert len(calls) == (1 if state == "pip-failure" else 2)
+
+
+@pytest.mark.parametrize("profile", ["standard", "desktop"])
+def test_new_profile_reports_smoke_evidence_even_on_failure(tmp_path, monkeypatch, capsys, profile):
+    import subprocess
+
+    calls = []
+    prefix = tmp_path / profile
+    monkeypatch.setattr(install.shutil, "which", lambda _: "/tools/micromamba")
+    monkeypatch.setattr(Manager, "validate", lambda _: "2.9.0")
+    monkeypatch.setattr(install.shutil, "copytree", lambda _, target, **__: Path(target).mkdir(parents=True, exist_ok=True))
+    monkeypatch.setattr(install.subprocess, "run", lambda argv, **_: subprocess.CompletedProcess(argv, 1))
+
+    def run(argv, **kwargs):
+        calls.append(argv)
+        if any(str(arg).endswith("/smoke_installation_profile.py") for arg in argv):
+            assert "Functional smoke evidence:" in capsys.readouterr().out
+            raise subprocess.CalledProcessError(1, argv)
+
+    monkeypatch.setattr(install, "run_checked", run)
+    assert install.main(["--profile", profile, "--manager", "micromamba", "--prefix", str(prefix),
+                         "--non-interactive", "--skip-modeller"]) == 1
+    pip_commands = [argv for argv in calls if "pip" in argv and "install" in argv]
+    assert len(pip_commands) == 1
+    assert "--only-binary=pyscf" in pip_commands[0]
+    repair_commands = [argv for argv in calls if install.OPENMMFORCEFIELDS_REPAIR in argv]
+    assert len(repair_commands) == 1
+    assert repair_commands[0][-1] == "0.15.1"
+    assert calls.index(pip_commands[0]) < calls.index(repair_commands[0])
+    assert not any("doctor" in argv for argv in calls)
 
 
 @pytest.mark.parametrize("subdir,addon", [("linux-64", "probe"), ("osx-arm64", "msa-alternatives")])
