@@ -1,0 +1,133 @@
+{
+  "schema": "dvbfixer.chemical-aromatic-diagnosis.v1",
+  "date": "2026-11-30",
+  "branch": "feature/chemical-reconstruction",
+  "baseline_commit": "2c799d0",
+  "scientific_runner_commit": "8ac9ef1",
+  "status": "read-only-post-hoc-diagnosis-not-new-scientific-sampling-or-causal-proof",
+  "source_cohort": "tmp/chemical-reconstruction-cycle-solver-v1/cohort-02",
+  "completed_manifest_sha256": "ec200678bf22a7a52bcfa956607aefc0f3165a53bf62a8e4422e054f5c270f4b",
+  "scope": {
+    "aromatic_cells": 8,
+    "saved_branches": 64,
+    "PHE_branches": 24,
+    "TYR_branches": 24,
+    "TRP_branches": 16,
+    "phases_kept_separate": ["raw", "rounded"],
+    "new_coordinates_optimizer_calls_finite_difference_probes_or_scientific_samples": 0,
+    "source_or_completed_cohort_payloads_changed": false,
+    "independent_completed_readback_required_and_authenticated": true,
+    "numerical_code_tests_settings_thresholds_masks_states_sources_or_selection_changed": false,
+    "version_unchanged": "0.10.2"
+  },
+  "observations": {
+    "fixed_source_terms": {
+      "failed_fixed_only_terms_across_all_64_branches_and_both_phases": 0,
+      "fixed_objective_floor_range_by_parent": {
+        "PHE": [0.2597148404673728, 0.40385684477726125],
+        "TYR": [0.1893497366830166, 0.6131348966588225],
+        "TRP": [0.3165667337800573, 0.7396388812503748]
+      },
+      "meaning": "The aromatic rejections are generated-geometry failures, not the six separate PRO fixed-port admission refusals. Fixed-only residuals are nonzero constants but pass frozen physical bounds; their small objective floor does not explain the much larger generated-angle errors."
+    },
+    "initialization": {
+      "all_eight_cells_generated_boundary_edges": [["CB", "CA"]],
+      "all_saved_harmonic_rhs_and_solution_entries": 0.0,
+      "interpretation": "With the sole generated/fixed graph boundary at CA (the frame origin), the saved Dirichlet harmonic base collapses all sidechain variables to the same local origin. The frozen sign/quarter-turn offsets supply a non-chemical scaffold, not independent chemically embedded rings. This is expected from the declared algorithm, not evidence of a broken linear solve. It is consistent with limited ring-shape diversity but does not alone prove optimizer causality."
+    },
+    "PHE": {
+      "cells": 3,
+      "branches": 24,
+      "both_phases_minority_signed_turn_vertex_in_every_ring": "CZ",
+      "projected_nonadjacent_ring_edge_crossings": 0,
+      "typical_failed_angles_degrees": {"CD1-CE1-CZ": 79.36, "CD2-CE2-CZ": 79.37, "CE1-CZ-CE2": 153.18},
+      "frozen_angle_targets_approximately_degrees": 120,
+      "frozen_angle_tolerance_degrees": 12,
+      "generated_angle_objective_range": [31.65947460864898, 31.731415097861433],
+      "total_minus_fixed_objective_range": [35.13874506882531, 35.18666485218713],
+      "raw_severe_pairs": {"generated_generated": 0, "external_observed": 2},
+      "interpretation": "A repeated near-planar inward-CZ/concave six-ring state across structures and starts. Most failures occur without any severe context overlap; external clashes cannot be the universal explanation."
+    },
+    "TYR": {
+      "cells": 3,
+      "branches": 24,
+      "both_phases_minority_signed_turn_vertex_in_every_ring": "CZ",
+      "projected_nonadjacent_ring_edge_crossings": 0,
+      "generated_angle_objective_range": [33.95145368416398, 84.86146807789257],
+      "total_minus_fixed_objective_range": [38.295190400421745, 89.49515716138514],
+      "raw_intraring_severe_pairs": [
+        {"atoms": ["CD1", "OH"], "branches": 13, "distance_range_angstrom": [0.3093418895135001, 0.30934591695780084]},
+        {"atoms": ["CG", "OH"], "branches": 11, "distance_range_angstrom": [0.2847216197691692, 0.28472195563042785]}
+      ],
+      "interpretation": "Starts reach two visibly different distorted ring/OH outcomes rather than a passing ring: 13 CD1-OH and 11 CG-OH self-overlaps, with inward CZ in every branch. These are generated/generated defects, not collisions imposed by fixed external atoms. Approximate objective families are descriptive, not new clustering/acceptance thresholds."
+    },
+    "TRP": {
+      "cells": 2,
+      "branches": 16,
+      "five_ring_canonical_graph_order": ["CD1", "CG", "CD2", "CE2", "NE1"],
+      "both_phases_projected_crossing_in_every_branch": [["CG", "CD2"], ["CE2", "NE1"]],
+      "minority_signed_turn_vertices_in_five_ring": ["CD2", "CE2"],
+      "six_ring_projected_crossing_or_minority_turn": false,
+      "generated_angle_objective_range": [178.68382143900124, 178.68386522203284],
+      "total_minus_fixed_objective_range": [186.47709234149613, 186.47709234361386],
+      "raw_generated_generated_severe_pairs_present_in_all_16_branches": [
+        {"atoms": ["CB", "CZ3"], "distance_range_angstrom": [0.5126428026244705, 0.5126464471799174]},
+        {"atoms": ["CB", "NE1"], "distance_range_angstrom": [0.5756404430832172, 0.5756418172361394]},
+        {"atoms": ["CD1", "CH2"], "distance_range_angstrom": [0.15074320630158908, 0.1507515135764082]}
+      ],
+      "interpretation": "A repeated crossed five-ring/fused-group collapse with three generated/generated overlaps per branch, not global D-C-alpha or a source-fixed conflict."
+    },
+    "planarity_and_stopping": {
+      "largest_raw_ring_distance_to_first_cyclic_triple_plane_angstrom": 0.000001219546514941161,
+      "ring_turn_and_crossing_descriptors_match_between_raw_and_rounded": true,
+      "solver_status_counts": {"2_ftol": 35, "3_xtol": 20, "4_ftol_and_xtol": 9},
+      "solver_nfev_range": [23, 140],
+      "max_nfev_frozen_limit": 600,
+      "no_aromatic_solver_gtol_status_1_or_nfev_limit_status_0": true,
+      "interpretation": "Very flat rings can still be concave or crossed. ftol/xtol termination is not a physical pass or proof of a true local minimum. No new gradient/Hessian/trajectory probes were run, so unique causality, basin connectivity and exact optimizer stationarity are unproven."
+    }
+  },
+  "saved_external_witness_measurements_not_constructor_inputs": {
+    "original_raw_and_rounded_pass_full_R1_geometry_audit": "8/8 aromatic cells in each phase, including global L and all fixed/generated terms; no new candidate was built",
+    "original_PHE_witness_inside_frozen_coordinate_box_and_euclidean_cap_in_both_phases": {
+      "1TIM": [0, 1, 6, 7], "1CRN": [0, 1, 6, 7], "2CI2": [0, 1, 6, 7]
+    },
+    "PHE_implication": "Twelve labelled branch boxes already contain an independently passing retained original witness. Thus an unavoidable source/chemical contradiction or universal too-small box cannot explain every PHE failure. Witnesses were never supplied as starts, substitutes or reference-based selection.",
+    "TYR_and_TRP_original_witness_in_box_counts": 0,
+    "bounds_limitation": "All measured retained original witnesses for TYR/TRP lie outside each own coordinate box, even though unconstrained physical geometry passes. This neither proves the boxes contain no feasible pose nor proves a larger bound would fix anything. TRP saved returned displacements also remain well below the coordinate ceiling. Do not change bounds on this cohort.",
+    "native_and_template": "Existing saved native/template records were independently measured only as external-witness diagnostics, retaining failures including template global-L refusals. They are not alternate initializers, qualified R1 outputs or new native-score/reranking inputs. Full per-start limits and findings are retained in diagnosis.json/witness-audits."
+  },
+  "separate_PRO_fixed_source_conflicts": {
+    "source_ports": 2,
+    "dependent_mask_refusals": 6,
+    "failed_term_in_each": "N-incoming-C-CA-CD planarity, all four atoms observed/fixed",
+    "upper_angstrom": 0.05,
+    "1TIM_PRO2_distance_angstrom": 0.19797724977051376,
+    "1CRN_PRO5_distance_angstrom": 0.23717150134753184,
+    "each_port_repeated_in_masks": ["CG", "CB", "CB-CG"],
+    "other_fixed_constraints": "passed",
+    "interpretation": "These are two observed-source-vs-frozen-planarity conflicts repeated over six dependent masks, not six independent chemistry failures. Generated sidechain coordinates cannot repair this plane while observations remain immutable. No source repair, state change, term removal or tolerance relaxation occurred."
+  },
+  "evidence": {
+    "root": "tmp/chemical-reconstruction-cycle-solver-v1",
+    "artifact_sha256": {
+      "cohort_aromatic_diagnosis.py": "27871ce6a817fdc30c23b767e47de92f8262a2f8bf423794943326b3a9a1c698",
+      "cohort_fixed_source_diagnosis.py": "c8544039429cc3dbc99cbec39666da3b52ff2ad0ff81fe8f445301d082c6331b",
+      "cohort-02-aromatic-diagnosis-01/diagnosis.json": "13100b8c474120eb0cafab2c0b2178d32ec454f3f704cfe319fa5b13cc233f3a",
+      "cohort-02-aromatic-diagnosis-01/evidence-manifest.json": "ec347d8f27541278ac41194f4529d12a89600df63eec47cd658e55772b20332c",
+      "cohort-02-aromatic-diagnosis-01.log": "7898955f41832264b8960ce5fb271d532d65df75fc93a728fd3f139e756087e7",
+      "cohort-02-fixed-source-diagnosis-01.json": "661d90a24ef737a216973cc20b42f60e1658a34c3f836f94f28699ff4cc32615",
+      "cohort-02-fixed-source-diagnosis-01.log": "9a7e6a8929f2c043ddd8fffcee3a5afee1162e70bb961d60149df59837889634"
+    },
+    "full_detail": "All 64 branches, both phases, failed terms/observed identities, ring descriptors, objective decomposition, cached solver metadata and per-witness/per-start bounds are retained; diagnosis.json does not replace the unchanged scientific traces."
+  },
+  "quality": {
+    "scientific_code_or_tests_changed": false,
+    "analysis_tools_scope": "Private read-only scalar reports using authenticated saved records and existing independent geometry/constraint owners; no new production service or acceptance criterion.",
+    "new_full_scientific_test_run_claimed": false,
+    "prior_814_ambient_errors_optional_dependency_states_and_WP2F_timeout": "remain separate and visible",
+    "documentation_maps_hashes_links_versions_generated_whitespace": "passed: recorded diagnosis/script/log hashes and nine-file analysis manifest, original scientific manifest/preflight/partial retention, ring/fixed-term/witness-box/stopping counts and scalar values checked; 83 handoff links resolve; agent maps/version/generated CLI/GUI/whitespace pass"
+  },
+  "next_gate": "Prepare, if separately requested, a prospective generic graph/cycle-embedding and numerical-search hypothesis with independent synthetic convex/concave/fused-ring controls. Distinguish initializer/topological basin diversity, objective/acceptance behavior and box feasibility; do not promise a specific change will fix it. Freeze any change before new numerical trials, do not reuse comparator/native poses as starts, tune this cohort, relax fixed observations or enable public/H/default/production capability.",
+  "general_qualification_H_parent_public_default_dependency_production_or_license_approval": false
+}

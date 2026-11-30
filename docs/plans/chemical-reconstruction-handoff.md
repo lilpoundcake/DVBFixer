@@ -10,20 +10,20 @@ reconstruction and scientific acceptance remain
 incomplete. This document is the **starting point for
 future reconstruction work**, not a claim that a universal tool has shipped.
 
-**Current continuation:** The amendment-bound full `cohort-02` ran at **8ac9ef1**:
-29 measured cells and one absent TRP, with constructor-free readback passed and
-23 initializer records reproduced byte-for-byte. R1 selects **15 PRO cells**, keeps
-six fixed-constraint refusals and rejects **all eight available aromatic cells**,
-despite solver success on all 184 branches. See
-[complete results](chemical-reconstruction-cycle-cohort-results-v1.json).
-The 15 selected PRO pairs have lower RMSD than seeded PDBFixer in all 15 and lower
-than original in 13, but two original worsenings and all excluded failures remain.
-This conditional/dependent PRO subset is not general superiority or qualification.
-The first [aborted attempt](chemical-reconstruction-cycle-cohort-attempt-01.json)
-remains intact; its repeated first cell is explicitly labelled (44/44 identical
-files), never independent evidence. Next inspect retained aromatic failures without
-retuning/rerunning this cohort. Protocol **26dd7ed**, fixed-distal amendment
-**02978ee**, old results/gates and version 0.10.2 remain unchanged.
+**Current continuation:** Read-only [aromatic diagnosis](chemical-reconstruction-aromatic-diagnosis-v1.json)
+of the complete `cohort-02` is retained: all 48 PHE/TYR branches have inward-CZ
+concave rings, and all 16 TRP branches have a crossed five-ring in projection.
+Their fixed-only terms pass; all eight retained original witnesses pass full R1
+geometry, with PHE witnesses also inside four start boxes per structure. This
+supports a repeated folded-ring/search-basin hypothesis, not unique causality or
+a fix. The six separate PRO refusals are two immutable observed-port plane conflicts
+repeated across masks (0.198/0.237 A vs 0.05 A). No new poses, optimizer calls,
+sampling, thresholds or source repairs. [Complete cohort outcomes](chemical-reconstruction-cycle-cohort-results-v1.json)
+remain 15 PRO selections, six refusals, eight aromatic rejections, one absent TRP;
+the conditional PRO RMSD gains are not general qualification. Next, if requested,
+prospectively design generic cycle-embedding/search controls before new trials.
+Protocol **26dd7ed**, amendment **02978ee**, old evidence/gates and version 0.10.2
+remain unchanged.
 
 ## 1. Persistent branch and authorization
 
@@ -2603,3 +2603,76 @@ policy needs a prospectively declared separate follow-up before new numerical
 trials. PRO improvements do not qualify the failed aromatic route. H-parent,
 full-complex/native/MD/source-coverage qualification, public/default/dependency/
 production/license replacement and main/release gates remain separate and closed.
+
+## Read-only aromatic failure diagnosis — no new sampling (2026-11-30)
+
+User approved inspecting saved failures, start differences and fixed observations,
+not a new constructor or scientific rerun. The
+[diagnosis record](chemical-reconstruction-aromatic-diagnosis-v1.json) binds two
+private scalar-analysis tools and their evidence. The original completion/member
+hashes, preflight and successful independent readback are authenticated before
+measurement. Initializer/linear solvers/optimizer/proposers/PDBFixer/materializers
+and new reference extraction are disabled. No fitted/perturbed/alternative atomic
+pose, finite-difference gradient probe, new native score or changed acceptance
+criterion is produced. Saved original/template/native coordinates serve ONLY as
+post-hoc external witnesses; they never become starts or replacement R1 outputs.
+
+All eight aromatic cells have only **CB–CA** as their generated/fixed graph boundary.
+Saved harmonic RHS and solutions are zero in the CA-origin frame, so the base
+scaffold collapses the entire sidechain before the frozen artificial orbit offsets.
+This follows the declared algorithm, not a failed linear solve. The starts do not
+constitute chemically diverse graph-embedded rings. This observation is consistent
+with the repeated geometric outcomes but does not uniquely prove optimizer cause.
+
+Graph-only chordless cycle ordering and signed-turn/crossing descriptors of the
+saved points show, in BOTH raw and rounded phases:
+
+- **PHE, 24/24 branches:** a nearly planar concave six-ring with inward CZ; typically
+  CD1–CE1–CZ and CD2–CE2–CZ angles are about **79.36 degrees**, while CE1–CZ–CE2 is
+  **153.18 degrees**, against roughly 120 +/-12 degrees. Most branches have no
+  severe context overlap. The two PHE raw clashes are with external observed atoms,
+  not a universal source-imposed cause of ring failure.
+- **TYR, 24/24:** inward CZ plus two distorted OH outcomes: **13** CD1–OH overlaps
+  near **0.30934 A**, **11** CG–OH near **0.28472 A**. These are generated/generated
+  self-overlaps. Different starts reach different bad outcomes, not valid rings.
+- **TRP, 16/16:** the five-ring CG–CD2 edge crosses CE2–NE1 in its nearly planar
+  projection. CB–CZ3, CB–NE1 and CD1–CH2 self-overlap in every branch; CD1–CH2 is
+  only **0.15074–0.15075 A**. The fused six-ring lacks the corresponding minority
+  turn/crossing descriptor; failure is not adequately described as global D-C-alpha.
+
+The maximum raw ring distance to its first cyclic triple plane is only about
+**1.22e-6 A**. Planarity does not ensure a convex/noncrossing ring. These shape
+descriptors explain retained findings; they do NOT add a new gate or qualify a
+pose. Objective decomposition is dominated by generated-angle error (PHE about
+31.66; TYR 33.95–84.86; TRP about 178.68 squared normalized residual), not fixed
+floors (about 0.19–0.74). No fixed-only term fails among the 64 aromatic branches
+in either phase. All stops are ftol/xtol or both, with **23–140 nfev**, not the
+600-evaluation ceiling. No gradient/Hessian/trajectory intervention was run; true
+stationarity, basin connectivity and unique causality are not established.
+
+Independent R1 external-witness checks find **all eight saved original proposals**
+passing raw/rounded full geometry, including global L. On all three PHE systems,
+those saved witnesses also fit the frozen box AND movement cap for starts **0,1,6,7**
+in both phases. Thus at least 12 labelled PHE branch boxes already contain passing
+witnesses: immutable source incompatibility or a universally too-small box cannot
+explain all PHE failures. TYR/TRP retained original witnesses fall outside every
+own coordinate box; this neither proves box infeasibility nor that enlarging a
+bound would solve the problem. TRP returned displacements also stay below the
+coordinate ceiling. No comparator/native pose was used as conditioning or reranked
+to rescue a failure.
+
+Separate source-only diagnosis explains the six PRO refusals: all four port atoms
+are observed/fixed, and the N/incoming-C/CA/CD plane has deviation **0.197977 A**
+on 1TIM PRO2 and **0.237172 A** on 1CRN PRO5, versus frozen **0.05 A**. Each source
+port is repeated across CG, CB and CB/CG masks; these are two observed conflicts,
+not six independent chemistry failures. Other fixed constraints pass. New generated
+sidechain atoms cannot correct that observed plane without violating immutability.
+Do not repair/move CD, drop the plane, change state or relax tolerance to win.
+
+**Next only if requested:** formulate a prospective, generic graph/cycle-embedding
+and numerical-search study with independent convex/concave/fused-ring controls.
+Separate initializer diversity, residual/acceptance behavior and box feasibility;
+do not promise one proposed change will fix the current failures. Freeze any new
+policy before new numerical trials; never tune/reuse this cohort or feed saved
+comparator/native poses as starts. Existing PRO gains, aromatic failures and all
+H/general/native/MD/public/default/dependency/production/license gates stay unchanged.
