@@ -10,17 +10,20 @@ reconstruction and scientific acceptance remain
 incomplete. This document is the **starting point for
 future reconstruction work**, not a claim that a universal tool has shipped.
 
-**Current continuation:** Metadata-only fixed-CD compatibility is implemented under
-the separate [prospective amendment](chemical-reconstruction-fixed-distal-amendment-v1.md)
-(**02978ee**), preserving the old R0 gate and every port term. All 21 PRO subsets
-now bind source metadata; six fixed-CD cells retain genuine fixed-constraint
-refusals, not repaired passes. See [validation](chemical-reconstruction-fixed-distal-validation.json).
-No new scientific cohort/coordinate/native-score execution occurred. The original
-[aborted attempt](chemical-reconstruction-cycle-cohort-attempt-01.json) remains one
-measured, one aborted, 28 unexecuted cells, never resumed or reclassified.
-Old preflight is stale for changed code; a future cohort requires separate execution
-authorization and a new amendment-bound snapshot/root with repeats labelled.
-Protocol **26dd7ed**, old results/gates and version 0.10.2 remain unchanged.
+**Current continuation:** The amendment-bound full `cohort-02` ran at **8ac9ef1**:
+29 measured cells and one absent TRP, with constructor-free readback passed and
+23 initializer records reproduced byte-for-byte. R1 selects **15 PRO cells**, keeps
+six fixed-constraint refusals and rejects **all eight available aromatic cells**,
+despite solver success on all 184 branches. See
+[complete results](chemical-reconstruction-cycle-cohort-results-v1.json).
+The 15 selected PRO pairs have lower RMSD than seeded PDBFixer in all 15 and lower
+than original in 13, but two original worsenings and all excluded failures remain.
+This conditional/dependent PRO subset is not general superiority or qualification.
+The first [aborted attempt](chemical-reconstruction-cycle-cohort-attempt-01.json)
+remains intact; its repeated first cell is explicitly labelled (44/44 identical
+files), never independent evidence. Next inspect retained aromatic failures without
+retuning/rerunning this cohort. Protocol **26dd7ed**, fixed-distal amendment
+**02978ee**, old results/gates and version 0.10.2 remain unchanged.
 
 ## 1. Persistent branch and authorization
 
@@ -2526,3 +2529,77 @@ code/runtime/passing-test hashes, reserve a fresh exclusive root, explicitly lab
 the repeated first cell, retain all expected fixed refusals and perform independent
 completion/readback. Never resume/adopt/overwrite cohort-01 or change numerical
 settings, masks, state, source selection or thresholds to obtain passes.
+
+## Complete amended R1 cohort — PRO-only gains, aromatic failure (2026-11-30)
+
+User explicitly approved the complete run, independent saved readback, separate
+initializer-only replay and descriptive comparison. At **8ac9ef1**, a fresh
+preflight sealed/reverified 278 code hashes, the unchanged **26dd7ed** protocol/
+ledger, fixed-distal amendment **02978ee**, environment/resource state and three
+passing JUnit reports (417 focused, 697 boundaries, 4,261 fast passes). No scientific
+code/settings/masks/state/thresholds changed during this execution. The new exclusive
+root is `tmp/chemical-reconstruction-cycle-solver-v1/cohort-02`; see
+[result/evidence record](chemical-reconstruction-cycle-cohort-results-v1.json).
+
+All 30 declared cells are accounted for: **29 measured**, one enrolled absent
+1CRN TRP. All available arms return before each reference extraction. Completion
+binds **1,184 scientific files**. `cohort-01` was not resumed/adopted/overwritten;
+the new execution declaration labels the repeated `1TIM-PRO-CD`, whose 44 cell
+files match the earlier measured cell byte-for-byte. Historical nine comparator
+repeats, nested masks, branches and same-system sites are dependent, not new
+independent-protein evidence.
+
+Constructor-free readback passed for all 30 cells with initializer/linear solve/
+optimizer/original proposer/PDBFixer/materializers disabled, reauthenticating source,
+authority/mask/plan/context proofs, statuses/branches/selection, geometry/global-L/
+rounding/movement, journal order, exact references and common measurements. Its
+first audit-only invocation hit the outer tool's 240-second timeout and produced
+no result files; the empty directory/log remain. A fresh audit directory ran
+without timeout and passed; **no scientific optimizer/cell was rerun** for that
+audit retry. Separate initializer-only replay, with optimizer/comparators/reference
+access disabled, reproduced **23/23 saved initializer records byte-for-byte**;
+six fixed refusals and one absent cell had no initializer. Replay is not independent
+sampling or the constructor-free audit. Old partial member hashes, 525 historical
+scientific replay pairs and saved R1 synthetic readbacks remain intact.
+
+R1: **15 selected-declared-geometry-only**, six unchanged fixed-constraint refusals,
+eight complete but geometry-rejected aromatic cells and one absent. PRO selects
+4/7 masks on 1TIM, 4/7 on 1CRN and 7/7 on 2CI2; the six CG/CB/CB-CG fixed-CD
+refusals on 1TIM/1CRN remain `fixed-constraint-conflict`, not silently repaired.
+PHE rejects 3/3, TYR 3/3 and TRP 2/2 available cells. All **184/184** labelled
+SciPy branches return finite coordinates with success flags, but only **92/184**
+pass independent selection gates. All raw/rounded branch C-alpha checks pass;
+rejected branches still include bond/angle/stereo/severe-separation failures
+(74 raw and 73 rounded severe-overlap pairs across branches). Numerical convergence
+therefore does not establish physical geometry. The complete aromatic/fused-ring
+experiment is negative on this cohort; a unique causal explanation is not proven.
+
+Comparator own statuses differ from shared qualification: original reports 26
+declared-plan passes and three rejections; seeded PDBFixer returns 27 proposed
+transports and two global-L refusals (1TIM PHE and 2CI2 TYR), with complete rejected
+coordinates retained for diagnostic scoring only. Under the SAME effective request,
+common raw geometry passes are R1 selected 15/15 available, original 11/29 and
+template 8/29; rounded template is 7/29. These different denominators/own gates must
+not be presented as a uniform qualification leaderboard. Native-reference geometry
+is diagnostic only: 13/29 pass the frozen common geometry; no source was removed
+and no tolerance was relaxed to make native coordinates pass.
+
+Paired exact-name fixed-frame RMSD has **15 available / 15 excluded cells** in every
+phase/comparator comparison. The available set is PRO ONLY, conditional on R1
+geometry selection; all eight aromatic failures, six refusals and absent TRP stay
+explicitly excluded rather than converted into wins. Raw R1-minus-original median
+is **-0.377909 A** (13 lower, two higher RMSDs); R1-minus-template is **-0.394014 A**
+(15 lower). Rounded medians are **-0.378081/-0.393670 A**. Original worsenings are
+2CI2 PRO CG (**+0.123013 A** raw, **+0.123201 A** rounded) and CB (**+0.011656 A**
+raw, **+0.012480 A** rounded). All per-cell deltas, available/excluded/worsened IDs,
+complete rejected-branch native scores, objectives/counters/movements and physical
+findings remain in the bound report/traces. No native reranking, symmetry/name
+permutation, coordinate fitting, fallback or post-hoc threshold tuning occurred.
+
+**Next:** diagnose retained aromatic bond/angle/constraint/separation failures and
+fixed-source-vs-authority conflicts without rerunning/tuning this cohort. Any changed
+initializer, residual/solver/weights/caps/constraints or selection/source/mask/state
+policy needs a prospectively declared separate follow-up before new numerical
+trials. PRO improvements do not qualify the failed aromatic route. H-parent,
+full-complex/native/MD/source-coverage qualification, public/default/dependency/
+production/license replacement and main/release gates remain separate and closed.

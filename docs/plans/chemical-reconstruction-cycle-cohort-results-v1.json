@@ -1,0 +1,145 @@
+{
+  "schema": "dvbfixer.chemical-cycle-cohort-results.v1",
+  "date": "2026-11-30",
+  "branch": "feature/chemical-reconstruction",
+  "runner_commit": "8ac9ef1",
+  "frozen_protocol_commit": "26dd7ed",
+  "fixed_distal_amendment_commit": "02978ee",
+  "status": "completed-private-cohort-with-independent-readback-not-general-qualification",
+  "protocol_sha256": "88cb776bdf3bb35053d9e463307d8d36ca8b765bab8b18e8d1350bd87ff3bd7b",
+  "ledger_sha256": "f6c097f6c14d1394b2fc0b9c64984fd7a35eb488b7e207d73137b8407f695075",
+  "admission_amendment_sha256": "452f8eb35d2dc32546c5b1b03be41379cdb992b8896c48dad677138bb7dbc073",
+  "preflight": {
+    "path": "tmp/chemical-reconstruction-cycle-solver-v1/cohort-02-preflight.json",
+    "sha256": "64526113c6bf66616ad4fda2d7e4f05c331742358b312154cd11ddbb992c5166",
+    "code_pins": 278,
+    "passing_JUnit_reports": 3,
+    "prior_implementation_test_results": {"new_tests": 35, "focused": 417, "split_boundaries": 697, "full_fast_passed": 4261, "existing_optional_skips": 3, "slow_deselected": 33},
+    "reverified_before_reservation_after_execution_and_during_readback": true,
+    "scientific_inputs_or_policy_changed_during_execution": false
+  },
+  "execution_and_retention": {
+    "output": "tmp/chemical-reconstruction-cycle-solver-v1/cohort-02",
+    "fresh_exclusive_root_no_resume": true,
+    "scientific_execution_outer_timeout": false,
+    "completion_manifest": "cohort-02/complete.json",
+    "hashed_unchanged_scientific_members": 1184,
+    "declared_cells": 30,
+    "measured_cells": 29,
+    "absent_cells": 1,
+    "absent_id": "1CRN-TRP-CB-CG-CD1-CD2-NE1-CE2-CE3-CZ2-CZ3-CH2",
+    "all_available_arms_returned_before_each_native_reference_extraction": true,
+    "native_scores_used_for_selection": false,
+    "explicit_repeat_from_incomplete_attempt_01": "1TIM-PRO-CD",
+    "repeat_cell_byte_identical_files": 44,
+    "repeat_cell_is_new_independent_evidence": false,
+    "historical_nine_comparator_repeats_are_independent_samples": false,
+    "cohort_01_members_adopted_resumed_overwritten_or_reclassified": false,
+    "new_PDB_structure_or_public_bundle_outputs": false,
+    "version_unchanged": "0.10.2"
+  },
+  "independent_audits": {
+    "constructor_free_readback": "passed for all 30 declared cells with initializer/linear solve/optimizer/original proposer/PDBFixer/materializer entry points disabled; authenticated source/authority/mask/plan/context proof, every branch/status/geometry/global-L/rounding/movement/selection, event order, exact references and common measurements",
+    "scientific_payload_changed_by_readback": false,
+    "readback_timeout_disclosure": "First audit-only invocation hit an outer 240-second tool timeout and produced no result files. Its empty exclusive directory/log remain retained. A fresh audit directory ran without an outer timeout and passed; no scientific cell or optimizer was rerun for this audit retry.",
+    "successful_readback_directory": "cohort-02-readback-02",
+    "separate_initializer_only_replay": {"byte_identical_records": 23, "no_initializer_cells": 7, "optimizer_comparator_reference_access_disabled": true, "new_independent_scientific_trials": 0},
+    "separate_historical_verification": "All 525 old scientific replay pairs and prior source/artifact pins remain verified; three saved R1 synthetic cases reaudited without constructors/resampling. Original incomplete cohort-01 member hashes remain unchanged.",
+    "historical_verification_record": {"path": "tmp/chemical-reconstruction-cycle-runner-v1/cohort-02-history-01.json", "sha256": "631576008cd631044182c1537a1ad647eefaa9cf4018352151a1aa723420925d"}
+  },
+  "r1_outcomes": {
+    "selected_declared_geometry_only": 15,
+    "source_constraint_refused": 6,
+    "numerically_executed_but_geometry_rejected": 8,
+    "not_executed_absent": 1,
+    "PRO": {"selected": 15, "refused": 6, "declared": 21},
+    "PHE": {"selected": 0, "rejected": 3, "declared": 3},
+    "TYR": {"selected": 0, "rejected": 3, "declared": 3},
+    "TRP": {"selected": 0, "rejected": 2, "absent": 1, "declared": 3},
+    "numerical_cells": 23,
+    "labelled_branch_attempts": 184,
+    "finite_coordinate_returns": 184,
+    "solver_success_flags": 184,
+    "independently_selectable_branches": 92,
+    "complete_not_selectable_branches": 92,
+    "raw_global_L_passed_branches": 184,
+    "rounded_global_L_passed_branches": 184,
+    "raw_branch_severe_overlap_pairs": 74,
+    "rounded_branch_severe_overlap_pairs": 73,
+    "branch_findings_raw": {"cycle-angle-geometry": 92, "cycle-bond-geometry": 66, "cycle-generated-context-minimum-separation": 42, "cycle-declared-constraint": 28},
+    "branch_findings_rounded": {"cycle-angle-geometry": 92, "cycle-bond-geometry": 66, "cycle-generated-context-minimum-separation": 41, "cycle-declared-constraint": 28},
+    "interpretation": "Solver convergence is not physical acceptance. All eight available aromatic cells failed independent geometry despite numerical success; the complete-sidechain aromatic/fused-ring hypothesis is negative on this cohort. Failures include bond/angle/constraint/severe-separation findings; these observations do not establish a unique causal explanation. No fallback, native rerank or retuning occurred."
+  },
+  "selected_cells_and_zero_based_branches": [
+    ["1TIM-PRO-CD", 7], ["1TIM-PRO-CG-CD", 7], ["1TIM-PRO-CB-CD", 6], ["1TIM-PRO-CB-CG-CD", 5],
+    ["1CRN-PRO-CD", 6], ["1CRN-PRO-CG-CD", 4], ["1CRN-PRO-CB-CD", 2], ["1CRN-PRO-CB-CG-CD", 2],
+    ["2CI2-PRO-CD", 7], ["2CI2-PRO-CG", 1], ["2CI2-PRO-CB", 2], ["2CI2-PRO-CG-CD", 6],
+    ["2CI2-PRO-CB-CD", 3], ["2CI2-PRO-CB-CG", 5], ["2CI2-PRO-CB-CG-CD", 2]
+  ],
+  "fixed_constraint_refused_ids": ["1TIM-PRO-CG", "1TIM-PRO-CB", "1TIM-PRO-CB-CG", "1CRN-PRO-CG", "1CRN-PRO-CB", "1CRN-PRO-CB-CG"],
+  "fixed_constraint_refusal_reason": "cycle-source-admission:fixed-constraint-conflict",
+  "rejected_aromatic_ids": [
+    "1TIM-PHE-CB-CG-CD1-CD2-CE1-CE2-CZ", "1TIM-TYR-CB-CG-CD1-CD2-CE1-CE2-CZ-OH", "1TIM-TRP-CB-CG-CD1-CD2-NE1-CE2-CE3-CZ2-CZ3-CH2",
+    "1CRN-PHE-CB-CG-CD1-CD2-CE1-CE2-CZ", "1CRN-TYR-CB-CG-CD1-CD2-CE1-CE2-CZ-OH",
+    "2CI2-PHE-CB-CG-CD1-CD2-CE1-CE2-CZ", "2CI2-TYR-CB-CG-CD1-CD2-CE1-CE2-CZ-OH", "2CI2-TRP-CB-CG-CD1-CD2-NE1-CE2-CE3-CZ2-CZ3-CH2"
+  ],
+  "comparator_statuses_not_common_qualification": {
+    "original": {"declared_geometry_passed": 26, "rejected": 3, "not_executed": 1},
+    "seeded_PDBFixer": {"coordinates_proposed": 27, "refused": 2, "not_executed": 1},
+    "template_global_L_refusals_with_retained_complete_transport": ["1TIM-PHE-CB-CG-CD1-CD2-CE1-CE2-CZ", "2CI2-TYR-CB-CG-CD1-CD2-CE1-CE2-CZ-OH"],
+    "caveat": "Original own-plan status and template transport status do not use R1's complete acceptance gate. They must not be compared directly as shared pass rates. Retained complete rejected outputs are measurement-only diagnostics, never qualified proposals."
+  },
+  "same_effective_request_common_measurements": {
+    "raw": {"r1_selected_available": 15, "r1_selected_geometry_passed": 15, "original_available": 29, "original_geometry_passed": 11, "template_available": 29, "template_geometry_passed": 8},
+    "rounded": {"r1_selected_available": 15, "r1_selected_geometry_passed": 15, "original_available": 29, "original_geometry_passed": 11, "template_available": 29, "template_geometry_passed": 7},
+    "complete_selected_comparator_outputs_severe_overlap_free": true,
+    "native_geometry_diagnostic": {"available": 29, "common_geometry_passed": 13, "severe_overlap_free": 29},
+    "native_diagnostic_is_admission_or_threshold_filter": false
+  },
+  "paired_exact_name_fixed_frame_RMSD": {
+    "paired_cell_ids": "Exactly the 15 selected PRO IDs above; all excluded IDs explicitly enumerated in retained paired.json, comprising six fixed refusals, eight rejected aromatics and one absent TRP.",
+    "raw_vs_original": {"paired": 15, "excluded": 15, "lower_RMSD": 13, "higher_RMSD": 2, "equal": 0, "median_R1_minus_original_angstrom": -0.3779090830200844},
+    "raw_vs_seeded_PDBFixer": {"paired": 15, "excluded": 15, "lower_RMSD": 15, "higher_RMSD": 0, "equal": 0, "median_R1_minus_template_angstrom": -0.3940136042020169},
+    "rounded_vs_original": {"paired": 15, "excluded": 15, "lower_RMSD": 13, "higher_RMSD": 2, "equal": 0, "median_R1_minus_original_angstrom": -0.37808075310477296},
+    "rounded_vs_seeded_PDBFixer": {"paired": 15, "excluded": 15, "lower_RMSD": 15, "higher_RMSD": 0, "equal": 0, "median_R1_minus_template_angstrom": -0.39367045684742624},
+    "original_worsenings": [
+      {"id": "2CI2-PRO-CG", "raw_RMSD_delta_angstrom": 0.12301319708892777, "rounded_RMSD_delta_angstrom": 0.1232005016513249},
+      {"id": "2CI2-PRO-CB", "raw_RMSD_delta_angstrom": 0.011655972961513952, "rounded_RMSD_delta_angstrom": 0.01248005440527128}
+    ],
+    "selection_bias_and_dependence": "These pairs are conditional on R1 geometry selection and cover PRO only, not all 30 cells or aromatic failures. Three known systems, nested masks/sites/branches and explicit/historical repeats are dependent. Descriptive RMSD differences are not statistical superiority, independent-protein qualification or general reconstruction evidence. No fitting, atom-name/symmetry permutation or native branch reranking."
+  },
+  "evidence": {
+    "root": "tmp/chemical-reconstruction-cycle-solver-v1",
+    "all_complete_rejected_branch_scores_initial_final_objectives_counters_findings_and_movements": "cohort-02-report.json plus exact full scientific traces bound by complete.json; incomplete/nonselected outcomes never silently removed",
+    "artifact_sha256": {
+      "cohort-02-preflight.json": "64526113c6bf66616ad4fda2d7e4f05c331742358b312154cd11ddbb992c5166",
+      "cohort-02-execution-declaration.json": "c51f850dfaa0be460f9735bbeb02e3ca1153e31361f72d4b855ce27f48c438e2",
+      "cohort-02/complete.json": "ec200678bf22a7a52bcfa956607aefc0f3165a53bf62a8e4422e054f5c270f4b",
+      "cohort-02/summary.json": "43ae27c1a35fb699ed254241c1b94caa9d79a687cd9ec74e2613f9d05786d1c8",
+      "cohort-02-run.log": "a41e0fcb70473831e24c683a8ad5bf978a4021dd36012138262501a88212d97a",
+      "cohort-02-readback-02/audit.json": "3e06b7e7d11fb720835ab2386c7de490950bff358be60ce5f4aa3d1a938a17cd",
+      "cohort-02-readback-02/paired.json": "cc28457ec7e3a301de1607bf03e4908b3c541e665b2944de6d3d7251f1f2f3cb",
+      "cohort-02-readback-02.log": "80133f7d943e1b977d986018ad4cd8c5d559997e3d4dda7a11c4ff9cf01c3737",
+      "cohort-02-initializer-replay/replay.json": "41d85b820ee57cc8f98770f3116dd6c37105a00c801bc7ae4eb4b1b489e218c6",
+      "cohort-02-initializer-replay.log": "81ca043d04b1bfb2e11113ba88a6784d43d193e92a7153f754ca402c6e6aebbd",
+      "cohort-02-report.json": "488224e4886f5c376fb198c663bc7df2ef5a5ca6c0d0b6f168c0936ab14e294f",
+      "cohort-02-report.log": "b2b487c32f1d8b349b50f707811f930dbf67b8bac5f43beb22726d3266698283",
+      "cohort-02-retention-check.json": "d1a624211fa62232b828f3290640a997d5665fa62410e89312c9434e75b4e787",
+      "cohort-02-explicit-repeat.json": "06e1f1710ff6ed0071d8fd1185a1d9dc5764d4e281e4f04d836b260d78e7d9f0",
+      "cohort-02-history.log": "6f18dcf26cc8bae62464dccca5fb2828d3b4af0420d8020e9587c445ffce5eb0",
+      "cohort_readback.py": "b3b0d91d959d2721d312851274ef83463befe0c208312c16997fbd0c1cafcfab",
+      "cohort_initializer_replay.py": "58a47b3508c9e792c616d46a033c4f5985b3af782b6007a56ae66c93f82664c2",
+      "cohort_report.py": "37ebb1bcb1742efd74f88102bb617a843465dde1a047f0b11ee0bb664113ce5c"
+    }
+  },
+  "quality": {
+    "scientific_code_or_tests_changed_for_this_execution": false,
+    "new_full_test_run_required_for_documentation_only_results": false,
+    "ambient_mypy": "Prior unchanged 814 errors remain visible; no new green claim",
+    "historical_WP2F_slow_inclusive_timeout_and_optional_GUI_dependency_gates": "remain separate, not closed by this cohort",
+    "documentation_maps_hashes_links_versions_generated_whitespace": "passed: all recorded evidence hashes, 1184-member completion/preflight and old partial hashes, outcome counts/paired medians verified; 85 local amendment/handoff links resolve; agent maps/version/generated CLI/GUI/whitespace checks pass"
+  },
+  "next_gate": "Inspect the retained aromatic/fused-ring bond/angle/constraint/separation failures and source-vs-authority fixed conflicts without rerunning/tuning this cohort. Any new initializer/solver/residual/weight/cap/constraint/mask/state/source-selection policy needs a prospectively declared independent follow-up before new numerical trials. PRO improvements do not qualify the failed aromatic route or public/H/general capability.",
+  "production_enabled": false,
+  "H_parent_MD_general_native_quality_source_coverage_or_public_default_dependency_replacement_qualified": false
+}
