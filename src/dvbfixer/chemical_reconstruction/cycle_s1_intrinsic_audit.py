@@ -18,7 +18,7 @@ from .measurement import _cross, _dot, _sub, _unit, angle_degrees, satisfied
 
 
 def audit_intrinsic_points(problem: IntrinsicProblem, candidate: int, orientation: int,
-                           points: tuple[Point2, ...]) -> IntrinsicAudit:
+                           points: tuple[Point2, ...], *, exact_contact: bool = False) -> IntrinsicAudit:
     _points(points)
     if len(points) != len(problem.block.nodes):
         return IntrinsicAudit(("incomplete-points",), (), None)
@@ -71,7 +71,8 @@ def audit_intrinsic_points(problem: IntrinsicProblem, candidate: int, orientatio
             if distance < .7:
                 findings.add("separation-violation")
             residuals.append(max(0.,.7-distance)/.7)
-        shape = audit_planar_embedding(problem.block,embedding,points,scale=length,orientation=orientation)
+        shape = audit_planar_embedding(problem.block,embedding,points,scale=length,orientation=orientation,
+                                       exact_contact=exact_contact)
         if not shape.passed:
             findings.add("shape-violation")
         objective = math.fsum(v*v for v in residuals)

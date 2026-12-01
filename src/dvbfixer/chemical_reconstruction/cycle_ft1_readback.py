@@ -8,6 +8,8 @@ from pathlib import Path
 from .cycle_ft1_audit import audit_ft1_plan, audit_ft1_records, audit_local_face_points
 from .cycle_ft1_contract import FT1FamilyPlan, FT1Label
 from .cycle_ft1_evidence import (
+    CONTACT_KIND,
+    CONTACT_PROFILE_SHA256,
     KIND,
     MAX_LINE,
     MAX_RUN,
@@ -59,7 +61,7 @@ def _iterations(data: bytes, evidence: FT1BranchEvidence, width: int) -> None:
 
 
 def _branch(problem: IntrinsicProblem, plan: FT1FamilyPlan, label: FT1Label, ev: FT1BranchEvidence,
-            unavailable: str | None) -> None:
+            unavailable: str | None, exact_contact: bool) -> None:
     r, solver = ev.records, ev.solver
     c, s = label.candidate, label.orientation
     tree = plan.trees[c]
@@ -110,7 +112,7 @@ def _branch(problem: IntrinsicProblem, plan: FT1FamilyPlan, label: FT1Label, ev:
             for node, (gx, gy) in zip(problem.block.nodes, ev.gauged, strict=True):
                 x, y = placed[node][0]-ax, placed[node][1]-ay
                 _check(math.dist((gx, gy), ((x*dx+y*dy)/norm, (y*dx-x*dy)/norm)) <= 1e-10, "gauge-transport")
-            initial = audit_intrinsic_points(problem, c, s, ev.gauged)
+            initial = audit_intrinsic_points(problem, c, s, ev.gauged, exact_contact=exact_contact)
             _check(initial == solver.initial_audit, "seed-audit")
             if set(initial.findings) - {"metric-violation", "constraint-violation", "separation-violation"}:
                 refused = "seed-refused", "ft1-global-shape-gauge-domain"
@@ -137,17 +139,23 @@ def _branch(problem: IntrinsicProblem, plan: FT1FamilyPlan, label: FT1Label, ev:
         raise ValueError("ft1-saved-missing-return")
     _check(solver.raw == unpack(problem, c, solver.returned_x), "variable-transport")
     _check(solver.rounded == tuple((float(f"{x:.3f}"), float(f"{y:.3f}")) for x, y in solver.raw), "rounding")
-    _check(solver.raw_audit == audit_intrinsic_points(problem, c, s, solver.raw)
-           and solver.rounded_audit == audit_intrinsic_points(problem, c, s, solver.rounded), "final-audits")
+    _check(solver.raw_audit == audit_intrinsic_points(problem, c, s, solver.raw, exact_contact=exact_contact)
+           and solver.rounded_audit == audit_intrinsic_points(problem, c, s, solver.rounded, exact_contact=exact_contact), "final-audits")
     _check(solver.final_inequalities == numerical_vectors(problem, c, s, solver.returned_x)[1], "final-rows")
     last = numerical_vectors(problem, c, s, solver.last_x)
     _check(solver.last_values == last[int(solver.last_kind == "inequality")], "last-finite")
 
 
-def verify_members(problem: IntrinsicProblem, directory: Path, manifest: object) -> tuple[FT1BranchEvidence, ...]:
-    if not isinstance(manifest, dict) or set(manifest) != {"kind", "plan_digest", "members", "checkpoints", "radius_calls"}:
+def verify_members(problem: IntrinsicProblem, directory: Path, manifest: object, *, exact_contact: bool = False) -> tuple[FT1BranchEvidence, ...]:
+    fields = {"kind", "plan_digest", "members", "checkpoints", "radius_calls"}
+    if exact_contact:
+        fields.add("profile_sha256")
+    if not isinstance(manifest, dict) or set(manifest) != fields:
         raise ValueError("ft1-saved-manifest")
-    _check(manifest["kind"] == KIND and problem.origin_kind == "synthetic-geometric-scalars", "unit-profile")
+    _check(manifest["kind"] == (CONTACT_KIND if exact_contact else KIND)
+           and problem.origin_kind == "synthetic-geometric-scalars", "unit-profile")
+    if exact_contact:
+        _check(manifest["profile_sha256"] == CONTACT_PROFILE_SHA256, "contact-profile-pin")
     members = manifest["members"]
     count = 2*len(problem.embeddings)
     names = {"input.json", "runtime.json", "plan.json"} | {f"branch-{i:02}.json" for i in range(count)} | {
@@ -177,7 +185,7 @@ def verify_members(problem: IntrinsicProblem, directory: Path, manifest: object)
     results = []
     for i, label in enumerate(plan.labels):
         ev = decode_research_record(payload(f"branch-{i:02}.json"), FT1BranchEvidence)
-        _branch(problem, plan, label, ev, unavailable)
+        _branch(problem, plan, label, ev, unavailable, exact_contact)
         _iterations(payload(f"iterations-{i:02}.ndjson"), ev, 2*len(problem.block.nodes)-3)
         results.append(ev)
     _check(record_bytes(manifest["checkpoints"]) == record_bytes([r.checkpoints for r in results])
@@ -186,5 +194,6 @@ def verify_members(problem: IntrinsicProblem, directory: Path, manifest: object)
     return tuple(results)
 
 
-def read_ft1_unit(problem: IntrinsicProblem, directory: Path) -> tuple[FT1BranchEvidence, ...]:
-    return verify_members(problem, directory, parse_research_json(_payload(directory/"manifest.json", MAX_BYTES)))
+def read_ft1_unit(problem: IntrinsicProblem, directory: Path, *, exact_contact: bool = False) -> tuple[FT1BranchEvidence, ...]:
+    return verify_members(problem, directory, parse_research_json(_payload(directory/"manifest.json", MAX_BYTES)),
+                          exact_contact=exact_contact)

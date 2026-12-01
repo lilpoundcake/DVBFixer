@@ -143,13 +143,17 @@ def audit_face_geometry(points: tuple[Point2, ...], faces: tuple[tuple[int, ...]
 
 
 def audit_planar_embedding(block: GraphBlock, embedding: PlaneEmbedding, points: tuple[Point2, ...], *,
-                           scale: float, orientation: int) -> S1ShapeAudit:
+                           scale: float, orientation: int, exact_contact: bool = False) -> S1ShapeAudit:
     """Points arrive in exact block.nodes order; no constructor/fit/round/repair."""
     verify_embedding(block, embedding)
     if len(points) != len(block.nodes):
         raise ValueError("s1-shape-block-node-coverage")
     indices = {a: i for i, a in enumerate(block.nodes)}
     faces = tuple(tuple(indices[a] for a in face) for face in embedding.faces)
-    return audit_face_geometry(points, tuple(f for i, f in enumerate(faces) if i != embedding.outer_face),
+    audit = audit_face_geometry
+    if exact_contact:
+        from .cycle_ft1_contact_v2 import audit_face_contact_v2
+        audit = audit_face_contact_v2
+    return audit(points, tuple(f for i, f in enumerate(faces) if i != embedding.outer_face),
         scale=scale, orientation=orientation, edges=tuple((indices[a], indices[b]) for a, b in block.edges),
         exterior=faces[embedding.outer_face])
