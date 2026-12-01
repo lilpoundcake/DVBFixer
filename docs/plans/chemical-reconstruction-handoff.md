@@ -30,6 +30,10 @@ is initial geometry, not solver convergence or held-out accuracy.
 The separate [paired optimization follow-up](chemical-reconstruction-tyr-geometric-solve-results.md)
 then accepted 16/16 final poses on each historical TYR failure. Ranked RMSDs
 were 0.575 Å on 1CRN and 1.780 Å on 1TIM, already within 0.001 Å at initialization.
+The [TYR transfer and no-optimization comparison](chemical-reconstruction-tyr-transfer-results.md)
+recovered the separate 1AKI control and improved RMSD on both admitted new
+sites (1UBQ and 1PGB); old and geometric optimized coverage each remained 2/3.
+1BTA was refused before construction because of deposited target hydrogens.
 
 **Current continuation:** **S0 metadata-only** graph/authority/boundary/rotation/
 face compiler and independent saved-proof readback are implemented under the
