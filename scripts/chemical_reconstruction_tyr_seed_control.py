@@ -8,8 +8,9 @@ from pathlib import Path
 
 import numpy as np
 from scipy.spatial.transform import Rotation
+from scripts.chemical_reconstruction_aromatic_comparison import REVIEW_PIN
 from scripts.chemical_reconstruction_aromatic_diagnosis import ROOT, observations
-from scripts.chemical_reconstruction_aromatic_inputs import COHORT_PIN, REVIEW_PIN, S0_PIN, pinned
+from scripts.chemical_reconstruction_aromatic_inputs import COHORT_PIN, S0_PIN, pinned
 from scripts.chemical_reconstruction_aromatic_ranking import DIAGNOSIS, historical_pool
 
 from dvbfixer.chemical_reconstruction.contracts import ConstraintKind

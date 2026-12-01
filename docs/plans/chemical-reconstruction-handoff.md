@@ -21,6 +21,12 @@ The [read-only follow-up](chemical-reconstruction-aromatic-placement-diagnosis.m
 separates ranking losses from missing accurate poses and diagnoses both TYR
 nonselections. The corrected exact objective reader is a retrospective check,
 not a revision of the frozen denominator.
+The [fixed-pool ranking and TYR start controls](chemical-reconstruction-aromatic-ranking-results.md)
+subsequently improved four of five historical choices (one singleton); on three
+new lysozyme sites one improved, one worsened, one lacked any eligible pose.
+Observed-context overlap alone explains the same choices. On both historical
+TYR nonselections 12/16 geometric starts passed the full initial audits; this
+is initial geometry, not solver convergence or held-out accuracy.
 
 **Current continuation:** **S0 metadata-only** graph/authority/boundary/rotation/
 face compiler and independent saved-proof readback are implemented under the
