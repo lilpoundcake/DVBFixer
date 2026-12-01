@@ -39,16 +39,13 @@ AKI = dict(path="tests/fixtures/protein_context/scoring_followup/1AKI.pdb", chai
 DIAGNOSIS = "4600adccd4d09166d19422ef038e691cee59665c0e28d7b0a2c3c1e492f52035"
 
 
-def rank_pool(request, directory, manifest):
+def rank_accepted(request, rows):
     plan = GeometryPlan(request.digest, Strategy.INTERNAL, HEAVY_POLICY)
     context = compile_steric_context(request)
     target, = request.targets
     observed = {o.identity.name: o.angstrom for o in request.observations if o.identity.component == target}
     scores = {}
-    for name, digest in sorted(manifest["members"].items()):
-        if not name.startswith("placement-"):
-            continue
-        row = json.loads(pinned(directory/name, digest))
+    for name, row in rows:
         if row["status"] != "accepted":
             continue
         additions = observations(row["raw"])
@@ -61,11 +58,18 @@ def rank_pool(request, directory, manifest):
         scores[name] = dict(total=score, chi1=chi1, chi2=chi2, overlap=overlap.sum_squared_overlap_angstrom2,
                             pairs=overlap.pair_count, objective=row["objective"], movement=row["movement"])
     baseline = min(scores, key=lambda n: (scores[n]["objective"], scores[n]["movement"], n), default=None)
-    selection = manifest["selected"]
-    if baseline != (f"placement-{selection[0]:02}-{selection[1]}.json" if selection is not None else None):
-        raise ValueError("fixed pool baseline selection mismatch")
     ranked = min(scores, key=lambda n: (scores[n]["total"], scores[n]["objective"], scores[n]["movement"], n), default=None)
     return dict(baseline=baseline, ranked=ranked, candidates=scores)
+
+
+def rank_pool(request, directory, manifest):
+    rows = ((name, json.loads(pinned(directory/name, digest))) for name, digest in sorted(manifest["members"].items())
+            if name.startswith("placement-"))
+    decision = rank_accepted(request, rows)
+    selection = manifest["selected"]
+    if decision["baseline"] != (f"placement-{selection[0]:02}-{selection[1]}.json" if selection is not None else None):
+        raise ValueError("fixed pool baseline selection mismatch")
+    return decision
 
 
 def historical_pool(case, info):
