@@ -3228,3 +3228,9 @@ containment and non-parent overlap, and preserve the other rejection criteria.
 Ten new synthetic tests and 55 existing contract tests passed. No optimizer
 call or protein trial was made for this revision. A numerical FT1 profile
 using this predicate would be a separate experiment.
+
+The subsequent [synthetic numerical comparison](chemical-reconstruction-ft1-contact-numerical-v2-results.md)
+ran under the separate exact-contact profile. Both previously refused three-face
+orientations passed at seed, solver return and 0.001 Å rounding. All other 48
+branch records and iteration traces matched v1 byte-for-byte. The experiment
+did not include source placement or protein reconstruction.

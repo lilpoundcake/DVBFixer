@@ -310,6 +310,8 @@ start = [
   "docs/plans/chemical-reconstruction-intrinsic-face-tree-contract-validation.json",
   "docs/plans/chemical-reconstruction-intrinsic-face-tree-unit-results.json",
   "docs/plans/chemical-reconstruction-ft1-contact-v2.md",
+  "docs/plans/chemical-reconstruction-ft1-contact-numerical-v2.md",
+  "docs/plans/chemical-reconstruction-ft1-contact-numerical-v2-results.md",
   "docs/research/pdbfixer-usage-inventory-metadata-chirality.json",
   "docs/research/chemical-reconstruction-closure-diagnosis.md",
   "docs/research/pdbfixer-usage-inventory-comparison.json",
