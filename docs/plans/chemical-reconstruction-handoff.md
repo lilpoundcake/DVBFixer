@@ -17,6 +17,10 @@ The [authorized eight-cell comparison](chemical-reconstruction-aromatic-comparis
 subsequently returned five verified selections, two TYR nonselections and one
 TRP readback failure. Only 2CI2 TYR61 improved held-out RMSD over the prior
 method. Preserve the frozen result, including the readback failure.
+The [read-only follow-up](chemical-reconstruction-aromatic-placement-diagnosis.md)
+separates ranking losses from missing accurate poses and diagnoses both TYR
+nonselections. The corrected exact objective reader is a retrospective check,
+not a revision of the frozen denominator.
 
 **Current continuation:** **S0 metadata-only** graph/authority/boundary/rotation/
 face compiler and independent saved-proof readback are implemented under the

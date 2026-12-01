@@ -16,11 +16,25 @@ from dvbfixer.chemical_reconstruction.cycle_source_placement import (
     replay_source_seeds,
     run_source_placement,
 )
-from dvbfixer.chemical_reconstruction.cycle_source_placement_readback import read_source_placement
+from dvbfixer.chemical_reconstruction.cycle_source_placement_readback import (
+    _verified_objective,
+    read_source_placement,
+)
 from dvbfixer.chemical_reconstruction.cycle_source_pose import SourcePose
-from dvbfixer.chemical_reconstruction.cycle_source_vectors import SourceVectors
+from dvbfixer.chemical_reconstruction.cycle_source_vectors import SourceVectors, placement_objective
 from dvbfixer.chemical_reconstruction.cycle_topology_plan import compile_cycle_topology_plan
 from tests.test_chemical_reconstruction_cycle_audit import source_fixture
+
+
+def test_saved_trp_objective_uses_writer_arithmetic():
+    # Actual retained residual where plain multiplication rounded one ULP higher.
+    r = 0.259311566608595
+    expected = float(r)**2
+    assert placement_objective(np.array([r])) == placement_objective([r]) == expected
+    row = json.loads(json.dumps(dict(residual=[r], objective=expected)))
+    assert _verified_objective(row) == expected
+    with pytest.raises(ValueError, match="readback:objective"):
+        _verified_objective(dict(row, objective=float(np.nextafter(expected, np.inf))))
 
 
 def build_source(parent, mask):

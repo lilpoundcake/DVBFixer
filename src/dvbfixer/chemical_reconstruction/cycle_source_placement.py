@@ -16,7 +16,7 @@ from .cycle_source_intrinsic import PlacementSource, read_source_intrinsic
 from .cycle_source_placement_readback import verify_placement
 from .cycle_source_pose import SourcePose
 from .cycle_source_pose_audit import audit_source_return
-from .cycle_source_vectors import SourceVectors
+from .cycle_source_vectors import SourceVectors, placement_objective
 from .research_decode import parse_research_json
 
 
@@ -60,7 +60,7 @@ def _place(source, branch, index, evidence):
         residual, active, _ = _checked_vectors(pose, vectors, x)
         values = residual if kind == "objective" else active
         evidence["last_finite"] = (kind, x.copy(), values)
-        return math.fsum(float(r)**2 for r in residual) if kind == "objective" else active
+        return placement_objective(residual) if kind == "objective" else active
 
     def checkpoint(x):
         evidence["iterations"].append((x.tolist(), calls.copy()))
@@ -83,7 +83,7 @@ def _place(source, branch, index, evidence):
     evidence.update(status="accepted" if result.success and not findings else "rejected",
                     x=x.tolist(), raw=raw, rounded=rounded, audits=audits, findings=findings,
                     residual=residual.tolist(), active=active.tolist(), movement=movement,
-                    objective=math.fsum(float(r)**2 for r in residual))
+                    objective=placement_objective(residual))
 
 
 def run_source_placement(source: PlacementSource, parent: Path, directory: Path):

@@ -15,13 +15,19 @@ from .cycle_ft1_readback import _payload
 from .cycle_solve_plan import record_bytes
 from .cycle_source_intrinsic import read_source_intrinsic
 from .cycle_source_pose_audit import audit_source_return, transport_parameters
-from .cycle_source_vectors import SourceVectors
+from .cycle_source_vectors import SourceVectors, placement_objective
 from .research_decode import MAX_BYTES, decode_research_record, parse_research_json
 
 
 def _check(condition, detail):
     if not condition:
         raise ValueError("source-placement-readback:"+detail)
+
+
+def _verified_objective(row):
+    objective = placement_objective(row["residual"])
+    _check(row["objective"] == objective, "objective")
+    return objective
 
 
 def _observations(values):
@@ -165,9 +171,9 @@ def verify_placement(source, branches, directory, manifest, parent_hash):
             reports, findings = audit_source_return(source, branch, j, x, raw, rounded)
             _check(record_bytes(reports) == record_bytes(row["audits"]) and list(findings) == row["findings"],
                    "physical-audits")
-            objective = math.fsum(r*r for r in row["residual"])
+            objective = _verified_objective(row)
             movement = max(math.dist(a.angstrom, b.angstrom) for a, b in zip(raw, start, strict=True))
-            _check(row["objective"] == objective and row["movement"] == movement and
+            _check(row["movement"] == movement and
                    row["success"] is (row["solver_status"] == 0) and
                    status == ("accepted" if row["success"] and not findings else "rejected"), "decision")
             if status == "accepted":

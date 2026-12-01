@@ -9,6 +9,11 @@ from .contracts import ConstraintKind, Unit
 from .measurement import _cross, _dot, _sub, _unit, angle_degrees, ordered_stereo_volume
 
 
+def placement_objective(residual):
+    """Keep the original writer's binary64 exponentiation and summation order."""
+    return math.fsum(float(r)**2 for r in residual)
+
+
 def _constraint(q, p):
     if q.kind in {ConstraintKind.STEREO_FRAME, ConstraintKind.STEREO_LIGANDS}:
         gap = (q.orientation*ordered_stereo_volume(q.kind, p)-q.minimum_volume)/q.minimum_volume
