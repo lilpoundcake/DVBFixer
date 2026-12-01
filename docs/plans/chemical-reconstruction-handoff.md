@@ -3242,3 +3242,8 @@ frame atoms and one opaque obstacle. Clear placement passed 14/16; the
 analytically obstructed case passed 0/16, with unchanged matched starts and
 observations. Chemical source placement, PDB cohorts and native comparisons
 remain separate from these synthetic controls.
+
+The [source input review](chemical-reconstruction-aromatic-placement-input-results.md)
+now admits metadata for all eight available retrospective PHE/TYR/TRP masks.
+It preserves the masked observations, complete scalar and pair coverage and
+one rigid fused block per TRP. No source-specific body or placement was made.
