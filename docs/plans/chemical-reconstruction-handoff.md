@@ -27,6 +27,9 @@ new lysozyme sites one improved, one worsened, one lacked any eligible pose.
 Observed-context overlap alone explains the same choices. On both historical
 TYR nonselections 12/16 geometric starts passed the full initial audits; this
 is initial geometry, not solver convergence or held-out accuracy.
+The separate [paired optimization follow-up](chemical-reconstruction-tyr-geometric-solve-results.md)
+then accepted 16/16 final poses on each historical TYR failure. Ranked RMSDs
+were 0.575 Å on 1CRN and 1.780 Å on 1TIM, already within 0.001 Å at initialization.
 
 **Current continuation:** **S0 metadata-only** graph/authority/boundary/rotation/
 face compiler and independent saved-proof readback are implemented under the
