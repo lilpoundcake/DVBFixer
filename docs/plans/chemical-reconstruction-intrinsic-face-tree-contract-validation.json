@@ -1,0 +1,64 @@
+{
+  "schema": "dvbfixer.chemical-ft1-contract-validation.v1",
+  "date": "2026-12-01",
+  "branch": "feature/chemical-reconstruction",
+  "baseline_commit": "9a322e1",
+  "version": "0.10.2",
+  "profile": "docs/plans/chemical-reconstruction-intrinsic-face-tree-v1.md",
+  "profile_sha256": "3b9eb94f203b9e5fa7ed9ebcdb25ffb285a66c1ff868494bbb746124f8b5de67",
+  "ledger": "docs/plans/chemical-reconstruction-intrinsic-face-tree-controls-v1.json",
+  "ledger_sha256": "d7049ce35d2dec3d132bf60c9bd1239855e464585f9cd38d9d0969d6f686b195",
+  "status": "first-FT1-private-family-tree-and-provided-record-audit-only-no-starts",
+  "authorization": "User approved the offered first FT1 implementation slice: private family/tree contracts and independent scalar/root/transport audit rules. No FT1 numerical initializer, scientific controls, source placement or native sampling authorized.",
+  "scope": {
+    "cycle_ft1_contract.py": "Profile-separated immutable family/tree plans and supplied audit DTOs. Complete candidate/orientation labels, directed edge targets, original S0 face indices, root/BFS/parent/shared-dart/new-node identity. No coordinates or execution readiness in plans; supplied audit records are explicitly not seeds.",
+    "cycle_ft1_plan.py": "Authenticated exhaustive S0 proof reused through its owner. Exact weak-dual tree, opposite shared darts, deterministic root/BFS, complete graph coverage, child-prefix intersection and scalar target-polygon/bracket metadata. Dual cycles are refused, never reduced to a spanning tree. Unsupported labels retained.",
+    "cycle_ft1_audit.py": "Independent saved metadata proof using edge incidence and tree paths rather than producer recomputation. Checks equations at PROVIDED radii, provided bracket/midpoint transitions, local circle points and proper positive child transport with exact shared endpoints. Does not choose a radius or generate missing transcript entries/points.",
+    "audit_limits": "Partial or complete scalar transcript checks do not certify an accepted root polygon/assembly. Local child transport checks do not prove global assembly continuity, final exterior gauge or physical acceptance. No positive complete 64-step transcript generated or tested in this slice. Original source bytes remain externally authenticated by their existing owners.",
+    "codec": "Two new standalone roots only: FT1FamilyPlan and FT1AuditRecords. Existing DTO variants and 64 MiB/2,000,000-node/depth-64 limits unchanged; FT1 bytes rejected by v1 IntrinsicResult reader.",
+    "not_implemented": ["radius solver or bisection generator", "cyclic polygon constructor", "tree assembly initializer", "final exterior gauge constructor", "FT1 optimizer dispatch", "major-iteration trace writer and execution guards", "complete seed/result validation and publication", "source placement", "scientific or native runner"],
+    "public_default_dependency_or_license_changes": false
+  },
+  "unit_test_scope": {
+    "new_tests": 55,
+    "metadata_scalar_inputs": 9,
+    "coverage": "All original labels; three-face 8-candidate/16-label bookkeeping with two family labels; K4 all eight unsupported labels; directed targets and root/BFS/alias tampering; source scalar identity without ideal/observation payload; overflow and target-polygon refusals; strict codec/tokens; supplied scalar/local-point/child-transport equations and tampering.",
+    "construction_disabled": "Metadata and independent readback tests disable trigonometry, enumeration producer, numerical solve, old seed generator, optimizer and PDBFixer as applicable. Audit tests evaluate only supplied literal radii/coordinates.",
+    "FT1_generated_starts_complete_root_transcripts_optimizer_calls_native_samples": 0,
+    "old_numerical_unit_tests_are_new_FT1_trials": false
+  },
+  "checks": {
+    "full_fast": {"passed": 4467, "failures": 0, "errors": 0, "existing_optional_skips": 3, "slow_deselected": 33, "junit": "fast-01.xml", "sha256": "bafd142664c56570746d0f99b9bbc4245dc1763860420a4ab3df2ccda64c0105"},
+    "focused": {"passed": 623, "failures": 0, "errors": 0, "junit": "focused-01.xml", "sha256": "ec3593683be9c89d6d2a7ed28ae878c7ea871d225f624536c7f4399e71e34c82"},
+    "scoped_strict_typing": {"passed_files": 68, "log": "mypy-scoped-01.log", "sha256": "137f07fcffd02ed2b36632763e65a15f1caab256c73938b35fb4bd4eb992544a"},
+    "source_bound_strict_typing": {"passed_files": 69, "log": "mypy-source-bound-01.log", "sha256": "a734d82216576d140b6330546b1d6097a6ff28ab45d0a3f71bb6f364fa137aba"},
+    "ambient_strict_typing": {
+      "status": "not-green-zero-new-diagnostics-vs-contemporaneous-shadow",
+      "current_errors": 815, "shadow_errors": 815, "added": 0, "removed": 0,
+      "baseline": "9a322e1 research_decode shadow with three FT1 modules excluded. Historical 814-to-815 drift remains unexplained; unchanged acpype_export.py:964 diagnostic retained.",
+      "log": "mypy-ambient-01.log", "sha256": "a5c1a31f603e7cc95fdc433929478c651c5dd3d46118d616815e2c3f811aad8f",
+      "shadow_log": "mypy-ambient-shadow-baseline-01.log", "shadow_sha256": "16b54a932694bb9120de31198accd86d4ebd4e22c8aa3f2dc7dfe2b008205f1d",
+      "baseline_codec": "baseline-research-decode.py", "baseline_codec_sha256": "e7a9724f4788a47490918a0b97406d777024bc824e50d2b6d473b4d80bbf2048"
+    },
+    "ruff": "passed: all source and new tests"
+  },
+  "source_sha256": {
+    "src/dvbfixer/chemical_reconstruction/cycle_ft1_contract.py": "8f2fe20d6a6b62106461b6537a3a19dd48165a7123524175e7081e485df5372b",
+    "src/dvbfixer/chemical_reconstruction/cycle_ft1_audit.py": "f3303658792e81cef1b49686c66ebd48a96583cc85f24da569b58201fcd5adcf",
+    "src/dvbfixer/chemical_reconstruction/cycle_ft1_plan.py": "869ca2638f79d8da261dac4860770728c1bad5b437fd014ac0b76bd06beb8d66",
+    "src/dvbfixer/chemical_reconstruction/research_decode.py": "e2f5666081957a8e7979d00179ffae664a9075dbd167ee150ee40427ee201039",
+    "tests/test_chemical_reconstruction_ft1_contract.py": "6e731af4b28d28f743541e397b262190631549c1eeeb66789cbec9a5d64a8337"
+  },
+  "evidence_root": "tmp/chemical-reconstruction-cycle-solver-v1/ft1-contracts",
+  "static_compatibility": {
+    "checker": "verify.py", "checker_sha256": "731176705068104798bde9b8c9550115daf6dac9c731e3ae2041ebb445a05412",
+    "report": "compatibility-01.json", "report_sha256": "5a22e6e6048f583e31e95f31306942a07e9c26684885e78c49db16fa3a0e0fe8",
+    "resource_pins": 21, "immutable_baseline_files": 1206,
+    "diagnosis_input_members": 40, "local_links": 109,
+    "constructor_or_scientific_replay_calls": 0,
+    "is_numerical_execution_preflight": false,
+    "maps_versions_generated_and_whitespace": "passed"
+  },
+  "next_gate": "Separate approval for FT1 numerical initializer/trace implementation and unit execution under the frozen profile/ledger. Scientific controls/source trials need their own approval and sealed code/runtime/test/input snapshot.",
+  "unchanged_claim_limits": "R1, fixed-CD, S0, S1 v1, frozen FT1 specification/ledger and all negative evidence unchanged. No general infeasibility or sole-cause claim, matched-work superiority, H-parent, source/native/MD/public/default/dependency/production/data-license approval, release or main merge."
+}

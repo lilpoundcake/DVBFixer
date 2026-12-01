@@ -1,6 +1,6 @@
 # Chemical reconstruction — active development handoff
 
-Date: 2026-11-30. Status: WP0–WP2E, bounded WP2F complete-selected-H, WP2G
+Date: 2026-12-01. Status: WP0–WP2E, bounded WP2F complete-selected-H, WP2G
 joint-sp3-H, WP2H planar-N/thiol and WP2I declared PRO/HIP controls checked;
 WP2J all20 source coverage and WP2K fragment-grid/steric ranking are case-tested,
 not native-quality qualification. Earlier WP2I fast suite passed (3754); latest
@@ -33,9 +33,13 @@ identically to -5 (5/6) or -7 (6/6), so their exact analytic linearization is
 infeasible in that chart. This is not global infeasibility or sole-cause proof for
 SLSQP status 8. The subsequent [FT1 prospective amendment](chemical-reconstruction-intrinsic-face-tree-v1.md)
 and [exact ledger](chemical-reconstruction-intrinsic-face-tree-controls-v1.json)
-are now specified, NOT implemented or numerically executed. Next gate is explicit
-implementation-only approval for FT1 family/tree contracts and independent audit
-rules, not rescue trials, source placement or a source run.
+remain frozen at **9a322e1**. The first
+[FT1 contract slice](chemical-reconstruction-intrinsic-face-tree-contract-validation.json)
+is now implemented: private family/tree metadata and independent checks of PROVIDED
+scalar/root/transport records, with 55 new tests and 623 focused passes. No FT1
+initializer, complete root transcript, generated coordinates or optimizer calls.
+Next gate is separate approval for numerical initializer/trace implementation and
+unit execution, not rescue trials, source placement or a source run.
 Scientific numerical execution still needs separate approval/new snapshot.
 Preserve all [diagnosis](chemical-reconstruction-aromatic-diagnosis-v1.json)/
 [cohort](chemical-reconstruction-cycle-cohort-results-v1.json) negatives and fixed
@@ -3133,3 +3137,45 @@ angles, relax thresholds, overwrite old failures or start sampling because a pro
 exists. H-parent/general/source/native/MD/public/default/dependency/production/license
 gates, ambient 815/historical814, optional dependencies and WP2F timeout remain
 visible; version 0.10.2, no release/main merge.
+
+## FT1 first contract slice — no numerical starts (2026-12-01)
+
+User approved the preceding first implementation offer. The frozen **9a322e1**
+profile/ledger remain unchanged; see the separate
+[contract validation](chemical-reconstruction-intrinsic-face-tree-contract-validation.json).
+`cycle_ft1_contract.py` and `cycle_ft1_plan.py` now provide private, profile-bound
+family/tree metadata: exhaustive S0 candidate/orientation accounting, exact
+weak-dual tree (never a spanning-tree substitute), opposite shared darts,
+lexicographic root, sorted-neighbour BFS, child-prefix aliases and complete
+vertex/edge coverage. Directed edge targets, strict target-polygon inequality,
+fixed bracket bounds and scalar overflow refusals are metadata, not root solves.
+All readiness/geometry/production flags remain false.
+
+`cycle_ft1_audit.py` independently checks saved trees using edge incidence and
+unique tree paths, not the plan producer. PROVIDED radius evaluations and
+transitions are audited without choosing missing radii; PROVIDED literal circle
+points and child transforms are checked without generating points. Proper positive
+similarity, exact shared endpoint reuse, prefix coverage, edge quality, orientation
+and opposite parent/child sides are enforced. Partial or complete scalar checking
+does not establish an accepted polygon/seed. Local transport checking does not
+establish global assembly continuity, final exterior gauge or physical acceptance.
+The two new codec roots are explicitly separate from v1 results; old variants and
+byte/node/depth limits are unchanged. Original source-byte authentication remains
+with its existing external owners.
+
+**55 new tests**, **623 focused passes**, **4,467 full-fast passes** (three existing
+optional skips, 33 slow deselected), scoped/source-bound strict mypy **68/69
+files**, and source/new-test Ruff pass. Metadata tests cover all nine frozen input
+definitions with construction disabled; literal audit tests cover strict decoding,
+tampering and refused/partial scalar transcripts. No complete 64-step transcript
+was generated or positively tested. Ambient mypy remains **815**, with identical
+diagnostic multisets against the contemporaneous old-codec/FT1-excluded shadow.
+Old numerical unit tests in regression suites are not FT1 scientific trials.
+
+**Next gate:** obtain separate approval before numerical initializer/trace
+implementation and unit execution. No FT1 radius solver, cyclic polygon generator,
+assembly start, final gauge constructor, optimizer dispatch, trace writer, full
+seed/result publication, source placement or scientific/native runner exists in
+this slice. Scientific execution additionally requires explicit approval and a
+fresh sealed snapshot. Preserve all earlier negative evidence and qualification,
+H-parent, production, public/default, dependency, license, main and release gates.
