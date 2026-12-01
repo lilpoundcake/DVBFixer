@@ -33,6 +33,10 @@
   },
   "verification": {
     "new_tests": 30, "focused_ft1_and_v1_passed": 120,
+    "full_fast_before_contact_v2": {
+      "passed": 4497, "failures": 0, "errors": 0, "optional_skips": 3, "slow_deselected": 33,
+      "junit": "fast.xml", "sha256": "0cf7ebe32b6b73f49380adf850057a96a61284eadc7031909bf3548bad65eb1d"
+    },
     "retained_focused_junit": "focused.xml",
     "retained_focused_sha256": "805bc1f6074342ba9c911502b42cf860fca60d64415e270e4fb40fe1e4289f52",
     "strict_mypy_scoped_files": 72, "strict_mypy_source_bound_files": 73,
