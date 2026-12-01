@@ -14,6 +14,8 @@ from .cycle_ft1_evidence import (
     MAX_LINE,
     MAX_RUN,
     MAX_SIDECAR,
+    SOURCE_KIND,
+    SOURCE_PROFILE_SHA256,
     FT1BranchEvidence,
     junctions,
     line_bytes,
@@ -146,16 +148,18 @@ def _branch(problem: IntrinsicProblem, plan: FT1FamilyPlan, label: FT1Label, ev:
     _check(solver.last_values == last[int(solver.last_kind == "inequality")], "last-finite")
 
 
-def verify_members(problem: IntrinsicProblem, directory: Path, manifest: object, *, exact_contact: bool = False) -> tuple[FT1BranchEvidence, ...]:
+def verify_members(problem: IntrinsicProblem, directory: Path, manifest: object, *, exact_contact: bool = False,
+                   source: bool = False) -> tuple[FT1BranchEvidence, ...]:
     fields = {"kind", "plan_digest", "members", "checkpoints", "radius_calls"}
     if exact_contact:
         fields.add("profile_sha256")
     if not isinstance(manifest, dict) or set(manifest) != fields:
         raise ValueError("ft1-saved-manifest")
-    _check(manifest["kind"] == (CONTACT_KIND if exact_contact else KIND)
-           and problem.origin_kind == "synthetic-geometric-scalars", "unit-profile")
+    kind = SOURCE_KIND if source else CONTACT_KIND if exact_contact else KIND
+    _check(manifest["kind"] == kind and (not source or exact_contact)
+           and problem.origin_kind == ("source-bound-scalars" if source else "synthetic-geometric-scalars"), "unit-profile")
     if exact_contact:
-        _check(manifest["profile_sha256"] == CONTACT_PROFILE_SHA256, "contact-profile-pin")
+        _check(manifest["profile_sha256"] == (SOURCE_PROFILE_SHA256 if source else CONTACT_PROFILE_SHA256), "contact-profile-pin")
     members = manifest["members"]
     count = 2*len(problem.embeddings)
     names = {"input.json", "runtime.json", "plan.json"} | {f"branch-{i:02}.json" for i in range(count)} | {

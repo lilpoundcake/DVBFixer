@@ -20,6 +20,8 @@ from .measurement import angle_degrees
 
 KIND = "private-FT1-synthetic-intrinsic-unit-v1"
 CONTACT_KIND = "private-FT1-synthetic-intrinsic-contact-v2"
+SOURCE_KIND = "private-FT1-source-intrinsic-contact-v2"
+SOURCE_PROFILE_SHA256 = "542b2baf4e9c75e9de933d004b7ac5f34c61d0d383942b137761fa87ad0aa766"
 CONTACT_PROFILE_SHA256 = "c71e8b54c1bc7329a7f5b45bf8803e510f63c63fae20de14b0015242878f03a8"
 MAX_RUN = 256 * 1024**2
 MAX_SIDECAR = 3 * 1024**2

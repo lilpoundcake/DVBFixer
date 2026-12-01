@@ -10,6 +10,8 @@ from .cycle_ft1_evidence import (
     CONTACT_KIND,
     CONTACT_PROFILE_SHA256,
     KIND,
+    SOURCE_KIND,
+    SOURCE_PROFILE_SHA256,
     FT1BranchEvidence,
     MajorIterations,
     OwnedRun,
@@ -17,7 +19,7 @@ from .cycle_ft1_evidence import (
     radius_diagnostics,
 )
 from .cycle_ft1_plan import compile_ft1_plan
-from .cycle_ft1_seed import RadiusBudget, SeedJournal, initialize
+from .cycle_ft1_seed import RadiusBudget, SeedJournal, _initialize_tree, initialize
 from .cycle_s1_intrinsic import IntrinsicTracker, intrinsic_environment
 from .cycle_s1_intrinsic_audit import audit_intrinsic_points
 from .cycle_s1_intrinsic_contract import IntrinsicBranch, IntrinsicProblem
@@ -61,6 +63,13 @@ def _solve(tracker: IntrinsicTracker, trace: MajorIterations, start: tuple[float
 def run_ft1_unit(problem: IntrinsicProblem, directory: Path, *, exact_contact: bool = False) -> tuple[FT1BranchEvidence, ...]:
     if type(problem) is not IntrinsicProblem or problem.origin_kind != "synthetic-geometric-scalars":
         raise ValueError("ft1-unit-requires-synthetic-scalar-authority")
+    return _run_intrinsic(problem, directory, exact_contact=exact_contact)
+
+
+def _run_intrinsic(problem: IntrinsicProblem, directory: Path, *, exact_contact: bool) -> tuple[FT1BranchEvidence, ...]:
+    source = problem.origin_kind == "source-bound-scalars"
+    if source and not exact_contact:
+        raise ValueError("source intrinsic requires exact contact")
     plan = compile_ft1_plan(problem)
     audit_ft1_plan(problem, plan)
     run = OwnedRun(directory)
@@ -90,7 +99,8 @@ def run_ft1_unit(problem: IntrinsicProblem, directory: Path, *, exact_contact: b
                     else:
                         vector_counts(problem, candidate)
                         try:
-                            initialize(problem, plan, candidate, sign, journal, budget)
+                            constructor = _initialize_tree if source else initialize
+                            constructor(problem, plan, candidate, sign, journal, budget)
                         except ValueError as exc:
                             if str(exc) != "minor-arc-face-family-unsupported":
                                 raise
@@ -123,6 +133,8 @@ def run_ft1_unit(problem: IntrinsicProblem, directory: Path, *, exact_contact: b
     from .cycle_ft1_readback import verify_members
     if exact_contact:
         manifest["profile_sha256"] = CONTACT_PROFILE_SHA256
-    verify_members(problem, directory, manifest, exact_contact=exact_contact)
+    if source:
+        manifest.update(kind=SOURCE_KIND, profile_sha256=SOURCE_PROFILE_SHA256)
+    verify_members(problem, directory, manifest, exact_contact=exact_contact, source=source)
     run.write("manifest.json", manifest)
     return tuple(results)

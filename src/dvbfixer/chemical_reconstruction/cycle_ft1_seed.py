@@ -106,6 +106,11 @@ def initialize(problem: IntrinsicProblem, plan: FT1FamilyPlan, candidate: int, s
             or type(candidate) is not int or not 0 <= candidate < len(plan.trees)
             or type(sign) is not int or sign not in (1, -1) or plan.trees[candidate].status != "tree-metadata-only"):
         raise ValueError("ft1-synthetic-unit-seed-admission")
+    _initialize_tree(problem, plan, candidate, sign, journal, budget)
+
+
+def _initialize_tree(problem: IntrinsicProblem, plan: FT1FamilyPlan, candidate: int, sign: Literal[1, -1],
+                     journal: SeedJournal, budget: RadiusBudget) -> None:
     for face in plan.trees[candidate].faces:
         last = _radius(face, journal, budget)
         angles = (sign * math.fsum(last.theta[:i]) for i in range(len(face.walk)))

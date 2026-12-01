@@ -10,6 +10,13 @@ reconstruction and scientific acceptance remain
 incomplete. This document is the **starting point for
 future reconstruction work**, not a claim that a universal tool has shipped.
 
+**Latest source-placement result (2026-12-01):** the private source-authenticated
+FT1 and placement runners have completed three **synthetic** PHE/TYR/TRP
+controls. See the [control results and retained manifest pins](chemical-reconstruction-source-placement-controls.md).
+The eight retrospective PDB masks have not been constructed or scored. The
+decision now needed is whether to authorize that comparison under a separately
+sealed execution snapshot.
+
 **Current continuation:** **S0 metadata-only** graph/authority/boundary/rotation/
 face compiler and independent saved-proof readback are implemented under the
 unchanged [prospective plan](chemical-reconstruction-topology-embedding-v1.md)
