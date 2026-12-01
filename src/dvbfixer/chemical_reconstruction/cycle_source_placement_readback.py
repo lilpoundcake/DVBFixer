@@ -99,6 +99,10 @@ def verify_placement(source, branches, directory, manifest, parent_hash):
            manifest["profile_sha256"] == SOURCE_PROFILE_SHA256 and
            manifest["kind"] == "private-source-placement-control-v1" and
            manifest["parent_sha256"] == parent_hash, "profile-or-parent")
+    return _verify_members(source, branches, directory, manifest, _seed)
+
+
+def _verify_members(source, branches, directory, manifest, verify_seed):
     members = manifest["members"]
     names = {f"placement-{i:02}-{j}.json" for i in range(len(branches)) for j in range(8)}
     names.update(("runtime.json", "admission.json"))
@@ -142,7 +146,7 @@ def verify_placement(source, branches, directory, manifest, parent_hash):
                 if row["reason"] == "source-placement-callback-budget":
                     _check(sum(calls.values()) == 100001, "budget-refusal")
                 continue
-            start, constants = _seed(source, branch, j, row)
+            start, constants = verify_seed(source, branch, j, row)
             if np.any(constants < 0):
                 _check(status == "constant-conflict" and not any(calls.values()), "constant-conflict")
                 continue

@@ -42,11 +42,16 @@ def _place(source, branch, index, evidence):
         if str(exc) not in {"source-placement-seed-domain", "source-placement-dirichlet-residual"}:
             raise
         raise PlacementFailure(str(exc)) from exc
+    evidence["dirichlet"] = pose.dirichlet
+    _solve_pose(source, branch, index, evidence, pose, pose.start)
+
+
+def _solve_pose(source, branch, index, evidence, pose, parameters):
     vectors = SourceVectors(pose.context)
     calls = evidence["calls"]
-    start = pose.additions(pose.start)
-    evidence.update(start=pose.start.tolist(), start_additions=start, dirichlet=pose.dirichlet)
-    residual, hard, constants = _checked_vectors(pose, vectors, pose.start)
+    start = pose.additions(parameters)
+    evidence.update(start=parameters.tolist(), start_additions=start)
+    residual, hard, constants = _checked_vectors(pose, vectors, parameters)
     evidence.update(start_residual=residual.tolist(), start_active=hard.tolist(), constants=constants.tolist())
     if np.any(constants < 0):
         evidence.update(status="constant-conflict")
@@ -65,7 +70,7 @@ def _place(source, branch, index, evidence):
     def checkpoint(x):
         evidence["iterations"].append((x.tolist(), calls.copy()))
 
-    result = minimize(lambda x: evaluate(x, "objective"), pose.start, method="SLSQP", jac="2-point",
+    result = minimize(lambda x: evaluate(x, "objective"), parameters, method="SLSQP", jac="2-point",
                       bounds=[(-8., 8.)]*3+[(-math.pi, math.pi)]*3+[(-8., 8.)]*(3*len(pose.flex)),
                       constraints=[{"type": "ineq", "fun": lambda x: evaluate(x, "inequality")}],
                       callback=checkpoint,

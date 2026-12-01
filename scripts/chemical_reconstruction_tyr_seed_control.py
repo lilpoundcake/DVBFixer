@@ -81,8 +81,7 @@ def geometric_start(context, pose, label):
     return np.r_[(centre-pose.origin) @ pose.frame, w, ((flex-pose.origin) @ pose.frame).ravel()]
 
 
-def run(output):
-    run = OwnedRun(output)
+def source_cases():
     cohort, s0, review = ROOT/"cohort-02", ROOT/"topology-s0/controls-01", ROOT/"aromatic-placement-inputs-01"
     audited = json.loads(pinned(ROOT/"aromatic-comparison-01-readonly-diagnosis.json", DIAGNOSIS))
     members = json.loads(pinned(cohort/"complete.json", COHORT_PIN))["members"]
@@ -103,6 +102,13 @@ def run(output):
         admission = decode_research_record(pinned(review/name, reviewed[name]), S1Admission)
         source = PlacementSource(problem, member("prepared.pdb"), metadata, topology, admission)
         directory, manifest = historical_pool(case, audited[case])
+        yield case, source, directory, manifest
+
+
+def run(output):
+    run = OwnedRun(output)
+    for case, source, directory, manifest in source_cases():
+        problem, admission = source.problem, source.admission
         branches = read_source_intrinsic(source, directory.parent/"intrinsic")
         for i, ev in enumerate(branches):
             for j in range(8):
