@@ -1,0 +1,43 @@
+{
+  "kind": "FT1-synthetic-implementation-unit-results-not-scientific-execution",
+  "baseline": "890a362",
+  "branch": "feature/chemical-reconstruction",
+  "version": "0.10.2",
+  "profile_sha256": "3b9eb94f203b9e5fa7ed9ebcdb25ffb285a66c1ff868494bbb746124f8b5de67",
+  "ledger_sha256": "d7049ce35d2dec3d132bf60c9bd1239855e464585f9cd38d9d0969d6f686b195",
+  "unit_evidence_root": "tmp/chemical-reconstruction-cycle-solver-v1/ft1-unit-implementation",
+  "unit_evidence_note": "One pytest invocation for the nine ledger inputs, including every original orientation label. Other pytest invocations and the fault fixtures are implementation checks, not independent samples. No new source or scientific comparison was run.",
+  "columns": ["scalar_input", "labels", "constructor_radius_evaluations", "SLSQP_calls", "raw_and_rounded_intrinsic_passes", "manifest_sha256"],
+  "inputs": [
+    ["regular-six", 2, 132, 2, 2, "984e5b0d012925939dd964bd57ac14d09564625572c684161b1b999c479266b5"],
+    ["regular-five", 2, 132, 2, 2, "dc6937018a9ef0d4afa19af2f50a46357a189969ea8832ce4fd49d8cad112736"],
+    ["fused-five-six", 6, 264, 2, 2, "64ab292308c023b7a94627ae3987bfa5295d08ff4e6fe1cd201c0f19e4b7eb4f"],
+    ["fused-six-six", 6, 264, 2, 2, "01c09147d9bf247e1ede1733ae92c1095344d5862f3c09f5516f97bb8bb8f004"],
+    ["inconsistent-triangle", 2, 0, 0, 0, "349fc05ab7663db6b2845c799220cfaa35954eec24a7ffd2b804f72657823906"],
+    ["heterogeneous-six-six", 6, 264, 2, 2, "a9d3eec6bd07a80adc1926cc433c9505accbe56516000d64b232f9eb10b04678"],
+    ["three-six-face-tree", 16, 396, 0, 0, "0d6541b875a34adb828d12df8fb157332b000fff1423635162ae03fee9120a85"],
+    ["dual-cycle-K4", 8, 0, 0, 0, "ed886491205b0fa2755d12e90e811010d9d60b2f406177ae60cb321536cf8245"],
+    ["centre-outside-triangle", 2, 4, 0, 0, "6593c4d48ed9ec162354a3e883a3b60f02bdbf1b05242ccb82beb6319ba6d306"]
+  ],
+  "counts": {"labels": 50, "radius_evaluations_excluding_independent_auditing": 1456, "optimizer_calls": 10, "major_iteration_records": 10, "intrinsic_passes": 10, "unsupported_face": 26, "unsupported_dual": 8, "target_polygon_refusals": 2, "minor_arc_refusals": 2, "global_seed_shape_refusals": 2},
+  "fused_controls": "Both orientations passed raw and rounded on the two known regular fused inputs. At endpoint 0 in orientation +, the initial A/B/E angles match 108/120/132 or 120/120/120 degrees respectively; final shared-edge lengths 1.3999999942 and 1.3999999937 angstrom. Heterogeneous 6/6 shared edge final 1.3499999939 angstrom. The prepared seeds already satisfy the independent checks on these cases; these are not difficult optimizer convergence demonstrations.",
+  "three_face_diagnosis": {
+    "labels": "Original candidate 6, both signs. All three local faces assembled; only disjoint_face_interiors failed after gauge. No optimizer call.",
+    "method": "Read-only separating-axis calculation on saved binary64 gauged coordinates and the exact rational values of those same floats. No new geometry, retry, threshold adjustment or replacement acceptance.",
+    "minimum_projection_overlap_unnormalized": {
+      "faces_sharing_edge_0_1": {"float": 0.0, "exact": "0"},
+      "faces_sharing_edge_6_7": {"float": 2.220446049250313e-16, "exact": "0"},
+      "nonadjacent_pair": {"float": -1.6974097914175008, "exact": "-8606890163694674267013306349563/5070602400912917605986812821504"}
+    },
+    "interpretation": "The strict floating SAT test sees positive overlap at a shared mathematical boundary. Exact binary-coordinate arithmetic finds boundary-only contact. This explains this particular refusal, not general validity of all assemblies. Both frozen refusals remain."
+  },
+  "verification": {
+    "new_tests": 30, "focused_ft1_and_v1_passed": 120,
+    "retained_focused_junit": "focused.xml",
+    "retained_focused_sha256": "805bc1f6074342ba9c911502b42cf860fca60d64415e270e4fb40fe1e4289f52",
+    "strict_mypy_scoped_files": 72, "strict_mypy_source_bound_files": 73,
+    "ambient_mypy": "Unscoped invocation without the source PYTHONPATH still reports 815 errors; no whole-repo typing pass claimed.",
+    "coverage": "Constructor/optimizer-disabled readback, authentic input and complete labels, recorded face/root/transport/alias/gauge equations, junction diagnostics, returned variables, independent raw/rounded acceptance, trace counters and digest/size bounds. Blocked limits, interrupted child and callback prefixes, tampering and profile separation tested."
+  },
+  "next_gate": "Separate prospective decision before changing the inherited global shape predicate. Preserve these original refusals. Scientific comparisons, source placement and native cohorts remain separately review-gated and require a fresh execution snapshot."
+}

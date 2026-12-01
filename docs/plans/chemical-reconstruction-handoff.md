@@ -38,8 +38,13 @@ remain frozen at **9a322e1**. The first
 is now implemented: private family/tree metadata and independent checks of PROVIDED
 scalar/root/transport records, with 55 new tests and 623 focused passes. No FT1
 initializer, complete root transcript, generated coordinates or optimizer calls.
-Next gate is separate approval for numerical initializer/trace implementation and
-unit execution, not rescue trials, source placement or a source run.
+The [next FT1 numerical unit slice](chemical-reconstruction-intrinsic-face-tree-unit-results.json)
+is now implemented and exercised on nine synthetic graphs (50 labels). Fused
+5/6 and 6/6 pass in both orientations, with final shared edges of 1.4 Å. The
+three-face tree refuses both eligible labels before SLSQP: its shared edge 6–7
+has strictly positive floating SAT overlap but exactly zero rational overlap
+on the same saved coordinates. Preserve both refusals. A change to this
+inherited shape predicate requires a prospective decision, not a retry.
 Scientific numerical execution still needs separate approval/new snapshot.
 Preserve all [diagnosis](chemical-reconstruction-aromatic-diagnosis-v1.json)/
 [cohort](chemical-reconstruction-cycle-cohort-results-v1.json) negatives and fixed
@@ -3179,3 +3184,32 @@ seed/result publication, source placement or scientific/native runner exists in
 this slice. Scientific execution additionally requires explicit approval and a
 fresh sealed snapshot. Preserve all earlier negative evidence and qualification,
 H-parent, production, public/default, dependency, license, main and release gates.
+
+## FT1 synthetic numerical implementation — fused success and three-face refusal
+
+The private unit entry point `cycle_ft1_unit.run_ft1_unit` accepts only synthetic
+scalar authority and exclusive evidence roots. See the [per-input results and
+manifest hashes](chemical-reconstruction-intrinsic-face-tree-unit-results.json).
+Across all 50 labels, ten SLSQP calls returned independently passing raw and
+0.001 Å-rounded intrinsic geometry. These cover both signs on regular 5, regular
+6, fused 5/6, fused 6/6 and heterogeneous 6/6. The regular fused seeds already
+have the prescribed shared bond and junction angles before optimization. No
+observations, protein coordinates or held-out accuracy measurements entered this
+test. The ten major-iteration checkpoints are diagnostic records.
+
+The other 40 labels remain accounted for: 26 unsupported bounded faces, eight
+cyclic weak duals, two strict target-polygon refusals, two minor-arc refusals
+and two global shape refusals. For the latter, float SAT on the saved three-face
+tree reports a minimum projection overlap of `2.220446049250313e-16` across
+shared edge 6–7. Exact rational projections of those *same binary64 coordinates*
+give zero there, zero across the other shared edge and strict separation for the
+nonadjacent pair. All other global shape predicates passed. The two labels are
+still rejected under the frozen predicate; no tolerance, point or outcome was
+changed. This diagnostic is not an alternative accepted branch.
+
+**Decision before continuing:** a prospective revision can specify an exact
+boundary-contact predicate with literal shared-edge, true-positive overlap and
+non-parent-overlap controls before new unit runs. Keep the current FT1 and S1
+profiles and failures reproducible. Source placement/comparison needs its own
+scope and sealed snapshot; these intrinsic passes do not qualify aromatic
+sidechain recovery in a retained complex.
