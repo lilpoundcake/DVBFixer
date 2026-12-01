@@ -44,7 +44,8 @@ is now implemented and exercised on nine synthetic graphs (50 labels). Fused
 three-face tree refuses both eligible labels before SLSQP: its shared edge 6–7
 has strictly positive floating SAT overlap but exactly zero rational overlap
 on the same saved coordinates. Preserve both refusals. A change to this
-inherited shape predicate requires a prospective decision, not a retry.
+inherited shape predicate was subsequently evaluated as a separate
+[v2 supplied-point audit](chemical-reconstruction-ft1-contact-v2.md) (see below).
 Scientific numerical execution still needs separate approval/new snapshot.
 Preserve all [diagnosis](chemical-reconstruction-aromatic-diagnosis-v1.json)/
 [cohort](chemical-reconstruction-cycle-cohort-results-v1.json) negatives and fixed
@@ -3213,3 +3214,17 @@ non-parent-overlap controls before new unit runs. Keep the current FT1 and S1
 profiles and failures reproducible. Source placement/comparison needs its own
 scope and sealed snapshot; these intrinsic passes do not qualify aromatic
 sidechain recovery in a retained complex.
+
+## FT1 contact v2 — synthetic predicate results
+
+The [prospective predicate and controls](chemical-reconstruction-ft1-contact-v2.md)
+were committed at `3906fd1` before implementation. `cycle_ft1_contact_v2.py`
+computes all separating-axis signs on an exact integer representation of the
+supplied binary64 coordinates. No epsilon is used. On the hash-verified saved
+three-face branches 12 and 13, only `disjoint_face_interiors` changes; both v2
+shape audits pass. The original seed refusals remain in their FT1 manifests.
+Literal controls distinguish a one-ULP overlap from a one-ULP gap, detect
+containment and non-parent overlap, and preserve the other rejection criteria.
+Ten new synthetic tests and 55 existing contract tests passed. No optimizer
+call or protein trial was made for this revision. A numerical FT1 profile
+using this predicate would be a separate experiment.
