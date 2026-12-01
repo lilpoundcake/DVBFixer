@@ -13,9 +13,10 @@ future reconstruction work**, not a claim that a universal tool has shipped.
 **Latest source-placement result (2026-12-01):** the private source-authenticated
 FT1 and placement runners have completed three **synthetic** PHE/TYR/TRP
 controls. See the [control results and retained manifest pins](chemical-reconstruction-source-placement-controls.md).
-The eight retrospective PDB masks have not been constructed or scored. The
-decision now needed is whether to authorize that comparison under a separately
-sealed execution snapshot.
+The [authorized eight-cell comparison](chemical-reconstruction-aromatic-comparison-results.md)
+subsequently returned five verified selections, two TYR nonselections and one
+TRP readback failure. Only 2CI2 TYR61 improved held-out RMSD over the prior
+method. Preserve the frozen result, including the readback failure.
 
 **Current continuation:** **S0 metadata-only** graph/authority/boundary/rotation/
 face compiler and independent saved-proof readback are implemented under the
