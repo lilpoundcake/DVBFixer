@@ -3,7 +3,6 @@ import math
 import numpy as np
 import pytest
 from scipy.spatial.transform import Rotation
-
 from scripts import chemical_reconstruction_placement_synthetic as controls
 
 

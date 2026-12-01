@@ -3234,3 +3234,11 @@ ran under the separate exact-contact profile. Both previously refused three-face
 orientations passed at seed, solver return and 0.001 Å rounding. All other 48
 branch records and iteration traces matched v1 byte-for-byte. The experiment
 did not include source placement or protein reconstruction.
+
+The [synthetic placement protocol](chemical-reconstruction-placement-synthetic-v1.md)
+and [results](chemical-reconstruction-placement-synthetic-v1-results.md)
+exercise two retained regular-six bodies with a flexible linker, three fixed
+frame atoms and one opaque obstacle. Clear placement passed 14/16; the
+analytically obstructed case passed 0/16, with unchanged matched starts and
+observations. Chemical source placement, PDB cohorts and native comparisons
+remain separate from these synthetic controls.
