@@ -34,6 +34,10 @@ The [TYR transfer and no-optimization comparison](chemical-reconstruction-tyr-tr
 recovered the separate 1AKI control and improved RMSD on both admitted new
 sites (1UBQ and 1PGB); old and geometric optimized coverage each remained 2/3.
 1BTA was refused before construction because of deposited target hydrogens.
+The [PHE/TRP transfer](chemical-reconstruction-phe-trp-transfer-results.md)
+covered all six independent sites before and after geometric-start optimization,
+versus five old final selections. Accuracy improved on three of five matched
+sites and worsened on two; 1AKI PHE3 improved separately.
 
 **Current continuation:** **S0 metadata-only** graph/authority/boundary/rotation/
 face compiler and independent saved-proof readback are implemented under the
