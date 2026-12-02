@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 from scripts.chemical_reconstruction_aromatic_inputs import MASKS
 from scripts.chemical_reconstruction_aromatic_ranking import rank_pool
+from scripts.chemical_reconstruction_aromatic_union import secondary_phe_reference
 from scripts.chemical_reconstruction_tyr_seed_control import geometric_start
 
 from dvbfixer.chemical_reconstruction.cycle_audit import round_cycle_additions
@@ -12,6 +13,18 @@ from dvbfixer.chemical_reconstruction.cycle_source_placement import run_source_p
 from dvbfixer.chemical_reconstruction.cycle_source_pose import SourcePose
 from dvbfixer.chemical_reconstruction.cycle_source_pose_audit import audit_source_return
 from tests.test_chemical_reconstruction_source_pose import build_source
+
+
+def test_secondary_phenyl_exchange_is_coupled_and_involutive():
+    from tests.test_chemical_reconstruction_cycle_audit import source_fixture
+
+    _, _, _, reference = source_fixture("PHE", MASKS["PHE"].split("-"))
+    swapped = secondary_phe_reference(reference)
+    original_xyz = {o.identity.name:o.position for o in reference}
+    swapped_xyz = {o.identity.name:o.position for o in swapped}
+    assert swapped_xyz == dict(original_xyz, CD1=original_xyz["CD2"], CD2=original_xyz["CD1"],
+                               CE1=original_xyz["CE2"], CE2=original_xyz["CE1"])
+    assert secondary_phe_reference(swapped) == reference
 
 
 @pytest.mark.parametrize("parent", ["PHE", "TRP"])

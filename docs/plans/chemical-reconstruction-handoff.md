@@ -41,6 +41,11 @@ sites and worsened on two; 1AKI PHE3 improved separately.
 The [two-site saved-pose diagnosis](chemical-reconstruction-phe-trp-loss-diagnosis.md)
 finds a better-than-old TRP8 pose already present but ranked fifth. On PHE44
 the closest geometric pose ranked third and still missed the old pose's accuracy.
+The [fixed-pool union](chemical-reconstruction-aromatic-pool-union-results.md)
+restored the old 1R69 PHE44 winner and preserved the other five geometric
+selections. A research-only backbone-conditioned χ1 family selector made no
+change on three retained TRP pools; both prospective full inputs were refused
+at alternate-conformer admission before scoring.
 
 **Current continuation:** **S0 metadata-only** graph/authority/boundary/rotation/
 face compiler and independent saved-proof readback are implemented under the
