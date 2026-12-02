@@ -37,3 +37,35 @@ them as independent folds. Preflight exclusions: altloc (1B9O, 1TEN),
 measured target H (1FNA), unresolved chemistry (1L63, 1WLA).
 Use the two pools and three selectors above without changes. Report both
 scored/enrolled and scored/screened. The runner pins the full preflight ledger.
+
+## Results at frozen revision `2671227`
+
+Both pools yielded a selection for 5/5 enrolled sites (5/10 screened). The
+table reports fixed-frame exact-name RMSD in Å on rounded generated atoms.
+Overlap-only and frozen overlap+χ chose the identical label in **every** pool.
+“Best” is a post-selection diagnostic over accepted labels, not a selector.
+
+| Target | Eligible labels, original → expanded | Frozen, original → expanded | χ1 family first, original → expanded | Best, original → expanded |
+|---|---:|---:|---:|---:|
+| 1IGD TRP48 | 16 → 88 | 3.539 → 0.702 | 3.539 → 0.702 | 1.386 → 0.702 |
+| 1LZ1 TRP28 | 12 → 78 | 0.901 → 0.901 | 3.705 → 5.523 | 0.901 → 0.901 |
+| 1LZA TRP28 | 10 → 76 | 0.416 → 0.416 | 0.416 → 0.416 | 0.416 → 0.416 |
+| 1SHG TRP41 | 12 → 84 | 0.863 → 0.863 | 0.863 → 0.863 | 0.863 → 0.863 |
+| 2LZM TRP126 | 14 → 82 | 2.590 → 3.156 | 6.583 → 6.475 | 1.522 → 0.822 |
+
+On matched pools χ1-family priority was worse twice and unchanged three
+times, under both sampling schemes. The expanded angles improved the closest
+available pose at two sites, but only 1IGD translated that gain into a more
+accurate selection. There is no coverage gain or case here for giving χ1
+family order precedence over retained-context evidence.
+
+**Retrospective diagnosis only:** at 2LZM both the expanded winner and the
+closest available pose have χ1 = −60°. Their χ2 values are −60° and +150°;
+the latter ranked sixth, with higher overlap (1.857 vs 1.442 Å²) and a higher
+χ penalty. Even perfect identification of the χ1 family alone would not
+resolve this error. No selector was refit.
+
+Evidence: `tmp/chemical-reconstruction-cycle-solver-v1/trp-screened-01/complete.json`,
+SHA-256 `591fd5273c6f0ba4dc5a3f5571e8ad04a3eae586489cbf0553e447cd8eef24cc`.
+Per-label 2LZM diagnostic: `trp-screened-01-2lzm-diagnosis.json` alongside
+the run directory.
