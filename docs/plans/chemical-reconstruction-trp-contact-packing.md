@@ -21,3 +21,21 @@ Bind decisions before exact-name RMSD on rounded generated atoms. Preserve
 all refusals and report the closest eligible pose retrospectively. Analyze
 the five previously scored expanded TRP pools separately as historical
 controls. No native-dependent parameter, retry, or public integration.
+
+## Retrospective controls
+
+The attractive term selected the closest accepted 2LZM pose (0.822 Å);
+both frozen and repulsive-only picked the same 3.156 Å pose. This is a
+diagnostic recovery on the site that motivated the test. Elsewhere packing
+did not uniformly preserve good choices. Rounded exact-name RMSD in Å:
+
+| Site | Frozen | Repulsive only | Full well | Closest accepted |
+|---|---:|---:|---:|---:|
+| 1IGD A48 | 0.702 | 0.702 | 0.702 | 0.702 |
+| 1LZ1 A28 | 0.901 | 0.901 | 0.901 | 0.901 |
+| 1LZA A28 | 0.416 | 0.416 | 0.695 | 0.416 |
+| 1SHG A41 | 0.863 | 4.013 | 1.361 | 0.863 |
+| 2LZM A126 | 3.156 | 3.156 | 0.822 | 0.822 |
+
+`trp-packing-historical-01/complete.json` SHA-256:
+`6e298bff9bd0653642cf82666e72870d67a72a13949109dffe60178e82a85744`.
