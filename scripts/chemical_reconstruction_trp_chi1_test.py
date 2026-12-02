@@ -60,13 +60,18 @@ NEW_SITES = {
 }
 
 
-def run(output, interpreter, retained_control=False, new_sources=False):
+def run(output, interpreter, retained_control=False, new_sources=False, screened=False):
     if git("status","--porcelain"):
         raise ValueError("test requires clean revision")
     run = OwnedRun(output)
     sites = {k:SITES[k] for k in ("1PGB-TRP","1R69-TRP")} if retained_control else TEST
     if new_sources:
         sites = NEW_SITES
+    if screened:
+        ledger = json.loads(pinned(ROOT/"trp-independent-sources/preflight.json",
+                                   "6a46a9ee1605c9a79d6725642045d76f30863573696dd3e21f0c50dad96d4bc4"))
+        sites = {k:v["site"] for k,v in ledger.items() if v.get("admitted")}
+        new_sources = True
     run.write("snapshot.json",dict(commit=git("rev-parse","HEAD"),sites=sites,retained_control=retained_control))
     data, queries, decisions = {}, {}, {}
     for case, site in sites.items():
@@ -145,6 +150,7 @@ if __name__ == "__main__":
     parser.add_argument("output",type=Path)
     parser.add_argument("interpreter",type=Path)
     modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--screened", action="store_true", help="Separate source-preflight cohort")
     modes.add_argument("--new-sources", action="store_true", help="Four separately predeclared deposited inputs")
     modes.add_argument("--retained-control",action="store_true",
                         help="Separately compare both other already evaluated TRP final pools, without construction")
