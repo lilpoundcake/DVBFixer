@@ -12,6 +12,7 @@ from scripts.chemical_reconstruction_aromatic_comparison import git, sha
 from scripts.chemical_reconstruction_aromatic_diagnosis import ROOT, observations
 from scripts.chemical_reconstruction_aromatic_inputs import MASKS, pinned
 from scripts.chemical_reconstruction_aromatic_ranking import rank_accepted
+from scripts.chemical_reconstruction_aromatic_union import secondary_phe_reference
 from scripts.chemical_reconstruction_cycle_runner import extract_reference, prepare_cell
 from scripts.chemical_reconstruction_tyr_transfer import start_pool
 
@@ -65,13 +66,17 @@ def packing(request, rows):
     return scores
 
 
-def run(output, historical=False):
+def run(output, historical=False, transfer=False):
     if git("status","--porcelain"):
         raise ValueError("packing experiment requires clean revision")
     if historical:
         members = json.loads(pinned(HISTORICAL/"complete.json", HISTORICAL_PIN))["members"]
         sites = json.loads(pinned(HISTORICAL/"snapshot.json",members["snapshot.json"]))["sites"]
         prior = json.loads(pinned(HISTORICAL/"decisions.json",members["decisions.json"]))
+    elif transfer:
+        ledger = json.loads(pinned(ROOT/"packing-phe-tyr-preflight-01/preflight.json",
+                                   "35d8fb7a61ae43a9d42ab8db1b8ecb4e193f9f9d5db432ba52d79ed5916cef76"))
+        sites = {k:v["site"] for k,v in ledger.items() if v.get("admitted")}
     else:
         ledger = json.loads(pinned(LEDGER, LEDGER_PIN))
         sites = {k:v["site"] for k,v in ledger.items() if v.get("admitted")}
@@ -80,7 +85,8 @@ def run(output, historical=False):
     decisions, ready = {}, {}
     for case,site in sites.items():
         try:
-            cell = prepare_cell(site, dict(parent="TRP",state="TRP"), MASKS["TRP"].split("-"), None)
+            residue, = site["targets"]
+            cell = prepare_cell(site, dict(parent=residue,state=residue), MASKS[residue].split("-"), None)
             path = (HISTORICAL if historical else output)/(case+"-starts")
             if not historical:
                 problem = compile_cycle_problem(cell.request,cell.anchors)
@@ -89,8 +95,8 @@ def run(output, historical=False):
                                          topology,compile_s1_admission(problem,topology))
                 parent = output/(case+"-intrinsic")
                 run_source_intrinsic(source,parent)
-                start_pool(source,read_source_intrinsic(source,parent),"geometric",case,path,"TRP",
-                           (0,30,-30,60,-60,90))
+                angles = (0,30,-30,60,-60,90) if residue == "TRP" else (0,)
+                start_pool(source,read_source_intrinsic(source,parent),"geometric",case,path,residue,angles)
             raw_manifest = (path/"complete.json").read_bytes()
             members = json.loads(raw_manifest)["members"]
             rows = {n:json.loads(pinned(path/n,h)) for n,h in members.items()}
@@ -111,6 +117,7 @@ def run(output, historical=False):
             decisions[case] = dict(error=traceback.format_exc())
     evidence.write("decisions.json",decisions)
     scores = {}
+    symmetry = {}
     for case,(cell,path,members) in ready.items():
         ref = extract_reference(cell)
         rmsd = {}
@@ -119,12 +126,23 @@ def run(output, historical=False):
             rmsd[n] = measure_heavy_holdout(cell.request, observations(row["rounded"]),ref)[1]
         scores[case] = {arm:rmsd[n] for arm,n in decisions[case]["choices"].items()}
         scores[case]["best_available"] = min(rmsd.values())
+        if "PHE" in sites[case]["targets"]:
+            swapped = secondary_phe_reference(ref)
+            symmetry[case] = {}
+            for arm,n in decisions[case]["choices"].items():
+                row = json.loads(pinned(path/n,members[n]))
+                alternate = measure_heavy_holdout(cell.request,observations(row["rounded"]),swapped)[1]
+                symmetry[case][arm] = min(rmsd[n],alternate)
     evidence.write("scores.json",scores)
+    if transfer:
+        evidence.write("secondary-phe.json",symmetry)
     evidence.write("complete.json",dict(members=dict(evidence.members)))
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output",type=Path)
-    parser.add_argument("--historical",action="store_true")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--historical",action="store_true")
+    group.add_argument("--transfer",action="store_true")
     run(**vars(parser.parse_args()))

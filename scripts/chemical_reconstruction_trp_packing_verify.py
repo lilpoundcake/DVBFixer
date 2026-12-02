@@ -31,7 +31,9 @@ def verify(output, pin):
         path = (HISTORICAL if snapshot["historical"] else output)/(case+"-starts")
         pool = json.loads(pinned(path/"complete.json",decision["pool_sha256"]))["members"]
         rows = {name:json.loads(pinned(path/name,digest)) for name,digest in pool.items()}
-        cell = prepare_cell(snapshot["sites"][case],dict(parent="TRP",state="TRP"),MASKS["TRP"].split("-"),None)
+        site = snapshot["sites"][case]
+        residue, = site["targets"]
+        cell = prepare_cell(site,dict(parent=residue,state=residue),MASKS[residue].split("-"),None)
         frozen = rank_accepted(cell.request,rows.items())
         contacts = decision["contacts"]
         if contacts.keys() != frozen["candidates"].keys() or frozen["ranked"] != decision["choices"]["frozen"]:

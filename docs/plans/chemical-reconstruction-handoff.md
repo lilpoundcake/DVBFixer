@@ -16,6 +16,10 @@ Prioritizing the χ1 family worsened two selections. Expanded rigid indole
 orientations improved one frozen selection and worsened one; at 2LZM the
 remaining ranking error occurs within the correct χ1 family.
 
+[Matched contact packing](chemical-reconstruction-trp-contact-packing.md)
+recovered the historical 2LZM orientation. On four newly evaluated TRPs,
+attraction improved 1HNG but displaced an accurate 1REI pose.
+
 **Latest source-placement result (2026-12-01):** the private source-authenticated
 FT1 and placement runners have completed three **synthetic** PHE/TYR/TRP
 controls. See the [control results and retained manifest pins](chemical-reconstruction-source-placement-controls.md).

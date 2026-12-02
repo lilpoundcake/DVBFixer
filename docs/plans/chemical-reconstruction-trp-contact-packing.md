@@ -39,3 +39,41 @@ did not uniformly preserve good choices. Rounded exact-name RMSD in Å:
 
 `trp-packing-historical-01/complete.json` SHA-256:
 `6e298bff9bd0653642cf82666e72870d67a72a13949109dffe60178e82a85744`.
+
+Summing the full-well score by external residue reveals which contacts
+changed. For 2LZM the largest decrease from frozen to well-selected pose was
+against A/LEU121 (−12.71 of a net −31.61). In the two degraded selections
+the largest decreases were against A/MET105 in 1LZA (−5.13, net −0.17) and
+A/PRO54 in 1SHG (−6.78, net −5.64). These are dimensionless score
+differences, not binding energies. All per-residue differences were retained
+in `trp-packing-historical-01-residue-deltas.json` beside the run.
+
+## Prospective TRP results
+
+4/4 enrolled sites scored (4/10 screened); each selector saw identical
+eligible labels. Repulsion alone returned the frozen choice throughout.
+
+| Site | Frozen | Repulsive only | Full well | Closest accepted (Å) |
+|---|---:|---:|---:|---:|
+| 1GCS A42 | 0.682 | 0.682 | 0.682 | 0.682 |
+| 1HNG A7 | 3.630 | 3.630 | 0.201 | 0.201 |
+| 1REI A35 | 1.023 | 1.023 | 3.584 | 1.023 |
+| 2CPL A121 | 0.377 | 0.377 | 0.377 | 0.377 |
+
+Attraction rescued one independent selection, displaced an accurate choice
+at another, and left two unchanged. Both frozen and full-well selectors
+picked the closest accepted pose three times, on different sites. No
+general superiority. Scalar readback reproduced both prospective and
+historical results. `trp-packing-prospective-01/complete.json` SHA-256:
+`248206158bcc66804fe371ddf288ef0547be9d7645fdd4edbf0bda150d18f1f7`.
+
+## Predeclared transfer to phenyl rings
+
+In the same four TRP-admitted sources enroll the first interior PHE and TYR
+of each enrolled chain: 1GCS A5/A6, 1HNG A21/A76, 1REI A62/A32, 2CPL
+A7/A48 (PHE/TYR). All eight passed masked-source preflight. These are new
+sites in the same proteins, not eight independent proteins. Use the existing
+unmodified geometric PHE/TYR starts (no six-angle TRP expansion). Fit no
+score parameters. Compare the same three selectors within each accepted
+pool; lock decisions before exact-name RMSD and secondary PHE joint symmetry
+minimum on the same pose. Preserve zero-eligible pools in denominators.
