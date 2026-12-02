@@ -19,6 +19,11 @@ remaining ranking error occurs within the correct χ1 family.
 [Matched contact packing](chemical-reconstruction-trp-contact-packing.md)
 recovered the historical 2LZM orientation. On four newly evaluated TRPs,
 attraction improved 1HNG but displaced an accurate 1REI pose.
+The same selector brought no exact-name improvement on eight new PHE/TYR
+sites. Frozen geometric selections passed common geometry on 12/12 across
+the four proteins, versus 1/12 for the seeded PDBFixer heavy-only comparator;
+the comparator still gave lower rounded RMSD at two TYRs. The full legacy
+pipeline was not compared.
 
 **Latest source-placement result (2026-12-01):** the private source-authenticated
 FT1 and placement runners have completed three **synthetic** PHE/TYR/TRP

@@ -97,3 +97,24 @@ masked-source, Reference, seed-1-through-5 and transport policy. Compare
 raw and rounded common geometry and rounded exact-name RMSD against already
 locked selections. A returned coordinate set is not a geometry pass; preserve
 all refusals and failed geometry. No retry or changes to packing decisions.
+
+The template comparator returned coordinates on 11/12; 1REI A/TYR32
+refused global-L after the existing internal seed budget. Only 2CPL A/TYR48
+passed both raw and rounded common geometry (1/12); all twelve frozen
+geometric selections passed both. Among the eleven coordinate pairs the
+median rounded exact-name RMSD was 0.830 Å for frozen versus 4.978 Å for
+seeded PDBFixer. Frozen was closer on nine; the template was closer on
+1GCS A/TYR6 and 1HNG A/TYR76 despite failing geometry. The ten rounded
+template geometry failures all included an authority-angle finding.
+This compares a masked heavy-atom helper, not the full legacy prep pipeline.
+
+The deposited reference itself passed common geometry on 8/12: 1REI TRP35
+failed authority bond geometry, and 1HNG PHE21, 1REI TYR32 and 2CPL PHE7
+had candidate-constraint conflicts. A geometry pass and resemblance to a
+deposited conformer are distinct endpoints. No gate was adjusted.
+
+Pins under `tmp/chemical-reconstruction-cycle-solver-v1/`:
+
+- `packing-template-control-01/complete.json`: `aaa78d9424b25636a0c8376b5693311440c21f17572b8b6fb5b94f54faf24535`
+- `packing-template-control-01-common-frozen.json`: `5e78d749a9cbda70b36cb749ec4ea88c2e86c2358ea4003a3ffbc04f9a7df93f`
+- `packing-template-control-01-native-diagnostic.json`: `1f91625e882d5abdeab2c3863fc0538e51660e8be51d18b09d12db71093fed1f`
