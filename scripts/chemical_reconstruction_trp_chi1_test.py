@@ -10,7 +10,7 @@ from pathlib import Path
 from scripts.chemical_reconstruction_aromatic_comparison import git, sha
 from scripts.chemical_reconstruction_aromatic_diagnosis import ROOT, observations
 from scripts.chemical_reconstruction_aromatic_inputs import MASKS, pinned
-from scripts.chemical_reconstruction_aromatic_ranking import rank_pool
+from scripts.chemical_reconstruction_aromatic_ranking import rank_accepted, rank_pool
 from scripts.chemical_reconstruction_cycle_runner import extract_reference, prepare_cell
 from scripts.chemical_reconstruction_phe_trp_loss_diagnosis import PIN
 from scripts.chemical_reconstruction_phe_trp_transfer import SITES
@@ -49,11 +49,24 @@ def backbone(request):
     return backbone_angles(masked)
 
 
-def run(output, interpreter, retained_control=False):
+NEW_SITES = {
+    pdb:dict(path=str(ROOT/"trp-new-sources-01"/(pdb+".pdb")), chain="A", targets={"TRP":number}, sha256=digest)
+    for pdb, number, digest in (
+        ("1MBN","7","e4635115be5a605e58f449f82824e15182a7000c3677876c33fc44118defef78"),
+        ("2CAB","5","94e74d5c08cfc9b73ce497862f3edd45c553f297ac259a6f12410b72abc08f65"),
+        ("2PTN","51","aa8551e6c6396a9cba3c677a95b18fd098b860d9f7eb1c355be726cfc2049cec"),
+        ("1PHT","55","7e386cf715fb800218ae3598c037dc50d83d521cfe3efd456d17b2fd37fbd3d2"),
+    )
+}
+
+
+def run(output, interpreter, retained_control=False, new_sources=False):
     if git("status","--porcelain"):
         raise ValueError("test requires clean revision")
     run = OwnedRun(output)
     sites = {k:SITES[k] for k in ("1PGB-TRP","1R69-TRP")} if retained_control else TEST
+    if new_sources:
+        sites = NEW_SITES
     run.write("snapshot.json",dict(commit=git("rev-parse","HEAD"),sites=sites,retained_control=retained_control))
     data, queries, decisions = {}, {}, {}
     for case, site in sites.items():
@@ -77,13 +90,19 @@ def run(output, interpreter, retained_control=False):
                 parent = output/(case+"-intrinsic")
                 run_source_intrinsic(source,parent)
                 path = output/(case+"-starts")
-                decision, manifest = start_pool(source,read_source_intrinsic(source,parent),"geometric",case,path,"TRP")
+                angles = (0, 30, -30, 60, -60, 90) if new_sources else (0,)
+                decision, manifest = start_pool(source,read_source_intrinsic(source,parent),"geometric",case,path,"TRP", angles)
                 ranking = decision["ranking"]
-            candidates = ranking["candidates"]
-            decisions[case] = dict(pool=len(candidates), frozen=ranking["ranked"])
-            if candidates:
-                queries[case] = dict(backbone=backbone(cell.request), chi1={n:r["chi1"] for n,r in candidates.items()})
-                data[case] = cell,path,manifest,candidates
+            pools = {case: ranking}
+            if new_sources:
+                originals = [(n,json.loads(pinned(path/n,h))) for n,h in manifest["members"].items() if "-ring" not in n]
+                pools = {case: rank_accepted(cell.request, originals), case+"-expanded": ranking}
+            for key, pool in pools.items():
+                candidates = pool["candidates"]
+                decisions[key] = dict(pool=len(candidates), frozen=pool["ranked"])
+                if candidates:
+                    queries[key] = dict(backbone=backbone(cell.request), chi1={n:r["chi1"] for n,r in candidates.items()})
+                    data[key] = cell,path,manifest,candidates
         except Exception:
             decisions[case] = dict(error=traceback.format_exc())
     run.write("angles.json",queries)
@@ -104,13 +123,19 @@ def run(output, interpreter, retained_control=False):
                                overlap=min(candidates,key=lambda n,c=candidates:(c[n]["overlap"],c[n]["objective"],c[n]["movement"],n)))
     run.write("decisions.json",decisions)
     scores = {}
-    for case, (cell,path,manifest,_) in data.items():
+    for case, (cell,path,manifest,candidates) in data.items():
         ref = extract_reference(cell)
         scores[case] = {}
         for arm in ("prior","overlap","frozen"):
             name = decisions[case][arm]
             row = json.loads(pinned(path/name,manifest["members"][name]))
             scores[case][arm] = measure_heavy_holdout(cell.request,observations(row["rounded"]),ref)[1]
+        if new_sources:
+            values = []
+            for name in candidates:
+                row = json.loads(pinned(path/name,manifest["members"][name]))
+                values.append(measure_heavy_holdout(cell.request,observations(row["rounded"]),ref)[1])
+            scores[case]["best_available"] = min(values)
     run.write("scores.json",scores)
     run.write("complete.json",dict(members=dict(run.members)))
 
@@ -119,6 +144,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output",type=Path)
     parser.add_argument("interpreter",type=Path)
-    parser.add_argument("--retained-control",action="store_true",
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--new-sources", action="store_true", help="Four separately predeclared deposited inputs")
+    modes.add_argument("--retained-control",action="store_true",
                         help="Separately compare both other already evaluated TRP final pools, without construction")
     run(**vars(parser.parse_args()))

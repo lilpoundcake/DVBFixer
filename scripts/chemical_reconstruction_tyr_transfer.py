@@ -48,18 +48,19 @@ def choose(directory, manifest, decision):
     return dict(ranking=decision, rounded=selected)
 
 
-def start_pool(source, branches, arm, case, directory, residue="TYR"):
+def start_pool(source, branches, arm, case, directory, residue="TYR", ring_angles=(0,)):
     run = OwnedRun(directory)
     rows = []
     for i, record in enumerate(branches):
-        for j in range(8):
-            name = f"{case}-{i}-{j}-{arm}.json"
+        for j, angle in ((j, angle) for j in range(8) for angle in ring_angles):
+            suffix = f"-ring{angle:+d}" if angle else ""
+            name = f"{case}-{i}-{j}-{arm}{suffix}.json"
             branch = record.solver
             if not (branch.success and branch.raw_audit.passed and branch.rounded_audit.passed):
                 run.write(name, dict(status="intrinsic-not-qualified", reason=branch.reason))
                 continue
             pose = SourcePose(source.problem.source, source.admission, record.solver, j)
-            x = geometric_start(source.admission.context, pose, j, residue) if arm == "geometric" else pose.start
+            x = geometric_start(source.admission.context, pose, j, residue, angle) if arm == "geometric" else pose.start
             raw = pose.additions(x)
             rounded = round_cycle_additions(raw)
             audits, findings = audit_source_return(source, record.solver, j, x, raw, rounded)

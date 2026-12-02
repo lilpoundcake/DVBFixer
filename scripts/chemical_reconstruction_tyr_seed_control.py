@@ -37,7 +37,7 @@ def unit(v):
     return v/length
 
 
-def geometric_start(context, pose, label, parent="TYR"):
+def geometric_start(context, pose, label, parent="TYR", ring_degrees=0):
     target, = {a.component for a in context.generated}
     known = {o.identity.name: np.array(o.angstrom) for o in context.observations if o.identity.component == target}
     ca, n, c = (known[a] for a in ("CA", "N", "C"))
@@ -84,6 +84,10 @@ def geometric_start(context, pose, label, parent="TYR"):
     v = unit(cb-cg)
     world_normal = unit(axis-v*(axis @ v))*(1 if label < 4 else -1)
     rotation = np.column_stack((v,np.cross(world_normal,v),world_normal)) @ np.stack((u,np.cross(normal,u),normal))
+    if ring_degrees:
+        if parent != "TRP":
+            raise ValueError("ring sampling requires TRP")
+        rotation = Rotation.from_rotvec(-v * math.radians(ring_degrees)).as_matrix() @ rotation
     centre = cg-rotation @ q["CG"]
     flexible = {"CB":cb}
     if parent == "TYR":
