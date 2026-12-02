@@ -48,18 +48,22 @@ def choose(directory, manifest, decision):
     return dict(ranking=decision, rounded=selected)
 
 
-def start_pool(source, branches, arm, case, directory):
+def start_pool(source, branches, arm, case, directory, residue="TYR"):
     run = OwnedRun(directory)
     rows = []
     for i, record in enumerate(branches):
         for j in range(8):
+            name = f"{case}-{i}-{j}-{arm}.json"
+            branch = record.solver
+            if not (branch.success and branch.raw_audit.passed and branch.rounded_audit.passed):
+                run.write(name, dict(status="intrinsic-not-qualified", reason=branch.reason))
+                continue
             pose = SourcePose(source.problem.source, source.admission, record.solver, j)
-            x = geometric_start(source.admission.context, pose, j) if arm == "geometric" else pose.start
+            x = geometric_start(source.admission.context, pose, j, residue) if arm == "geometric" else pose.start
             raw = pose.additions(x)
             rounded = round_cycle_additions(raw)
             audits, findings = audit_source_return(source, record.solver, j, x, raw, rounded)
             residual, _, _ = pose.vectors(SourceVectors(pose.context), x)
-            name = f"{case}-{i}-{j}-{arm}.json"
             run.write(name, dict(x=x.tolist(), raw=raw, rounded=rounded, audits=audits, findings=findings,
                                  status="rejected" if findings else "accepted",
                                  objective=placement_objective(residual), movement=0.))
@@ -69,28 +73,31 @@ def start_pool(source, branches, arm, case, directory):
     return choose(directory, manifest, rank_accepted(source.problem.source, rows)), manifest
 
 
-def experiment(output):
+def experiment(output, sites=SITES):
     environment, unavailable = intrinsic_environment()
     if unavailable or git("status","--porcelain"):
         raise ValueError("unavailable runtime or dirty tree")
     run = OwnedRun(output)
-    run.write("snapshot.json", dict(commit=git("rev-parse","HEAD"), sites=SITES, environment=environment))
+    run.write("snapshot.json", dict(commit=git("rev-parse","HEAD"), sites=sites, environment=environment))
     decisions, cells = {}, {}
-    for case, site in SITES.items():
+    for case, site in sites.items():
+        residue = site.get("residue","TYR")
+        previous_pin = site.get("previous_pin")
+        if case == "1AKI":
+            previous_pin = "039b8a2003c94f710a89790ca13b6f5975dc2ec476d9e93088dde5c828d05dad"
         pools = decisions[case] = {}
         try:
-            cell = prepare_cell(site, dict(parent="TYR",state="TYR"), MASKS["TYR"].split("-"), None)
+            cell = prepare_cell(site, dict(parent=residue,state=residue), MASKS[residue].split("-"), None)
             cells[case] = cell
             problem = compile_cycle_problem(cell.request, cell.anchors)
             topology = compile_cycle_topology_plan(problem)
             source = PlacementSource(problem, cell.prepared, bind_cycle_source(problem, cell.prepared),
                                      topology, compile_s1_admission(problem, topology))
-            if case == "1AKI":
+            if previous_pin:
                 previous = ROOT/"aromatic-ranking-lysozyme-01"
-                parent = previous/"TYR-intrinsic"
-                old = previous/"TYR-placement"
-                manifest = json.loads(pinned(old/"manifest.json",
-                    "039b8a2003c94f710a89790ca13b6f5975dc2ec476d9e93088dde5c828d05dad"))
+                parent = previous/(residue+"-intrinsic")
+                old = previous/(residue+"-placement")
+                manifest = json.loads(pinned(old/"manifest.json", previous_pin))
                 pinned(parent/"manifest.json", manifest["parent_sha256"])
             else:
                 parent, old = output/(case+"-intrinsic"), output/(case+"-old-final")
@@ -102,7 +109,7 @@ def experiment(output):
         for arm in ("old", "geometric"):
             seeds = output/(case+"-"+arm+"-start")
             try:
-                pools[arm+"-start"], manifest = start_pool(source, branches, arm, case, seeds)
+                pools[arm+"-start"], manifest = start_pool(source, branches, arm, case, seeds, residue)
             except Exception:
                 pools[arm+"-start"] = dict(error=traceback.format_exc())
                 if arm == "geometric":
@@ -110,14 +117,14 @@ def experiment(output):
             try:
                 if arm == "old":
                     directory = old
-                    if case == "1AKI":
+                    if previous_pin:
                         read_source_placement(source, parent, old)
                     else:
                         run_source_placement(source, parent, old)
                 else:
                     directory = output/(case+"-geometric-final")
                     run_cell(case, source, parent, directory, manifest["members"], environment, seed_dir=seeds,
-                             seed_pin=sha((seeds/"complete.json").read_bytes()))
+                             seed_pin=sha((seeds/"complete.json").read_bytes()), residue=residue)
                 final = json.loads((directory/"manifest.json").read_bytes())
                 pools[arm+"-final"] = choose(directory, final, rank_pool(cell.request, directory, final))
             except Exception:

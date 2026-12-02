@@ -37,7 +37,7 @@ def unit(v):
     return v/length
 
 
-def geometric_start(context, pose, label):
+def geometric_start(context, pose, label, parent="TYR"):
     target, = {a.component for a in context.generated}
     known = {o.identity.name: np.array(o.angstrom) for o in context.observations if o.identity.component == target}
     ca, n, c = (known[a] for a in ("CA", "N", "C"))
@@ -71,13 +71,25 @@ def geometric_start(context, pose, label):
 
     u = outward("CG","CD1","CD2")
     normal = np.array([0.,0.,1.])
+    if parent == "TRP":
+        if set(q) != set("CG CD1 CD2 NE1 CE2 CE3 CZ2 CZ3 CH2".split()):
+            raise ValueError("incomplete named fused TRP ring")
+        # Positive displacement along this tangent decreases the CD1 angle.
+        cd1 = unit(q["CD1"]-q["CG"])
+        tangent = unit(cd1-u*(cd1 @ u))
+        delta = math.radians(metric("CB","CG","CD2")-metric("CB","CG","CD1"))/2
+        u = math.cos(delta)*u + math.sin(delta)*tangent
+    elif parent not in {"PHE", "TYR"}:
+        raise ValueError("unsupported aromatic initializer")
     v = unit(cb-cg)
     world_normal = unit(axis-v*(axis @ v))*(1 if label < 4 else -1)
     rotation = np.column_stack((v,np.cross(world_normal,v),world_normal)) @ np.stack((u,np.cross(normal,u),normal))
     centre = cg-rotation @ q["CG"]
-    oh = centre+rotation @ (q["CZ"]+metric("CZ","OH")*outward("CZ","CE1","CE2"))
+    flexible = {"CB":cb}
+    if parent == "TYR":
+        flexible["OH"] = centre+rotation @ (q["CZ"]+metric("CZ","OH")*outward("CZ","CE1","CE2"))
     w = Rotation.from_matrix(pose.rotation.T @ pose.frame.T @ rotation).as_rotvec()
-    flex = np.array([{"CB":cb,"OH":oh}[a.name] for a in pose.flex])
+    flex = np.array([flexible[a.name] for a in pose.flex])
     return np.r_[(centre-pose.origin) @ pose.frame, w, ((flex-pose.origin) @ pose.frame).ravel()]
 
 

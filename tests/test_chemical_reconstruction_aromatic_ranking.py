@@ -1,6 +1,8 @@
 import json
 
 import numpy as np
+import pytest
+from scripts.chemical_reconstruction_aromatic_inputs import MASKS
 from scripts.chemical_reconstruction_aromatic_ranking import rank_pool
 from scripts.chemical_reconstruction_tyr_seed_control import geometric_start
 
@@ -10,6 +12,27 @@ from dvbfixer.chemical_reconstruction.cycle_source_placement import run_source_p
 from dvbfixer.chemical_reconstruction.cycle_source_pose import SourcePose
 from dvbfixer.chemical_reconstruction.cycle_source_pose_audit import audit_source_return
 from tests.test_chemical_reconstruction_source_pose import build_source
+
+
+@pytest.mark.parametrize("parent", ["PHE", "TRP"])
+def test_aromatic_seed_exact_named_transport(parent, tmp_path):
+    source = build_source(parent, MASKS[parent].replace("-", " "))
+    records = run_source_intrinsic(source, tmp_path/"intrinsic")
+    qualified = [r for r in records if r.solver.success and r.solver.raw_audit.passed and r.solver.rounded_audit.passed]
+    assert len(qualified) == 2
+    for r in qualified:
+        for label in range(8):
+            pose = SourcePose(source.problem.source, source.admission, r.solver, label)
+            x = geometric_start(source.admission.context, pose, label, parent)
+            raw = pose.additions(x)
+            audits, findings = audit_source_return(source, r.solver, label, x, raw, round_cycle_additions(raw))
+            assert not set(findings)-{"raw-geometry","rounded-geometry"}
+            assert len(pose.ring) == (9 if parent == "TRP" else 6)
+            for audit in audits.values():
+                assert audit.global_l_status == "passed"
+                attachment = [t for t in audit.terms if t.kind == "angle" and
+                              tuple(a.name for a in t.atoms) in (("CB","CG","CD1"), ("CB","CG","CD2"))]
+                assert len(attachment) == 2 and all(t.passed for t in attachment)
 
 
 def test_fixed_pool_and_tyr_seed_control(tmp_path):

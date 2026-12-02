@@ -46,7 +46,8 @@ def verify_start(source, branch, index, row, saved):
     return raw, constants
 
 
-def run_cell(case, source, parent, directory, seed_members, environment, *, seed_dir=SEEDS, seed_pin=SEED_PIN):
+def run_cell(case, source, parent, directory, seed_members, environment, *, seed_dir=SEEDS, seed_pin=SEED_PIN,
+             residue="TYR"):
     branches = read_source_intrinsic(source, parent)
     run = OwnedRun(directory)
     run.write("runtime.json", dict(environment=environment, unavailable=None))
@@ -58,6 +59,15 @@ def run_cell(case, source, parent, directory, seed_members, environment, *, seed
             name = f"placement-{i:02}-{j}.json"
             seed_name = f"{case}-{i}-{j}-geometric.json"
             saved = json.loads(pinned(seed_dir/seed_name, seed_members[seed_name]))
+            if not (branch.success and branch.raw_audit.passed and branch.rounded_audit.passed):
+                if saved["status"] != "intrinsic-not-qualified":
+                    raise ValueError("ineligible intrinsic seed")
+                row = dict(candidate=branch.candidate, orientation=branch.orientation, index=j,
+                           calls=dict(objective=0, inequality=0), iterations=[],
+                           status="intrinsic-not-qualified", reason=branch.reason)
+                run.write(name, row)
+                labels[name] = dict(status=row["status"], reason=row["reason"])
+                continue
             starts[branch.candidate, branch.orientation, j] = saved
             pose = SourcePose(source.problem.source, source.admission, branch, j)
             parameters = np.asarray(saved["x"])
@@ -85,7 +95,7 @@ def run_cell(case, source, parent, directory, seed_members, environment, *, seed
     def checked(source, branch, index, row):
         return verify_start(source, branch, index, row, starts[branch.candidate, branch.orientation, index])
 
-    manifest = dict(kind="private-retained-tyr-geometric-solve-v1", seeds=seed_pin,
+    manifest = dict(kind=f"private-retained-{residue.lower()}-geometric-solve-v1", seeds=seed_pin,
                     parent_sha256=sha((parent/"manifest.json").read_bytes()),
                     selected=min(ranks)[2:] if ranks else None, members=dict(run.members))
     _verify_members(source, branches, directory, manifest, checked)
