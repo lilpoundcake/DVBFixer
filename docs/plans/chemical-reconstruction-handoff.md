@@ -38,6 +38,9 @@ The [PHE/TRP transfer](chemical-reconstruction-phe-trp-transfer-results.md)
 covered all six independent sites before and after geometric-start optimization,
 versus five old final selections. Accuracy improved on three of five matched
 sites and worsened on two; 1AKI PHE3 improved separately.
+The [two-site saved-pose diagnosis](chemical-reconstruction-phe-trp-loss-diagnosis.md)
+finds a better-than-old TRP8 pose already present but ranked fifth. On PHE44
+the closest geometric pose ranked third and still missed the old pose's accuracy.
 
 **Current continuation:** **S0 metadata-only** graph/authority/boundary/rotation/
 face compiler and independent saved-proof readback are implemented under the
