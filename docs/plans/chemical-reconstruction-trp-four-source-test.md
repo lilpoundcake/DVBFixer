@@ -69,3 +69,13 @@ Evidence: `tmp/chemical-reconstruction-cycle-solver-v1/trp-screened-01/complete.
 SHA-256 `591fd5273c6f0ba4dc5a3f5571e8ad04a3eae586489cbf0553e447cd8eef24cc`.
 Per-label 2LZM diagnostic: `trp-screened-01-2lzm-diagnosis.json` alongside
 the run directory.
+
+Constructor-free readback verified all 1,440 label-file digests against their
+local pool manifests and reproduced the 30 decisions and all RMSDs across ten
+pools. A separate descriptive check (`trp-screened-01-indole-oxygen.json`)
+compared the expanded winner and closest pose to the nearest observed oxygen
+outside the target. At 2LZM the NE1–O distances are 4.16 and 4.01 Å, and the
+directions differ from the outward NE1 bisector by 95° and 109°, respectively.
+Neither orientation points toward that oxygen. This does not support a simple
+missing indole–oxygen hydrogen bond as the explanation at this site; it is not
+a hydrogen-bond assignment or a prospective scoring test.
