@@ -77,3 +77,23 @@ unmodified geometric PHE/TYR starts (no six-angle TRP expansion). Fit no
 score parameters. Compare the same three selectors within each accepted
 pool; lock decisions before exact-name RMSD and secondary PHE joint symmetry
 minimum on the same pose. Preserve zero-eligible pools in denominators.
+
+All eight scored, with eligible label counts 16/12 (1GCS PHE/TYR), 12/12
+(1HNG), 12/12 (1REI), 16/12 (2CPL). Adding attraction to repulsion changed
+no selected RMSD here. Both external contact selectors differed from the
+frozen exact-name RMSD only on 1GCS PHE5 (0.279 → 1.818 Å); with the
+secondary joint phenyl exchange the same poses scored 0.2793 and 0.2791 Å.
+For TYR, all selectors returned 1.734, 1.990, 1.707 and 0.827 Å in the
+above site order, whereas the closest eligible labels scored 0.522, 1.217,
+0.609 and 0.827 Å. In the first three cases OH errors on the frozen and
+closest poses differed by less than 0.005 Å. The exact-name differences
+cannot be attributed to displacement of the hydroxyl alone.
+`packing-phe-tyr-01/complete.json`:
+`91e660693f792ac89a65509e48629be78aca895a53e0ae07cd12a474fd877aa9`.
+
+**External control (retrospective):** run the existing seeded PDBFixer heavy
+baseline once on each of all twelve packing sites, using its unchanged
+masked-source, Reference, seed-1-through-5 and transport policy. Compare
+raw and rounded common geometry and rounded exact-name RMSD against already
+locked selections. A returned coordinate set is not a geometry pass; preserve
+all refusals and failed geometry. No retry or changes to packing decisions.
