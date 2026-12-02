@@ -49,23 +49,25 @@ def backbone(request):
     return backbone_angles(masked)
 
 
-def run(output, interpreter):
+def run(output, interpreter, retained_control=False):
     if git("status","--porcelain"):
         raise ValueError("test requires clean revision")
     run = OwnedRun(output)
-    run.write("snapshot.json",dict(commit=git("rev-parse","HEAD"),sites=TEST))
+    sites = {k:SITES[k] for k in ("1PGB-TRP","1R69-TRP")} if retained_control else TEST
+    run.write("snapshot.json",dict(commit=git("rev-parse","HEAD"),sites=sites,retained_control=retained_control))
     data, queries, decisions = {}, {}, {}
-    for case, site in TEST.items():
+    for case, site in sites.items():
         try:
             cell = prepare_cell(site,dict(parent="TRP",state="TRP"),MASKS["TRP"].split("-"),None)
-            if case.endswith("diagnostic"):
+            if retained_control or case.endswith("diagnostic"):
+                key = case if retained_control else "1CSP-TRP"
                 base = ROOT/"phe-trp-transfer-01"
                 members = json.loads(pinned(base/"complete.json", PIN))["members"]
                 frozen = json.loads(pinned(base/"decisions.json",members["decisions.json"]))
-                path = base/"1CSP-TRP-geometric-final"
+                path = base/(key+"-geometric-final")
                 manifest = json.loads((path/"manifest.json").read_bytes())
                 ranking = rank_pool(cell.request,path,manifest)
-                if ranking != frozen["1CSP-TRP"]["geometric-final"]["ranking"]:
+                if ranking != frozen[key]["geometric-final"]["ranking"]:
                     raise ValueError("diagnostic pool mismatch")
             else:
                 problem = compile_cycle_problem(cell.request,cell.anchors)
@@ -117,4 +119,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output",type=Path)
     parser.add_argument("interpreter",type=Path)
+    parser.add_argument("--retained-control",action="store_true",
+                        help="Separately compare both other already evaluated TRP final pools, without construction")
     run(**vars(parser.parse_args()))
