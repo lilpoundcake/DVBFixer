@@ -2,6 +2,7 @@ import json
 
 import numpy as np
 import pytest
+from scripts.chemical_reconstruction_fixed_edge import fit_edge
 from scripts.chemical_reconstruction_aromatic_inputs import MASKS
 from scripts.chemical_reconstruction_aromatic_ranking import rank_pool
 from scripts.chemical_reconstruction_aromatic_union import secondary_phe_reference
@@ -13,6 +14,15 @@ from dvbfixer.chemical_reconstruction.cycle_source_placement import run_source_p
 from dvbfixer.chemical_reconstruction.cycle_source_pose import SourcePose
 from dvbfixer.chemical_reconstruction.cycle_source_pose_audit import audit_source_return
 from tests.test_chemical_reconstruction_source_pose import build_source
+
+
+def test_distorted_fixed_edge_only_missing_points_can_relax():
+    template = np.array([[0., 0.], [1.4, 0.], [1., 1.], [0., 1.]])
+    solver, fitted, start, _ = fit_edge(template, 1.42)
+    assert solver.success
+    np.testing.assert_array_equal(fitted[:2], [[0.,0.], [1.42,0.]])
+    assert np.linalg.norm(fitted[2:]-start[2:]) > 1e-4
+    assert np.linalg.norm(solver.fun) >= .02-1e-12  # immutable anchor mismatch
 
 
 def test_secondary_phenyl_exchange_is_coupled_and_involutive():
