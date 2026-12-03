@@ -218,3 +218,12 @@ can help; the current selector did not reliably turn this into better
 primary predictions across structures. Keep it research-only.
 `physical-alternatives-local-transfer-01/complete.json`:
 `daae637e21494cd00f7ca66eda0cecdbfe5d1e9d9356c877c4a44f018d8f5417`.
+
+**Fixed agreement test, previously evaluated sites only.** Reuse the two
+sealed sets of 24 role-local decisions. Instead of ranking the entire pool
+by the attractive term, compare only the frozen local winner to that role's
+original pose. Accept the displacement only if the existing external
+heavy-atom contact well is strictly lower; ties keep the original. No new
+parameters, no training or cutoff. Freeze both cohorts' decisions before
+reference access. Compare to original and unguarded local, with primary and
+best-returned, exact-name and symmetry-aware endpoints reported separately.
