@@ -48,6 +48,22 @@ def test_aromatic_seed_exact_named_transport(parent, tmp_path):
                 assert len(attachment) == 2 and all(t.passed for t in attachment)
 
 
+@pytest.mark.parametrize("parent", ["PHE", "TYR", "TRP"])
+def test_observed_cb_anchors_geometric_start(parent, tmp_path):
+    source = build_source(parent, MASKS[parent].removeprefix("CB-").replace("-", " "))
+    context = source.admission.context
+    target, = source.problem.source.targets
+    cb, = (o for o in context.observations if o.identity.component == target and o.identity.name == "CB")
+    record = next(r for r in run_source_intrinsic(source, tmp_path/"intrinsic")
+                  if r.solver.success and r.solver.raw_audit.passed and r.solver.rounded_audit.passed)
+    pose = SourcePose(source.problem.source, source.admission, record.solver, 0)
+    additions = pose.additions(geometric_start(context, pose, 0, parent))
+    cg, = (o for o in additions if o.identity.name == "CG")
+    bond, = (m for m in context.metrics if m.kind == "bond" and set(m.atoms) == {cb.identity, cg.identity})
+    assert cb.identity not in {o.identity for o in additions}
+    assert np.linalg.norm(np.subtract(cg.angstrom, cb.angstrom)) == pytest.approx(bond.target, abs=1e-10)
+
+
 def test_fixed_pool_and_tyr_seed_control(tmp_path):
     source = build_source("TYR", "CB CG CD1 CD2 CE1 CE2 CZ OH")
     parent, output = tmp_path/"intrinsic", tmp_path/"placement"

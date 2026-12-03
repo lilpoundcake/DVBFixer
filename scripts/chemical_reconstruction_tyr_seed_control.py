@@ -47,14 +47,17 @@ def geometric_start(context, pose, label, parent="TYR", ring_degrees=0):
         return metrics[names] if names in metrics else metrics[names[::-1]]
 
     # Intersect two angular cones about the N and C directions in world axes.
-    axes = np.stack((unit(n-ca), unit(c-ca)))
-    dot = np.cos(np.radians([metric("N","CA","CB"), metric("C","CA","CB")]))
-    projection = axes.T @ np.linalg.solve(axes @ axes.T, dot)
-    stereo, = (q for q in context.constraints if q.kind == ConstraintKind.STEREO_FRAME)
-    if [a.name for a in stereo.atoms] != ["CA","N","C","CB"]:
-        raise ValueError("unexpected stereo frame")
-    side = math.sqrt(1-projection @ projection)*stereo.orientation*unit(np.cross(*axes))
-    cb = ca + metric("CA","CB")*(projection+side)
+    if "CB" in known:
+        cb = known["CB"]
+    else:
+        axes = np.stack((unit(n-ca), unit(c-ca)))
+        dot = np.cos(np.radians([metric("N","CA","CB"), metric("C","CA","CB")]))
+        projection = axes.T @ np.linalg.solve(axes @ axes.T, dot)
+        stereo, = (q for q in context.constraints if q.kind == ConstraintKind.STEREO_FRAME)
+        if [a.name for a in stereo.atoms] != ["CA","N","C","CB"]:
+            raise ValueError("unexpected stereo frame")
+        side = math.sqrt(1-projection @ projection)*stereo.orientation*unit(np.cross(*axes))
+        cb = ca + metric("CA","CB")*(projection+side)
     axis = unit(cb-ca)
     radial = unit((n-ca)-axis*((n-ca) @ axis))
     chi1 = (-60.,60.,180.,0.)[label % 4]
@@ -93,7 +96,7 @@ def geometric_start(context, pose, label, parent="TYR", ring_degrees=0):
     if parent == "TYR":
         flexible["OH"] = centre+rotation @ (q["CZ"]+metric("CZ","OH")*outward("CZ","CE1","CE2"))
     w = Rotation.from_matrix(pose.rotation.T @ pose.frame.T @ rotation).as_rotvec()
-    flex = np.array([flexible[a.name] for a in pose.flex])
+    flex = np.array([flexible[a.name] for a in pose.flex]).reshape(-1, 3)
     return np.r_[(centre-pose.origin) @ pose.frame, w, ((flex-pose.origin) @ pose.frame).ravel()]
 
 
