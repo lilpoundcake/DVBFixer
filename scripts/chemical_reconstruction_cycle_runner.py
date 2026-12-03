@@ -266,7 +266,8 @@ def prepare_cell(row, profile, mask, catalog, emit=lambda name, value: None):
         raise RuntimeError('first-chain enrollment drift')
     parent = profile['parent']
     try:
-        identity = select_interior_target(original, parent, chain=chain)
+        identity = select_interior_target(original, parent, chain=chain,
+                                          number=row['targets'][parent] if row.get('literal_target') else None)
     except ContractError as exc:
         if row['targets'][parent] is None and str(exc) == row['absent_target_reasons'][parent]:
             raise CellAbsent('enrolled-target-absent:'+parent) from exc

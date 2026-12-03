@@ -135,3 +135,14 @@ sampling limitation (4.251 / 2.277 / 2.199 Å). Reordering that pool alone
 cannot yield an accurate TYR2 sidechain. None of these oracle scores were
 used to change selection. `physical-alternatives-historical-pool-bound-01`
 pin `5da7e26a6c97802832bc467c4cb97d43a9c06b4c6235e90c861ab8cb6c120e90`.
+
+### Compatibility-catalog series 03
+
+Use the five structures previously admitted by the source-only phenyl naming
+screen (1ROP, 2RN2, 1RIS, 1RBP, 1UBI), irrespective of their scores. In each
+original first chain screen the **second** interior occurrence in file order
+of each of PHE/TYR/TRP: 15 slots, no substitution for an absent/refused site.
+Hold out the whole sidechain. These are new sites in known structures, not
+new folds. Apply the series-02 pool, role rules and endpoints unchanged.
+Bind all choices before reference scoring; compare the paired differences
+primary minus best returned and primary minus best eligible with symmetry.
