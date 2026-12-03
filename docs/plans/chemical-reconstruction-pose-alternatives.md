@@ -327,3 +327,34 @@ attribute all remaining error to grid spacing.
 Raw local and rounded coarse-pool diagnostic pins:
 `d4d5bf7041c6a7fbc870bb7ec6ddca56b528137992c42480321f5baa6332e046`,
 `e8bc8f752c613fe6922c0f8474540104dfacb0a07d821fe8523511caf6aabe45`.
+
+**Series 05 outcome.** All nine sites scored all three arms. Original /
+full / midpoint median symmetry-aware RMSD: **1.048/0.779/0.779 Å**;
+exact-name medians **1.711/1.711/1.711 Å**. Only three local choices moved.
+Both steps improved all three over original, but midpoint beat full only at
+1B0O PHE105 (0.547 vs 0.691 Å). Full was better at 1B0O TRP61 (0.175 vs
+0.620 Å) and 1PYP PHE43 (0.479 vs 0.600 Å). No blanket damping policy.
+`physical-primary-05` pin
+`1075e7479e71b89a8e2f5516a36c8936c51116cc8663f35ba7defa944e19ff16`.
+
+The continuous local χ1 bound was a median 0.022 Å closer than the best
+eligible local grid point. Two unchanged TRPs cannot be accurately recovered
+by finer local χ1: 1TRI TRP90 lower bound 3.478 Å, 1PYP TRP99 2.607 Å.
+In their original coarse pools, however, eligible poses at 1.417 and 1.824 Å
+respectively had the **same χ1 as the primary** and different χ2.
+At 1TRI TRP90, primary/best/reference χ2 were −90°/+60°/+68.1°; at 1PYP
+TRP99, −90°/+30°/+78.2°. This is a different failure from the wrong-χ1-family
+1GCS TRP68. Continuous/coarse diagnostic pins
+`aff788d786d3e322e5e6fd280adde168d2af0c691d3f1ebd46401b2acf7698cb`,
+`4706ad73458691e52f1bd8b61297095a9d976658fd20a74198edf1764f3d38e0`.
+
+**Fixed-family TRP χ2 diagnostic.** Retrospective, all TRPs in the sealed
+pose-alternatives-01 and physical 03/04/05 coarse pools. Keep the primary
+χ1 exactly (canonicalize constructor angles to their 30° grid, reject drift
+above 1e-8°); use the full 360° for indole. Within the original library
+χ1 well at observed φ/ψ, use the mass (`sample.probability()`) of the
+half-open circular nonrotameric interval containing each candidate χ2.
+This ranks bin mass, not probability density. Choose by ordinal bin rank
+then frozen overlap+χ/objective/movement/label. No affinity term, threshold,
+changed atoms, held-out angles or family switching. Check the installed
+research revision and binary, return only candidate ranks, and keep refusals.
