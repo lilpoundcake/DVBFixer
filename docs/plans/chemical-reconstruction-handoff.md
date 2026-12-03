@@ -103,6 +103,12 @@ orientations accounts for substantial error at just three sites (1TRI TRP90,
 1HNG TRP7 and 1LZA TRP62). Comparing each orientation across matched local
 offsets recovered the original 1LZA pose but lost the useful 1PYP TRP99 flip.
 Keep this retrospective attribution separate from prospective evidence.
+On the same TRPs an independent rigid replay reproduced all 297 eligible
+raw poses. Even at both deposited torsions the ring centroid remained
+displaced; it accounted for 82–85% of panel ring mean squared error, vs
+0.4–2.0% for internal shape. The next geometric question is where that
+displacement enters between the observed backbone and the ring attachment.
+These reference-assisted diagnostics do not establish a placement rule.
 
 **Latest source-placement result (2026-12-01):** the private source-authenticated
 FT1 and placement runners have completed three **synthetic** PHE/TYR/TRP

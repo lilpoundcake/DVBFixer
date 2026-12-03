@@ -5,6 +5,7 @@ import numpy as np
 import pytest
 from scipy.spatial.transform import Rotation
 from scripts.chemical_reconstruction_chi1_bound import axial_bound
+from scripts.chemical_reconstruction_indole_native_angles import ring_error_terms
 from scripts.chemical_reconstruction_trp_donor import directed_contacts
 from scripts.chemical_reconstruction_fixed_edge import fit_edge
 from scripts.chemical_reconstruction_phenyl_naming import naming_choice
@@ -60,6 +61,18 @@ def test_virtual_indole_h_uses_both_angular_direction_and_distance():
     acceptors = [SimpleNamespace(position=np.array(p),identity=i) for i,p in enumerate(
         [(3.2,0,0), (3.5,0,0), (1.,2.,0), (-1.,0,0)])]
     assert directed_contacts(points,acceptors) == [0]
+
+
+def test_ring_error_partition_separates_motion_and_rejects_mirror_fit():
+    points = np.array([[0., 0., 0.], [1., 0., 0.], [0., 2., 0.], [0., 0., 3.]])
+    points -= points.mean(axis=0)
+    moved = Rotation.from_euler("z", 36, degrees=True).apply(points) + [2., 1., 0.]
+    terms = ring_error_terms(moved, points)
+    assert terms["centroid_mse"] == pytest.approx(5.)
+    assert terms["orientation_mse"] > 0
+    assert terms["shape_mse"] == pytest.approx(0., abs=1e-12)
+    assert sum(terms.values()) == pytest.approx(np.mean(np.sum((moved-points)**2, axis=1)))
+    assert ring_error_terms(points*[-1., 1., 1.], points)["shape_mse"] > 0
 
 
 def test_distorted_fixed_edge_only_missing_points_can_relax():

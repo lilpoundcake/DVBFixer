@@ -604,3 +604,19 @@ centroid displacement, the improvement on optimal proper rotation after
 centering, and the remaining squared shape error. Reference fitting is
 descriptive only. Report mean squared contributions per panel, not shares
 of a median or RMSDs added as if they were squared errors.
+
+Mean squared contributions, in Å²:
+
+| Panel | Centroid displacement | Orientation | Internal shape |
+|---|---:|---:|---:|
+| Initial nine | 0.5837 | 0.1028 | 0.0026 |
+| Packing four | 0.1381 | 0.0223 | 0.0033 |
+| Replication four | 0.3909 | 0.0821 | 0.0024 |
+
+After matching χ1/χ2, centroid displacement accounts for 82–85% of the
+ring mean squared error in these panels. At 1GCS TRP68 the centroid was
+1.743 Å from its deposited position, while the ring after rigid fitting had
+only 0.052 Å shape RMSD. This localizes the residual to placement rather
+than indole distortion, without identifying which anchor or bond angle
+caused the displacement. All previous per-start RMSDs reproduced exactly.
+Ring diagnostic pin: `1e8d456e3bfd62ba040213c9d67604adbd3b3d0b55e69b23372634d6aab7d7e9`.
