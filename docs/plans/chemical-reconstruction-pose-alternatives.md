@@ -522,3 +522,17 @@ between candidates. Lock labels before held-out scoring. Report best returned
 against the previous retained-primary set and full joint bound on all three
 panels, with actual set sizes (the maximum budget is shared, not necessarily
 the number returned). No change to primaries, no new sampling or thresholds.
+
+All 17 sets retained the original and returned three distinct geometries.
+Independent enumeration reproduced both coverage objectives at all 17 sites.
+Median best-returned exact-name RMSD (Å), previous vs representative sets:
+0.809 → 1.340 (initial nine), 0.327 → 0.397 (four packing), 0.762 → 0.814
+(four replication). Across sites two sets got closer, nine worsened and six
+tied. At 1LZA TRP62 a third pose improved coverage from 1.091 to 0.812 Å,
+still short of the joint-pool bound of 0.562 Å. At 1SHG TRP42 both sets had
+three poses but the geometric rule lost the 0.455 Å alternative, giving
+0.817 Å. Covering the sampled geometry evenly did not generalize to covering
+the deposited orientation. Keep the existing research shortlist.
+`indole-coverage-01` / `02` pins:
+`5360443bee44715008c11affb6b12cea7d33fa5694674bcb0c5760d640c9b22f`,
+`20a7f92cd33ae1331df863c3c54f635b5c89977a70e9ab70a6cf13dc85fe21ed`.

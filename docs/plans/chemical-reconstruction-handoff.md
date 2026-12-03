@@ -94,6 +94,10 @@ Ranking the same accepted poses by distance to a separately rebuilt, masked
 PDBFixer template also failed to transfer. Templates returned at 15/17
 sites; two chirality refusals are retained. The nearest eligible pose had
 higher median error than the frozen joint selector in each paired panel.
+A separate retained-primary diagnostic chose up to two alternatives to cover
+the candidate geometries evenly. Compared with returning the local winners,
+the best returned pose improved twice, worsened nine times and tied six times.
+No change to the shortlist policy.
 
 **Latest source-placement result (2026-12-01):** the private source-authenticated
 FT1 and placement runners have completed three **synthetic** PHE/TYR/TRP
