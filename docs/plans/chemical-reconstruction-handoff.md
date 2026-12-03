@@ -78,6 +78,12 @@ The contact-well veto on local χ1 changes did not resolve this on ten
 prospectively selected sites (12 screened): three vetoes prevented one
 loss but also suppressed two gains. See the primary-only comparison in
 the same study; retain unmodified primary selection.
+Series 05 added nine different sites: full and half χ1 steps both improved
+three, with no change on six. The half-step was not consistently better.
+Post-hoc continuous-axis and full-pool bounds separate wrong χ1 direction,
+wrong family and wrong TRP χ2. The research-only within-family χ2 bin ranking
+recovered 1TRI TRP90 but displaced other accurate rings. No public selector
+or licensed-data integration is qualified.
 
 **Latest source-placement result (2026-12-01):** the private source-authenticated
 FT1 and placement runners have completed three **synthetic** PHE/TYR/TRP

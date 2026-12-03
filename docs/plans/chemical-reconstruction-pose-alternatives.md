@@ -358,3 +358,15 @@ This ranks bin mass, not probability density. Choose by ordinal bin rank
 then frozen overlap+χ/objective/movement/label. No affinity term, threshold,
 changed atoms, held-out angles or family switching. Check the installed
 research revision and binary, return only candidate ranks, and keep refusals.
+
+Nine scored sites and eleven earlier screening exclusions. Two RMSDs improved,
+four worsened, three unchanged. Original / prior-ranked / closest eligible
+same-χ1 median: 1.340 / 2.698 / 1.134 Å. 1TRI TRP90 reached the closest
+available same-family pose (4.311 → 1.417 Å); 1PYP TRP99 stayed at 2.735 Å,
+and 1PYP TRP52 worsened from 0.658 to 3.714 Å. Do not prioritize library
+bin mass over retained-context ranking. All 190 candidate ranks reproduced
+under periodic angle shifts. The initial local API query was refused before
+decisions because χ1=300° was outside its signed input range. The corrected
+call uses its equivalent −60° with byte-identical input queries; both run
+directories remain retained. Completed `trp-chi2-choice-02` pin:
+`1546b1545943f38341665417496535fafed89e1ea8b10e3a19f005e3d569a4db`.
