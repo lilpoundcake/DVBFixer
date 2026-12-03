@@ -477,3 +477,16 @@ include its 0.562 Å pose; only 1SHG improved coverage on the new panel.
 These are coverage comparisons, not improved primary predictions.
 Pins: `23955c50d889276ba1b1838f9bea85e5b205b90b3e7e65f0579618ccda562c70`,
 `2824e64c0bd3d6562a742c6092cb9f6e5f195b371e6e0da019b2af57c88945d3`.
+
+**Independent template as a selector, frozen retrospective comparison.**
+Use all nine original, four packing and four replication TRPs, reported
+separately. Give the existing seeded PDBFixer heavy-only Reference baseline
+the exact masked source; reuse its sealed results for the four packing sites.
+For a bound `coordinates-proposed` return, choose the accepted joint pose
+closest in raw fixed-frame exact-name RMSD to the raw template, with frozen
+overlap+χ/objective/movement/label ties. Also evaluate that rule restricted
+to the retained-primary shortlist. The template supplies a ranking signal
+only, never output coordinates. Report its own rounded RMSD and common
+geometry separately, even for poor geometry. No template-based arm on
+refusal; no retries, post-hoc replacements or public changes. Lock all
+choices before reference scoring. This is not a full legacy comparison.
