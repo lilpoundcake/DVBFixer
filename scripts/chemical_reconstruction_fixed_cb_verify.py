@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 from dataclasses import asdict
@@ -21,6 +22,7 @@ from dvbfixer.chemical_reconstruction.cycle_source import bind_cycle_source
 from dvbfixer.chemical_reconstruction.cycle_source_intrinsic import PlacementSource, read_source_intrinsic
 from dvbfixer.chemical_reconstruction.cycle_source_pose_audit import audit_source_return
 from dvbfixer.chemical_reconstruction.cycle_topology_plan import compile_cycle_topology_plan
+from dvbfixer.chemical_reconstruction.template_comparison import masked_probe_source
 
 
 def verify(output, pin):
@@ -43,6 +45,10 @@ def verify(output, pin):
             residue, = site["targets"]
             mask = MASKS[residue].removeprefix("CB-").split("-")
             cell = prepare_cell(site,dict(parent=residue,state=residue),mask,None)
+            masked, _ = masked_probe_source(cell.prepared,cell.request)
+            if (cell.request.digest != state["request"] or
+                    hashlib.sha256(masked).hexdigest() != state["masked_sha256"]):
+                raise ValueError("fixed-source transport mismatch: "+case)
             path = output/(case+"-starts")
             pool = json.loads(pinned(path/"complete.json",state["pool_sha256"]))["members"]
             rows = {n:json.loads(pinned(path/n,h)) for n,h in pool.items()}
