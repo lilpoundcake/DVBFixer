@@ -127,6 +127,14 @@ control this closes the fixed-115.6° study without adoption. The original
 primary, physical-alternative policy and production defaults remain intact.
 This closes the aromatic pose comparison, not general engine qualification.
 
+**Aromatic heavy→H integration:** the [private handoff and masked transfer](chemical-reconstruction-aromatic-h.md)
+passed at all nine sealed full-sidechain primaries and both masks at three
+transfer sites (six of twelve predeclared transfer arms; six absent).
+Generated heavy coordinates remain role-labelled and fixed at PDB precision
+while H is proposed. All 15 scored arms independently passed readback of
+heavy geometry, H geometry, conditional CIP, provenance and pair coverage.
+TRP with a retained CB had no transfer case in this panel.
+
 **Latest source-placement result (2026-12-01):** the private source-authenticated
 FT1 and placement runners have completed three **synthetic** PHE/TYR/TRP
 controls. See the [control results and retained manifest pins](chemical-reconstruction-source-placement-controls.md).
