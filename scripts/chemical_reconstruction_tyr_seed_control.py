@@ -37,7 +37,8 @@ def unit(v):
     return v/length
 
 
-def geometric_start(context, pose, label, parent="TYR", ring_degrees=0, *, observed_cg=None, chi1_offset=0):
+def geometric_start(context, pose, label, parent="TYR", ring_degrees=0, *, observed_cg=None, chi1_offset=0,
+                    trp_bend=None):
     target, = {a.component for a in context.generated}
     known = {o.identity.name: np.array(o.angstrom) for o in context.observations if o.identity.component == target}
     ca, n, c = (known[a] for a in ("CA", "N", "C"))
@@ -66,6 +67,10 @@ def geometric_start(context, pose, label, parent="TYR", ring_degrees=0, *, obser
             raise ValueError("chi1 sampling requires generated CG")
         chi1 += chi1_offset
     theta = math.radians(metric("CA","CB","CG"))
+    if trp_bend is not None:
+        if parent!="TRP" or observed_cg is not None or "CG" in known:
+            raise ValueError("TRP bend control requires a generated indole attachment")
+        theta = math.radians(trp_bend)
     direction = -math.cos(theta)*axis + math.sin(theta)*Rotation.from_rotvec(math.radians(chi1)*axis).apply(radial)
     if observed_cg is None:
         cg = cb + metric("CB","CG")*direction

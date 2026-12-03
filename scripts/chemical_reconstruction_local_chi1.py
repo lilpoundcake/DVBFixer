@@ -33,7 +33,8 @@ from dvbfixer.chemical_reconstruction.heldout_scoring import measure_heavy_holdo
 CONTROL = {"phenyl-name-replica-whole-01":"6864d42a80a6ea3bae6691dc7f80259de4d49060dec37663c8b579f3ced7aa01"}
 
 
-def build_local(cell,residue,case,label,original,intrinsic_dir,out,*,offsets=(0,-30,-15,15,30),ring_offsets=(0,)):
+def build_local(cell,residue,case,label,original,intrinsic_dir,out,*,offsets=(0,-30,-15,15,30),ring_offsets=(0,),
+                trp_bend=None):
     match = re.fullmatch(re.escape(case)+r"-(\d+)-(\d+)-geometric(?:-ring([+-]\d+))?\.json",label)
     if not match or original["status"]!="accepted":
         raise ValueError("unrecognized historical geometric selection")
@@ -47,10 +48,14 @@ def build_local(cell,residue,case,label,original,intrinsic_dir,out,*,offsets=(0,
     pose = SourcePose(cell.request,source.admission,branch,seed)
     pool,rows = OwnedRun(out),{}
     for angle,ring in ((a,r) for a in offsets for r in ring_offsets):
-        x = geometric_start(pose.context,pose,seed,residue,int(theta or 0)+ring,chi1_offset=angle)
+        if trp_bend is not None and angle==0 and ring==0:
+            control = geometric_start(pose.context,pose,seed,residue,int(theta or 0))
+            if control.tolist()!=original["x"]:
+                raise ValueError("unmodified TRP start changed")
+        x = geometric_start(pose.context,pose,seed,residue,int(theta or 0)+ring,chi1_offset=angle,trp_bend=trp_bend)
         raw = pose.additions(x)
         rounded = round_cycle_additions(raw)
-        if angle==0 and ring==0 and (raw!=observations(original["raw"]) or rounded!=observations(original["rounded"])
+        if trp_bend is None and angle==0 and ring==0 and (raw!=observations(original["raw"]) or rounded!=observations(original["rounded"])
                          or x.tolist()!=original["x"]):
             raise ValueError("zero-offset pose changed")
         audits,findings = audit_source_return(source,branch,seed,x,raw,rounded)

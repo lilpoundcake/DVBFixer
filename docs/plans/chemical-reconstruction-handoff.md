@@ -109,6 +109,13 @@ displaced; it accounted for 82–85% of panel ring mean squared error, vs
 0.4–2.0% for internal shape. The next geometric question is where that
 displacement enters between the observed backbone and the ring attachment.
 These reference-assisted diagnostics do not establish a placement rule.
+Attachment-frame replays localize much of the remaining error to CA–CB–CG
+bending once the CB frame and both torsions are reference-matched: changing
+the bend alone improved 16/17 sites, whereas correcting CB–CG length had
+little effect on the panel medians. Both starts used 109.44°; native angles
+were not universally larger. ff14SB's independent TRP parameter is 115.6°.
+A masked test must use generated anchors and unchanged eligibility checks;
+do not infer prediction accuracy from the reference-assisted transfers.
 
 **Latest source-placement result (2026-12-01):** the private source-authenticated
 FT1 and placement runners have completed three **synthetic** PHE/TYR/TRP

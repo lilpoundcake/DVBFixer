@@ -647,3 +647,34 @@ matched, this rotation changes the CA–CB–CG bend. Combining both corrections
 must reproduce the CG-frame transfer pointwise. Keep all sites, compare both
 single corrections with the same CB frame. No estimating an ideal angle from
 the study or scoring the transfers as eligible generated structures.
+
+| Panel | CB frame | Length only | Bend only | Both (= CG frame) |
+|---|---:|---:|---:|---:|
+| Initial nine | 0.511 | 0.517 | 0.150 | 0.139 |
+| Packing four | 0.319 | 0.320 | 0.138 | 0.136 |
+| Replication four | 0.561 | 0.563 | 0.171 | 0.166 |
+
+Entries are median ring RMSD in Å. Both corrections reproduced the CG-frame
+transfer pointwise for all 34 starts. Bend alone improved on the CB frame
+at 16/17 sites; length alone barely changed the panel medians. A separate
+direct CA–CB–CG measurement on the zero-offset poses and the deposited
+coordinates reproduced every bend magnitude. Both starts used 109.44° at
+every site. Sixteen deposited angles were larger, with 1GCS TRP68 at
+122.83°; 1LZ1 TRP34 was smaller, at 100.66°. Do not fit a replacement angle
+to these sites. Independent candidate for a subsequent masked test:
+OpenMM's `amber14/protein.ff14SB.xml` (SHA-256
+`d9f9779c09d67cd5f8bc657692f174ffab14c469dfd06d560ac1899fa7e976b8`)
+assigns TRP CA/CB/CG types CX/CT/C* and an equilibrium angle of 115.6°.
+That is an energy parameter, not a measured site angle or a qualified
+replacement for the geometry authority. Bond and direct-angle evidence:
+`c99bdd46527357866cd666fc81a7c2079ec64e65045ee90fda542247ef274038`,
+`bca4b61396229fda34780f56f15813ca47fae2bc8f5d225f05945ac0bd1eb389`.
+
+**Masked single-angle control (retrospective).** Use all five sealed slots
+in indole-joint-02. Keep original coarse primary, generated CB, original
+χ1/χ2, intrinsic ring and bond lengths. Construct one candidate at the
+independently specified ff14SB bend of 115.6°. Reproduce the original seed
+first; retain unchanged raw/rounded geometry gates. Score original and only
+accepted candidates after eligibility lock. No alternate angle, minimization,
+re-ranking or reference-assisted frame. This tests the parameter on known
+sites, not prospective generalization.
