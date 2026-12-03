@@ -153,3 +153,14 @@ Eight sites admitted: 1RBP PHE15/TYR90/TRP67, 1RIS TYR33, 1UBI PHE45,
 2RN2 PHE35/TYR28/TRP85. The other seven slots had no second interior
 occurrence. All five catalog proteins are retained in the denominator,
 including 1ROP with no enrolled sites.
+
+All eight admitted sites scored (554 eligible candidates across eight
+separate pools; not independent samples). Primary / best returned / best
+plain top-three **exact-name** median RMSD: 1.560 / 0.916 / 0.824 Å.
+A returned alternative had a lower exact-name RMSD on four sites. The
+different-family option at 1RBP TRP67 scored 1.605 Å against primary
+3.928 Å and best plain top-three 3.781 Å. At 1RIS TYR33 the primary was
+already best among the returned roles (2.055 Å), while the plain top three
+contained a 1.515 Å pose. Neither shortlist dominates the other.
+`physical-alternatives-03/complete.json`:
+`1f1e4591ab310153beac1a9219ff92dea00501679435fcda5cf7ca499f6601e2`.
