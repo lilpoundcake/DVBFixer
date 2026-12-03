@@ -274,3 +274,17 @@ within that family to a circular mean χ1. Keep local only when it remains
 in the family and is strictly closer to the mean; keep original on ties.
 No fit, native angle, χ2 input, contact veto or new geometry. Lock all
 choices before scoring. Return only ordinal decisions, no library tables.
+
+The family-mean veto was too conservative on these starts. It retained the
+original on all ten series-04 sites, blocking all eight changes (five physical
+gains and three losses). On catalog it kept only one change (beneficial);
+on transfer it kept one (physically worse despite a better exact-name score).
+No evidence for using it as a decision rule. Pin
+`aa11d6e4ef3ad0c3bd92a681a03fd2a8f5fad5bfa76856a752758cc2d6f8db82`.
+
+**Midpoint control** (same 26 primaries, retrospective). The local choice
+suggests a direction but may overshoot. Instead of another veto, construct
+one pose at half the selected signed χ1 displacement (including zero).
+Keep χ2, backbone and ring body fixed. Use the same geometry gates;
+retain failures with no retry. Do not rank the midpoint against its endpoints
+or tune the fraction. Compare original/full/midpoint exact and physical RMSD.
