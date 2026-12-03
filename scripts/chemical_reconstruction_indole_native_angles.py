@@ -31,7 +31,24 @@ def rotated(points, ca, cb, cg, chi1, chi2):
     return turn(ring, cb, cb - ca, chi1)
 
 
-def measure_seed(directory, state, fixed, reference):
+def ring_error_terms(matched, target):
+    """Partition ring-only fixed-frame mean square error after matching χ."""
+    centroid = matched.mean(axis=0) - target.mean(axis=0)
+    m = matched - matched.mean(axis=0)
+    t = target - target.mean(axis=0)
+    u, _, vt = np.linalg.svd(m.T @ t)
+    proper = np.eye(3)
+    proper[-1,-1] = np.linalg.det(u @ vt)
+    residual = m @ (u @ proper @ vt) - t
+    shape = np.sum(residual**2)/len(t)
+    centered = np.sum((m-t)**2)/len(t)
+    if shape > centered+1e-12:
+        raise ValueError("proper rigid fit increased ring error")
+    return dict(centroid_mse=float(centroid @ centroid), shape_mse=float(shape),
+                orientation_mse=float(max(0.,centered-shape)))
+
+
+def measure_seed(directory, state, fixed, reference, ring_partition):
     def raw(label):
         row = load(directory, state["pool_sha256"], label)
         return {o.identity: o.position for o in observations(row["raw"])}
@@ -69,11 +86,20 @@ def measure_seed(directory, state, fixed, reference):
     measured = torsions(fixed | {i.name: xyz for i,xyz in zip(ids, matched)})
     if any(abs(math.remainder(a-b, 360))>1e-8 for a,b in zip(angles, measured)):
         raise ValueError("deposited torsion mismatch")
-    return dict(delta=delta, eligible=len(eligible), grid=min(eligible),
-                clipped=rms(at(*np.clip(delta,-15,15))), matched=rms(matched))
+    result = dict(delta=delta, eligible=len(eligible), grid=min(eligible),
+                  clipped=rms(at(*np.clip(delta,-15,15))), matched=rms(matched))
+    if ring_partition:
+        ring = [i for i,atom in enumerate(ids) if atom.name!="CB"]
+        if len(ring)!=9:
+            raise ValueError("expected nine indole atoms")
+        terms = ring_error_terms(matched[ring],target[ring])
+        if not math.isclose(sum(terms.values()),np.sum((matched[ring]-target[ring])**2)/9,abs_tol=1e-12):
+            raise ValueError("ring mean square error decomposition failed")
+        result["ring"] = terms
+    return result
 
 
-def run(output):
+def run(output,ring_partition=False):
     evidence = OwnedRun(output)
     evidence.write("source.json", dict(panels=PANELS))
     results = {}
@@ -96,7 +122,7 @@ def run(output):
                      if o.identity.component in cell.request.targets}
             reference = {o.identity:o.position for o in extract_reference(cell)}
             results[case] = {role:measure_seed(parent/(key.replace("/","_")+"-"+role),state[role],
-                                               fixed,reference) for role in state["seeds"]}
+                                               fixed,reference,ring_partition) for role in state["seeds"]}
     evidence.write("diagnostic.json",results)
     evidence.write("complete.json",dict(members=dict(evidence.members)))
 
@@ -104,4 +130,5 @@ def run(output):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output",type=Path)
-    run(parser.parse_args().output)
+    parser.add_argument("--ring-partition",action="store_true")
+    run(**vars(parser.parse_args()))

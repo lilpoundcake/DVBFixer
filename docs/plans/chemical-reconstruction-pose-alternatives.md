@@ -586,3 +586,21 @@ unrestricted construction matches both deposited torsions. No contact or
 eligibility claim for the rotated structures, no RMSD optimization: even
 at the deposited angles the reconstructed anchor and internal geometry may
 differ. These numbers characterize sampling; they are not predictions.
+
+All 297 eligible raw poses reproduced independently. Median closest-grid /
+clipped / deposited-angle RMSD in Å: initial nine 0.809/0.809/0.523,
+packing four 0.328/0.398/0.385, replication four 0.441/0.608/0.608.
+On all four replication sites a start could reach both deposited torsions
+without exceeding ±15°, yet at each site a grid point was closer than
+the exact-angle replay. Conversely, 1RBP required about 85° of χ1 change;
+the unrestricted replay reduced 3.073 Å to 0.933 Å. 1GCS TRP68 still
+had 1.744 Å error at matched angles. Pin:
+`7f2127b7dfce7706f5d1ff8b9e1d4253006abd35efdee2873e333762c7c19c26`.
+
+**Ring-only residual diagnostic.** For the start with smaller unrestricted
+all-generated-atom RMSD (primary on tie), partition matched-angle residual
+on the nine indole atoms, excluding CB. Decompose squared RMSD into squared
+centroid displacement, the improvement on optimal proper rotation after
+centering, and the remaining squared shape error. Reference fitting is
+descriptive only. Report mean squared contributions per panel, not shares
+of a median or RMSDs added as if they were squared errors.
