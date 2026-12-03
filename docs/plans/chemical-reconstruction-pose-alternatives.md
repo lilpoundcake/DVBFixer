@@ -22,3 +22,16 @@ payloads, pool digests and plain top-three score controls before reference
 access. Report strict rounded exact-name RMSD of the primary and each
 alternative, plus the best returned and best plain top-three as retrospective
 upper bounds on coverage only. No reference-based choice or confidence score.
+
+### Historical controls (not prospective evidence)
+
+The frozen role rule recovers both motivating examples in the earlier pools:
+1HNG TRP7 has 3.630 Å primary and 0.201 Å best returned; 2LZM TYR18 has
+5.342 Å primary and 1.944 Å best returned. The latter was missing from
+the plain top three. Seven of ten original control sites and four of twelve
+packing sites had a closer returned alternative. Median primary/best returned
+was 1.846/0.595 Å and 0.869/0.722 Å respectively. These controls reuse the
+very pools that motivated the two roles; they do not establish transfer.
+Historical `complete.json` pins: control
+`39d67436d4b66003f0dfe90495ba4f6b0535dbd7269d139cf274a61d640784eb`,
+packing `06ed0e924122c124267e208b0dbe7df3befd2835cc3a481b022f07ede6ec74f8`.
