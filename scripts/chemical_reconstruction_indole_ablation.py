@@ -13,7 +13,7 @@ from dvbfixer.chemical_reconstruction.cycle_ft1_evidence import OwnedRun
 from dvbfixer.chemical_reconstruction.heldout_scoring import measure_heavy_holdout
 
 
-def evaluate(cohort,pin,output):
+def evaluate(cohort,pin,output,retain_primary=False):
     evidence = OwnedRun(output)
     evidence.write("source.json",dict(pin=pin,cohort=str(cohort)))
     snap = load(cohort,pin,"snapshot.json")
@@ -53,6 +53,15 @@ def evaluate(cohort,pin,output):
                 arms[scope+"-"+mode] = [n for n in order if (scope=="both" or offsets[n][0]=="primary")
                                         and (mode in ("chi1","joint") or offsets[n][1]==0)
                                         and (mode in ("chi2","joint") or offsets[n][2]==0)]
+        if retain_primary:
+            given = ["primary/chi1-+0.json"]
+            def coordinates(n):
+                return {o.identity:o.position for o in observations(rows[n]["rounded"])}
+            for role in state["seeds"]:
+                winner = next(n for n in order if offsets[n][0]==role)
+                if all(coordinates(winner)!=coordinates(n) for n in given):
+                    given.append(winner)
+            arms["retained-primary"] = given
         ready[key] = cell,rows
     evidence.write("decisions.json",decisions)
     scores = {}
@@ -70,4 +79,5 @@ if __name__ == "__main__":
     parser.add_argument("cohort",type=Path)
     parser.add_argument("pin")
     parser.add_argument("output",type=Path)
+    parser.add_argument("--retain-primary",action="store_true")
     evaluate(**vars(parser.parse_args()))

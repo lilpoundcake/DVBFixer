@@ -432,3 +432,38 @@ Separate read-only component diagnostic: intersect the frozen order with
 primary-only or both seeds, then zero, χ1-only, χ2-only or joint offsets.
 Record selected and closest eligible RMSDs separately. No changes to the
 registered comparison or the number of predictions.
+
+On the nine initial sites, selected medians for both seeds were 1.340 Å at
+zero offset, 1.190 Å with χ1 only, 1.145 Å with χ2 only, and 0.809 Å
+jointly. The opposed seed changed the joint winner only for 1PYP TRP99
+(2.735 → 1.141 Å). It did not change any joint winner among the separate
+four packing sites. Historical ablation pin:
+`4f9ebc34fea4bd56958da28447279aee1d8b047c1bb8371ccb2c675cbf63d95a`.
+
+The new-site replication admitted four of five slots; 1IGD had no second
+interior TRP. Both seeds existed at all four sites; 69/72 joint candidates
+passed. Independent readback verified all offsets, seed identity, eligibility,
+rankings and RMSDs. Exact-name fixed-frame RMSD (Å):
+
+| Site | Original primary | Selected joint | Closest coarse | Closest joint |
+|---|---:|---:|---:|---:|
+| 1LZ1 TRP34 | 0.894 | 0.898 | 0.894 | 0.440 |
+| 1LZA TRP62 | 1.091 | 3.117 | 0.981 | 0.562 |
+| 1SHG TRP42 | 0.817 | 0.455 | 0.817 | 0.245 |
+| 2LZM TRP138 | 0.629 | 0.629 | 0.629 | 0.441 |
+
+The joint pool contained a closer pose at every site, but only one selected
+pose improved. At 1LZA a +15° ring offset on the opposed seed displaced
+the original; without the opposed seed the joint winner stayed original.
+At 1LZ1 adding χ2 displaced an accurate χ1-only selection (0.440 Å).
+These read-only contrasts support new pose generation but not replacement
+of the primary. Replication/ablation pins:
+`440075861862c93486eaada8ebbf474182d3fd7624fbdd2369adf9ee84418c26`,
+`7a24acf7d76150df2b7ccfbdeaa33b8d6fa9f59ca35935e7361234bd03bde5b7`.
+
+**Separate retained-primary readback:** evaluate the previously approved
+one-primary/two-alternative format on the sealed joint pools. Always
+return the original primary; optionally add the frozen local winner from
+each seed, omitting a winner identical to a returned rounded pose. Do not
+backfill or choose by reference. Report actual pose count, original RMSD
+and best returned vs full-pool bound for each of the three panels.
