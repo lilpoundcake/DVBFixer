@@ -56,6 +56,9 @@ replication](chemical-reconstruction-naming-mask-transfer.md). Constructed
 ±90° poses admit frame-dependent labels, and even rounding-certified exchanges
 worsened four distal-mask replication sites while improving just one.
 Do not treat the original ten-site improvement as support for default naming.
+[Local χ1 searches and fixed-pool shortlist controls](chemical-reconstruction-local-chi1.md)
+separate within-family sampling from wrong-family selection. A better
+alternative in a list is not better single-pose accuracy.
 
 **Latest source-placement result (2026-12-01):** the private source-authenticated
 FT1 and placement runners have completed three **synthetic** PHE/TYR/TRP

@@ -35,3 +35,15 @@ distinct seeded χ1 values in score order. No new poses or re-selection of
 the top prediction. Prebind lists before measuring the best exact-name RMSD
 available within each list. This upper bound cannot be reported as achieved
 single-pose accuracy.
+
+Benchmarked against the unchanged parent winners. On the ten controls,
+median single/best-of-three/best-of-three-distinct-χ1 RMSDs were
+1.846/0.595/1.846 Å. On the twelve packing sites the corresponding medians
+were 0.869/0.722/0.869 Å. The ordinary top three contained a 0.201 Å
+1HNG TRP7 pose (single 3.630 Å); distinct-family selection missed it.
+Conversely for 2LZM TYR18 the ordinary top three remained at 5.342 Å,
+but the distinct-family list contained a 1.944 Å pose. This is potential
+alternative coverage only: neither strategy identifies the more accurate
+item without a separate selector. No change to single-pose outputs.
+Pins: `chi1-shortlist-control-01` `c6bbb27ba3dc07c5a19a6dcb392e45c482a5e31441e02029626a0f8a0441a3fc`;
+`chi1-shortlist-transfer-01` `176e3885593404bef63ff4a80e0ebf37847a7e8644231846fb9f10ab6e708033`.
