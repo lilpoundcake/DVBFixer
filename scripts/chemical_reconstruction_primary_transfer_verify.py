@@ -14,7 +14,7 @@ from scripts.chemical_reconstruction_aromatic_inputs import MASKS,pinned
 from scripts.chemical_reconstruction_aromatic_ranking import rank_accepted
 from scripts.chemical_reconstruction_aromatic_union import secondary_phe_reference
 from scripts.chemical_reconstruction_cycle_runner import extract_reference, prepare_cell
-from scripts.chemical_reconstruction_primary_transfer import PIN
+from scripts.chemical_reconstruction_primary_transfer import MIDPOINT_PIN, PIN
 
 from dvbfixer.chemical_reconstruction.cycle_contract import compile_cycle_problem
 from dvbfixer.chemical_reconstruction.cycle_s1_admission import compile_s1_admission
@@ -23,6 +23,7 @@ from dvbfixer.chemical_reconstruction.cycle_source_intrinsic import PlacementSou
 from dvbfixer.chemical_reconstruction.cycle_source_pose_audit import audit_source_return
 from dvbfixer.chemical_reconstruction.steric_ranking import compile_steric_context
 from dvbfixer.chemical_reconstruction.cycle_topology_plan import compile_cycle_topology_plan
+from dvbfixer.chemical_reconstruction.measurement import torsion_degrees
 
 
 def read_pool(path,pin):
@@ -32,10 +33,12 @@ def read_pool(path,pin):
 
 def verify(output,pin):
     members = read_pool(output,pin)
-    ledger = json.loads(pinned(ROOT/"physical-primary-sources-04/final.json",PIN))
     states,scores = members["decisions.json"],members["scores.json"]
     snapshot = members["snapshot.json"]
-    if snapshot["ledger_sha256"] != PIN or snapshot["ledger"] != ledger or states.keys()!=ledger.keys():
+    midpoint = snapshot["ledger_sha256"] == MIDPOINT_PIN
+    folder, source_pin = ("physical-primary-sources-05",MIDPOINT_PIN) if midpoint else ("physical-primary-sources-04",PIN)
+    ledger = json.loads(pinned(ROOT/folder/"final.json",source_pin))
+    if snapshot["ledger_sha256"] != source_pin or snapshot["ledger"] != ledger or states.keys()!=ledger.keys():
         raise ValueError("enrollment mismatch")
     checked = set()
     for case,entry in ledger.items():
@@ -74,22 +77,41 @@ def verify(output,pin):
             raise ValueError("invalid parent label")
         branch,seed = map(int,match.groups())
         solver = read_source_intrinsic(source,intrinsic)[branch].solver
+        expected = dict(original=zero,local=proposal)
+        if midpoint:
+            mid = read_pool(output/(case+"-midpoint"),state["midpoint"]["pool_sha256"])
+            half = float(proposal[5:-5])/2
+            name = f"chi1-{half:+g}.json"
+            if set(mid)!={zero,name} or any(rows[n]!=mid[n] for n in mid.keys() & rows.keys()):
+                raise ValueError("half-step member mismatch")
+            rows.update(mid)
+            if mid[name]["status"]=="accepted":
+                expected["midpoint"] = name
+        fixed_chi = {o.identity.name:o.position for o in cell.request.observations if o.identity.component in cell.request.targets}
+        def chi(row):
+            points = fixed_chi | {o.identity.name:o.position for o in observations(row["raw"])}
+            return torsion_degrees(tuple(points[n] for n in ("N","CA","CB","CG")))
         for n,row in rows.items():
+            if abs(math.remainder(chi(row)-chi(rows[zero])-float(n[5:-5]),360))>1e-8:
+                raise ValueError("offset drift: "+n)
             _,findings = audit_source_return(source,solver,seed,np.asarray(row["x"]),observations(row["raw"]),
                                               observations(row["rounded"]))
             if set(findings)!=set(row["findings"]) or bool(findings)!=(row["status"]=="rejected"):
                 raise ValueError("audit drift: "+n)
         choices = state["choices"]
-        pairs = [(a,b,r) for a,b,r in compile_steric_context(cell.request).pairs if a.component!=b.component]
-        fixed = {o.identity:o.position for o in cell.request.observations}
-        well = {}
-        for n in {zero,proposal}:
-            xyz = fixed | {o.identity:o.position for o in observations(rows[n]["raw"])}
-            sixth = [(r/math.dist(xyz[a],xyz[b]))**6 for a,b,r in pairs]
-            well[n] = math.fsum(x*(x-2) for x in sixth)
-            if not math.isclose(well[n],choices["contacts"][n]["well"],rel_tol=1e-12,abs_tol=1e-12):
-                raise ValueError("well mismatch")
-        expected = dict(original=zero,local=proposal,guarded=proposal if well[proposal]<well[zero] else zero)
+        if not midpoint:
+            pairs = [(a,b,r) for a,b,r in compile_steric_context(cell.request).pairs if a.component!=b.component]
+            fixed = {o.identity:o.position for o in cell.request.observations}
+            well = {}
+            for n in {zero,proposal}:
+                xyz = fixed | {o.identity:o.position for o in observations(rows[n]["raw"])}
+                sixth = [(r/math.dist(xyz[a],xyz[b]))**6 for a,b,r in pairs]
+                well[n] = math.fsum(x*(x-2) for x in sixth)
+                if not math.isclose(well[n],choices["contacts"][n]["well"],rel_tol=1e-12,abs_tol=1e-12):
+                    raise ValueError("well mismatch")
+            expected["guarded"] = proposal if well[proposal]<well[zero] else zero
+        if scores[case].keys()!=expected.keys():
+            raise ValueError("scored arm mismatch")
         ref = extract_reference(cell)
         refs = [ref,secondary_phe_reference(ref)] if residue in {"PHE","TYR"} else [ref]
         for arm,n in expected.items():
