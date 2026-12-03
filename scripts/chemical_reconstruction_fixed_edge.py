@@ -58,7 +58,8 @@ def fit_edge(xy, length, *, axial_scale=False):
     return result, np.vstack((anchors,result.x.reshape(-1,2))), local, basis
 
 
-def build(case,site,prior,parent_digest,directory, *, intrinsic_root=BASE, axial_scale=False, second="CD1"):
+def build(case,site,prior,parent_digest,directory, *, intrinsic_root=BASE, axial_scale=False, second="CD1",
+          plane_offsets=(0,)):
     residue, = site["targets"]
     profile = dict(parent=residue,state=residue)
     mask = MASKS[residue].split("-")[1:]
@@ -113,8 +114,12 @@ def build(case,site,prior,parent_digest,directory, *, intrinsic_root=BASE, axial
         else:
             objective = float(2*result.cost)
             solver = dict(success=result.success,message=result.message,nfev=result.nfev)
-        for sign in (-1,1):
-            frame = np.array([axis,sign*perp])
+        for sign,offset in ((s,d) for s in (-1,1) for d in plane_offsets):
+            radial = perp
+            if offset:
+                angle = np.deg2rad(offset)
+                radial = np.cos(angle)*perp + np.sin(angle)*np.cross(axis,perp)
+            frame = np.array([axis,sign*radial])
             xyz = dict(zip(names,cg+points@frame,strict=True))
             raw = tuple(Observation(a,elements[a],tuple(map(float,xyz[a.name])),Unit.ANGSTROM)
                         for a in sorted(request.ownership.generated))
@@ -134,7 +139,8 @@ def build(case,site,prior,parent_digest,directory, *, intrinsic_root=BASE, axial
                 local = (np.array([o.position for o in values])-observed["CA"].position)@anchor_frame.T
                 if np.max(abs(local)) > 8:
                     findings.append(phase+"-cube")
-            name = f"edge-{i}-{sign}.json"
+            suffix = f"-rot{offset}" if offset else ""
+            name = f"edge-{i}-{sign}{suffix}.json"
             pool.write(name,dict(raw=raw,rounded=rounded,audits=audits,findings=findings,
                 status="rejected" if findings else "accepted",objective=objective,
                 movement=float(np.linalg.norm(points[2:]-start[2:])),solver=solver))
