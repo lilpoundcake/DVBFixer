@@ -8,7 +8,9 @@ from scripts.chemical_reconstruction_aromatic_comparison import git,sha
 from scripts.chemical_reconstruction_aromatic_diagnosis import ROOT,observations
 from scripts.chemical_reconstruction_aromatic_inputs import MASKS,pinned
 from scripts.chemical_reconstruction_cycle_runner import extract_reference, prepare_cell
+from scripts.chemical_reconstruction_distal_planes import load
 from scripts.chemical_reconstruction_indole_joint import joint_search
+from scripts.chemical_reconstruction_local_chi1 import build_local
 from scripts.chemical_reconstruction_tyr_transfer import start_pool
 
 from dvbfixer.chemical_reconstruction.cycle_contract import compile_cycle_problem
@@ -20,14 +22,17 @@ from dvbfixer.chemical_reconstruction.cycle_topology_plan import compile_cycle_t
 from dvbfixer.chemical_reconstruction.heldout_scoring import measure_heavy_holdout
 
 PIN = "c36f93d701b0b926b80184bab096c52d04d2189fa65eeed6b6968699b41d7c77"
+BEND_LEDGER = "0422c08a45cc1a9cd1b11a996a376af02619cc20e3cafd917d06292feeade99b"
 
 
-def run(output):
+def run(output, bend=False):
     if git("status","--porcelain"):
         raise ValueError("dirty research revision")
-    ledger = json.loads(pinned(ROOT/"indole-joint-sources-02/final.json",PIN))
+    path,pin = (("indole-bend-sources-03/ledger.json", BEND_LEDGER) if bend else
+                ("indole-joint-sources-02/final.json", PIN))
+    ledger = json.loads(pinned(ROOT/path,pin))
     evidence = OwnedRun(output)
-    evidence.write("snapshot.json",dict(commit=git("rev-parse","HEAD"),ledger=ledger,ledger_sha256=PIN))
+    evidence.write("snapshot.json",dict(commit=git("rev-parse","HEAD"),ledger=ledger,ledger_sha256=pin))
     states,ready = {},{}
     for case,entry in ledger.items():
         if not entry.get("admitted"):
@@ -51,6 +56,14 @@ def run(output):
             if original is None:
                 continue
             coarse = {n:json.loads(pinned(base/n,manifest["members"][n])) for n in ranking["candidates"]}
+            if bend:
+                dest = output/(case+"-bend")
+                choice = build_local(cell,"TRP",case,original,coarse[original],intrinsic,dest,
+                                     offsets=(0,),trp_bend=115.6)
+                state["bend"] = choice
+                alternatives = {n:load(dest,choice["pool_sha256"],n) for n in choice["eligible"]}
+                ready[case] = cell,{original:coarse[original]},alternatives
+                continue
             joint = joint_search(cell,case,case,intrinsic,output,coarse,ranking,original,state)
             ready[case] = cell,coarse,joint
         except Exception:
@@ -63,6 +76,11 @@ def run(output):
             return {n:measure_heavy_holdout(cell.request,observations(row["rounded"]),ref)[1] for n,row in rows.items()}
         base,local = values(coarse),values(joint)
         state = states[case]
+        if bend:
+            scores[case] = dict(original=base[state["original"]])
+            if state["bend"]["selected"] is not None:
+                scores[case]["bend"] = local[state["bend"]["selected"]]
+            continue
         scores[case] = dict(original=base[state["original"]],selected=local[state["selected"]],
                             coarse_best=min(base.values()),joint_best=min(local.values()))
     evidence.write("scores.json",scores)
@@ -72,4 +90,5 @@ def run(output):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output",type=Path)
-    run(parser.parse_args().output)
+    parser.add_argument("--bend",action="store_true")
+    run(**vars(parser.parse_args()))
