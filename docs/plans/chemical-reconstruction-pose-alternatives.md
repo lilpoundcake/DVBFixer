@@ -164,3 +164,23 @@ already best among the returned roles (2.055 Å), while the plain top three
 contained a 1.515 Å pose. Neither shortlist dominates the other.
 `physical-alternatives-03/complete.json`:
 `1f1e4591ab310153beac1a9219ff92dea00501679435fcda5cf7ca499f6601e2`.
+
+All 554 accepted rows were scored after the role lock. Symmetry-aware median
+primary / best returned / best eligible: **0.824 / 0.824 / 0.816 Å**. Median
+paired primary-to-returned and primary-to-pool differences: 0.054 and
+0.061 Å. At all eight sites the best returned was within 0.015 Å of the
+full-pool bound. This is coverage, not achieved primary accuracy. At 1RBP
+TRP67 the bound is still 1.605 Å; post-hoc χ1 for primary / best / deposited
+was +180° / −60° / −95.5°. At 1RIS TYR33 even the closest pose remained
+1.406 Å. Do not infer universal ranking or sampling dominance from medians.
+Pool-bound and secondary dihedral pins:
+`577c5a7c071494337687a2db779c0d611236476fa6a88f75455b9558deadc8e6`,
+`bb1b2c39e4c2ae1204f3d808c5a0db91d7d62f9b3065b6e74a4fc2701bc2efa1`.
+
+**Separate fixed-role local search.** Apply the earlier χ1 offsets
+(0, ±15, ±30°) separately to every locked returned role at all eight sites.
+No new role selection: select within each role using frozen overlap+χ.
+Keep zero-offset controls, unchanged names and all geometry filters. Lock
+the 24 role selections before scoring. Report exact-name and symmetry-aware
+accuracy of the selected primary, best selected role, and best accepted
+local sample (oracle). These are new local searches on known sites.
