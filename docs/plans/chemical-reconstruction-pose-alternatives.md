@@ -574,3 +574,15 @@ were identical. Panel medians therefore stayed 0.809/0.583/0.764 Å.
 Do not substitute median paired score for the primary selector.
 Pins: `b68ae2dad0771d220c01d129694a90adb37a30690e1a6909f0cd9822a75d7ac2`,
 `3925ce001537ecacf8e6c36ed094afc160c17da6f556c47c681790dcacbd22a3`.
+
+**Deposited-angle replay (diagnostic only).** Across both sealed joint TRP
+pools, keep each zero-offset start's generated geometry and observed backbone.
+Rotate about CB–CG and CA–CB to match deposited χ2 and χ1 without a fit.
+Compare fixed-frame raw RMSD at those angles, at the same corrections clipped
+independently to ±15°, and at the closest eligible local grid pose. Report
+the minimum across the two starts for each diagnostic. Replay every accepted
+grid point independently, require unchanged identities and check that the
+unrestricted construction matches both deposited torsions. No contact or
+eligibility claim for the rotated structures, no RMSD optimization: even
+at the deposited angles the reconstructed anchor and internal geometry may
+differ. These numbers characterize sampling; they are not predictions.
