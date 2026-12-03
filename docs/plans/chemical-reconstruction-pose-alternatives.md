@@ -265,3 +265,12 @@ Source ledger `9760d24d8bd0a1d1190d1b8ac422179f590032b9db43139283162ead254ceacd`
 `3b8432074f107f789b746aad88fca11252a047e5af5e7fd57db2edcbaa1dbbe7`;
 separate diagnostic `physical-primary-local-bound-04/complete.json`
 `7ee459a94d65a557cc5bcf0f4303af39d33c50e0fb797892efa211c4c39aa4bb`.
+
+**Separate within-family backbone-prior diagnostic.** All three primary
+comparisons (8/8/10 scored sites) are retrospective. Compare only original
+and frozen local χ1. Use the installed research-only PyRosetta database,
+observed φ/ψ and original family. Marginalize positive sample probabilities
+within that family to a circular mean χ1. Keep local only when it remains
+in the family and is strictly closer to the mean; keep original on ties.
+No fit, native angle, χ2 input, contact veto or new geometry. Lock all
+choices before scoring. Return only ordinal decisions, no library tables.

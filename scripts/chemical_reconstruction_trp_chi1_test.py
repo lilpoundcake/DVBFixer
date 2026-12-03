@@ -40,11 +40,11 @@ TEST = {
 }
 
 
-def backbone(request):
+def backbone(request, residue="TRP"):
     target, = request.targets
     links = tuple((c.link.component_atom,c.link.other_atom) for c in request.connections if c.kind==LinkKind.COVALENT)
     observed = tuple(Observation(o.identity,o.element.upper(),o.angstrom,o.occupancy) for o in request.observations)
-    masked = CompletionRequest(request.source_sha256,target,"TRP",observed,
+    masked = CompletionRequest(request.source_sha256,target,residue,observed,
                                tuple(sorted(a.name for a in request.ownership.generated)),links)
     return backbone_angles(masked)
 
