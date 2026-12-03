@@ -305,3 +305,25 @@ Same source-only enrollment and whole-sidechain masks. Test original/full/
 fixed half-step primary, no prior or packing veto. Independently audit
 midpoints; keep refusals in denominators. Lock all arms before held-out
 scoring. Sites are new to this comparison; structures are not.
+
+**Separate post-decision series-04 bound, not a selector.** Hold the
+original primary, CB and ring geometry fixed and permit continuous rotation
+about CA→CB over [−30°, +30°]. For each permitted name assignment minimize
+the raw generated-atom squared error analytically: the angle-dependent dot
+product is `A cos(t) + B sin(t)` for the radial component and its tangent.
+Clamp the principal `atan2(B,A)` to the interval. Use the smaller physical
+RMSD across the two coupled phenyl assignments; no TRP exchange. No clash
+filter on the oracle: this is a lower bound, not necessarily an eligible
+structure. Independently reproduced every saved raw offset by rigid rotation.
+
+The median within-site gap between the best eligible 15° grid point and the
+continuous bound was 0.095 Å. For 2CPL TYR79 the best angle was **+9.0°**
+(0.457 Å), whereas the local selector chose **−30°**. Halving the latter
+cannot repair its sign. For 1GCS TRP68, even the best continuous local χ1
+was **2.424 Å**; the closest already eligible original coarse-pool pose was
+**1.414 Å**, from a different χ1 family. Conversely for 1GCS PHE11 the
+continuous bound was 0.154 Å vs the best sampled local 0.387 Å. Do not
+attribute all remaining error to grid spacing.
+Raw local and rounded coarse-pool diagnostic pins:
+`d4d5bf7041c6a7fbc870bb7ec6ddca56b528137992c42480321f5baa6332e046`,
+`e8bc8f752c613fe6922c0f8474540104dfacb0a07d821fe8523511caf6aabe45`.
