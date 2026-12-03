@@ -536,3 +536,14 @@ the deposited orientation. Keep the existing research shortlist.
 `indole-coverage-01` / `02` pins:
 `5360443bee44715008c11affb6b12cea7d33fa5694674bcb0c5760d640c9b22f`,
 `20a7f92cd33ae1331df863c3c54f635b5c89977a70e9ab70a6cf13dc85fe21ed`.
+
+**Attribution of joint selection error, retrospective readback.** Use the two
+sealed joint pools. Before reading references, partition accepted TRP rows
+by their actual primary/opposed starting orientation and record the subset
+from which the frozen joint winner came. Let S be its RMSD, L the closest
+eligible pose from that same start, and G the closest eligible pose in the
+joint pool. S−L measures avoidable error within the chosen orientation;
+L−G measures residual error requiring a change of orientation. These are
+nonnegative diagnostic bounds, not deployable choices. Sum each site's
+contributions then report panel means so the two contributions add to the
+mean total. No new poses or reclassification of candidates by reference.
