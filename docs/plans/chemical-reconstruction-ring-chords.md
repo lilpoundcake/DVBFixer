@@ -35,3 +35,54 @@ enroll all 12 sites of the original 1GCS/1HNG/1REI/2CPL study, not yet
 examined with these distal masks. Reuse authenticated intrinsic branches;
 retain refusals and lock both pool selections before scoring. Report best
 available accepted RMSD only as a retrospective sampling diagnostic.
+
+## Results
+
+For CG–CE2, median axial/fit RMSD was 0.2437/0.2434 Å (18/36 eligible
+labels in each arm); for the distal masks it was 1.2987/1.2999 Å (30/36).
+Neither case showed a site coverage advantage for least squares.
+
+In the retrospective nine-site plane-sampling control, the original labels
+were reproduced byte-for-byte before scoring. The expanded selector improved
+four sites, worsened two and left the three TRPs unchanged. Median selected
+RMSD was 1.299 → 0.286 Å. The prospective distal-mask transfer returned
+selections on all 12 sites in both arms. Five improved, three worsened and
+the four TRPs were unchanged; median 1.672 → 0.249 Å. No extra TRP
+orientation passed both audits in either cohort.
+
+| Transfer site | Sparse selected | Expanded selected | Closest eligible expanded |
+|---|---:|---:|---:|
+| 1GCS PHE5 | 2.339 | 0.149 | 0.149 |
+| 1GCS TYR6 | 1.787 | 2.146 | 0.145 |
+| 1GCS TRP42 | 0.052 | 0.052 | 0.052 |
+| 1HNG PHE21 | 1.782 | 1.067 | 1.067 |
+| 1HNG TYR76 | 1.603 | 0.409 | 0.148 |
+| 1HNG TRP7 | 0.054 | 0.054 | 0.054 |
+| 1REI PHE62 | 2.220 | 2.357 | 0.223 |
+| 1REI TYR32 | 1.965 | 0.341 | 0.227 |
+| 1REI TRP35 | 0.104 | 0.104 | 0.104 |
+| 2CPL PHE7 | 1.742 | 2.400 | 0.072 |
+| 2CPL TYR48 | 1.407 | 0.158 | 0.158 |
+| 2CPL TRP121 | 0.086 | 0.086 | 0.086 |
+
+Units Å; rounded exact names, no superposition. Retrospective diagnosis:
+on the *same* selected pose, take the smaller error under original labeling
+or a single simultaneous CD1/CD2 and CE1/CE2 exchange. This secondary measure
+improved on all 6 control and 8 transfer PHE/TYR sites, even the five
+primary losses; it never permutes an observed anchor or a TRP atom. In
+particular, expanded 2CPL PHE7 scored 2.400 Å exact and 0.072 Å under the
+exchange. Thus a poor exact-name result can reflect which named side of the
+phenyl ring was selected. It does not always mean the ring plane is wrong.
+Neither selections nor primary scores were revised.
+
+An additional retrospective check on these 14 deposited PHE/TYR residues
+found CA–CB–CG–CD1 χ2 in [−90°,90°) on 12/14. The exceptions were 1AKI
+PHE3 (+90.9°) and 1REI PHE62 (−95.9°). An angular naming convention cannot
+guarantee the deposited exact names even with a perfect physical pose.
+No convention was used in selection or used to relabel an output.
+
+Pins under `tmp/chemical-reconstruction-cycle-solver-v1/`:
+
+- `distal-planes-control-01/complete.json`: `e5516e4889513c9fe98ef434c32b34bf0be873844bafd9158136f187baff646a`
+- `distal-planes-transfer-01/complete.json`: `4408af60c248a5918f8719cab68ee2521d3afd125be185eadd78db25c8a4b8a0`
+- `distal-planes-same-pose-exchange-01.json`: `c9dd095af11bf4726025a76fe6c3e08a5d402fe89c86977f934fc4278f9ac850`

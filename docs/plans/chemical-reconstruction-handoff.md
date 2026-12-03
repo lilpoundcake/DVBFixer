@@ -43,6 +43,10 @@ versus 0.373 Å for the earlier CG-only result on the same atoms.
 On [nine transfer sites with matched anchors](chemical-reconstruction-edge-transfer.md),
 direct axial scaling also passed 9/9. Least squares changed the paired RMSD
 by a median −0.0014 Å; there was no coverage gain on this edge pattern.
+On [nonadjacent and distal anchors](chemical-reconstruction-ring-chords.md),
+plane sampling improved the 12-site distal transfer median from 1.672 to
+0.249 Å without increasing coverage. Three exact-name choices worsened;
+same-pose ring-side exchange diagnoses naming ambiguity and remains secondary.
 
 **Latest source-placement result (2026-12-01):** the private source-authenticated
 FT1 and placement runners have completed three **synthetic** PHE/TYR/TRP
