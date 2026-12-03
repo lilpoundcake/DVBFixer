@@ -8,12 +8,13 @@ from scripts.chemical_reconstruction_aromatic_inputs import MASKS
 from scripts.chemical_reconstruction_aromatic_ranking import rank_accepted
 from scripts.chemical_reconstruction_cycle_runner import extract_reference, prepare_cell
 from scripts.chemical_reconstruction_distal_planes import load
+from scripts.chemical_reconstruction_indole_coverage import coverage_set
 
 from dvbfixer.chemical_reconstruction.cycle_ft1_evidence import OwnedRun
 from dvbfixer.chemical_reconstruction.heldout_scoring import measure_heavy_holdout
 
 
-def evaluate(cohort,pin,output,retain_primary=False):
+def evaluate(cohort,pin,output,retain_primary=False,coverage=False):
     evidence = OwnedRun(output)
     evidence.write("source.json",dict(pin=pin,cohort=str(cohort)))
     snap = load(cohort,pin,"snapshot.json")
@@ -62,6 +63,9 @@ def evaluate(cohort,pin,output,retain_primary=False):
                 if all(coordinates(winner)!=coordinates(n) for n in given):
                     given.append(winner)
             arms["retained-primary"] = given
+        if coverage:
+            poses = {n:{o.identity:o.position for o in observations(row["rounded"])} for n,row in rows.items()}
+            arms["coverage"] = coverage_set(order,poses,"primary/chi1-+0.json")
         ready[key] = cell,rows
     evidence.write("decisions.json",decisions)
     scores = {}
@@ -80,4 +84,5 @@ if __name__ == "__main__":
     parser.add_argument("pin")
     parser.add_argument("output",type=Path)
     parser.add_argument("--retain-primary",action="store_true")
+    parser.add_argument("--coverage",action="store_true")
     evaluate(**vars(parser.parse_args()))

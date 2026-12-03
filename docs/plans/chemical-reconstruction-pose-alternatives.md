@@ -512,3 +512,13 @@ held-out RMSD. `indole-template-01` pin
 `d7ab26364d7ff7a48675110178949ca2f4a1377df6ce4666c6930edc86cf3333`;
 separate native/template geometry findings pin
 `b88e1ee2bd426f8f2d2b845170ef508effa5393bdfb1f00cc091698411356b98`.
+
+**Representative alternatives, retrospective protocol.** Use the two pinned
+joint TRP pools above; retain original primary and up to one additional
+accepted pose per seed. Minimize the maximum distance from a unique rounded
+candidate to its nearest returned representative, then the mean distance,
+then set size and frozen rank. Distances are fixed-frame exact-name RMSD
+between candidates. Lock labels before held-out scoring. Report best returned
+against the previous retained-primary set and full joint bound on all three
+panels, with actual set sizes (the maximum budget is shared, not necessarily
+the number returned). No change to primaries, no new sampling or thresholds.
