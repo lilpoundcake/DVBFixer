@@ -406,3 +406,14 @@ and ring offsets {0,−15,+15}°. Preserve the two zero-offset controls;
 rank all eligible rows by unchanged overlap+χ, with no prior or virtual donor
 preference. Report primary, achieved selection and oracle best separately.
 Retain raw/rounded geometry refusals. These are new poses on old sites.
+
+**Prospective joint-search replication, fixed before preflight.** Screen the
+second interior TRP in the original first chain of each of the five admitted
+structures in the independent TRP catalog: 1IGD, 1LZ1, 1LZA, 1SHG, 2LZM.
+No occurrence substitution or chain editing. The two lysozyme entries are
+related. Where admitted, regenerate the six-angle coarse pool, lock its
+original primary, then apply exactly the above opposed-seed joint search.
+Lock all decisions before exact-name RMSD scoring. Report the two candidate
+sets separately: the closest eligible coarse pose and the closest joint
+pose are diagnostics, neither is an achieved prediction. No donor or prior
+preference; retain all five slots.
