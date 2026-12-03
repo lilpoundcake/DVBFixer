@@ -48,7 +48,7 @@ def ring_error_terms(matched, target):
                 orientation_mse=float(max(0.,centered-shape)))
 
 
-def attachment_replay(model, native):
+def attachment_replay(model, native, split_bond=False):
     """Transport a rigid ring between local frames, without fitting ring atoms."""
     names = ("CG", "CD1", "CD2", "NE1", "CE2", "CE3", "CZ2", "CZ3", "CH2")
     ring = np.array([model[n] for n in names])
@@ -75,10 +75,34 @@ def attachment_replay(model, native):
         local = (ring - model[anchor]) @ frame(model,*atoms).T
         moved = native[anchor] + local @ frame(native,*atoms)
         result[label] = errors(moved)
+        if split_bond and label=="CB":
+            # CG is the first ring atom. Both vectors are now in the same
+            # deposited CB frame, with χ1 already matched.
+            vector = moved[0] - native["CB"]
+            desired = native["CG"] - native["CB"]
+            length = np.linalg.norm(vector)
+            desired_length = np.linalg.norm(desired)
+            direction, desired_direction = vector/length, desired/desired_length
+            cross = np.cross(direction, desired_direction)
+            sine = np.linalg.norm(cross)
+            cosine = np.dot(direction, desired_direction)
+            if sine<1e-12 and cosine<0:
+                raise ValueError("ambiguous antiparallel attachment axes")
+            angle = np.arctan2(sine,cosine)
+            rv = angle*cross/sine if sine>1e-12 else np.zeros(3)
+            turned = native["CB"] + Rotation.from_rotvec(rv).apply(moved-native["CB"])
+            change = desired_length-length
+            result["length_only"] = errors(moved + change*direction)
+            result["bend_only"] = errors(turned)
+            combined = turned + change*desired_direction
+            result["length_change"] = float(change)
+            result["bend_degrees"] = float(np.degrees(angle))
+        if split_bond and label=="CG" and not np.allclose(moved,combined,atol=1e-8,rtol=0):
+            raise ValueError("bond length and bend did not reproduce CG-frame transfer")
     return result
 
 
-def measure_seed(directory, state, fixed, reference, ring_partition, attachments=False):
+def measure_seed(directory, state, fixed, reference, ring_partition, attachments=False, split_bond=False):
     def raw(label):
         row = load(directory, state["pool_sha256"], label)
         return {o.identity: o.position for o in observations(row["raw"])}
@@ -126,13 +150,13 @@ def measure_seed(directory, state, fixed, reference, ring_partition, attachments
         if not math.isclose(sum(terms.values()),np.sum((matched[ring]-target[ring])**2)/9,abs_tol=1e-12):
             raise ValueError("ring mean square error decomposition failed")
         result["ring"] = terms
-    if attachments:
+    if attachments or split_bond:
         model = fixed | {i.name: xyz for i,xyz in zip(ids,matched)}
-        result["attachments"] = attachment_replay(model,{n:np.asarray(p) for n,p in native.items()})
+        result["attachments"] = attachment_replay(model,{n:np.asarray(p) for n,p in native.items()},split_bond)
     return result
 
 
-def run(output,ring_partition=False,attachments=False):
+def run(output,ring_partition=False,attachments=False,split_bond=False):
     evidence = OwnedRun(output)
     evidence.write("source.json", dict(panels=PANELS))
     results = {}
@@ -155,7 +179,7 @@ def run(output,ring_partition=False,attachments=False):
                      if o.identity.component in cell.request.targets}
             reference = {o.identity:o.position for o in extract_reference(cell)}
             results[case] = {role:measure_seed(parent/(key.replace("/","_")+"-"+role),state[role],
-                                               fixed,reference,ring_partition,attachments) for role in state["seeds"]}
+                                               fixed,reference,ring_partition,attachments,split_bond) for role in state["seeds"]}
     evidence.write("diagnostic.json",results)
     evidence.write("complete.json",dict(members=dict(evidence.members)))
 
@@ -165,4 +189,5 @@ if __name__ == "__main__":
     parser.add_argument("output",type=Path)
     parser.add_argument("--ring-partition",action="store_true")
     parser.add_argument("--attachments",action="store_true")
+    parser.add_argument("--split-bond",action="store_true")
     run(**vars(parser.parse_args()))

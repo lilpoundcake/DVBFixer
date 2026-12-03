@@ -630,3 +630,20 @@ atom, x follows the last bond and z is the plane normal from the ordered
 bonds. No least-squares fitting. Compare per-panel median RMSD and paired
 improvements/worsenings; neither transfer is guaranteed to improve. The
 deposited CB and CG were withheld, so neither transfer is a predictor.
+
+Ring RMSD medians (original / CB frame / CG frame) were
+0.551/0.511/0.139 Å, 0.406/0.319/0.136 Å and 0.640/0.561/0.166 Å.
+Moving into the CB frame improved ten sites and worsened seven. Moving from
+the CB to CG frame improved sixteen and worsened one (packing 1GCS TRP42,
+0.208 → 0.220 Å). 1GCS TRP68: 1.834 → 0.819 → 0.192 Å. Prior raw
+diagnostics reproduced exactly. Evidence `indole-attachment-01` pin
+`5131ab80edea1d0f99fc448ca0af345eb21b3e1c734d170a5078311f9785dfe3`.
+
+**Isolate bond length from valence angle.** Starting at the deposited CB
+frame above, first test translating the rigid ring along CB→CG only by the
+deposited-minus-model bond length. Independently test rotating the ring about
+CB to align CB→CG directions without changing length. Because χ1 is already
+matched, this rotation changes the CA–CB–CG bend. Combining both corrections
+must reproduce the CG-frame transfer pointwise. Keep all sites, compare both
+single corrections with the same CB frame. No estimating an ideal angle from
+the study or scoring the transfers as eligible generated structures.
