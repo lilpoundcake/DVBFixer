@@ -42,7 +42,7 @@ def score_arms(cell, residue, rows, choices):
         atoms = observations(row["rounded"])
         distances = [measure_heavy_holdout(cell.request,atoms,r)[1] for r in assignments]
         values[name] = dict(exact=distances[0], physical=min(distances))
-    return {arm:values[choices[arm]] for arm in ("original","local","guarded")}
+    return {arm:values[n] for arm,n in choices.items() if arm != "contacts"}
 
 
 def run(output):
