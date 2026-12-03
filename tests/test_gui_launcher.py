@@ -238,6 +238,36 @@ def test_shortcut_symlinks_are_rejected(tmp_path, monkeypatch):
         install_desktop_shortcut(prefix, home=tmp_path / "home", platform="linux")
 
 
+@pytest.mark.parametrize("platform", ["darwin", "linux"])
+@pytest.mark.parametrize("choice", ["keep", "both", "replace", "unattended"])
+def test_installer_resolves_visible_shortcut_conflicts(tmp_path, monkeypatch, platform, choice):
+    from dvbfixer import desktop_shortcuts, install_ui
+
+    prefix = desktop(tmp_path)
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.delenv("XDG_DATA_HOME", raising=False)
+    monkeypatch.setattr(sys, "platform", platform)
+    original = install_desktop_shortcut(prefix)
+    marker = original / "Contents/Info.plist" if platform == "darwin" else original
+    marker.write_text("old launcher")
+    if choice != "unattended":
+        monkeypatch.setattr("builtins.input", lambda _: choice)
+    else:
+        monkeypatch.setattr(install_ui, "choose", lambda *a, **kw: pytest.fail("unexpected prompt"))
+    result = desktop_shortcuts.install_or_keep_shortcut(prefix, interactive=choice != "unattended")
+    if choice == "replace":
+        assert result == original == install_desktop_shortcut(prefix)
+        backup, = original.parent.glob(".dvbfixer-launcher-backup-*")
+        assert (backup / marker.relative_to(original.parent)).read_text() == "old launcher"
+    else:
+        assert marker.read_text() == "old launcher"
+        if choice == "both":
+            assert result != original
+            assert result == install_desktop_shortcut(prefix, copy_number=2)
+        else:
+            assert result is None
+
+
 def test_linux_exec_quoting_handles_reserved_characters_without_shell_expansion():
     quoted = _desktop_quote('/prefix/with $value/"quotes"/back\\slash/100%/launcher')
     assert quoted.startswith('"') and quoted.endswith('"')

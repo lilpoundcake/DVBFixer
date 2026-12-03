@@ -100,8 +100,11 @@ Choose a **new prefix without whitespace**: MAFFT's upstream shell scripts
 failed the real spaced-prefix smoke. Source/input paths may contain spaces.
 `--desktop-shortcut` explicitly opts into a per-user macOS application or Linux
 application-menu entry. It is optional; interactive installation asks before
-creating it. Each shortcut is bound to its installation and does not overwrite
-another application's files. The launcher opens the browser only after server
+creating it. Each shortcut is bound to its installation. An identical shortcut
+is reused. If a different launcher occupies the target, choose to leave it alone
+(default), install a numbered copy, or replace it and keep the reported backup.
+Non-interactive installs warn and leave the existing launcher in place.
+The launcher opens the browser only after server
 readiness. Native shortcut behavior still requires platform-specific desktop
 acceptance; the command-line launcher is tested separately.
 

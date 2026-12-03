@@ -7,11 +7,18 @@ import os
 import plistlib
 import shlex
 import sys
+import tempfile
 from pathlib import Path
 
 from dvbfixer.gui_launcher import GuiLaunchError, installed_gui
 
 BRANDING = Path(__file__).parent / "data/branding"
+
+
+class ShortcutConflict(GuiLaunchError):
+    def __init__(self, path: Path):
+        self.path = path
+        super().__init__(f"Shortcut already exists and was not overwritten: {path}")
 
 
 def _exclusive_file(path: Path, content: bytes, mode: int = 0o644) -> None:
@@ -37,7 +44,17 @@ def _desktop_quote(value: str) -> str:
     return '"' + quoted.replace("\\", "\\\\") + '"'
 
 
-def install_desktop_shortcut(prefix: Path, *, home: Path | None = None, platform: str | None = None) -> Path:
+def _launcher_asset(path: Path, content: bytes, mode: int = 0o644) -> Path:
+    # Older menu entries may still reference the original script or icon.
+    if not path.is_symlink() and path.is_file() and path.read_bytes() != content:
+        digest = hashlib.sha256(content).hexdigest()[:12]
+        path = path.with_name(f"{path.stem}-{digest}{path.suffix}")
+    _exclusive_file(path, content, mode)
+    return path
+
+
+def install_desktop_shortcut(prefix: Path, *, home: Path | None = None, platform: str | None = None,
+                             copy_number: int = 1) -> Path:
     prefix = prefix.resolve()
     installed_gui(prefix)
     python = prefix / "bin/python"
@@ -51,6 +68,9 @@ def install_desktop_shortcut(prefix: Path, *, home: Path | None = None, platform
     home = home or Path.home()
     key = hashlib.sha256(str(prefix).encode()).hexdigest()[:12]
     name = f"DVBFixer ({prefix.name})"
+    if copy_number > 1:
+        key = f"{key}-{copy_number}"
+        name = f"{name} ({copy_number})"
     script = (
         "#!/bin/sh\n# DVBFIXER_DESKTOP_LAUNCHER_V1\n"
         f"exec {shlex.quote(str(python))} -m dvbfixer.cli gui \"$@\"\n"
@@ -75,7 +95,7 @@ def install_desktop_shortcut(prefix: Path, *, home: Path | None = None, platform
                     or executable.is_symlink() or not executable.is_file()
                     or not (app / "Contents/Info.plist").is_file()
                     or executable.read_bytes() != script or (app / "Contents/Info.plist").read_bytes() != info):
-                raise GuiLaunchError(f"Application already exists and was not overwritten: {app}")
+                raise ShortcutConflict(app)
             return app
         app.parent.mkdir(parents=True, exist_ok=True)
         app.mkdir()  # Exclusive reservation; never rename over an existing directory.
@@ -86,9 +106,9 @@ def install_desktop_shortcut(prefix: Path, *, home: Path | None = None, platform
         _exclusive_file(app / "Contents/Info.plist", info)
         return app
     script_path = prefix / "share/dvbfixer/desktop-launcher"
-    _exclusive_file(script_path, script, 0o755)
+    script_path = _launcher_asset(script_path, script, 0o755)
     icon_path = script_path.with_name("DVBFixer_ice_30_blue.svg")
-    _exclusive_file(icon_path, (BRANDING / icon_path.name).read_bytes())
+    icon_path = _launcher_asset(icon_path, (BRANDING / icon_path.name).read_bytes())
     data_home = Path(os.environ.get("XDG_DATA_HOME", str(home / ".local/share"))).expanduser()
     if not data_home.is_absolute():
         raise GuiLaunchError("XDG_DATA_HOME must be absolute")
@@ -104,5 +124,44 @@ def install_desktop_shortcut(prefix: Path, *, home: Path | None = None, platform
         "Actions=Stop;\n\n[Desktop Action Stop]\nName=Stop DVBFixer\n"
         f"Exec={_desktop_quote(str(script_path))} --stop\n"
     )
+    if target.exists() and not target.is_symlink() and (not target.is_file() or target.read_bytes() != entry.encode()):
+        raise ShortcutConflict(target)
     _exclusive_file(target, entry.encode(), 0o755)
     return target
+
+
+def install_or_keep_shortcut(prefix: Path, *, interactive: bool) -> Path | None:
+    """Resolve visible launcher collisions without failing an otherwise ready install."""
+    try:
+        return install_desktop_shortcut(prefix)
+    except ShortcutConflict as conflict:
+        path = conflict.path
+    print(f"Warning: a different Desktop shortcut already exists at {path}.", flush=True)
+    choice = "keep"
+    if interactive:
+        from dvbfixer.install_ui import choose
+
+        try:
+            choice = choose("What should happen to the Desktop shortcut?", [
+                ("keep", "Keep the existing shortcut and skip creating a new one"),
+                ("both", "Keep both (use a numbered name for the new shortcut)"),
+                ("replace", "Replace the existing shortcut (save a backup)"),
+            ], default="keep")
+        except EOFError:
+            pass  # Cancelling the optional shortcut does not cancel the installation.
+    if choice == "keep":
+        print("Existing shortcut left unchanged.", flush=True)
+        return None
+    if choice == "both":
+        number = 2
+        while True:
+            try:
+                return install_desktop_shortcut(prefix, copy_number=number)
+            except ShortcutConflict:
+                number += 1
+    # Move the old entry as a whole; never follow links or delete user files.
+    backup_dir = Path(tempfile.mkdtemp(prefix=".dvbfixer-launcher-backup-", dir=path.parent))
+    backup = backup_dir / path.name
+    path.rename(backup)
+    print(f"Previous shortcut saved at {backup}", flush=True)
+    return install_desktop_shortcut(prefix)

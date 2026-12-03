@@ -677,11 +677,13 @@ def _main(argv: list[str] | None = None) -> int:
         if args.profile == "desktop" and result.returncode in (0, 2):
             run("Check Desktop launcher", manager.run(prefix, ["python", "-m", "dvbfixer.gui_launcher", "--check"]))
             if args.desktop_shortcut:
-                from dvbfixer.desktop_shortcuts import install_desktop_shortcut
-                shortcut = install_desktop_shortcut(prefix)
-                if outcome := install_result.current.get():
-                    outcome.shortcut = shortcut
-                print(f"Desktop application shortcut: {shortcut}", flush=True)
+                from dvbfixer.desktop_shortcuts import install_or_keep_shortcut
+                with stage("Install Desktop shortcut"):
+                    shortcut = install_or_keep_shortcut(prefix, interactive=interactive)
+                if shortcut is not None:
+                    if outcome := install_result.current.get():
+                        outcome.shortcut = shortcut
+                    print(f"Desktop application shortcut: {shortcut}", flush=True)
             print("Start the GUI: dvbfixer gui\nStop the GUI: dvbfixer gui --stop", flush=True)
         if extension is not None and result.returncode in (0, 2):
             extension.commit()
