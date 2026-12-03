@@ -4,8 +4,10 @@ Date: 2026-12-01. Status: WP0–WP2E, bounded WP2F complete-selected-H, WP2G
 joint-sp3-H, WP2H planar-N/thiol and WP2I declared PRO/HIP controls checked;
 WP2J all20 source coverage and WP2K fragment-grid/steric ranking are case-tested,
 not native-quality qualification. Earlier WP2I fast suite passed (3754); latest
-continuation checks are recorded below. WP2F's large combined slow-inclusive run remains incomplete after outer
-timeouts. General
+continuation checks are recorded below. WP2F's large combined slow-inclusive
+check has now passed on `9c0705f`; the two historical timeouts remain
+unexplained (see [integration closeout](#wp2f-current-branch-integration-closeout)).
+General
 reconstruction and scientific acceptance remain
 incomplete. This document is the **starting point for
 future reconstruction work**, not a claim that a universal tool has shipped.
@@ -1120,6 +1122,41 @@ production numerical platform. This remains a separate integration investigation
 The [WP2F validation record](chemical-reconstruction-hydrogens-validation.json)
 binds protocol/source/report hashes, all positive/negative outcomes, readback and
 the unresolved combined-run timeout evidence.
+
+### WP2F current-branch integration closeout
+
+On `9c0705f`, macOS arm64, Python 3.12.13 and pytest 9.1.1, the **637-case
+slow-inclusive list passed in one pytest process in 29.85 s**. The previously
+last-displayed seeded prepare case took 11.071 s. No pytest workers, per-test
+retries, new skips, assertion edits, or numerical platform overrides were used.
+The exact historical list from `focused-01.xml` initially failed collection
+(two old node names, zero executed). The completed run preserves order with
+two current successors: the corrected CIP/geometry negative control and the
+inventory test for ten rather than nine rebuild sites. JUnit readback verified
+all 637 names in order. This closes the current integration check; it does not
+establish why the historical invocations timed out.
+
+The whole Python suite on that revision was also checked in separate lanes:
+4,544 fast passes, three optional skips; 32 slow passes, one optional skip.
+The two Torch checks and independent Biotite check then passed with pytest
+in a temporary environment inheriting the installed sampling runtime. The
+water two-stage RESP check passed with the Standard interpreter calling a
+fresh separate prefix from `environments/psi4.yml`. JUnit identity comparison
+confirmed **4,580 distinct tests passed across environments**. The 637
+integration tests overlap this count. Existing SWIG, NumPy binary-size and
+MDAnalysis CONECT-to-TER warnings remain visible. These are software
+regressions, not scientific qualification of general reconstruction.
+
+Local evidence: `tmp/chemical-reconstruction-hydrogens-v1/integration-closeout-9c0705f/`.
+SHA-256 of ordered node list: `4d063ea58b033db33d48c2ae7873069ce50f9e350612ba03b6e6c42f613a6db4`.
+
+| JUnit report under evidence directory | SHA-256 |
+|---|---|
+| `chemical-reconstruction-combined-637-02/results.xml` | `bc16dfa797f22d81306dabcaaefe1fc68ad6f1fb5c72fe5a683b5e653f0922cd` |
+| `chemical-reconstruction-current-fast-01/results.xml` | `75959c92e8c88d066f11d6d201984b085cf507a6fb8f00652a15c8383ffa3d30` |
+| `chemical-reconstruction-current-slow-01/results.xml` | `a8b6302458313077b218e42d14329c3c0d9a12970611560d1cdfaf633de69d84` |
+| `sampling.xml` | `45b2ccd835b74900733e37928e1da911b32854b898595ace2f7469dd121dd689` |
+| `psi4.xml` | `90521c9b6d5af6d5a6ec743e521afb69827f3024e77369d32ec2feef7d6de768` |
 
 Next at WP2F (completed in WP2G below): declare a joint generated-only sp3-group fitting policy to distribute angular
 strain instead of independently satisfying two cone angles, preserving current
