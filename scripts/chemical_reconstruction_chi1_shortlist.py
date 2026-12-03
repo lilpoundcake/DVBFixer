@@ -51,7 +51,7 @@ def run(output,control,pose_roles=False):
                 reps.setdefault(label,n)
             decisions[case] = dict(single=order[:1],top3=order[:3],families=list(reps.values())[:3])
             if pose_roles:
-                roles, plain = choose(ranked)
+                roles, plain = choose(ranked,None)
                 if plain != order[:3]:
                     raise ValueError("plain shortlist drift")
                 decisions[case].update({role:[name] for role,name in roles.items()})

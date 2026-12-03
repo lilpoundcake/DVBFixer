@@ -29,10 +29,15 @@ def test_pose_alternatives_preserve_primary_and_skip_duplicate_orientations():
         "flip": candidate(2, -60, -90),
         "family": candidate(3, 60, 90),
     }
-    roles, plain = choose(dict(candidates=candidates, ranked="primary"))
+    ranking = dict(candidates=candidates, ranked="primary")
+    roles, plain = choose(ranking, "TRP")
     assert roles == dict(primary="primary", alternative_chi2="flip", alternative_chi1="family")
     assert plain == ["primary", "duplicate", "flip"]
-    assert choose(dict(candidates={}, ranked=None)) == ({}, [])
+    for residue in ("PHE", "TYR"):
+        assert choose(ranking, residue)[0] == dict(primary="primary", alternative_chi1="family")
+    candidates["tilted"] = candidate(4, -60, 60)
+    assert choose(ranking, "TYR")[0]["alternative_chi2"] == "tilted"
+    assert choose(dict(candidates={}, ranked=None), "PHE") == ({}, [])
 
 
 def test_distorted_fixed_edge_only_missing_points_can_relax():

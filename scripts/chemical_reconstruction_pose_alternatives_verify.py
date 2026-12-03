@@ -13,7 +13,7 @@ from scripts.chemical_reconstruction_aromatic_diagnosis import observations
 from scripts.chemical_reconstruction_aromatic_inputs import MASKS, pinned
 from scripts.chemical_reconstruction_aromatic_ranking import rank_accepted
 from scripts.chemical_reconstruction_cycle_runner import extract_reference, prepare_cell
-from scripts.chemical_reconstruction_pose_alternatives import PIN, ROOT, choose
+from scripts.chemical_reconstruction_pose_alternatives import HISTORICAL_PIN, HISTORICAL_POOL, PHYSICAL_PIN, PIN, ROOT, choose
 
 from dvbfixer.chemical_reconstruction.cycle_contract import compile_cycle_problem
 from dvbfixer.chemical_reconstruction.cycle_s1_admission import compile_s1_admission
@@ -29,10 +29,14 @@ def verify(output, pin):
     def load(name):
         return json.loads(pinned(output / name, members[name]))
 
-    ledger = json.loads(pinned(ROOT / "pose-alternatives-sources-01/final.json", PIN))
     snapshot = load("snapshot.json")
+    physical = snapshot.get("pose_policy") == "physical-ring-plane"
+    historical = snapshot.get("historical_pool") == HISTORICAL_PIN
+    base = HISTORICAL_POOL if historical else output
+    folder, source_pin = ("physical-alternatives-sources-01", PHYSICAL_PIN) if physical and not historical else ("pose-alternatives-sources-01", PIN)
+    ledger = json.loads(pinned(ROOT / folder / "final.json", source_pin))
     states, scores = load("decisions.json"), load("scores.json")
-    if snapshot["ledger_sha256"] != PIN or snapshot["ledger"] != ledger or states.keys() != ledger.keys():
+    if snapshot["ledger_sha256"] != source_pin or snapshot["ledger"] != ledger or states.keys() != ledger.keys():
         raise ValueError("enrollment mismatch")
     scored = set()
     for case, entry in ledger.items():
@@ -50,17 +54,21 @@ def verify(output, pin):
         metadata = bind_cycle_source(problem, cell.prepared)
         topology = compile_cycle_topology_plan(problem)
         source = PlacementSource(problem, cell.prepared, metadata, topology, compile_s1_admission(problem, topology))
-        intrinsic = output / (case + "-intrinsic")
+        intrinsic = base / (case + "-intrinsic")
         pinned(intrinsic / "manifest.json", state["intrinsic_sha256"])
         branches = read_source_intrinsic(source, intrinsic)
-        pool = output / case
+        pool = base / case
         files = json.loads(pinned(pool / "complete.json", state["pool_sha256"]))["members"]
         rows = {name: json.loads(pinned(pool / name, digest)) for name, digest in files.items()}
         ranking = rank_accepted(cell.request, rows.items())
-        roles, top3 = choose(ranking)
+        roles, top3 = choose(ranking, residue if physical else None)
         if roles != state["roles"] or top3 != state["top3"] or len(ranking["candidates"]) != state["eligible"]:
             raise ValueError(f"{case}: ranking mismatch")
         bundle = load(case + "-poses.json")
+        if physical:
+            pairs = [["CD1", "CD2"], ["CE1", "CE2"]] if residue in {"PHE", "TYR"} else []
+            if bundle["coupled_equivalent_name_pairs"] != pairs:
+                raise ValueError(f"{case}: name annotation mismatch")
         if bundle["request"] != cell.request.digest or bundle["poses"].keys() != roles.keys():
             raise ValueError(f"{case}: bundle request or roles mismatch")
         for role, name in roles.items():
