@@ -702,3 +702,29 @@ refusals and paired medians separately from the four earlier sites.
 These are repeat structures, not an independent-structure qualification.
 Close this comparison regardless of outcome, with no refitting, fallbacks
 or production/default change.
+
+**Final result — close the fixed-angle comparison without adopting 115.6°.**
+The two admitted third-occurrence sites gave one small gain and one larger
+loss. Both proposals passed raw and rounded geometry checks.
+
+| Structure / site | Original RMSD (Å) | 115.6° RMSD (Å) | Outcome |
+|---|---:|---:|---|
+| 1IGD | — | — | No third interior TRP |
+| 1LZ1 TRP64 | 3.2243 | 3.3306 | Worsened |
+| 1LZA TRP63 | — | — | Fixed geometry conflicts with an authority angle; excluded before generation |
+| 1SHG | — | — | No third interior TRP |
+| 2LZM TRP158 | 0.7654 | 0.7620 | Improved |
+
+Paired medians: **1.995 → 2.046 Å** (two sites). The earlier four-site
+retrospective control was **0.856 → 0.854 Å**. Independent constructor-free
+readback reproduced the original rankings and both arms' exact-name RMSDs;
+it checked CB identity/position, unchanged χ1/χ2, CB–CG length and all
+intraring distances, and the prescribed bend angle. Full manifest:
+`indole-bend-transfer-03/complete.json`,
+`6c99725758f36477d06b7be022456c44f3d77f70975244ba8c43b7b7058191b1`.
+
+The aromatic-pose studies support generating and diagnosing physically
+distinct alternatives, not replacing the frozen primary selector. Deposited
+angles localize placement errors but do not supply a masked predictor.
+Retain the existing geometry authority, primary selection and research-only
+alternative policy. No further angle tuning on these cohorts.

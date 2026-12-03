@@ -118,6 +118,12 @@ A masked retrospective test used generated anchors and unchanged eligibility
 checks. All four passed; three gains and one loss left median RMSD essentially
 unchanged (0.856 → 0.854 Å). Do not infer prediction accuracy from the
 reference-assisted transfers or replace the current angle authority.
+**Final masked bend transfer is complete.** Two of five third-occurrence
+slots admitted, both proposals passed geometry, and exact-name median RMSD
+worsened from 1.995 to 2.046 Å. Together with the four-site retrospective
+control this closes the fixed-115.6° study without adoption. The original
+primary, physical-alternative policy and production defaults remain intact.
+This closes the aromatic pose comparison, not general engine qualification.
 
 **Latest source-placement result (2026-12-01):** the private source-authenticated
 FT1 and placement runners have completed three **synthetic** PHE/TYR/TRP
