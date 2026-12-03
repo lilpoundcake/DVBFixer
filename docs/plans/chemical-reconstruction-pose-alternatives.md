@@ -490,3 +490,25 @@ only, never output coordinates. Report its own rounded RMSD and common
 geometry separately, even for poor geometry. No template-based arm on
 refusal; no retries, post-hoc replacements or public changes. Lock all
 choices before reference scoring. This is not a full legacy comparison.
+
+The template proposed coordinates for 15/17 scored sites. Two additional
+TRPs (1B0O TRP61, 1PYP TRP52) were refused for D-Cα, with no template
+decision. All 15 proposed templates failed the declared common rounded
+geometry audit; none had a severe overlap by the separate 0.7 Å measure.
+The deposited target itself passed that geometry audit on only 7/17 sites,
+so failure of an ideal-geometry check alone is not evidence of a wrong pose.
+Median RMSD (Å) on matched template returns only:
+
+| Panel | Paired | Original | Frozen joint | Nearest template in pool | Nearest in shortlist | Template itself |
+|---|---:|---:|---:|---:|---:|---:|
+| Initial | 7/9 | 2.463 | 1.141 | 1.561 | 1.141 | 5.075 |
+| Packing | 4/4 | 0.852 | 0.583 | 1.240 | 0.533 | 5.967 |
+| Replication | 4/4 | 0.856 | 0.764 | 1.336 | 2.359 | 5.730 |
+
+Nearest-template shortlist recovered 1HNG TRP7 (3.630 → 0.201 Å), but
+displaced accurate 1SHG TRP42 (0.455 → 3.678 Å). No template selector
+promotion. Readback reproduced candidate distances, both choices and
+held-out RMSD. `indole-template-01` pin
+`d7ab26364d7ff7a48675110178949ca2f4a1377df6ce4666c6930edc86cf3333`;
+separate native/template geometry findings pin
+`b88e1ee2bd426f8f2d2b845170ef508effa5393bdfb1f00cc091698411356b98`.

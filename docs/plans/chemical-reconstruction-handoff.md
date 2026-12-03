@@ -90,6 +90,10 @@ screened), but the selected primary improved only once and worsened twice.
 Retaining the original primary protects it; the small returned sets still
 missed useful alternatives on three of the four. The regional contact
 and donor controls did not establish a reliable primary selection rule.
+Ranking the same accepted poses by distance to a separately rebuilt, masked
+PDBFixer template also failed to transfer. Templates returned at 15/17
+sites; two chirality refusals are retained. The nearest eligible pose had
+higher median error than the frozen joint selector in each paired panel.
 
 **Latest source-placement result (2026-12-01):** the private source-authenticated
 FT1 and placement runners have completed three **synthetic** PHE/TYR/TRP
