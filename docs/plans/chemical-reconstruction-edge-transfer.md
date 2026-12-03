@@ -17,3 +17,31 @@ replacements, or tuning. Record site and label coverage in each arm. Bind
 both decisions before evaluating exact-name fixed-frame RMSD on the identical
 rounded distal atoms. Report paired per-site differences only where both
 arms score; no imputed scores for refusals.
+
+## Results (frozen revision `5ae3ebf`)
+
+Both arms scored **9/9 enrolled sites (9/12 screened)**, with 18 of 36 poses
+eligible in each arm (two of four on every site). Rounded distal exact-name
+RMSD in Å:
+
+| Site | Axial scaling | Least squares |
+|---|---:|---:|
+| 1AKI PHE3 | 0.3212 | 0.3204 |
+| 1AKI TYR20 | 0.0783 | 0.0799 |
+| 1AKI TRP28 | 0.2357 | 0.2325 |
+| 1CSP PHE9 | 0.1874 | 0.1875 |
+| 1CSP TRP8 | 0.4603 | 0.4563 |
+| 1CTF PHE54 | 0.0754 | 0.0750 |
+| 1PGB PHE30 | 0.1592 | 0.1578 |
+| 1PGB TYR3 | 0.2466 | 0.2401 |
+| 1PGB TRP43 | 0.1536 | 0.1379 |
+
+Fit improved seven paired scores and worsened two. The median paired change
+(fit minus axial) was −0.0014 Å; the largest absolute difference was
+0.0156 Å at 1PGB TRP43. Median RMSDs were 0.1874 and 0.1875 Å. Thus this
+cohort does not show a coverage advantage or a large typical coordinate
+gain from running the placement optimizer once both named anchors are known.
+This is not a statistical equivalence test or evidence about other anchor
+patterns. Constructor-free readback rechecked all 72 poses, the 18 selections
+and their exact-name RMSDs. `edge-transfer-01/complete.json` SHA-256:
+`0488d09bcfdad25855589d17905adfe6241b13a51bc0d38cc2d194314aae3204`.

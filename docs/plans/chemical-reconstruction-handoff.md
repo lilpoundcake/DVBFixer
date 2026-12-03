@@ -40,6 +40,9 @@ The [two-observed-atom experiment](chemical-reconstruction-observed-edge.md)
 fit only missing atoms with measured CG and CD1 held exactly fixed. It passed
 12/12 paired sites, including four fused TRPs; median distal RMSD was 0.137 Å
 versus 0.373 Å for the earlier CG-only result on the same atoms.
+On [nine transfer sites with matched anchors](chemical-reconstruction-edge-transfer.md),
+direct axial scaling also passed 9/9. Least squares changed the paired RMSD
+by a median −0.0014 Å; there was no coverage gain on this edge pattern.
 
 **Latest source-placement result (2026-12-01):** the private source-authenticated
 FT1 and placement runners have completed three **synthetic** PHE/TYR/TRP
