@@ -3,6 +3,7 @@ import json
 import numpy as np
 import pytest
 from scripts.chemical_reconstruction_fixed_edge import fit_edge
+from scripts.chemical_reconstruction_phenyl_naming import naming_choice
 from scripts.chemical_reconstruction_aromatic_inputs import MASKS
 from scripts.chemical_reconstruction_aromatic_ranking import rank_pool
 from scripts.chemical_reconstruction_aromatic_union import secondary_phe_reference
@@ -32,6 +33,13 @@ def test_axial_control_scales_only_parallel_to_edge():
     np.testing.assert_array_equal(fitted[:,1],start[:,1])
     np.testing.assert_allclose(fitted[:,0],1.02*start[:,0])
     np.testing.assert_array_equal(fitted[:2],[[0.,0.],[2.04,0.]])
+
+
+def test_phenyl_choice_uses_half_open_interval_without_forcing_an_exchange():
+    assert naming_choice(-90.,90.) == "keep"
+    assert naming_choice(90.,-90.) == "exchange"
+    assert naming_choice(89.,-89.) == "keep"
+    assert naming_choice(-91.,91.) == "neither-in-range"
 
 
 def test_secondary_phenyl_exchange_is_coupled_and_involutive():
