@@ -62,6 +62,14 @@ def test_observed_cb_anchors_geometric_start(parent, tmp_path):
     bond, = (m for m in context.metrics if m.kind == "bond" and set(m.atoms) == {cb.identity, cg.identity})
     assert cb.identity not in {o.identity for o in additions}
     assert np.linalg.norm(np.subtract(cg.angstrom, cb.angstrom)) == pytest.approx(bond.target, abs=1e-10)
+    observed_cg = np.array(cg.angstrom) + [0.07, -0.05, 0.02]
+    moved = pose.additions(geometric_start(context, pose, 0, parent, observed_cg=observed_cg))
+    ring = {a.identity:a.angstrom for a in moved if a.identity in pose.ring}
+    np.testing.assert_allclose(ring[cg.identity], observed_cg, atol=1e-10, rtol=0)
+    for atom in additions:
+        if atom.identity in ring:
+            assert np.linalg.norm(ring[atom.identity]-observed_cg) == pytest.approx(
+                np.linalg.norm(np.subtract(atom.angstrom,cg.angstrom)), abs=1e-10)
 
 
 def test_fixed_pool_and_tyr_seed_control(tmp_path):

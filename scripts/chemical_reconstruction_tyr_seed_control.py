@@ -37,7 +37,7 @@ def unit(v):
     return v/length
 
 
-def geometric_start(context, pose, label, parent="TYR", ring_degrees=0):
+def geometric_start(context, pose, label, parent="TYR", ring_degrees=0, *, observed_cg=None):
     target, = {a.component for a in context.generated}
     known = {o.identity.name: np.array(o.angstrom) for o in context.observations if o.identity.component == target}
     ca, n, c = (known[a] for a in ("CA", "N", "C"))
@@ -63,10 +63,15 @@ def geometric_start(context, pose, label, parent="TYR", ring_degrees=0):
     chi1 = (-60.,60.,180.,0.)[label % 4]
     theta = math.radians(metric("CA","CB","CG"))
     direction = -math.cos(theta)*axis + math.sin(theta)*Rotation.from_rotvec(math.radians(chi1)*axis).apply(radial)
-    cg = cb + metric("CB","CG")*direction
-    measured = torsion_degrees((n,ca,cb,cg))
-    if abs(math.remainder(measured-chi1, 360)) > 1e-8:
-        raise ValueError("chi1 construction mismatch")
+    if observed_cg is None:
+        cg = cb + metric("CB","CG")*direction
+        measured = torsion_degrees((n,ca,cb,cg))
+        if abs(math.remainder(measured-chi1, 360)) > 1e-8:
+            raise ValueError("chi1 construction mismatch")
+    else:
+        if "CB" not in known:
+            raise ValueError("fixed CG placement requires observed CB")
+        cg = np.asarray(observed_cg)
     q = {a.name: point for a, point in zip(pose.ring, pose.q, strict=True)}
 
     def outward(atom, a, b):
