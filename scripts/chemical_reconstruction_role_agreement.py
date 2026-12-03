@@ -23,6 +23,28 @@ COHORTS = {
 ZERO = "chi1-+0.json"
 
 
+def compare(cell, path, local):
+    manifest = json.loads(pinned(path/"complete.json",local["pool_sha256"]))["members"]
+    proposal = local["selected"]
+    rows = {n:json.loads(pinned(path/n,manifest[n])) for n in {ZERO,proposal}}
+    terms = packing(cell.request,rows)
+    chosen = proposal if terms[proposal]["well"] < terms[ZERO]["well"] else ZERO
+    return dict(original=ZERO, local=proposal, guarded=chosen, contacts=terms), rows
+
+
+def score_arms(cell, residue, rows, choices):
+    reference = extract_reference(cell)
+    assignments = [reference]
+    if residue in {"PHE","TYR"}:
+        assignments.append(secondary_phe_reference(reference))
+    values = {}
+    for name,row in rows.items():
+        atoms = observations(row["rounded"])
+        distances = [measure_heavy_holdout(cell.request,atoms,r)[1] for r in assignments]
+        values[name] = dict(exact=distances[0], physical=min(distances))
+    return {arm:values[choices[arm]] for arm in ("original","local","guarded")}
+
+
 def run(output):
     if git("status", "--porcelain"):
         raise ValueError("dirty research revision")
@@ -45,29 +67,13 @@ def run(output):
             choices = decisions[group][case] = {}
             for role, local in state.items():
                 path = base / f"{case}-{role}"
-                manifest = json.loads(pinned(path/"complete.json",local["pool_sha256"]))["members"]
-                proposal = local["selected"]
-                rows = {n:json.loads(pinned(path/n,manifest[n])) for n in {ZERO,proposal}}
-                terms = packing(cell.request,rows)
-                chosen = proposal if terms[proposal]["well"] < terms[ZERO]["well"] else ZERO
-                choices[role] = dict(original=ZERO, local=proposal, guarded=chosen, contacts=terms)
+                choices[role], rows = compare(cell,path,local)
                 ready[group,case,role] = cell,residue,rows
     evidence.write("decisions.json",decisions)
     scores = {}
     for (group,case,role),(cell,residue,rows) in ready.items():
-        reference = extract_reference(cell)
-        assignments = [reference]
-        if residue in {"PHE","TYR"}:
-            assignments.append(secondary_phe_reference(reference))
-        values = {}
-        for name,row in rows.items():
-            atoms = observations(row["rounded"])
-            distances = [measure_heavy_holdout(cell.request,atoms,r)[1] for r in assignments]
-            values[name] = dict(exact=distances[0], physical=min(distances))
         choices = decisions[group][case][role]
-        scores.setdefault(group,{}).setdefault(case,{})[role] = {
-            arm:values[choices[arm]] for arm in ("original","local","guarded")
-        }
+        scores.setdefault(group,{}).setdefault(case,{})[role] = score_arms(cell,residue,rows,choices)
     evidence.write("scores.json",scores)
     evidence.write("complete.json",dict(members=dict(evidence.members)))
 
