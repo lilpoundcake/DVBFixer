@@ -25,6 +25,11 @@ the four proteins, versus 1/12 for the seeded PDBFixer heavy-only comparator;
 the comparator still gave lower rounded RMSD at two TYRs. The full legacy
 pipeline was not compared.
 
+[Retained-Cβ reconstruction](chemical-reconstruction-observed-cb.md) passed
+12/12 paired PHE/TYR/TRP masks without moving observations. Distal exact-name
+RMSD improved on nine sites, with median paired change −0.026 Å. Observed
+ring atoms remain a separate unsupported placement problem.
+
 **Latest source-placement result (2026-12-01):** the private source-authenticated
 FT1 and placement runners have completed three **synthetic** PHE/TYR/TRP
 controls. See the [control results and retained manifest pins](chemical-reconstruction-source-placement-controls.md).
