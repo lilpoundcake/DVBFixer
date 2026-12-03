@@ -688,3 +688,17 @@ angle control (Å): 1LZ1 TRP34 0.894 → 1.080; 1LZA TRP62 1.091 → 0.917;
 Preserve the parameter as a research candidate only; the masked results
 do not reproduce the reference-assisted improvements. `indole-bend-control-01`
 pin `0c0c0cefa0e32c7a5a4d0ef29875643748f16bc58195619e1db719517e911a4d`.
+
+**Final masked bend comparison — protocol before inventory.** Enroll the
+third interior TRP in the original first chain of each of the five pinned
+indole-joint-02 sources (1IGD, 1LZ1, 1LZA, 1SHG, 2LZM), following the same
+occurrence and compatibility rules. Freeze literal site IDs and exclusions
+before generation; no substitutes. Regenerate the same six-angle coarse
+pool and freeze its original winner; generate exactly one 115.6° TRP pose
+from that winner with the same CB, χ1/χ2, bond lengths and branch. Use the
+unchanged raw/rounded eligibility checks. Lock every decision before RMSD
+readback. Report every screened slot, paired exact-name RMSD, unpaired
+refusals and paired medians separately from the four earlier sites.
+These are repeat structures, not an independent-structure qualification.
+Close this comparison regardless of outcome, with no refitting, fallbacks
+or production/default change.
