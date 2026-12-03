@@ -30,7 +30,9 @@ from dvbfixer.chemical_reconstruction.contracts import (
 from dvbfixer.chemical_reconstruction.heavy_conditioning import (
     HeavyConditionedRequest,
     condition_on_heavy,
+    condition_on_ring,
 )
+from dvbfixer.chemical_reconstruction.proposals import Strategy
 from dvbfixer.chemical_reconstruction.observed_peptide import compile_peptide_request_plan
 from dvbfixer.domain.structure_identity import ComponentInstanceRef, ExactAtomRef
 
@@ -68,6 +70,27 @@ def test_numeric_conditioning_is_distinct_from_source_and_preserves_both_roles()
     assert request.source_sha256 != original.source_sha256 and request.digest != original.digest
     assert not request.ownership.generated and request.original.ownership.generated
     assert any(f.code == 'completion-requires-generated-mask' for f in admit(request).findings)
+
+
+def test_ring_conditioning_binds_parent_and_preserves_fractional_context():
+    original, authority, incoming, checkpoint = parent_case(fractional=True)
+    with pytest.raises(ContractError, match="checkpoint-binding"):
+        condition_on_ring(original, checkpoint)
+    # Transport-only control; no synthetic point is claimed as a verified ring.
+    ring = replace(checkpoint, strategy=Strategy.INTERNAL)
+    base = condition_on_ring(original, ring)
+    view = compile_H(base, authority, incoming, {})
+    assert view.request.original is original
+    assert view.request.checkpoint is ring
+    assert view.request.observations == original.observations + ring.additions
+    assert view.request.connections == original.connections
+    assert view.request.allowed_fractional_atoms == original.context_policy.fractional_atoms
+    assert not original.ownership.generated & view.request.ownership.generated
+    assert not any(f.code.startswith("partial-occupancy") for f in admit(view.request).findings)
+    with pytest.raises(ContractError):
+        replace(view.request, checkpoint=replace(ring, plan_digest="0"*64))
+    with pytest.raises(ContractError):
+        replace(view.request, observations=original.observations)
 
 
 @pytest.mark.parametrize('source', ['SER', 'THR', 'PRO', 'HIS'])
