@@ -288,3 +288,20 @@ one pose at half the selected signed χ1 displacement (including zero).
 Keep χ2, backbone and ring body fixed. Use the same geometry gates;
 retain failures with no retry. Do not rank the midpoint against its endpoints
 or tune the fraction. Compare original/full/midpoint exact and physical RMSD.
+
+All 26 fixed midpoints passed. Physical medians (original/full/midpoint):
+catalog 0.824/0.703/0.876 Å, transfer 0.736/0.769/0.715 Å, series-04
+1.057/0.635/0.719 Å. Exact medians: 1.560/1.527/1.502,
+1.729/1.724/1.688, 1.549/1.711/1.580 Å. At 2CPL TYR79 the half-step
+reduced the damage (1.393 vs 2.163 Å), but remained worse than original
+(0.675 Å). Neither a conservative veto nor a half-step universally solves
+wrong-direction selection. Midpoint pin:
+`c3e2b8e24b31fb126389e3781c2fe66cbc9b1fea0b21e2be86903f5d1a4ff702`.
+
+**Prospective midpoint transfer, series 05**: use all three previously
+admitted pose-alternatives structures (1B0O, 1PYP, 1TRI), second interior
+PHE/TYR/TRP in each original first chain, nine slots with no replacement.
+Same source-only enrollment and whole-sidechain masks. Test original/full/
+fixed half-step primary, no prior or packing veto. Independently audit
+midpoints; keep refusals in denominators. Lock all arms before held-out
+scoring. Sites are new to this comparison; structures are not.
