@@ -5,6 +5,7 @@ import pytest
 from scripts.chemical_reconstruction_fixed_edge import fit_edge
 from scripts.chemical_reconstruction_phenyl_naming import naming_choice
 from scripts.chemical_reconstruction_phenyl_precision import guarded_sign
+from scripts.chemical_reconstruction_pose_alternatives import choose
 from scripts.chemical_reconstruction_aromatic_inputs import MASKS
 from scripts.chemical_reconstruction_aromatic_ranking import rank_pool
 from scripts.chemical_reconstruction_aromatic_union import secondary_phe_reference
@@ -16,6 +17,22 @@ from dvbfixer.chemical_reconstruction.cycle_source_placement import run_source_p
 from dvbfixer.chemical_reconstruction.cycle_source_pose import SourcePose
 from dvbfixer.chemical_reconstruction.cycle_source_pose_audit import audit_source_return
 from tests.test_chemical_reconstruction_source_pose import build_source
+
+
+def test_pose_alternatives_preserve_primary_and_skip_duplicate_orientations():
+    def candidate(total, chi1, chi2):
+        return dict(total=total, objective=0, movement=0, chi1=chi1, chi2=chi2)
+
+    candidates = {
+        "primary": candidate(0, -60, 90),
+        "duplicate": candidate(1, 300, -270),
+        "flip": candidate(2, -60, -90),
+        "family": candidate(3, 60, 90),
+    }
+    roles, plain = choose(dict(candidates=candidates, ranked="primary"))
+    assert roles == dict(primary="primary", alternative_chi2="flip", alternative_chi1="family")
+    assert plain == ["primary", "duplicate", "flip"]
+    assert choose(dict(candidates={}, ranked=None)) == ({}, [])
 
 
 def test_distorted_fixed_edge_only_missing_points_can_relax():
