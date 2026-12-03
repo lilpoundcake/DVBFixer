@@ -13,17 +13,18 @@ from scripts.chemical_reconstruction_aromatic_ranking import rank_accepted
 from scripts.chemical_reconstruction_cycle_runner import extract_reference, prepare_cell
 from scripts.chemical_reconstruction_distal_planes import load
 from scripts.chemical_reconstruction_local_chi1 import COHORTS, CONTROL
+from scripts.chemical_reconstruction_pose_alternatives import choose
 
 from dvbfixer.chemical_reconstruction.cycle_ft1_evidence import OwnedRun
 from dvbfixer.chemical_reconstruction.heldout_scoring import measure_heavy_holdout
 
 
-def run(output,control):
+def run(output,control,pose_roles=False):
     if git("status","--porcelain"):
         raise ValueError("shortlist readback requires frozen revision")
     evidence = OwnedRun(output)
     cohorts = CONTROL if control else COHORTS
-    evidence.write("snapshot.json",dict(cohorts=cohorts,commit=git("rev-parse","HEAD")))
+    evidence.write("snapshot.json",dict(cohorts=cohorts,commit=git("rev-parse","HEAD"),pose_roles=pose_roles))
     decisions,ready = {},{}
     for folder,pin in cohorts.items():
         base = ROOT/folder
@@ -49,6 +50,12 @@ def run(output,control):
                     raise ValueError("unexpected parent chi1")
                 reps.setdefault(label,n)
             decisions[case] = dict(single=order[:1],top3=order[:3],families=list(reps.values())[:3])
+            if pose_roles:
+                roles, plain = choose(ranked)
+                if plain != order[:3]:
+                    raise ValueError("plain shortlist drift")
+                decisions[case].update({role:[name] for role,name in roles.items()})
+                decisions[case]["returned"] = list(roles.values())
             ready[case] = cell,path,pool
     evidence.write("decisions.json",decisions)
     results = {}
@@ -65,4 +72,5 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output",type=Path)
     parser.add_argument("--control",action="store_true")
+    parser.add_argument("--pose-roles",action="store_true",help="Evaluate frozen labeled alternatives retrospectively")
     run(**vars(parser.parse_args()))
