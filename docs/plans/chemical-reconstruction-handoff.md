@@ -51,6 +51,11 @@ A [separately approved prospective naming experiment](chemical-reconstruction-ph
 applied a post-selection χ2 convention only to fully generated phenyl side
 names. Seven of ten improved and three were unchanged under strict exact-name
 scoring; one deposited naming/geometry mismatch remained. Research only.
+That result **did not generalize** in the [mask-transfer and independent
+replication](chemical-reconstruction-naming-mask-transfer.md). Constructed
+±90° poses admit frame-dependent labels, and even rounding-certified exchanges
+worsened four distal-mask replication sites while improving just one.
+Do not treat the original ten-site improvement as support for default naming.
 
 **Latest source-placement result (2026-12-01):** the private source-authenticated
 FT1 and placement runners have completed three **synthetic** PHE/TYR/TRP

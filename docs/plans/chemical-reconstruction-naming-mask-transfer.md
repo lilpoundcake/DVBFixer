@@ -78,3 +78,16 @@ library. No replacement or sparse rerun. Lock original, half-open-rule and
 guarded choices and gate geometry before reference measurement; retain all
 three strict exact-name endpoints. Compare naming within each mask, not the
 two medians across different generated atom sets.
+
+Distal-mask replication: all 10 sites passed, with identical guarded and
+unguarded choices. The five exchanges yielded **one improvement, four losses**;
+five unchanged. Median original → named RMSD was 0.161 → 2.138 Å. This
+reverses the earlier ten-site result. In a separate post-selection diagnostic,
+the same named poses had symmetry-minimum RMSD 0.063–0.371 Å. Of the four
+harmful exchanges, two deposited χ2 values were outside the interval (1LZ1
+PHE3 −98.75°, 2LZM TYR18 +92.03°); two were inside (1IGD TYR8 +86.13°,
+1SHG TYR13 −86.79°). Quantization stability on the model does not establish
+which side of the boundary the measured residue occupied. No interval or
+guard was tuned after scoring.
+`phenyl-name-replica-distal-01/complete.json`:
+`2e9c1d0fc5485e762fd80fa9d5fb81ca8cba3b51194a62209c6e1b8a9adc7250`.
