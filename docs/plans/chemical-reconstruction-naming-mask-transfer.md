@@ -91,3 +91,15 @@ which side of the boundary the measured residue occupied. No interval or
 guard was tuned after scoring.
 `phenyl-name-replica-distal-01/complete.json`:
 `2e9c1d0fc5485e762fd80fa9d5fb81ca8cba3b51194a62209c6e1b8a9adc7250`.
+
+Whole-sidechain replication also scored 10/10: one exchange improved 1IGD
+PHE35 (1.977 → 0.940 Å), nine unchanged, both naming arms identical.
+Median RMSD 1.846 → 1.790 Å. At 2LZM TYR18 the selected pose was still
+5.342 Å even after accounting for ring-side symmetry; the best eligible
+pose under that secondary measure was 0.965 Å (χ1 +60° versus the winner's
+−60°, deposited +69.6°). At 1LZ1/1LZA PHE3 the best available poses were
+1.008/1.228 Å even with symmetry; their χ1 was −60° compared with deposited
+−81.1°/−83.8°. Sampling within an already selected family and choosing the
+right family are distinct issues. No reference was used to change decisions.
+`phenyl-name-replica-whole-01/complete.json`:
+`6864d42a80a6ea3bae6691dc7f80259de4d49060dec37663c8b579f3ced7aa01`.

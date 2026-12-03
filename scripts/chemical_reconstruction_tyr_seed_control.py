@@ -37,7 +37,7 @@ def unit(v):
     return v/length
 
 
-def geometric_start(context, pose, label, parent="TYR", ring_degrees=0, *, observed_cg=None):
+def geometric_start(context, pose, label, parent="TYR", ring_degrees=0, *, observed_cg=None, chi1_offset=0):
     target, = {a.component for a in context.generated}
     known = {o.identity.name: np.array(o.angstrom) for o in context.observations if o.identity.component == target}
     ca, n, c = (known[a] for a in ("CA", "N", "C"))
@@ -61,6 +61,10 @@ def geometric_start(context, pose, label, parent="TYR", ring_degrees=0, *, obser
     axis = unit(cb-ca)
     radial = unit((n-ca)-axis*((n-ca) @ axis))
     chi1 = (-60.,60.,180.,0.)[label % 4]
+    if chi1_offset:
+        if observed_cg is not None:
+            raise ValueError("chi1 sampling requires generated CG")
+        chi1 += chi1_offset
     theta = math.radians(metric("CA","CB","CG"))
     direction = -math.cos(theta)*axis + math.sin(theta)*Rotation.from_rotvec(math.radians(chi1)*axis).apply(radial)
     if observed_cg is None:
