@@ -36,7 +36,7 @@ CG_PIN = "85cce45b8b204bbd56d277cc9b1c48d150554bf976caa786ee9144d137cc936a"
 
 
 def fit_edge(xy, length, *, axial_scale=False):
-    """First two rows are CG and CD1. Only subsequent rows are variable."""
+    """First two rows are the fixed ring anchors. Only later rows are variable."""
     axis = unit(xy[1]-xy[0])
     basis = np.array([axis, [-axis[1],axis[0]]])
     local = (xy-xy[0]) @ basis.T
@@ -58,15 +58,18 @@ def fit_edge(xy, length, *, axial_scale=False):
     return result, np.vstack((anchors,result.x.reshape(-1,2))), local, basis
 
 
-def build(case,site,prior,parent_digest,directory, *, intrinsic_root=BASE, axial_scale=False):
+def build(case,site,prior,parent_digest,directory, *, intrinsic_root=BASE, axial_scale=False, second="CD1"):
     residue, = site["targets"]
     profile = dict(parent=residue,state=residue)
     mask = MASKS[residue].split("-")[1:]
     parent = prepare_cell(site,profile,mask,None)
-    cell = prepare_cell(site,profile,[a for a in mask if a not in {"CG","CD1"}],None)
+    if second not in mask or second not in {"CD1","CE2","CZ","CH2"}:
+        raise ValueError("unqualified second ring anchor")
+    anchors = ("CG", second)
+    cell = prepare_cell(site,profile,[a for a in mask if a not in anchors],None)
     request = cell.request
     observed = {o.identity.name:o for o in request.observations if o.identity.component in request.targets}
-    fixed_edge = {observed[n].identity for n in ("CG","CD1")}
+    fixed_edge = {observed[n].identity for n in anchors}
     if (parent.request.digest != parent_digest or
             parent.request.ownership.generated != request.ownership.generated | fixed_edge or
             tuple(o for o in request.observations if o.identity not in fixed_edge) != parent.request.observations):
@@ -80,11 +83,11 @@ def build(case,site,prior,parent_digest,directory, *, intrinsic_root=BASE, axial
     branches = read_source_intrinsic(source,intrinsic_root/(case+"-intrinsic"))
     intrinsic = source.admission.intrinsic
     ring = [a.identity.name for a in intrinsic.atoms]
-    names = ["CG","CD1"] + [n for n in ring if n not in {"CG","CD1"}]
+    names = list(anchors) + [n for n in ring if n not in anchors]
     if residue == "TYR":
         names.append("OH")
-    cg,cd,cb = (np.array(observed[n].position) for n in ("CG","CD1","CB"))
-    axis = unit(cd-cg)
+    cg,tip,cb = (np.array(observed[n].position) for n in (*anchors,"CB"))
+    axis = unit(tip-cg)
     perp = unit(cb-cg-axis*((cb-cg)@axis))
     anchor_frame = np.array(observed_frame(request,cell.anchors))
     scale = median(m.target for m in intrinsic.metrics if m.kind=="bond")
@@ -100,7 +103,7 @@ def build(case,site,prior,parent_digest,directory, *, intrinsic_root=BASE, axial
             bond, = (m.target for m in problem.coverage.metrics if m.kind=="bond" and
                      {a.name for a in m.atoms}=={"OH","CZ"})
             q["OH"] = q["CZ"]-bond*unit(unit(q["CE1"]-q["CZ"])+unit(q["CE2"]-q["CZ"]))
-        result,points,start,basis = fit_edge(np.array([q[n] for n in names]),np.linalg.norm(cd-cg),
+        result,points,start,basis = fit_edge(np.array([q[n] for n in names]),np.linalg.norm(tip-cg),
                                              axial_scale=axial_scale)
         if result is None:
             left,right = np.triu_indices(len(start),1)
@@ -120,7 +123,7 @@ def build(case,site,prior,parent_digest,directory, *, intrinsic_root=BASE, axial
             audits = {}
             for phase,values in (("raw",raw),("rounded",rounded)):
                 audit = measure_cycle_geometry(problem,cell.prepared,metadata,values,phase=phase)
-                coords = {o.identity.name:o.position for o in values} | {"CG":cg,"CD1":cd}
+                coords = {o.identity.name:o.position for o in values} | {"CG":cg,second:tip}
                 body = np.array([coords[n] for n in ring])-cg
                 plane = body@frame.T@basis
                 shape = audit_planar_embedding(intrinsic.block,intrinsic.embeddings[branch.candidate],

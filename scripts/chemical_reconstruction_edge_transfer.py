@@ -23,12 +23,13 @@ from dvbfixer.chemical_reconstruction.heldout_scoring import measure_heavy_holdo
 PIN = "ff18e92bbd094070dca95f294a623d02d9c421d8e2e09ca1e529143bdb3cd423"
 
 
-def run(output):
+def run(output, anchor_pattern="edge"):
     if git("status","--porcelain"):
         raise ValueError("transfer requires clean revision")
     ledger = json.loads(pinned(ROOT/"edge-transfer-preflight-01/preflight.json",PIN))
     run = OwnedRun(output)
-    run.write("snapshot.json",dict(commit=git("rev-parse","HEAD"),ledger=ledger,ledger_sha256=PIN))
+    run.write("snapshot.json",dict(commit=git("rev-parse","HEAD"),ledger=ledger,ledger_sha256=PIN,
+                                   anchor_pattern=anchor_pattern))
     decisions, ready = {}, {}
     for case,entry in ledger.items():
         if not entry.get("admitted"):
@@ -36,6 +37,7 @@ def run(output):
             continue
         site = entry["site"]
         residue, = site["targets"]
+        second = {"edge":"CD1","chord":"CE2","distal":"CH2" if residue=="TRP" else "CZ"}[anchor_pattern]
         try:
             parent = prepare_cell(site,dict(parent=residue,state=residue),MASKS[residue].split("-")[1:],None)
             problem = compile_cycle_problem(parent.request,parent.anchors)
@@ -52,7 +54,7 @@ def run(output):
             path = output/(case+"-"+arm)
             try:
                 cell,state[arm] = build(case,site,None,parent.request.digest,path,intrinsic_root=output,
-                                        axial_scale=arm=="axial")
+                                        axial_scale=arm=="axial", second=second)
                 if state[arm]["selected"]:
                     ready[case,arm] = cell,path,state[arm]
             except Exception:
@@ -72,4 +74,5 @@ def run(output):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output",type=Path)
-    run(parser.parse_args().output)
+    parser.add_argument("--anchor-pattern",choices=("edge","chord","distal"),default="edge")
+    run(**vars(parser.parse_args()))
