@@ -184,3 +184,18 @@ Keep zero-offset controls, unchanged names and all geometry filters. Lock
 the 24 role selections before scoring. Report exact-name and symmetry-aware
 accuracy of the selected primary, best selected role, and best accepted
 local sample (oracle). These are new local searches on known sites.
+
+All 24 searches completed; 114/120 candidates were eligible. Re-read all
+120 labels, verified the offsets, zero-offset coordinate identity, choices
+and scores. Physical primary median 0.824 → 0.703 Å; best returned median
+0.824 → 0.535 Å. Three site-level best-returned values improved, one
+worsened, four unchanged. Example: 1RIS TYR33 1.406 → 0.380 Å, whereas
+2RN2 TYR28 1.027 → 1.360 Å despite retaining its original candidate.
+Exact-name primary median 1.560 → 1.527 Å; exact-name best returned median
+0.916 → 0.685 Å. `physical-alternatives-local-03` pin
+`c64b2965a2feaefe1c576987ffded281d74495a3cabd85987b96ae81458093d2`.
+
+Transfer control, frozen before dispatch: repeat the identical per-role
+search on every role of the eight-site physical replay from the other three
+structures. These sites were scored before; this tests transfer of the local
+search, not an entirely new cohort. No pooling with the catalog series.

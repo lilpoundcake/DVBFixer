@@ -12,6 +12,7 @@ from scripts.chemical_reconstruction_aromatic_union import secondary_phe_referen
 from scripts.chemical_reconstruction_cycle_runner import extract_reference, prepare_cell
 from scripts.chemical_reconstruction_distal_planes import load
 from scripts.chemical_reconstruction_local_chi1 import build_local
+from scripts.chemical_reconstruction_pose_alternatives import HISTORICAL_POOL
 
 from dvbfixer.chemical_reconstruction.cycle_ft1_evidence import OwnedRun
 from dvbfixer.chemical_reconstruction.heldout_scoring import measure_heavy_holdout
@@ -19,14 +20,16 @@ from dvbfixer.chemical_reconstruction.heldout_scoring import measure_heavy_holdo
 SOURCE_PIN = "1f1e4591ab310153beac1a9219ff92dea00501679435fcda5cf7ca499f6601e2"
 
 
-def run(output):
+def run(output, transfer=False):
     if git("status", "--porcelain"):
         raise ValueError("local role search requires frozen code")
-    base = ROOT / "physical-alternatives-03"
-    ledger = load(base, SOURCE_PIN, "snapshot.json")["ledger"]
-    parents = load(base, SOURCE_PIN, "decisions.json")
+    base = ROOT / ("physical-alternatives-replay-01" if transfer else "physical-alternatives-03")
+    pin = "d18bd365cbda517c9e4c1fed8d3fd6602365c923bf126b8a05bfdf798b9c5f23" if transfer else SOURCE_PIN
+    pool_base = HISTORICAL_POOL if transfer else base
+    ledger = load(base, pin, "snapshot.json")["ledger"]
+    parents = load(base, pin, "decisions.json")
     evidence = OwnedRun(output)
-    evidence.write("snapshot.json", dict(commit=git("rev-parse","HEAD"), source=SOURCE_PIN))
+    evidence.write("snapshot.json", dict(commit=git("rev-parse","HEAD"), source=pin))
     states, ready = {}, {}
     for case, parent in parents.items():
         if not parent.get("roles"):
@@ -35,13 +38,13 @@ def run(output):
         site = ledger[case]["site"]
         residue, = site["targets"]
         cell = prepare_cell(site, dict(parent=residue, state=residue), MASKS[residue].split("-"), None)
-        intrinsic = base / (case+"-intrinsic")
+        intrinsic = pool_base / (case+"-intrinsic")
         pinned(intrinsic / "manifest.json", parent["intrinsic_sha256"])
         roles = states[case] = {}
         for role, name in parent["roles"].items():
             path = output / f"{case}-{role}"
             try:
-                row = load(base / case, parent["pool_sha256"], name)
+                row = load(pool_base / case, parent["pool_sha256"], name)
                 roles[role] = build_local(cell, residue, case, name, row, intrinsic, path)
                 ready[case,role] = cell, path, residue
             except Exception:
@@ -66,4 +69,5 @@ def run(output):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output",type=Path)
-    run(parser.parse_args().output)
+    parser.add_argument("--transfer",action="store_true",help="Repeat on all roles of the sealed physical replay")
+    run(**vars(parser.parse_args()))
