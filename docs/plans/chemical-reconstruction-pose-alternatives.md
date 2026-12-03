@@ -118,3 +118,11 @@ exact-name RMSD, then separately compare the symmetry-aware RMSD of the
 primary, best returned and closest accepted pool member at each site.
 The last two are oracle bounds, not predictions. This comparison separates
 an inadequate pool from a selection loss without changing the model.
+
+Preflight: **0/12 admitted**, so no candidate generation or RMSD measurement.
+1TEN required explicit alternate-location selection; 1FNA and 1TIT failed
+target measured-hydrogen admission; 1TTF was refused as multi-model. These
+are the reported preflight reasons, not an exhaustive diagnosis of each PDB.
+No chains, models or records were changed. Source ledger
+`physical-alternatives-sources-02/final.json`:
+`87d0437a7709b7215ac0359fbf772bb5d28d8e1520a57805dc2bd0fabda6b800`.
