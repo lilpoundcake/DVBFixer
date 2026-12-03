@@ -146,3 +146,10 @@ Hold out the whole sidechain. These are new sites in known structures, not
 new folds. Apply the series-02 pool, role rules and endpoints unchanged.
 Bind all choices before reference scoring; compare the paired differences
 primary minus best returned and primary minus best eligible with symmetry.
+
+Preflight ledger SHA-256:
+`67d42da5410fff048cfe1d30350c79cd27f10a61e968cb5fb89a6a1a2183cca4`.
+Eight sites admitted: 1RBP PHE15/TYR90/TRP67, 1RIS TYR33, 1UBI PHE45,
+2RN2 PHE35/TYR28/TRP85. The other seven slots had no second interior
+occurrence. All five catalog proteins are retained in the denominator,
+including 1ROP with no enrolled sites.
