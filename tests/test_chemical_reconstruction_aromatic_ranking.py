@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 from scripts.chemical_reconstruction_fixed_edge import fit_edge
 from scripts.chemical_reconstruction_phenyl_naming import naming_choice
+from scripts.chemical_reconstruction_phenyl_precision import guarded_sign
 from scripts.chemical_reconstruction_aromatic_inputs import MASKS
 from scripts.chemical_reconstruction_aromatic_ranking import rank_pool
 from scripts.chemical_reconstruction_aromatic_union import secondary_phe_reference
@@ -40,6 +41,13 @@ def test_phenyl_choice_uses_half_open_interval_without_forcing_an_exchange():
     assert naming_choice(90.,-90.) == "exchange"
     assert naming_choice(89.,-89.) == "keep"
     assert naming_choice(-91.,91.) == "neither-in-range"
+
+
+@pytest.mark.parametrize(("offset","expected"), [(1.,1),(-1.,-1),(0.,0),(0.0001,0)])
+def test_phenyl_rounding_bound(offset, expected):
+    points = np.array([[0,1,0],[0,0,0],[1,0,0],[1,offset,1]])
+    assert guarded_sign(points) == expected
+    assert guarded_sign(points+[10,-3,7]) == expected
 
 
 def test_secondary_phenyl_exchange_is_coupled_and_involutive():

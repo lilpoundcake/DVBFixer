@@ -34,3 +34,47 @@ threshold, fallback, reclassification or score-based rotation. Report paired
 effects of sampling (original names) and naming (same expanded pose), and
 preserve failures. These are new orientation pools on the same masks and
 proteins; do not present this as an independent-protein replication.
+
+All twenty expanded cases were scored and the sparse labels reproduced
+byte-for-byte. Without naming, expanding the pool improved/worsened 1/2
+fixed-CG selections and 1/3 whole selections; other rounded RMSDs did not
+change. With an expanded pose fixed, naming improved/worsened 2/1 fixed-CG
+and 2/2 whole cases. Median original → named RMSD was 0.387 → 0.231 Å
+for fixed-CG and 0.580 → 0.678 Å for whole. At 1RBP PHE9 even a
+non-boundary exchange worsened the expanded fixed-CG result 0.704 → 2.017 Å.
+Four run pins (in order sparse fixed-CG, sparse whole, expanded fixed-CG,
+expanded whole): `ab586bb0cbe60308f73da8cbba21270e3cfe27ded2f5da8a0656c1b4ed7ca82e`,
+`e129bfe02562e99d2a01b784390f1461a356e1bbbf72ecee0084164554e0d38d`,
+`13ba7ce47064b29c02b3c55b0580a9e556a60f176ae27eac549790e65aa15231`,
+`1cd97b0cae64de2980e091d1f18371401476e0d01e5edfb7813e6dd00d4e2dc9`.
+
+**Separate numerical diagnostic.** Translate all atoms by (10,−7,3) Å or
+rotate 45° about each global axis in turn. At least one transform changed
+the actual swap/no-swap on 5/10 sparse sites in each mask and 3/10 expanded
+sites in each; none on the ten initial distal cases. No transform changed
+the underlying relative geometry. Raw-angle classification is not stable at
+these constructor-imposed ties.
+
+## Frozen precision-guard replication
+
+The sign of cos(χ2) is the sign of `(x×y)·(z×y)` for x=CA−CB, y=CG−CB,
+z=CDi−CG. Bound the change in each bond difference by √3 × 0.001 Å for
+arbitrary ±0.0005 Å per Cartesian coordinate per atom. Propagate via the
+triangle inequality for cross and dot products. The research implementation
+uses exact rational operations and upper bounds on norms. Exchange only if
+the original sign is provably negative and the exchanged sign provably
+positive; otherwise keep names and record both signs (0 = undetermined).
+This protects a decision from PDB quantization ambiguity; it cannot establish
+which names a depositor used. No empirically fitted angular tolerance.
+Retrospectively all sparse sites were undetermined, vs 7/10 expanded fixed-CG,
+6/10 expanded whole and 1/10 initial distal. Do not revise previous outcomes.
+
+Prospectively enroll both PHE and TYR from the five proteins that passed the
+previous independent TRP preflight: 1IGD 35/8, 1LZ1 3/20, 1LZA 3/20,
+1SHG 52/13, 2LZM 4/18, all chain A. Both lysozyme structures are related.
+All ten pass the exact new masks. Test the distal mask with the original
+expanded distal-axis library and the whole mask with the expanded CB–CG
+library. No replacement or sparse rerun. Lock original, half-open-rule and
+guarded choices and gate geometry before reference measurement; retain all
+three strict exact-name endpoints. Compare naming within each mask, not the
+two medians across different generated atom sets.

@@ -10,6 +10,7 @@ from scripts.chemical_reconstruction_aromatic_diagnosis import observations
 from scripts.chemical_reconstruction_aromatic_inputs import MASKS, pinned
 from scripts.chemical_reconstruction_aromatic_ranking import rank_accepted
 from scripts.chemical_reconstruction_cycle_runner import extract_reference, prepare_cell
+from scripts.chemical_reconstruction_phenyl_precision import guarded_sign
 
 from dvbfixer.chemical_reconstruction.cycle_audit import measure_cycle_geometry, round_cycle_additions
 from dvbfixer.chemical_reconstruction.cycle_contract import compile_cycle_problem
@@ -84,6 +85,12 @@ def verify(output,pin):
         arms = {"original":selected}
         if passed:
             arms["convention"] = named
+        if snapshot.get("replication"):
+            signs = [guarded_sign([points[n] for n in ("CA","CB","CG",tip)]) for tip in ("CD1","CD2")]
+            if signs != state["signs"] or (signs==[-1,1]) != state["guarded_exchange"]:
+                raise ValueError("precision guard mismatch")
+            if signs != [-1,1] or passed:
+                arms["guarded"] = named if signs == [-1,1] else selected
         if scores[case].keys() != arms.keys():
             raise ValueError("arm coverage mismatch")
         for arm,row in arms.items():
