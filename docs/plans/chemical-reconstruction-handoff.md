@@ -30,6 +30,12 @@ pipeline was not compared.
 RMSD improved on nine sites, with median paired change −0.026 Å. Observed
 ring atoms remain a separate unsupported placement problem.
 
+The [one-observed-ring-atom private follow-up](chemical-reconstruction-observed-cg.md)
+placed the named CG of the intact body at its measured coordinate on all
+twelve sites. Ten distal RMSDs improved. With two observed ring atoms,
+CG/CD1, none of the retained bodies has exactly the measured edge length:
+the one-point rigid placement result cannot be extended unchanged.
+
 **Latest source-placement result (2026-12-01):** the private source-authenticated
 FT1 and placement runners have completed three **synthetic** PHE/TYR/TRP
 controls. See the [control results and retained manifest pins](chemical-reconstruction-source-placement-controls.md).
