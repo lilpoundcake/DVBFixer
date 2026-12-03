@@ -227,3 +227,19 @@ heavy-atom contact well is strictly lower; ties keep the original. No new
 parameters, no training or cutoff. Freeze both cohorts' decisions before
 reference access. Compare to original and unguarded local, with primary and
 best-returned, exact-name and symmetry-aware endpoints reported separately.
+
+The veto retained the original in three of 16 proposed catalog changes and
+three of 17 transfer changes. On catalog it changed no primary or best-of-set
+RMSD. On transfer it restored both 1B0O TYR20 and 1TRI TYR101 primary
+accuracy, but primary physical median remained 0.769 Å (original 0.736 Å).
+Best-returned physical median 0.607 → 0.590 Å. Do not select by these
+post-hoc examples. Pin `e156b5c871d58f864000652a554c0f6574f5a23461799ec1a4f8dff6bd030506`.
+
+**New-site primary prediction test.** Before screening, freeze the four
+structures of the earlier packing panel, 1GCS/1HNG/1REI/2CPL. Use the
+second interior occurrence per PHE/TYR/TRP in each original first chain
+(12 slots, retain absences). Evaluate whole sidechains with the six-angle
+geometric pool. No alternatives here: compare just original primary, its
+frozen role-local refinement, and the same contact-well veto. Lock all
+decisions before scoring exact-name and symmetry-aware RMSD. Same source
+structures as the earlier packing study, different sites; no replacements.
