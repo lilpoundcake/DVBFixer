@@ -36,6 +36,11 @@ twelve sites. Ten distal RMSDs improved. With two observed ring atoms,
 CG/CD1, none of the retained bodies has exactly the measured edge length:
 the one-point rigid placement result cannot be extended unchanged.
 
+The [two-observed-atom experiment](chemical-reconstruction-observed-edge.md)
+fit only missing atoms with measured CG and CD1 held exactly fixed. It passed
+12/12 paired sites, including four fused TRPs; median distal RMSD was 0.137 Å
+versus 0.373 Å for the earlier CG-only result on the same atoms.
+
 **Latest source-placement result (2026-12-01):** the private source-authenticated
 FT1 and placement runners have completed three **synthetic** PHE/TYR/TRP
 controls. See the [control results and retained manifest pins](chemical-reconstruction-source-placement-controls.md).
