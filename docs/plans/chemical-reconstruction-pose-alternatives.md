@@ -380,3 +380,29 @@ none; retain frozen ordering within each class. No pose translation, new H
 output, water/sidechain inference or energy interpretation. Bind choices
 before measuring RMSD and checking whether the deposited indole satisfies
 the same geometric criterion. This does not assign hydrogen bonds.
+
+On the nine-site panel the contact preference changed three stored poses:
+two physical RMSDs fell (1GCS TRP68 2.463 → 2.363 Å, 1PYP TRP99
+2.735 → 2.228 Å) and one rose (1HNG TRP32 1.039 → 1.714 Å). Neither
+improved site had this contact in the deposited geometry. The worsened
+1HNG pose *did* identify the deposited carbonyl partner. For 1TRI TRP90
+no eligible same-family candidate met the criterion, so it could not help.
+On the separate four packing TRPs one changed: 1GCS TRP42 worsened
+0.682 → 1.063 Å despite recovering the deposited partner. Across both
+panels the selected pose matched all
+three native-positive partners, yet two of those poses worsened. Partner
+identity is insufficient to identify the best whole-ring geometry.
+Post-hoc local search at 1HNG TRP32 found a −15° χ1 pose with the same
+partner and 0.442 Å RMSD, without changing the original χ2. Keep the
+contact as a diagnostic only. `trp-donor-01` pin
+`6343d6a1d3e6f93f376ec3ecf9ad45bfee39abbb0b596ec2607d4f330faa0329`;
+local readback `0fdba240caa74fd1c6aae3fb835db47fde155dafd664c968fbf91ae5f8313f9e`.
+
+**Joint indole search, fixed before dispatch.** On the same nine and four
+sites (report separately), take the frozen primary and, when available, the
+highest frozen-ranked accepted equal-χ1/opposite-χ2 orientation. No substitute
+for an absent partner. Around each seed use the Cartesian product of χ1
+and ring offsets {0,−15,+15}°. Preserve the two zero-offset controls;
+rank all eligible rows by unchanged overlap+χ, with no prior or virtual donor
+preference. Report primary, achieved selection and oracle best separately.
+Retain raw/rounded geometry refusals. These are new poses on old sites.
