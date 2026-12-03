@@ -620,3 +620,13 @@ only 0.052 Å shape RMSD. This localizes the residual to placement rather
 than indole distortion, without identifying which anchor or bond angle
 caused the displacement. All previous per-start RMSDs reproduced exactly.
 Ring diagnostic pin: `1e8d456e3bfd62ba040213c9d67604adbd3b3d0b55e69b23372634d6aab7d7e9`.
+
+**Attachment-frame localization (reference-assisted only).** Use the same
+matched-angle start and nine ring atoms as the ring partition. Compare
+original ring RMSD with two independent rigid transfers: express the ring
+in the model N–CA–CB frame and transport into the corresponding deposited
+frame at CB, or use CA–CB–CG frames at CG instead. Origin is the last
+atom, x follows the last bond and z is the plane normal from the ordered
+bonds. No least-squares fitting. Compare per-panel median RMSD and paired
+improvements/worsenings; neither transfer is guaranteed to improve. The
+deposited CB and CG were withheld, so neither transfer is a predictor.

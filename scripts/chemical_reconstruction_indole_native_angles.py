@@ -48,7 +48,37 @@ def ring_error_terms(matched, target):
                 orientation_mse=float(max(0.,centered-shape)))
 
 
-def measure_seed(directory, state, fixed, reference, ring_partition):
+def attachment_replay(model, native):
+    """Transport a rigid ring between local frames, without fitting ring atoms."""
+    names = ("CG", "CD1", "CD2", "NE1", "CE2", "CE3", "CZ2", "CZ3", "CH2")
+    ring = np.array([model[n] for n in names])
+    target = np.array([native[n] for n in names])
+
+    def frame(points, a, b, c):
+        x = points[c] - points[b]
+        x = x / np.linalg.norm(x)
+        z = np.cross(points[b] - points[a], x)
+        z = z / np.linalg.norm(z)
+        basis = np.stack((x, np.cross(z, x), z))
+        if not np.isclose(np.linalg.det(basis), 1., atol=1e-12, rtol=0):
+            raise ValueError("unusable attachment frame")
+        return basis
+
+    def errors(coords):
+        diff = coords - target
+        return dict(ring_rmsd=float(np.sqrt(np.mean(np.sum(diff**2, axis=1)))),
+                    centroid=float(np.linalg.norm(diff.mean(axis=0))))
+
+    result = {"original": errors(ring)}
+    for label, atoms in (("CB", ("N","CA","CB")), ("CG", ("CA","CB","CG"))):
+        anchor = atoms[-1]
+        local = (ring - model[anchor]) @ frame(model,*atoms).T
+        moved = native[anchor] + local @ frame(native,*atoms)
+        result[label] = errors(moved)
+    return result
+
+
+def measure_seed(directory, state, fixed, reference, ring_partition, attachments=False):
     def raw(label):
         row = load(directory, state["pool_sha256"], label)
         return {o.identity: o.position for o in observations(row["raw"])}
@@ -96,10 +126,13 @@ def measure_seed(directory, state, fixed, reference, ring_partition):
         if not math.isclose(sum(terms.values()),np.sum((matched[ring]-target[ring])**2)/9,abs_tol=1e-12):
             raise ValueError("ring mean square error decomposition failed")
         result["ring"] = terms
+    if attachments:
+        model = fixed | {i.name: xyz for i,xyz in zip(ids,matched)}
+        result["attachments"] = attachment_replay(model,{n:np.asarray(p) for n,p in native.items()})
     return result
 
 
-def run(output,ring_partition=False):
+def run(output,ring_partition=False,attachments=False):
     evidence = OwnedRun(output)
     evidence.write("source.json", dict(panels=PANELS))
     results = {}
@@ -122,7 +155,7 @@ def run(output,ring_partition=False):
                      if o.identity.component in cell.request.targets}
             reference = {o.identity:o.position for o in extract_reference(cell)}
             results[case] = {role:measure_seed(parent/(key.replace("/","_")+"-"+role),state[role],
-                                               fixed,reference,ring_partition) for role in state["seeds"]}
+                                               fixed,reference,ring_partition,attachments) for role in state["seeds"]}
     evidence.write("diagnostic.json",results)
     evidence.write("complete.json",dict(members=dict(evidence.members)))
 
@@ -131,4 +164,5 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output",type=Path)
     parser.add_argument("--ring-partition",action="store_true")
+    parser.add_argument("--attachments",action="store_true")
     run(**vars(parser.parse_args()))
