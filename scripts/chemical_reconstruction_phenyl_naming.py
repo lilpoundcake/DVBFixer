@@ -12,13 +12,15 @@ from scripts.chemical_reconstruction_aromatic_inputs import MASKS, pinned
 from scripts.chemical_reconstruction_aromatic_union import secondary_phe_reference
 from scripts.chemical_reconstruction_cycle_runner import extract_reference, prepare_cell
 from scripts.chemical_reconstruction_fixed_edge import build
+from scripts.chemical_reconstruction_fixed_cg import build_pool
+from scripts.chemical_reconstruction_tyr_transfer import start_pool
 
 from dvbfixer.chemical_reconstruction.cycle_audit import measure_cycle_geometry, round_cycle_additions
 from dvbfixer.chemical_reconstruction.cycle_contract import compile_cycle_problem
 from dvbfixer.chemical_reconstruction.cycle_ft1_evidence import OwnedRun
 from dvbfixer.chemical_reconstruction.cycle_s1_admission import compile_s1_admission
 from dvbfixer.chemical_reconstruction.cycle_source import bind_cycle_source
-from dvbfixer.chemical_reconstruction.cycle_source_intrinsic import PlacementSource, run_source_intrinsic
+from dvbfixer.chemical_reconstruction.cycle_source_intrinsic import PlacementSource, read_source_intrinsic, run_source_intrinsic
 from dvbfixer.chemical_reconstruction.cycle_topology_plan import compile_cycle_topology_plan
 from dvbfixer.chemical_reconstruction.heldout_scoring import measure_heavy_holdout
 from dvbfixer.chemical_reconstruction.measurement import torsion_degrees
@@ -34,12 +36,12 @@ def naming_choice(original, exchanged):
     return "neither-in-range"
 
 
-def experiment(output):
+def experiment(output, mask_type="distal"):
     if git("status","--porcelain"):
         raise ValueError("naming experiment requires frozen code")
     ledger = json.loads(pinned(ROOT/"phenyl-naming-sources-01/preflight.json",PIN))
     run = OwnedRun(output)
-    run.write("snapshot.json",dict(commit=git("rev-parse","HEAD"),ledger=ledger,ledger_sha256=PIN))
+    run.write("snapshot.json",dict(commit=git("rev-parse","HEAD"),ledger=ledger,ledger_sha256=PIN,mask_type=mask_type))
     decisions, ready = {}, {}
     for case,entry in ledger.items():
         if not entry.get("admitted"):
@@ -51,7 +53,8 @@ def experiment(output):
             residue, = site["targets"]
             if residue not in {"PHE","TYR"}:
                 raise ValueError("not a phenyl target")
-            parent = prepare_cell(site,dict(parent=residue,state=residue),MASKS[residue].split("-")[1:],None)
+            mask = MASKS[residue].split("-")
+            parent = prepare_cell(site,dict(parent=residue,state=residue),mask if mask_type=="whole" else mask[1:],None)
             problem = compile_cycle_problem(parent.request,parent.anchors)
             topology = compile_cycle_topology_plan(problem)
             source = PlacementSource(problem,parent.prepared,bind_cycle_source(problem,parent.prepared),
@@ -60,8 +63,17 @@ def experiment(output):
             run_source_intrinsic(source,directory)
             state["intrinsic_sha256"] = sha((directory/"manifest.json").read_bytes())
             path = output/case
-            cell,pool = build(case,site,None,parent.request.digest,path,intrinsic_root=output,
-                              axial_scale=True,second="CZ",plane_offsets=(0,30,60,90,120,150))
+            if mask_type=="distal":
+                cell,pool = build(case,site,None,parent.request.digest,path,intrinsic_root=output,
+                                  axial_scale=True,second="CZ",plane_offsets=(0,30,60,90,120,150))
+            elif mask_type=="fixed-cg":
+                cell,pool = build_pool(case,site,dict(request=parent.request.digest),path,intrinsic_root=output)
+            else:
+                cell = parent
+                decision,_ = start_pool(source,read_source_intrinsic(source,directory),"geometric",case,path,residue)
+                ranking = decision["ranking"]
+                pool = dict(selected=ranking["ranked"],eligible=len(ranking["candidates"]),
+                            pool_sha256=sha((path/"complete.json").read_bytes()))
             state.update(pool)
             if not pool["selected"]:
                 continue
@@ -78,6 +90,9 @@ def experiment(output):
             points = fixed | {a.identity.name:a.position for a in raw}
             angles = [torsion_degrees(tuple(points[k] for k in ("CA","CB","CG",tip))) for tip in ("CD1","CD2")]
             choice = naming_choice(*angles)
+            rounded_points = fixed | {a.identity.name:a.position for a in rounded}
+            rounded_angles = [torsion_degrees(tuple(rounded_points[k] for k in ("CA","CB","CG",tip)))
+                              for tip in ("CD1","CD2")]
             named = secondary_phe_reference(raw) if choice=="exchange" else raw
             named_rounded = round_cycle_additions(named)
             problem = compile_cycle_problem(cell.request,cell.anchors)
@@ -85,7 +100,8 @@ def experiment(output):
             audits = {phase:measure_cycle_geometry(problem,cell.prepared,metadata,atoms,phase=phase)
                       for phase,atoms in (("raw",named),("rounded",named_rounded))}
             passed = all(a.passed for a in audits.values())
-            state.update(choice=choice,chi2=angles,named_geometry_passed=passed)
+            state.update(choice=choice,chi2=angles,named_geometry_passed=passed,
+                         rounded_choice=naming_choice(*rounded_angles),rounded_chi2=rounded_angles)
             run.write(case+"-naming.json",dict(raw=named,rounded=named_rounded,audits=audits))
             ready[case] = cell,rounded,named_rounded if passed else None
         except Exception:
@@ -104,4 +120,5 @@ def experiment(output):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output",type=Path)
-    experiment(parser.parse_args().output)
+    parser.add_argument("--mask-type",choices=("distal","fixed-cg","whole"),default="distal")
+    experiment(**vars(parser.parse_args()))

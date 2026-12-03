@@ -34,7 +34,7 @@ BASE = ROOT/"aromatic-fixed-cb-01"
 PIN = "23b5759bbb67c04419cf900680259743128c20acabce09fac2a642bfd1270f57"
 
 
-def build_pool(case, site, prior, directory):
+def build_pool(case, site, prior, directory, *, intrinsic_root=BASE):
     residue, = site["targets"]
     profile = dict(parent=residue,state=residue)
     mask = MASKS[residue].removeprefix("CB-").split("-")
@@ -52,7 +52,7 @@ def build_pool(case, site, prior, directory):
     topology = compile_cycle_topology_plan(base)
     source = PlacementSource(base,parent.prepared,bind_cycle_source(base,parent.prepared),
                              topology,compile_s1_admission(base,topology))
-    branches = read_source_intrinsic(source,BASE/(case+"-intrinsic"))
+    branches = read_source_intrinsic(source,intrinsic_root/(case+"-intrinsic"))
     pool = OwnedRun(directory)
     rows = []
     for i,record in enumerate(branches):

@@ -21,7 +21,9 @@ def verify(output,pin):
     members = json.loads(pinned(output/"complete.json",pin))["members"]
     def load(name):
         return json.loads(pinned(output/name,members[name]))
-    ledger = load("snapshot.json")["ledger"]
+    snapshot = load("snapshot.json")
+    ledger = snapshot["ledger"]
+    retained = {"distal":{"CB","CG","CZ"}, "fixed-cg":{"CB","CG"}, "whole":set()}[snapshot.get("mask_type","distal")]
     decisions,scores = load("decisions.json"),load("scores.json")
     scored = set()
     if ledger.keys() != decisions.keys():
@@ -36,7 +38,7 @@ def verify(output,pin):
             continue
         site = entry["site"]
         residue, = site["targets"]
-        mask = [a for a in MASKS[residue].split("-") if a not in {"CB","CG","CZ"}]
+        mask = [a for a in MASKS[residue].split("-") if a not in retained]
         cell = prepare_cell(site,dict(parent=residue,state=residue),mask,None)
         path = output/case
         pool = json.loads(pinned(path/"complete.json",state["pool_sha256"]))["members"]
@@ -53,7 +55,8 @@ def verify(output,pin):
         original = {o.identity.name:o.position for o in observations(selected["raw"])}
         if set(mask) != original.keys() or known.keys() & original.keys():
             raise ValueError("fixed atom or mask mismatch")
-        angles = [torsion_degrees((known["CA"],known["CB"],known["CG"],original[n])) for n in ("CD1","CD2")]
+        points = known | original
+        angles = [torsion_degrees((points["CA"],points["CB"],points["CG"],original[n])) for n in ("CD1","CD2")]
         change = not -90 <= angles[0] < 90 and -90 <= angles[1] < 90
         choice = "exchange" if change else "keep" if -90 <= angles[0] < 90 else "neither-in-range"
         if state["choice"] != choice or angles != state["chi2"]:
