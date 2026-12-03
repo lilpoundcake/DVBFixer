@@ -199,3 +199,22 @@ Transfer control, frozen before dispatch: repeat the identical per-role
 search on every role of the eight-site physical replay from the other three
 structures. These sites were scored before; this tests transfer of the local
 search, not an entirely new cohort. No pooling with the catalog series.
+
+The transfer run completed all 24 role searches; 114/120 candidates were
+eligible. Readback reproduced all offsets, exact zero-offset controls,
+role decisions and RMSDs. With symmetry, primary median RMSD went from
+0.736 to 0.769 Å. For the best of the three returned roles the median
+went from 0.610 to 0.607 Å (two sites improved, three worsened, three
+unchanged). The best eligible local sample had median 0.516 Å, an oracle
+bound only. With exact names, primary median was 1.729 → 1.724 Å and best
+returned was 1.593 → 1.603 Å.
+
+1PYP TYR2 demonstrates a real sampling gain: best returned physical RMSD
+2.277 → 0.738 Å, below the original full-pool bound of 2.199 Å. For 1TRI
+TYR101 the old best returned was 0.952 Å, the local pool included 0.809 Å,
+but the new best returned was 1.541 Å. Thus keeping the original candidate
+in the pool did not protect its accuracy when re-ranking. Finer χ1 sampling
+can help; the current selector did not reliably turn this into better
+primary predictions across structures. Keep it research-only.
+`physical-alternatives-local-transfer-01/complete.json`:
+`daae637e21494cd00f7ca66eda0cecdbfe5d1e9d9356c877c4a44f018d8f5417`.

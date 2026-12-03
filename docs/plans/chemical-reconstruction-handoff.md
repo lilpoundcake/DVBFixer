@@ -68,6 +68,12 @@ The private alternative runner now groups PHE/TYR planes modulo 180° on
 the seeded grid and records the coupled name exchange as metadata. Eight
 historical sets were reclassified; the next five-structure screen admitted
 0/15 sites and provides no independent accuracy evidence.
+Two later physical-pose screens and fixed-role χ1 follow-ups are recorded in
+the [pose-alternatives study](chemical-reconstruction-pose-alternatives.md).
+The compatibility catalog scored eight new sites in four previously admitted
+structures (15 screened). Local χ1 sampling lowered primary median physical
+RMSD there, but not on the separate eight-site transfer control. Selection
+can discard a better retained original. Do not promote the local policy.
 
 **Latest source-placement result (2026-12-01):** the private source-authenticated
 FT1 and placement runners have completed three **synthetic** PHE/TYR/TRP
