@@ -35,12 +35,17 @@ CG = ROOT/"aromatic-fixed-cg-01"
 CG_PIN = "85cce45b8b204bbd56d277cc9b1c48d150554bf976caa786ee9144d137cc936a"
 
 
-def fit_edge(xy, length):
+def fit_edge(xy, length, *, axial_scale=False):
     """First two rows are CG and CD1. Only subsequent rows are variable."""
     axis = unit(xy[1]-xy[0])
     basis = np.array([axis, [-axis[1],axis[0]]])
     local = (xy-xy[0]) @ basis.T
     anchors = np.array([[0.,0.],[length,0.]])
+    if axial_scale:
+        points = local.copy()
+        points[:,0] *= length/local[1,0]
+        points[:2] = anchors
+        return None, points, local, basis
     i,j = np.triu_indices(len(xy),1)
     desired = np.linalg.norm(local[i]-local[j],axis=1)
 
@@ -53,7 +58,7 @@ def fit_edge(xy, length):
     return result, np.vstack((anchors,result.x.reshape(-1,2))), local, basis
 
 
-def build(case,site,prior,parent_digest,directory):
+def build(case,site,prior,parent_digest,directory, *, intrinsic_root=BASE, axial_scale=False):
     residue, = site["targets"]
     profile = dict(parent=residue,state=residue)
     mask = MASKS[residue].split("-")[1:]
@@ -72,7 +77,7 @@ def build(case,site,prior,parent_digest,directory):
     base = compile_cycle_problem(parent.request,parent.anchors)
     topo = compile_cycle_topology_plan(base)
     source = PlacementSource(base,parent.prepared,bind_cycle_source(base,parent.prepared),topo,compile_s1_admission(base,topo))
-    branches = read_source_intrinsic(source,BASE/(case+"-intrinsic"))
+    branches = read_source_intrinsic(source,intrinsic_root/(case+"-intrinsic"))
     intrinsic = source.admission.intrinsic
     ring = [a.identity.name for a in intrinsic.atoms]
     names = ["CG","CD1"] + [n for n in ring if n not in {"CG","CD1"}]
@@ -95,14 +100,23 @@ def build(case,site,prior,parent_digest,directory):
             bond, = (m.target for m in problem.coverage.metrics if m.kind=="bond" and
                      {a.name for a in m.atoms}=={"OH","CZ"})
             q["OH"] = q["CZ"]-bond*unit(unit(q["CE1"]-q["CZ"])+unit(q["CE2"]-q["CZ"]))
-        result,points,start,basis = fit_edge(np.array([q[n] for n in names]),np.linalg.norm(cd-cg))
+        result,points,start,basis = fit_edge(np.array([q[n] for n in names]),np.linalg.norm(cd-cg),
+                                             axial_scale=axial_scale)
+        if result is None:
+            left,right = np.triu_indices(len(start),1)
+            delta = np.linalg.norm(points[left]-points[right],axis=1)-np.linalg.norm(start[left]-start[right],axis=1)
+            objective = float(delta@delta)
+            solver = None
+        else:
+            objective = float(2*result.cost)
+            solver = dict(success=result.success,message=result.message,nfev=result.nfev)
         for sign in (-1,1):
             frame = np.array([axis,sign*perp])
             xyz = dict(zip(names,cg+points@frame,strict=True))
             raw = tuple(Observation(a,elements[a],tuple(map(float,xyz[a.name])),Unit.ANGSTROM)
                         for a in sorted(request.ownership.generated))
             rounded = round_cycle_additions(raw)
-            findings = [] if result.success else ["solver-failure"]
+            findings = ["solver-failure"] if solver and not solver["success"] else []
             audits = {}
             for phase,values in (("raw",raw),("rounded",rounded)):
                 audit = measure_cycle_geometry(problem,cell.prepared,metadata,values,phase=phase)
@@ -119,15 +133,14 @@ def build(case,site,prior,parent_digest,directory):
                     findings.append(phase+"-cube")
             name = f"edge-{i}-{sign}.json"
             pool.write(name,dict(raw=raw,rounded=rounded,audits=audits,findings=findings,
-                status="rejected" if findings else "accepted",objective=float(2*result.cost),
-                movement=float(np.linalg.norm(points[2:]-start[2:])),solver=dict(success=result.success,
-                message=result.message,nfev=result.nfev)))
+                status="rejected" if findings else "accepted",objective=objective,
+                movement=float(np.linalg.norm(points[2:]-start[2:])),solver=solver))
             rows.append((name,json.loads(pinned(directory/name,pool.members[name]))))
     pool.write("complete.json",dict(members=dict(pool.members)))
     decision = rank_accepted(request,rows)
     return cell,dict(selected=decision["ranked"],eligible=len(decision["candidates"]),attempted=len(rows),
                      pool_sha256=pool.members["complete.json"],masked_sha256=sha(masked),
-                     request=request.digest,prior=prior["selected"])
+                     request=request.digest,prior=prior["selected"] if prior else None)
 
 
 def run(output):

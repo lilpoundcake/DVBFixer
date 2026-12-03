@@ -25,6 +25,15 @@ def test_distorted_fixed_edge_only_missing_points_can_relax():
     assert np.linalg.norm(solver.fun) >= .02-1e-12  # immutable anchor mismatch
 
 
+def test_axial_control_scales_only_parallel_to_edge():
+    template = np.array([[2., 1.], [2., 3.], [3., 2.], [1., 4.]])
+    solver, fitted, start, _ = fit_edge(template, 2.04, axial_scale=True)
+    assert solver is None
+    np.testing.assert_array_equal(fitted[:,1],start[:,1])
+    np.testing.assert_allclose(fitted[:,0],1.02*start[:,0])
+    np.testing.assert_array_equal(fitted[:2],[[0.,0.],[2.04,0.]])
+
+
 def test_secondary_phenyl_exchange_is_coupled_and_involutive():
     from tests.test_chemical_reconstruction_cycle_audit import source_fixture
 
