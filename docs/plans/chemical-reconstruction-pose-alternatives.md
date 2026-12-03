@@ -243,3 +243,25 @@ geometric pool. No alternatives here: compare just original primary, its
 frozen role-local refinement, and the same contact-well veto. Lock all
 decisions before scoring exact-name and symmetry-aware RMSD. Same source
 structures as the earlier packing study, different sites; no replacements.
+
+All ten admitted sites scored; 1REI and 2CPL had no second interior TRP.
+All 50 local candidates were eligible. Against original, unguarded local
+improved/worsened/tied 5/3/2 and guarded 3/2/5 for both endpoints. Median
+physical RMSD (original/local/guarded) 1.057/0.635/1.013 Å; median paired
+change relative to original −0.155 Å local and 0.000 Å guarded. Exact-name
+medians were 1.549/1.711/1.419 Å (paired changes −0.048/0.000 Å). A change
+in the median across sites is not the median of within-site changes.
+
+Of eight displacements proposed, the guard vetoed three: it prevented the
+1HNG PHE42 loss (1.092 → 1.808 Å) but discarded improvements for 1GCS PHE11
+(1.133 → 0.417 Å) and 1HNG TRP32 (1.039 → 0.442 Å). It accepted the
+2CPL TYR79 loss (0.675 → 2.163 Å). A post-decision check found a 0.565 Å
+candidate at +15° in that same pool; both criteria favored −30°. Thus the
+prior two rescued examples did not establish a reliable acceptance rule.
+Do not install this veto or change the default ranking.
+
+Source ledger `9760d24d8bd0a1d1190d1b8ac422179f590032b9db43139283162ead254ceacd`;
+`physical-primary-04/complete.json`
+`3b8432074f107f789b746aad88fca11252a047e5af5e7fd57db2edcbaa1dbbe7`;
+separate diagnostic `physical-primary-local-bound-04/complete.json`
+`7ee459a94d65a557cc5bcf0f4303af39d33c50e0fb797892efa211c4c39aa4bb`.

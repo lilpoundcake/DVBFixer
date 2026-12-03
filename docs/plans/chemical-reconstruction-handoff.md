@@ -74,6 +74,10 @@ The compatibility catalog scored eight new sites in four previously admitted
 structures (15 screened). Local χ1 sampling lowered primary median physical
 RMSD there, but not on the separate eight-site transfer control. Selection
 can discard a better retained original. Do not promote the local policy.
+The contact-well veto on local χ1 changes did not resolve this on ten
+prospectively selected sites (12 screened): three vetoes prevented one
+loss but also suppressed two gains. See the primary-only comparison in
+the same study; retain unmodified primary selection.
 
 **Latest source-placement result (2026-12-01):** the private source-authenticated
 FT1 and placement runners have completed three **synthetic** PHE/TYR/TRP
