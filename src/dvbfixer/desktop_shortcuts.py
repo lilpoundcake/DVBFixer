@@ -76,6 +76,14 @@ def install_desktop_shortcut(prefix: Path, *, home: Path | None = None, platform
         f"exec {shlex.quote(str(python))} -m dvbfixer.cli gui \"$@\"\n"
     ).encode()
     if selected == "darwin":
+        # Finder activates the existing bundle process on a second click.
+        # Keep the long-running CLI supervisor outside that process so each
+        # click reaches the launcher's existing-server/browser path.
+        script = (
+            "#!/bin/sh\n# DVBFIXER_DESKTOP_LAUNCHER_V2\n"
+            f"/usr/bin/nohup {shlex.quote(str(python))} -m dvbfixer.cli gui \"$@\" "
+            "</dev/null >/dev/null 2>&1 &\n"
+        ).encode()
         app = home / "Applications" / f"{name}-{key}.app"
         if app.is_symlink():
             raise GuiLaunchError(f"Refusing shortcut symlink: {app}")
