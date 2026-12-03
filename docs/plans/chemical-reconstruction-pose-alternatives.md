@@ -370,3 +370,13 @@ decisions because χ1=300° was outside its signed input range. The corrected
 call uses its equivalent −60° with byte-identical input queries; both run
 directories remain retained. Completed `trp-chi2-choice-02` pin:
 `1546b1545943f38341665417496535fafed89e1ea8b10e3a19f005e3d569a4db`.
+
+**Fixed indole donor geometry control, retrospective.** Same nine TRPs plus
+the four earlier packing TRPs as a separate transfer panel. Keep original
+χ1 and eligibility. Put a virtual H at 1 Å on the outward NE1 bisector
+between CD1/CE2; count only external canonical protein backbone O with fixed
+unit-occupancy C and O. Prefer any H···O <2.5 Å and N–H···O >120° over
+none; retain frozen ordering within each class. No pose translation, new H
+output, water/sidechain inference or energy interpretation. Bind choices
+before measuring RMSD and checking whether the deposited indole satisfies
+the same geometric criterion. This does not assign hydrogen bonds.

@@ -1,9 +1,11 @@
 import json
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
 from scipy.spatial.transform import Rotation
 from scripts.chemical_reconstruction_chi1_bound import axial_bound
+from scripts.chemical_reconstruction_trp_donor import directed_contacts
 from scripts.chemical_reconstruction_fixed_edge import fit_edge
 from scripts.chemical_reconstruction_phenyl_naming import naming_choice
 from scripts.chemical_reconstruction_phenyl_precision import guarded_sign
@@ -51,6 +53,13 @@ def test_pose_alternatives_preserve_primary_and_skip_duplicate_orientations():
     candidates["tilted"] = candidate(4, -60, 60)
     assert choose(ranking, "TYR")[0]["alternative_chi2"] == "tilted"
     assert choose(dict(candidates={}, ranked=None), "PHE") == ({}, [])
+
+
+def test_virtual_indole_h_uses_both_angular_direction_and_distance():
+    points = {"NE1":(0,0,0),"CD1":(-1,1,0),"CE2":(-1,-1,0)}
+    acceptors = [SimpleNamespace(position=np.array(p),identity=i) for i,p in enumerate(
+        [(3.2,0,0), (3.5,0,0), (1.,2.,0), (-1.,0,0)])]
+    assert directed_contacts(points,acceptors) == [0]
 
 
 def test_distorted_fixed_edge_only_missing_points_can_relax():
