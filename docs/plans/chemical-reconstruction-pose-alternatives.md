@@ -566,3 +566,11 @@ no offsets pair. Within that start use its unchanged frozen local winner.
 Report all sites against frozen joint selection, with no best-of-two arm
 or prospective claim. This tests whether one unusually favorable local
 offset, rather than a consistent orientation preference, drove the errors.
+
+The matched comparison changed 2/17 labels: it avoided the harmful flip on
+1LZA TRP62 (3.117 → 1.091 Å) but reversed a useful flip on 1PYP TRP99
+(1.141 → 2.735 Å). The other 15 labels, including 1TRI TRP90 and 1HNG TRP7,
+were identical. Panel medians therefore stayed 0.809/0.583/0.764 Å.
+Do not substitute median paired score for the primary selector.
+Pins: `b68ae2dad0771d220c01d129694a90adb37a30690e1a6909f0cd9822a75d7ac2`,
+`3925ce001537ecacf8e6c36ed094afc160c17da6f556c47c681790dcacbd22a3`.

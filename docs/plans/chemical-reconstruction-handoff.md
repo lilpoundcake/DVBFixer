@@ -98,6 +98,11 @@ A separate retained-primary diagnostic chose up to two alternatives to cover
 the candidate geometries evenly. Compared with returning the local winners,
 the best returned pose improved twice, worsened nine times and tied six times.
 No change to the shortlist policy.
+On the 17 retained joint TRP sites, incorrect choice between opposed ring
+orientations accounts for substantial error at just three sites (1TRI TRP90,
+1HNG TRP7 and 1LZA TRP62). Comparing each orientation across matched local
+offsets recovered the original 1LZA pose but lost the useful 1PYP TRP99 flip.
+Keep this retrospective attribution separate from prospective evidence.
 
 **Latest source-placement result (2026-12-01):** the private source-authenticated
 FT1 and placement runners have completed three **synthetic** PHE/TYR/TRP
