@@ -28,7 +28,7 @@ def query(source, output):
     for key,row in json.loads(raw).items():
         bb = fixedsizearray1_double_5UL_t()
         bb[1],bb[2] = row["backbone"]
-        family = int(lib.bin_rotameric_chi(row["chi1"],1))
+        family = int(lib.bin_rotameric_chi(math.remainder(row["chi1"],360),1))
         samples = [s for s in lib.get_all_rotamer_samples(bb) if int(s.rot_well()[1])==family]
         masses = [s.probability() for s in samples]
         if not masses or not all(math.isfinite(p) and p>=0 for p in masses) or sum(masses)<=0:
