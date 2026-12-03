@@ -105,3 +105,16 @@ target; 1CSE and 2PTN failed occupancy validation; 1L58 had unresolved
 connection chemistry. No source was simplified and no chain/site substituted.
 There is **no prospective accuracy estimate** from this series.
 Screen run pin: `f113824fd2106b9995cc50cbce58405c2933d43349f18a649ba4c20844bc313a`.
+
+### Independent physical-pose series 02
+
+Before downloading sources, fix the panel to 1TEN, 1FNA, 1TTF and 1TIT,
+first interior PHE/TYR/TRP of the first ATOM chain (12 screens). These
+domain structures are not twelve independent folds. Keep all source records
+and refusals; no substitutions. Reuse the physical ring-plane policy and
+all placement, admission and ranking settings. Lock primary, alternatives
+and plain top three before scoring. Report primary and best returned
+exact-name RMSD, then separately compare the symmetry-aware RMSD of the
+primary, best returned and closest accepted pool member at each site.
+The last two are oracle bounds, not predictions. This comparison separates
+an inadequate pool from a selection loss without changing the model.
