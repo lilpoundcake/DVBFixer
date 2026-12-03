@@ -417,3 +417,18 @@ Lock all decisions before exact-name RMSD scoring. Report the two candidate
 sets separately: the closest eligible coarse pose and the closest joint
 pose are diagnostics, neither is an achieved prediction. No donor or prior
 preference; retain all five slots.
+
+The historical nine-site joint run improved six selections, worsened one
+and left two unchanged. Original / selected / best eligible medians:
+1.340 / 0.809 / 0.809 Å. For the four packing TRPs: one improvement, one
+loss, two unchanged; medians 0.852 / 0.583 / 0.327 Å. A matching median
+does not imply that individual predictions reached the bound. E.g. 1TRI
+TRP90 remained 4.311 Å with a 0.948 Å candidate, and 1HNG TRP7 remained
+3.630 Å with a 0.201 Å candidate. Readback reproduced offsets, original
+poses, selected labels and RMSDs; 228 of 234 candidates were eligible.
+`indole-joint-01` pin `346384170ab69e84b1acb8707ca10cf34f6d83e0ce92a85556a26289d4636967`.
+
+Separate read-only component diagnostic: intersect the frozen order with
+primary-only or both seeds, then zero, χ1-only, χ2-only or joint offsets.
+Record selected and closest eligible RMSDs separately. No changes to the
+registered comparison or the number of predictions.
