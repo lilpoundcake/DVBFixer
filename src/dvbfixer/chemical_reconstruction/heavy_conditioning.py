@@ -126,3 +126,37 @@ def condition_on_heavy(original: ReconstructionRequest, checkpoint: Candidate) -
         original.targets, Ownership(frozenset()), original.connections, original.constraints, original.ph,
         Origin("generated-heavy-conditioning-v1", snapshot), original=original, checkpoint=checkpoint,
     )
+
+
+@dataclass(frozen=True, kw_only=True)
+class RingConditionedRequest(ReconstructionRequest):
+    """Transport only. The caller must independently verify the sealed ring parent."""
+    original: ReconstructionRequest
+    checkpoint: Candidate
+
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        validate_heavy_conditioning(self, self.original, self.checkpoint, strategy=Strategy.INTERNAL,
+                                    adapter="generated-ring-conditioning-v1",
+                                    snapshot_digest=ring_snapshot_digest)
+
+    @property
+    def allowed_fractional_atoms(self) -> frozenset[ExactAtomRef]:
+        return conditioning_fractional_atoms(self.original)
+
+    @property
+    def digest(self) -> str:
+        return digest_record(("chemical-ring-conditioned-request-v1", self))
+
+
+def ring_snapshot_digest(original: ReconstructionRequest, checkpoint: Candidate) -> str:
+    return digest_record(("rounded-ring-conditioning-snapshot-v1", original.digest, checkpoint))
+
+
+def condition_on_ring(original: ReconstructionRequest, checkpoint: Candidate) -> RingConditionedRequest:
+    snapshot = ring_snapshot_digest(original, checkpoint)
+    return RingConditionedRequest(
+        snapshot, Operation.HEAVY, original.components, original.observations + checkpoint.additions,
+        original.targets, Ownership(frozenset()), original.connections, original.constraints, original.ph,
+        Origin("generated-ring-conditioning-v1", snapshot), original=original, checkpoint=checkpoint,
+    )
