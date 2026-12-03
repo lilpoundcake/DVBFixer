@@ -47,6 +47,10 @@ On [nonadjacent and distal anchors](chemical-reconstruction-ring-chords.md),
 plane sampling improved the 12-site distal transfer median from 1.672 to
 0.249 Å without increasing coverage. Three exact-name choices worsened;
 same-pose ring-side exchange diagnoses naming ambiguity and remains secondary.
+A [separately approved prospective naming experiment](chemical-reconstruction-phenyl-naming.md)
+applied a post-selection χ2 convention only to fully generated phenyl side
+names. Seven of ten improved and three were unchanged under strict exact-name
+scoring; one deposited naming/geometry mismatch remained. Research only.
 
 **Latest source-placement result (2026-12-01):** the private source-authenticated
 FT1 and placement runners have completed three **synthetic** PHE/TYR/TRP
