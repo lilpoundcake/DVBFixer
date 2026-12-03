@@ -2,6 +2,8 @@ import json
 
 import numpy as np
 import pytest
+from scipy.spatial.transform import Rotation
+from scripts.chemical_reconstruction_chi1_bound import axial_bound
 from scripts.chemical_reconstruction_fixed_edge import fit_edge
 from scripts.chemical_reconstruction_phenyl_naming import naming_choice
 from scripts.chemical_reconstruction_phenyl_precision import guarded_sign
@@ -17,6 +19,17 @@ from dvbfixer.chemical_reconstruction.cycle_source_placement import run_source_p
 from dvbfixer.chemical_reconstruction.cycle_source_pose import SourcePose
 from dvbfixer.chemical_reconstruction.cycle_source_pose_audit import audit_source_return
 from tests.test_chemical_reconstruction_source_pose import build_source
+
+
+@pytest.mark.parametrize(("rotation", "expected"), [(-145., -30.), (-9., -9.), (0., 0.), (22., 22.), (100., 30.)])
+def test_continuous_chi1_bound_uses_signed_constrained_rotation(rotation, expected):
+    points = np.array([[0.,0.,0.], [1.,2.,3.], [-1.,1.,2.]])
+    axis = np.array([1.,2.,-2.])/3
+    target = Rotation.from_rotvec(axis*np.radians(rotation)).apply(points)
+    angle, rmsd, _ = axial_bound(points,target,axis)
+    best = Rotation.from_rotvec(axis*np.radians(expected)).apply(points)
+    assert angle == pytest.approx(expected,abs=1e-12)
+    assert rmsd == pytest.approx(np.sqrt(np.sum((best-target)**2)/len(points)),abs=1e-12)
 
 
 def test_pose_alternatives_preserve_primary_and_skip_duplicate_orientations():
