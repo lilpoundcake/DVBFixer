@@ -61,6 +61,13 @@ def verify(output,pin):
         choice = "exchange" if change else "keep" if -90 <= angles[0] < 90 else "neither-in-range"
         if state["choice"] != choice or angles != state["chi2"]:
             raise ValueError("source-only naming mismatch")
+        if "rounded_choice" in state:
+            pts = known | {o.identity.name:o.position for o in observations(selected["rounded"])}
+            rounded_angles = [torsion_degrees(tuple(pts[n] for n in ("CA","CB","CG",tip))) for tip in ("CD1","CD2")]
+            within = [-90 <= angle < 90 for angle in rounded_angles]
+            expected = "keep" if within[0] else "exchange" if within[1] else "neither-in-range"
+            if expected != state["rounded_choice"] or rounded_angles != state["rounded_chi2"]:
+                raise ValueError("rounding sensitivity diagnostic mismatch")
         mapping = {"CD1":"CD2","CD2":"CD1","CE1":"CE2","CE2":"CE1"} if change else {}
         problem = compile_cycle_problem(cell.request,cell.anchors)
         metadata = bind_cycle_source(problem,cell.prepared)

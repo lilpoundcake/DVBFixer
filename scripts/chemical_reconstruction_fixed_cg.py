@@ -34,7 +34,7 @@ BASE = ROOT/"aromatic-fixed-cb-01"
 PIN = "23b5759bbb67c04419cf900680259743128c20acabce09fac2a642bfd1270f57"
 
 
-def build_pool(case, site, prior, directory, *, intrinsic_root=BASE):
+def build_pool(case, site, prior, directory, *, intrinsic_root=BASE, ring_angles=None):
     residue, = site["targets"]
     profile = dict(parent=residue,state=residue)
     mask = MASKS[residue].removeprefix("CB-").split("-")
@@ -54,6 +54,8 @@ def build_pool(case, site, prior, directory, *, intrinsic_root=BASE):
                              topology,compile_s1_admission(base,topology))
     branches = read_source_intrinsic(source,intrinsic_root/(case+"-intrinsic"))
     pool = OwnedRun(directory)
+    if ring_angles is None:
+        ring_angles = (0,30,-30,60,-60,90) if residue=="TRP" else (0,)
     rows = []
     for i,record in enumerate(branches):
         branch = record.solver
@@ -62,7 +64,7 @@ def build_pool(case, site, prior, directory, *, intrinsic_root=BASE):
             continue
         for label in (0,4):
             pose = SourcePose(parent.request,source.admission,branch,label)
-            for angle in ((0,30,-30,60,-60,90) if residue=="TRP" else (0,)):
+            for angle in ring_angles:
                 name = f"pose-{i}-{label}-{angle}.json"
                 x = geometric_start(pose.context,pose,label,residue,angle,observed_cg=cg.position)
                 full = pose.additions(x)

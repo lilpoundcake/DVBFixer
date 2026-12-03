@@ -36,12 +36,25 @@ def naming_choice(original, exchanged):
     return "neither-in-range"
 
 
-def experiment(output, mask_type="distal"):
+SPARSE_PINS = {
+    "fixed-cg":"ab586bb0cbe60308f73da8cbba21270e3cfe27ded2f5da8a0656c1b4ed7ca82e",
+    "whole":"e129bfe02562e99d2a01b784390f1461a356e1bbbf72ecee0084164554e0d38d",
+}
+
+
+def experiment(output, mask_type="distal", expanded=False):
+    if expanded and mask_type not in SPARSE_PINS:
+        raise ValueError("expanded naming requires a sealed fixed-cg or whole pool")
     if git("status","--porcelain"):
         raise ValueError("naming experiment requires frozen code")
     ledger = json.loads(pinned(ROOT/"phenyl-naming-sources-01/preflight.json",PIN))
+    sparse = ROOT/f"phenyl-name-{mask_type}-01"
+    if expanded:
+        members = json.loads(pinned(sparse/"complete.json",SPARSE_PINS[mask_type]))["members"]
+        previous = json.loads(pinned(sparse/"decisions.json",members["decisions.json"]))
     run = OwnedRun(output)
-    run.write("snapshot.json",dict(commit=git("rev-parse","HEAD"),ledger=ledger,ledger_sha256=PIN,mask_type=mask_type))
+    run.write("snapshot.json",dict(commit=git("rev-parse","HEAD"),ledger=ledger,ledger_sha256=PIN,
+                                   mask_type=mask_type,expanded=expanded))
     decisions, ready = {}, {}
     for case,entry in ledger.items():
         if not entry.get("admitted"):
@@ -59,22 +72,32 @@ def experiment(output, mask_type="distal"):
             topology = compile_cycle_topology_plan(problem)
             source = PlacementSource(problem,parent.prepared,bind_cycle_source(problem,parent.prepared),
                                      topology,compile_s1_admission(problem,topology))
-            directory = output/(case+"-intrinsic")
-            run_source_intrinsic(source,directory)
+            directory = (sparse if expanded else output)/(case+"-intrinsic")
+            if expanded:
+                pinned(directory/"manifest.json",previous[case]["intrinsic_sha256"])
+            else:
+                run_source_intrinsic(source,directory)
             state["intrinsic_sha256"] = sha((directory/"manifest.json").read_bytes())
             path = output/case
+            angles = (0,30,-30,60,-60,90) if expanded else (0,)
             if mask_type=="distal":
                 cell,pool = build(case,site,None,parent.request.digest,path,intrinsic_root=output,
                                   axial_scale=True,second="CZ",plane_offsets=(0,30,60,90,120,150))
             elif mask_type=="fixed-cg":
-                cell,pool = build_pool(case,site,dict(request=parent.request.digest),path,intrinsic_root=output)
+                cell,pool = build_pool(case,site,dict(request=parent.request.digest),path,
+                                       intrinsic_root=directory.parent,ring_angles=angles)
             else:
                 cell = parent
-                decision,_ = start_pool(source,read_source_intrinsic(source,directory),"geometric",case,path,residue)
+                decision,_ = start_pool(source,read_source_intrinsic(source,directory),"geometric",case,path,residue,angles)
                 ranking = decision["ranking"]
                 pool = dict(selected=ranking["ranked"],eligible=len(ranking["candidates"]),
                             pool_sha256=sha((path/"complete.json").read_bytes()))
             state.update(pool)
+            if expanded:
+                old_members = json.loads(pinned(sparse/case/"complete.json",previous[case]["pool_sha256"]))["members"]
+                new_members = json.loads(pinned(path/"complete.json",pool["pool_sha256"]))["members"]
+                if any(new_members.get(n) != h for n,h in old_members.items()):
+                    raise ValueError("sparse label bytes changed in expanded pool")
             if not pool["selected"]:
                 continue
             members = json.loads(pinned(path/"complete.json",pool["pool_sha256"]))["members"]
@@ -121,4 +144,5 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output",type=Path)
     parser.add_argument("--mask-type",choices=("distal","fixed-cg","whole"),default="distal")
+    parser.add_argument("--expanded",action="store_true",help="Expand the fixed-cg or whole sparse pool")
     experiment(**vars(parser.parse_args()))

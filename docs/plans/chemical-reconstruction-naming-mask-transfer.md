@@ -16,3 +16,21 @@ only, repeat the naming *decision* on the rounded but still originally named
 pose. Record every disagreement, even if neither assignment would change any
 coordinates. The rounded decision never replaces the raw one. Do not equate
 cross-mask RMSDs: generated atom sets and available observations differ.
+
+Both sparse masks returned ten accepted pairs. For fixed-CG exactly one
+exchange worsened RMSD (1RIS PHE60, 0.667 → 2.029 Å); for whole exactly
+one worsened it (1ROP PHE14, 0.454 → 1.791 Å). The other 18 outputs retained
+their names. Raw χ2 in these idealized starts lies at ±90° to numerical
+precision. Re-evaluating on rounded coordinates changed the three-way
+decision label at five sites per mask; “neither” and “keep” both retain names.
+
+**Separate pool expansion**, freeze before dispatch: same ten sites and both
+masks, using each verified parent's raw intrinsic ring. Keep both original
+faces and add +30, −30, +60, −60, +90 degree rotations about CB→CG as in the
+prior TRP initializer; carry TYR OH with its ring. Require byte-identical
+original member files within each superset. Freeze geometry before naming
+and apply the identical raw χ2 rule even to near-boundary winners; no new
+threshold, fallback, reclassification or score-based rotation. Report paired
+effects of sampling (original names) and naming (same expanded pose), and
+preserve failures. These are new orientation pools on the same masks and
+proteins; do not present this as an independent-protein replication.

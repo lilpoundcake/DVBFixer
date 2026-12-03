@@ -93,8 +93,6 @@ def geometric_start(context, pose, label, parent="TYR", ring_degrees=0, *, obser
     world_normal = unit(axis-v*(axis @ v))*(1 if label < 4 else -1)
     rotation = np.column_stack((v,np.cross(world_normal,v),world_normal)) @ np.stack((u,np.cross(normal,u),normal))
     if ring_degrees:
-        if parent != "TRP":
-            raise ValueError("ring sampling requires TRP")
         rotation = Rotation.from_rotvec(-v * math.radians(ring_degrees)).as_matrix() @ rotation
     centre = cg-rotation @ q["CG"]
     flexible = {"CB":cb}
