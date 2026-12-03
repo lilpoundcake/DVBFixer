@@ -35,3 +35,50 @@ very pools that motivated the two roles; they do not establish transfer.
 Historical `complete.json` pins: control
 `39d67436d4b66003f0dfe90495ba4f6b0535dbd7269d139cf274a61d640784eb`,
 packing `06ed0e924122c124267e208b0dbe7df3befd2835cc3a481b022f07ede6ec74f8`.
+
+### Prospective result
+
+The frozen run (`7f85dd3`) returned three accepted poses for each of the
+eight enrolled sites (8/24 screened). Exact-name, fixed-frame rounded RMSD
+in Å, on generated atoms only:
+
+| Site (all chain A) | Primary | Other χ2 | Other χ1 | Best plain top three |
+|---|---:|---:|---:|---:|
+| 1B0O PHE82 | 1.817 | 0.367 | 3.186 | 0.367 |
+| 1B0O TRP19 | 0.654 | 1.227 | 3.935 | 0.654 |
+| 1B0O TYR20 | 1.727 | 0.523 | 5.589 | 0.523 |
+| 1PYP PHE29 | 1.549 | 0.964 | 4.871 | 0.964 |
+| 1PYP TRP52 | 0.658 | 3.858 | 5.456 | 0.658 |
+| 1PYP TYR2 | 4.311 | 4.251 | 2.277 | 4.251 |
+| 1TRI PHE28 | 1.731 | 0.813 | 4.824 | 0.813 |
+| 1TRI TYR101 | 1.755 | 0.953 | 5.603 | 0.953 |
+
+Primary median: 1.729 Å. Six of eight sets contained a closer pose; median
+best returned: 0.736 Å, the same as the plain top-three control. The different
+χ1 alternative improved coverage over that control only at 1PYP TYR2 and
+still had 2.277 Å error. Primary remained best for both TRP sites.
+`pose-alternatives-01/complete.json`:
+`2317f7a9a5dd09aae7cf8842b766350a9fed0b1196825717c920c249ee89bcc0`.
+
+Constructor-free readback verified all eight role sets, per-role payloads,
+raw and rounded transport/shape/geometry, and strict RMSDs. All 1,230
+non-slow chemical reconstruction tests passed.
+
+**What changed physically?** A secondary readback measured the distance
+from each returned pose to its primary, with and without the coupled
+PHE/TYR CD/CE exchange. For all six phenyl sites the other-χ2 pose was
+1.696–1.809 Å away by exact names but only 0.0013–0.0017 Å after allowing
+the exchange. Thus five of the six strict improvements primarily covered
+alternate names, not another ring plane. The other-χ1 result at 1PYP TYR2
+improved even with phenyl symmetry (4.251 → 2.277 Å). No TRP exchange
+was allowed. Diagnostic pin: `c7df9af914f1a2f299c8c351df7ec37f40d1edfe7da616c9ce21f31d647c7fc2`.
+
+**Retrospective slot tradeoff, same sealed pool.** Require the same-family
+alternative to have a different χ2 bin *modulo 180°* for PHE/TYR only;
+retain the ranking, primary and other-family alternative. On these eight
+sites this loses exact-name coverage at the same five phenyl sites. But
+it includes closer physical planes at 1PYP PHE29 (symmetry-minimum best
+0.964 → 0.565 Å) and 1TRI PHE28 (0.813 → 0.479 Å). These are best-of-set
+diagnostics, not changes to any original prediction. The prospective role
+policy remains unchanged. `pose-alternatives-plane-diagnostic-01/complete.json`:
+`6236f85cbc95f2d656ace47acbf8c1a705c8aebd4e5fb83e30d07a407668badd`.

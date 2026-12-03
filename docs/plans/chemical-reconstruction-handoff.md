@@ -59,6 +59,11 @@ Do not treat the original ten-site improvement as support for default naming.
 [Local χ1 searches and fixed-pool shortlist controls](chemical-reconstruction-local-chi1.md)
 separate within-family sampling from wrong-family selection. A better
 alternative in a list is not better single-pose accuracy.
+[Prospective labeled alternatives](chemical-reconstruction-pose-alternatives.md)
+covered a closer exact-name pose on six of eight enrolled sites (24 screened).
+Five gains were essentially exchanges of the names on a phenyl ring. Only
+1PYP TYR2 improved over plain top three, via the other χ1 family. Do not
+count alternative names as independent physical conformers.
 
 **Latest source-placement result (2026-12-01):** the private source-authenticated
 FT1 and placement runners have completed three **synthetic** PHE/TYR/TRP
