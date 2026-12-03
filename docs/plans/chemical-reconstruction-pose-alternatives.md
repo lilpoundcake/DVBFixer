@@ -547,3 +547,22 @@ L−G measures residual error requiring a change of orientation. These are
 nonnegative diagnostic bounds, not deployable choices. Sum each site's
 contributions then report panel means so the two contributions add to the
 mean total. No new poses or reclassification of candidates by reference.
+
+On the initial/packing/replication panels mean within-orientation gaps were
+0.140/0.222/0.295 Å; mean between-orientation gaps were 0.309/0.728/0.558 Å.
+In each panel the entire between-orientation gap came from a single site.
+Selected / closest same start / closest overall: 1TRI TRP90
+4.311/3.732/0.948 Å; packing 1HNG TRP7 3.630/3.113/0.201 Å; 1LZA TRP62
+3.117/2.792/0.562 Å. A better local offset alone cannot recover these poses.
+On the other 14 sites the winning seed already contained a closest pose.
+Pins: `189c4c201e6c98905d7ce96e09c92d99991a5fa4e4c2263a5e2bb1813ef1b3cd`,
+`535430a0d94446737a705c381c73aa11578796f1382087e6710cb5380a177fa5`.
+
+**Paired orientation diagnostic, locked before execution.** Compare the
+two starts at identical (χ1, ring) offsets eligible for both. Choose the
+opposed start only if its median paired difference in frozen total score
+(opposed minus primary) is negative. Otherwise keep primary, including if
+no offsets pair. Within that start use its unchanged frozen local winner.
+Report all sites against frozen joint selection, with no best-of-two arm
+or prospective claim. This tests whether one unusually favorable local
+offset, rather than a consistent orientation preference, drove the errors.

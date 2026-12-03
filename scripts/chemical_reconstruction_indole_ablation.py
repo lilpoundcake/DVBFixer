@@ -1,6 +1,7 @@
 """Re-rank nested subsets of sealed joint-search pools; never construct a pose."""
 import argparse
 import re
+from statistics import median
 from pathlib import Path
 
 from scripts.chemical_reconstruction_aromatic_diagnosis import ROOT, observations
@@ -14,7 +15,7 @@ from dvbfixer.chemical_reconstruction.cycle_ft1_evidence import OwnedRun
 from dvbfixer.chemical_reconstruction.heldout_scoring import measure_heavy_holdout
 
 
-def evaluate(cohort,pin,output,retain_primary=False,coverage=False,seed_gap=False):
+def evaluate(cohort,pin,output,retain_primary=False,coverage=False,seed_gap=False,paired=False):
     evidence = OwnedRun(output)
     evidence.write("source.json",dict(pin=pin,cohort=str(cohort)))
     snap = load(cohort,pin,"snapshot.json")
@@ -49,6 +50,12 @@ def evaluate(cohort,pin,output,retain_primary=False,coverage=False,seed_gap=Fals
         candidates = rank["candidates"]
         order = sorted(candidates,key=lambda n:(candidates[n]["total"],rows[n]["objective"],rows[n]["movement"],n))
         arms = decisions[key] = {}
+        if paired:
+            peers = {(role,a,b):candidates[n]["total"] for n,(role,a,b) in offsets.items()}
+            differences = [score-peers["primary",a,b] for (role,a,b),score in peers.items()
+                           if role=="opposed" and ("primary",a,b) in peers]
+            role = "opposed" if differences and median(differences)<0 else "primary"
+            arms["paired-orientation"] = [n for n in order if offsets[n][0]==role]
         if seed_gap:
             selected_seed = offsets[state["selected"]][0]
             arms["selected-seed"] = [n for n in order if offsets[n][0]==selected_seed]
@@ -91,4 +98,5 @@ if __name__ == "__main__":
     parser.add_argument("--retain-primary",action="store_true")
     parser.add_argument("--coverage",action="store_true")
     parser.add_argument("--seed-gap",action="store_true")
+    parser.add_argument("--paired",action="store_true")
     evaluate(**vars(parser.parse_args()))
