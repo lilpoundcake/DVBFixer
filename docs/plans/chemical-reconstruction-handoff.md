@@ -64,6 +64,10 @@ covered a closer exact-name pose on six of eight enrolled sites (24 screened).
 Five gains were essentially exchanges of the names on a phenyl ring. Only
 1PYP TYR2 improved over plain top three, via the other χ1 family. Do not
 count alternative names as independent physical conformers.
+The private alternative runner now groups PHE/TYR planes modulo 180° on
+the seeded grid and records the coupled name exchange as metadata. Eight
+historical sets were reclassified; the next five-structure screen admitted
+0/15 sites and provides no independent accuracy evidence.
 
 **Latest source-placement result (2026-12-01):** the private source-authenticated
 FT1 and placement runners have completed three **synthetic** PHE/TYR/TRP

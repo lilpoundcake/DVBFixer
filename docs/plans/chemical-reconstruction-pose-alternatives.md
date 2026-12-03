@@ -82,3 +82,26 @@ it includes closer physical planes at 1PYP PHE29 (symmetry-minimum best
 diagnostics, not changes to any original prediction. The prospective role
 policy remains unchanged. `pose-alternatives-plane-diagnostic-01/complete.json`:
 `6236f85cbc95f2d656ace47acbf8c1a705c8aebd4e5fb83e30d07a407668badd`.
+
+### Physical-pose policy (private experiment, `95e4a4c`)
+
+Count one phenyl geometry once. On these discrete geometric starts only,
+classify PHE/TYR χ2 modulo 180° and TRP χ2 modulo 360°. Leave χ1, the
+primary selection and actual coordinates/names unchanged. The coupled
+CD1/CD2 and CE1/CE2 naming permutation is bundle metadata, not a pose.
+The exact-name endpoint still uses unchanged deposited names. The original
+named-flip bundles retain their historical interpretation.
+
+Read-only replay of the same pools returned eight sets (24 original screens);
+primary median remained 1.729 Å and best-of-set **exact-name** median was
+1.593 Å. This is the expected cost of no longer spending a geometric slot
+on the other naming assignment, not a change to the primary prediction.
+Replay pin: `d18bd365cbda517c9e4c1fed8d3fd6602365c923bf126b8a05bfdf798b9c5f23`.
+
+The separate prospective screen admitted **0/15** first-chain PHE/TYR/TRP
+targets across 1RTP, 1LMB, 1CSE, 1L58 and 2PTN. 1RTP had fractional
+context or absent targets; the first ATOM chain of 1LMB had no interior
+target; 1CSE and 2PTN failed occupancy validation; 1L58 had unresolved
+connection chemistry. No source was simplified and no chain/site substituted.
+There is **no prospective accuracy estimate** from this series.
+Screen run pin: `f113824fd2106b9995cc50cbce58405c2933d43349f18a649ba4c20844bc313a`.
