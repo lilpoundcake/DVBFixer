@@ -114,8 +114,10 @@ bending once the CB frame and both torsions are reference-matched: changing
 the bend alone improved 16/17 sites, whereas correcting CB–CG length had
 little effect on the panel medians. Both starts used 109.44°; native angles
 were not universally larger. ff14SB's independent TRP parameter is 115.6°.
-A masked test must use generated anchors and unchanged eligibility checks;
-do not infer prediction accuracy from the reference-assisted transfers.
+A masked retrospective test used generated anchors and unchanged eligibility
+checks. All four passed; three gains and one loss left median RMSD essentially
+unchanged (0.856 → 0.854 Å). Do not infer prediction accuracy from the
+reference-assisted transfers or replace the current angle authority.
 
 **Latest source-placement result (2026-12-01):** the private source-authenticated
 FT1 and placement runners have completed three **synthetic** PHE/TYR/TRP

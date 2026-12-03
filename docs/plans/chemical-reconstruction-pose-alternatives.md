@@ -678,3 +678,13 @@ first; retain unchanged raw/rounded geometry gates. Score original and only
 accepted candidates after eligibility lock. No alternate angle, minimization,
 re-ranking or reference-assisted frame. This tests the parameter on known
 sites, not prospective generalization.
+
+All four admitted candidates passed unchanged geometry gates; 1IGD remained
+excluded. Independent raw-coordinate readback verified unchanged CB and χ1/χ2,
+115.6° CA–CB–CG, exact identities and rounded fixed-frame RMSDs. Original →
+angle control (Å): 1LZ1 TRP34 0.894 → 1.080; 1LZA TRP62 1.091 → 0.917;
+1SHG TRP42 0.817 → 0.790; 2LZM TRP138 0.629 → 0.376. Median 0.856 →
+0.854 Å. Three gains but one real loss, with essentially unchanged median.
+Preserve the parameter as a research candidate only; the masked results
+do not reproduce the reference-assisted improvements. `indole-bend-control-01`
+pin `0c0c0cefa0e32c7a5a4d0ef29875643748f16bc58195619e1db719517e911a4d`.
