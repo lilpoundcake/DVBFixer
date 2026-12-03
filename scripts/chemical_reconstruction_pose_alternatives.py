@@ -24,6 +24,7 @@ from dvbfixer.chemical_reconstruction.heldout_scoring import measure_heavy_holdo
 
 PIN = "06134fc5ea252134a5c2c57d5442bec671e3806233c71cc037c5f346c343eeff"
 PHYSICAL_PIN = "e03aaf3d74addf501521a65e78dd63d9dfd0238bc0922221e2f31ee1644e17bb"
+CATALOG_SOURCE = ("physical-alternatives-sources-03", "67d42da5410fff048cfe1d30350c79cd27f10a61e968cb5fb89a6a1a2183cca4")
 HISTORICAL_POOL = ROOT/"pose-alternatives-01"
 HISTORICAL_PIN = "2317f7a9a5dd09aae7cf8842b766350a9fed0b1196825717c920c249ee89bcc0"
 
@@ -56,10 +57,12 @@ def choose(ranking, residue):
     return roles,order[:3]
 
 
-def run(output, historical=False):
+def run(output, historical=False, catalog=False):
     if git("status","--porcelain"):
         raise ValueError("prospective experiment requires clean revision")
     folder,pin = ("pose-alternatives-sources-01",PIN) if historical else ("physical-alternatives-sources-01",PHYSICAL_PIN)
+    if catalog:
+        folder,pin = CATALOG_SOURCE
     ledger = json.loads(pinned(ROOT/folder/"final.json",pin))
     previous = load(HISTORICAL_POOL,HISTORICAL_PIN,"decisions.json") if historical else {}
     evidence = OwnedRun(output)
@@ -126,5 +129,7 @@ def run(output, historical=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output",type=Path)
-    parser.add_argument("--historical",action="store_true",help="Reclassify the sealed eight-site pool")
+    series = parser.add_mutually_exclusive_group()
+    series.add_argument("--historical",action="store_true",help="Reclassify the sealed eight-site pool")
+    series.add_argument("--catalog",action="store_true",help="Use the frozen second-occurrence catalog")
     run(**vars(parser.parse_args()))

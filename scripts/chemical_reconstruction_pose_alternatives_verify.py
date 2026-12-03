@@ -13,7 +13,7 @@ from scripts.chemical_reconstruction_aromatic_diagnosis import observations
 from scripts.chemical_reconstruction_aromatic_inputs import MASKS, pinned
 from scripts.chemical_reconstruction_aromatic_ranking import rank_accepted
 from scripts.chemical_reconstruction_cycle_runner import extract_reference, prepare_cell
-from scripts.chemical_reconstruction_pose_alternatives import HISTORICAL_PIN, HISTORICAL_POOL, PHYSICAL_PIN, PIN, ROOT, choose
+from scripts.chemical_reconstruction_pose_alternatives import CATALOG_SOURCE, HISTORICAL_PIN, HISTORICAL_POOL, PHYSICAL_PIN, PIN, ROOT, choose
 
 from dvbfixer.chemical_reconstruction.cycle_contract import compile_cycle_problem
 from dvbfixer.chemical_reconstruction.cycle_s1_admission import compile_s1_admission
@@ -34,6 +34,8 @@ def verify(output, pin):
     historical = snapshot.get("historical_pool") == HISTORICAL_PIN
     base = HISTORICAL_POOL if historical else output
     folder, source_pin = ("physical-alternatives-sources-01", PHYSICAL_PIN) if physical and not historical else ("pose-alternatives-sources-01", PIN)
+    if physical and not historical and snapshot["ledger_sha256"] == CATALOG_SOURCE[1]:
+        folder, source_pin = CATALOG_SOURCE
     ledger = json.loads(pinned(ROOT / folder / "final.json", source_pin))
     states, scores = load("decisions.json"), load("scores.json")
     if snapshot["ledger_sha256"] != source_pin or snapshot["ledger"] != ledger or states.keys() != ledger.keys():
