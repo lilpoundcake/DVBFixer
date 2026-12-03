@@ -1,6 +1,6 @@
 # dvbfixer
 
-<img src="src/dvbfixer/data/branding/DVBFixer_ice_30_transparent.svg" alt="DVBFixer" width="120">
+![DVBFixer](docs/assets/DVBFixer_banner.svg)
 
 Prepare structural biology files from PDB and CIF inputs: repair missing atoms,
 rebuild protein gaps, assign protonation states, minimize structures, and export
