@@ -19,6 +19,31 @@ from dvbfixer.chemical_reconstruction.cycle_ft1_evidence import OwnedRun
 from dvbfixer.chemical_reconstruction.heldout_scoring import measure_heavy_holdout
 
 
+def joint_search(cell,case,key,intrinsic,output,rows,rank,expected,state):
+    c,n = rank["candidates"],rank["ranked"]
+    if n is None or n!=expected:
+        raise ValueError("absent or changed parent choice")
+    def opposite(m):
+        return (abs(math.remainder(c[m]["chi1"]-c[n]["chi1"],360))<1e-8 and
+                abs(abs(math.remainder(c[m]["chi2"]-c[n]["chi2"],360))-180)<1e-8)
+    other = min((m for m in c if opposite(m)),default=None,key=lambda m:
+                (c[m]["total"],rows[m]["objective"],rows[m]["movement"],m))
+    seeds = dict(primary=n)
+    if other is not None:
+        seeds["opposed"] = other
+    state["seeds"] = seeds
+    joint = {}
+    for role,label in seeds.items():
+        dest = output/(key.replace("/","_")+"-"+role)
+        result = build_local(cell,"TRP",case,label,rows[label],intrinsic,dest,
+                             offsets=(0,-15,15),ring_offsets=(0,-15,15))
+        state[role] = result
+        for m in result["eligible"]:
+            joint[role+"/"+m] = load(dest,result["pool_sha256"],m)
+    state["selected"] = rank_accepted(cell.request,joint.items())["ranked"]
+    return joint
+
+
 def run(output):
     if git("status","--porcelain"):
         raise ValueError("dirty research revision")
@@ -48,34 +73,13 @@ def run(output):
                 pool = json.loads(pinned(directory/"complete.json",st["base_pin" if primary_only else "pool_sha256"]))["members"]
                 rows = {n:json.loads(pinned(directory/n,h)) for n,h in pool.items()}
                 rank = rank_accepted(cell.request,rows.items())
-                c,n = rank["candidates"],rank["ranked"]
                 expected = st["choices"]["frozen"] if packing else st["primary"] if primary_only else st["roles"]["primary"]
-                if n!=expected:
-                    raise ValueError("parent choice drift")
-                def opposite(m):
-                    return (abs(math.remainder(c[m]["chi1"]-c[n]["chi1"],360))<1e-8 and
-                            abs(abs(math.remainder(c[m]["chi2"]-c[n]["chi2"],360))-180)<1e-8)
-                other = min((m for m in c if opposite(m)),default=None,key=lambda m:
-                            (c[m]["total"],rows[m]["objective"],rows[m]["movement"],m))
-                seeds = dict(primary=n)
-                if other is not None:
-                    seeds["opposed"] = other
-                state["seeds"] = seeds
                 intrinsic = path/(case+"-intrinsic")
                 intrinsic_pin = st.get("intrinsic_sha256",st.get("intrinsic_pin"))
                 if intrinsic_pin:
                     pinned(intrinsic/"manifest.json",intrinsic_pin)
-                joint = {}
-                for role,label in seeds.items():
-                    dest = output/(key.replace("/","_")+"-"+role)
-                    result = build_local(cell,"TRP",case,label,rows[label],intrinsic,dest,
-                                         offsets=(0,-15,15),ring_offsets=(0,-15,15))
-                    state[role] = result
-                    for m in result["eligible"]:
-                        joint[role+"/"+m] = load(dest,result["pool_sha256"],m)
-                winner = rank_accepted(cell.request,joint.items())["ranked"]
-                state["selected"] = winner
-                ready[key] = cell,joint,winner
+                joint = joint_search(cell,case,key,intrinsic,output,rows,rank,expected,state)
+                ready[key] = cell,joint,state["selected"]
             except Exception:
                 state["error"] = traceback.format_exc()
     evidence.write("decisions.json",states)
