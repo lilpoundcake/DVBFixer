@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import plistlib
 import signal
 import socket
 import subprocess
@@ -213,6 +214,14 @@ def test_shortcuts_are_prefix_bound_idempotent_and_do_not_overwrite(tmp_path, mo
     assert os.access(script, os.X_OK)
     if platform == "linux":
         assert "--stop" in target.read_text()
+        icon_line, = (line for line in target.read_text().splitlines() if line.startswith("Icon="))
+        icon = Path(icon_line.removeprefix("Icon="))
+        assert icon.name == "DVBFixer_ice_30_blue.svg"
+    else:
+        info = plistlib.loads((target / "Contents/Info.plist").read_bytes())
+        icon = target / "Contents/Resources" / info["CFBundleIconFile"]
+        assert icon.read_bytes().startswith(b"icns")
+    assert icon.read_bytes() == (ROOT / "src/dvbfixer/data/branding" / icon.name).read_bytes()
     conflict = target / "Contents/Info.plist" if platform == "darwin" else target
     conflict.write_text("user-owned contents")
     with pytest.raises(gui.GuiLaunchError, match="not overwritten"):

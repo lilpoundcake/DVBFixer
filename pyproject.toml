@@ -51,7 +51,7 @@ license-files = ["LICENSE"]
 where = ["src"]
 
 [tool.setuptools.package-data]
-dvbfixer = ["data/*.xml", "data/*.toml"]
+dvbfixer = ["data/*.xml", "data/*.toml", "data/branding/*.svg", "data/branding/*.icns"]
 
 # Install the bundled GROMACS force fields as architecture-independent shared
 # data.  Editable/source checkouts still use the repository-level FF directory;

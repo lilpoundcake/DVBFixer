@@ -11,6 +11,8 @@ from pathlib import Path
 
 from dvbfixer.gui_launcher import GuiLaunchError, installed_gui
 
+BRANDING = Path(__file__).parent / "data/branding"
+
 
 def _exclusive_file(path: Path, content: bytes, mode: int = 0o644) -> None:
     """Idempotent exact reuse only; never replace a user's existing launcher."""
@@ -58,14 +60,18 @@ def install_desktop_shortcut(prefix: Path, *, home: Path | None = None, platform
         if app.is_symlink():
             raise GuiLaunchError(f"Refusing shortcut symlink: {app}")
         executable = app / "Contents/MacOS/DVBFixer"
+        icon = app / "Contents/Resources/DVBFixer.icns"
+        icon_bytes = (BRANDING / icon.name).read_bytes()
         info = plistlib.dumps({
+            "CFBundleIconFile": icon.name,
             "CFBundleExecutable": "DVBFixer", "CFBundleIdentifier": f"org.dvbfixer.desktop.{key}",
             "CFBundleName": name, "CFBundleDisplayName": name, "CFBundlePackageType": "APPL",
             "CFBundleVersion": "1", "LSUIElement": True,
         }, sort_keys=True)
         if app.exists():
             # Do not write through user-added symlinks or adopt an unrelated app.
-            if (not app.is_dir() or any((app / path).is_symlink() for path in ("Contents", "Contents/MacOS", "Contents/Info.plist"))
+            if (not app.is_dir() or any((app / path).is_symlink() for path in ("Contents", "Contents/MacOS", "Contents/Resources", "Contents/Info.plist"))
+                    or icon.is_symlink() or not icon.is_file() or icon.read_bytes() != icon_bytes
                     or executable.is_symlink() or not executable.is_file()
                     or not (app / "Contents/Info.plist").is_file()
                     or executable.read_bytes() != script or (app / "Contents/Info.plist").read_bytes() != info):
@@ -74,20 +80,26 @@ def install_desktop_shortcut(prefix: Path, *, home: Path | None = None, platform
         app.parent.mkdir(parents=True, exist_ok=True)
         app.mkdir()  # Exclusive reservation; never rename over an existing directory.
         executable.parent.mkdir(parents=True)
+        icon.parent.mkdir()
+        _exclusive_file(icon, icon_bytes)
         _exclusive_file(executable, script, 0o755)
         _exclusive_file(app / "Contents/Info.plist", info)
         return app
     script_path = prefix / "share/dvbfixer/desktop-launcher"
     _exclusive_file(script_path, script, 0o755)
+    icon_path = script_path.with_name("DVBFixer_ice_30_blue.svg")
+    _exclusive_file(icon_path, (BRANDING / icon_path.name).read_bytes())
     data_home = Path(os.environ.get("XDG_DATA_HOME", str(home / ".local/share"))).expanduser()
     if not data_home.is_absolute():
         raise GuiLaunchError("XDG_DATA_HOME must be absolute")
     target = data_home / "applications" / f"dvbfixer-{key}.desktop"
     target.parent.mkdir(parents=True, exist_ok=True)
     desktop_name = name.replace("\\", "\\\\")
+    desktop_icon = str(icon_path).replace("\\", "\\\\")
     entry = (
         "[Desktop Entry]\nType=Application\nVersion=1.0\n"
         f"Name={desktop_name}\nComment=Launch the local DVBFixer Desktop GUI\n"
+        f"Icon={desktop_icon}\n"
         f"Exec={_desktop_quote(str(script_path))}\nTerminal=false\nCategories=Science;Education;\n"
         "Actions=Stop;\n\n[Desktop Action Stop]\nName=Stop DVBFixer\n"
         f"Exec={_desktop_quote(str(script_path))} --stop\n"

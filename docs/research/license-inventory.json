@@ -32,7 +32,7 @@
     "gui/package-lock.json": "687cdfcbb6f7f92ae43cf3b2797552f2b5f7fa9fba7aba7f3e0fb36ccb1de4e4",
     "gui/package.json": "9efc48b78380aac6714971e632c50228131288b6ff49faf4e34d0d0e2290f0b9",
     "gui/public/LICENSE": "38956e39a1e8aaa69f298c335c312cad66335fa04e73dc37b677827ce5f33900",
-    "pyproject.toml": "a7c12335b9999a5726dcdf6739d0457ada5a5d33a3d6080e61724d32b1d4f300",
+    "pyproject.toml": "329092ba0855baafec304322c0937020266dda12fe18ec049ce1abd741b5c45a",
     "src/dvbfixer/data/installation-profiles.toml": "0be7b52ff41e99ba604b3ab56e94a47822cff3a6b43763afe2cabeb1784a3f7a"
   },
   "kind": "declaration-inventory-not-sbom",
@@ -55,7 +55,7 @@
     "text": "BSD-3-Clause"
   },
   "project_version": "0.10.8",
-  "record_count": 810,
+  "record_count": 813,
   "records": [
     {
       "addons": [],
@@ -11724,6 +11724,36 @@
       },
       "package_path": "node_modules/zwitch",
       "source": "gui/package-lock.json"
+    },
+    {
+      "boundary": "python:package-data",
+      "compatibility_review": "unknown",
+      "distribution_inclusion": "declared",
+      "id": "package-data:dvbfixer:src/dvbfixer/data/branding/DVBFixer.icns",
+      "license_review": "unknown",
+      "path": "src/dvbfixer/data/branding/DVBFixer.icns",
+      "sha256": "c565927cd9bbf073b63a7a58dd3cb567ad73279c35b91454f9455424212a656c",
+      "source": "pyproject.toml"
+    },
+    {
+      "boundary": "python:package-data",
+      "compatibility_review": "unknown",
+      "distribution_inclusion": "declared",
+      "id": "package-data:dvbfixer:src/dvbfixer/data/branding/DVBFixer_ice_30_blue.svg",
+      "license_review": "unknown",
+      "path": "src/dvbfixer/data/branding/DVBFixer_ice_30_blue.svg",
+      "sha256": "44951b73db3bd3d61b7be3e7dd032536930371c38c2e77393335da34c65d50f4",
+      "source": "pyproject.toml"
+    },
+    {
+      "boundary": "python:package-data",
+      "compatibility_review": "unknown",
+      "distribution_inclusion": "declared",
+      "id": "package-data:dvbfixer:src/dvbfixer/data/branding/DVBFixer_ice_30_transparent.svg",
+      "license_review": "unknown",
+      "path": "src/dvbfixer/data/branding/DVBFixer_ice_30_transparent.svg",
+      "sha256": "c4f31a081a5cb2187c4fa7fc11294b29012f959192deda1696eebf0fc09f588c",
+      "source": "pyproject.toml"
     },
     {
       "boundary": "python:package-data",

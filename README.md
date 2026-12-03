@@ -1,5 +1,7 @@
 # dvbfixer
 
+<img src="src/dvbfixer/data/branding/DVBFixer_ice_30_transparent.svg" alt="DVBFixer" width="120">
+
 Prepare structural biology files from PDB and CIF inputs: repair missing atoms,
 rebuild protein gaps, assign protonation states, minimize structures, and export
 GROMACS topologies. Use the command line or the browser-based GUI with Mol*.
