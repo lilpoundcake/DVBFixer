@@ -84,6 +84,12 @@ Post-hoc continuous-axis and full-pool bounds separate wrong χ1 direction,
 wrong family and wrong TRP χ2. The research-only within-family χ2 bin ranking
 recovered 1TRI TRP90 but displaced other accurate rings. No public selector
 or licensed-data integration is qualified.
+Joint indole χ1/χ2 sampling around two opposed faces generated closer
+candidates at every admitted second-occurrence replication site (4/5
+screened), but the selected primary improved only once and worsened twice.
+Retaining the original primary protects it; the small returned sets still
+missed useful alternatives on three of the four. The regional contact
+and donor controls did not establish a reliable primary selection rule.
 
 **Latest source-placement result (2026-12-01):** the private source-authenticated
 FT1 and placement runners have completed three **synthetic** PHE/TYR/TRP

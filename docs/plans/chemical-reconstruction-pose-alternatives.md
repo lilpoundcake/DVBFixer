@@ -467,3 +467,13 @@ return the original primary; optionally add the frozen local winner from
 each seed, omitting a winner identical to a returned rounded pose. Do not
 backfill or choose by reference. Report actual pose count, original RMSD
 and best returned vs full-pool bound for each of the three panels.
+
+The retained-primary sets had two or three distinct rounded poses at every
+site. They contained a closer pose at 7/9 initial, 2/4 packing and 1/4 new
+sites. Median original / best returned / closest eligible joint RMSDs:
+1.340/0.809/0.809 Å, 0.852/0.327/0.327 Å and 0.856/0.762/0.441 Å,
+respectively. Retaining primary prevented the 1LZA regression but did not
+include its 0.562 Å pose; only 1SHG improved coverage on the new panel.
+These are coverage comparisons, not improved primary predictions.
+Pins: `23955c50d889276ba1b1838f9bea85e5b205b90b3e7e65f0579618ccda562c70`,
+`2824e64c0bd3d6562a742c6092cb9f6e5f195b371e6e0da019b2af57c88945d3`.
