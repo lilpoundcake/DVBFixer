@@ -126,3 +126,12 @@ are the reported preflight reasons, not an exhaustive diagnosis of each PDB.
 No chains, models or records were changed. Source ledger
 `physical-alternatives-sources-02/final.json`:
 `87d0437a7709b7215ac0359fbf772bb5d28d8e1520a57805dc2bd0fabda6b800`.
+
+Separate retrospective calculation on the eight already sealed historical
+sets: median symmetry-aware primary / best returned / best eligible pool
+RMSD was 0.736 / 0.610 / 0.570 Å. 1PYP PHE29 shows a ranking loss
+(0.964 / 0.565 / 0.264 Å); 1PYP TYR2 shows *both* a ranking loss and a
+sampling limitation (4.251 / 2.277 / 2.199 Å). Reordering that pool alone
+cannot yield an accurate TYR2 sidechain. None of these oracle scores were
+used to change selection. `physical-alternatives-historical-pool-bound-01`
+pin `5da7e26a6c97802832bc467c4cb97d43a9c06b4c6235e90c861ab8cb6c120e90`.
