@@ -180,6 +180,24 @@ Next priority is retaining existing H at the target (5J13), and explicit
 terminal authority or a whole-file refusal (8CZ8); do not run more single-site
 aromatic ranking cohorts to answer this file-level question.
 
+**Immutable-H and paired file controls, frozen before dispatch.** On the same
+five natural 5J13 LYS, measure exact H inventory against declared LYS, graph
+parents, parent availability, and observed bond lengths, without a constructor.
+Classify complete versus partial observed sibling groups. No source-H removal,
+replacement or electron-to-nuclear length conversion.
+
+For a distinct prospective composition trial, use the tracked 1PGB A4/A10
+and 1CSP A5/A7 LYS pairs. Mask CG/CD/CE/NZ simultaneously at both sites;
+omit the stale MASTER count from the derived file, retain all other records.
+Inventory all canonical residues, and refuse publication unless every damaged
+residue is covered. Apply the unchanged declared LYS search and complete-H
+audit separately in that same damaged source. Reject additional inter-site
+generated pairs closer than 0.7 Å (existing generated policy), and require
+unchanged source records, exact generated coordinates and DatRecord identities
+on disk readback. Run legacy on both identical inputs including rejected files.
+These are synthetic masks in independent folds, not genuine missing-atom or
+whole-file protonation evidence. No replacement sites or changed tolerances.
+
 **Latest source-placement result (2026-12-01):** the private source-authenticated
 FT1 and placement runners have completed three **synthetic** PHE/TYR/TRP
 controls. See the [control results and retained manifest pins](chemical-reconstruction-source-placement-controls.md).
