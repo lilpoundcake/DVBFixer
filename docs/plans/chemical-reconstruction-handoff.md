@@ -430,6 +430,41 @@ On the original 5J13, all 20 enrolled sites reached an explicit
 (`integrated-5J13/decision.json`); the prototype did not delete H, switch to
 legacy, or publish a partial system.
 
+**Heavy-atom coverage recheck (2026-12-05).** At one internal chain-A residue
+of each type per panel, physically delete each canonical heavy atom in turn,
+then separately delete the entire sidechain (GLY has none; ALA repeats its
+CB mask). `scripts/chemical_reconstruction_heavy_recheck.py` freezes the
+enrollment before reconstruction and checks the file driver's heavy-stage
+selection, source transport, rounded geometry and exact-identity holdout
+error. This bypasses the CLI state allowlist for research; it does not
+qualify all states for whole-file repair. ASP/GLU are anionic; HIS is HIP.
+The first panel used 1UBQ plus 1FR2 for CYS/TRP/MET (no interior MET in
+1UBQ). The second used intact 1TIM for all 20, independently of selection
+in the first panel. No substitutions for failures within either panel.
+
+| Mask | 1UBQ/1FR2 | 1TIM | Median exact-name RMSD, passes only |
+|---|---:|---:|---:|
+| Single sidechain atom | 23/87 | 34/87 | 0.083 Å |
+| Whole sidechain | 16/19 | 19/19 | 0.984 Å |
+| Single backbone atom | 14/80 | 20/80 | 1.248 Å |
+
+Across both panels: N 0/40, CA 2/40, C 0/40, O 32/40. A geometry pass
+can still be far from the deposited coordinates (whole-sidechain RMSD up
+to 4.059 Å). 1FR2 refused at the source-metadata gate. The dominant
+single-sidechain failure in both panels was baseline raw/rounded geometry;
+do not infer arbitrary missing-subset support from whole-sidechain passes.
+All 372 masks, outcomes, coordinates and scores are in
+`tmp/chemical-reconstruction-cycle-solver-v1/all20-heavy-recheck-{01,1TIM}/`.
+No H stage, terminal OXT or legacy comparator in these site-level scores.
+
+Separately, on a private copy of pinned 5J13, remove exactly the 3,807
+protein H records, saving them verbatim and retaining every other record.
+No CONECT/LINK/ANISOU/MASTER records needed rewriting in this file. Re-run
+the same 20 damaged sites with the sulfate prmtop: 12 passed staged repair;
+four terminal targets lacked two peptide neighbours and four interior
+targets had broken/ambiguous peptide ports. Whole-file refusal, no accepted
+pair. `tmp/chemical-reconstruction-cycle-solver-v1/5J13-protein-H-rebuild-01/`.
+
 **Latest source-placement result (2026-12-01):** the private source-authenticated
 FT1 and placement runners have completed three **synthetic** PHE/TYR/TRP
 controls. See the [control results and retained manifest pins](chemical-reconstruction-source-placement-controls.md).
