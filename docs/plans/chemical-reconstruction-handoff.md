@@ -157,6 +157,28 @@ All five 5J13 targets carry input H and were refused before construction:
 Retain them as input compatibility failures, without stripping H. Separately,
 enroll all eleven incomplete LYS of the tracked 8CZ8 E input, including
 terminal 299. Same method, no retries, exact inventory frozen before dispatch.
+Ten interior sites passed conditional heavy + H geometry; E299 refused at
+source admission. `natural-LYS-02/complete.json` SHA-256
+`cbf78481a636be6a8c64410486744c641650e109ce2f3c5459e8126c17b07857`.
+The ten runs were independently targeted in the same source, not a simultaneous
+ten-residue repair. As a comparator, `prepare --backend legacy --keep-water
+--atom-naming standard` exited zero on both full files and emitted PDB and
+DatRecord sidecars. All sixteen LYS had CG/CD/CE/NZ in the saved PDBs.
+On 8CZ8 legacy reported a whole-topology H template mismatch at GLY and
+used its protein-only fallback. Commands, logs, status and outputs are in
+`tmp/chemical-reconstruction-cycle-solver-v1/natural-LYS-legacy-01/`.
+No native accuracy comparison is possible for genuinely absent atoms.
+
+**Decision gate for offering an opt-in backend:** keep the reference path
+private until a file-level trial identifies every missing site before writing,
+binds its chemical state, composes independently admissible repairs without
+moving observations, rechecks new cross-site contacts, and independently reads
+the PDB/DatRecord pair back. Test the same operation on independent full
+files against legacy, with failures and unsupported states included in the
+denominator. A successful site in a rejected file is not a publishable result.
+Next priority is retaining existing H at the target (5J13), and explicit
+terminal authority or a whole-file refusal (8CZ8); do not run more single-site
+aromatic ranking cohorts to answer this file-level question.
 
 **Latest source-placement result (2026-12-01):** the private source-authenticated
 FT1 and placement runners have completed three **synthetic** PHE/TYR/TRP
