@@ -53,3 +53,16 @@ Run manifests under `tmp/chemical-reconstruction-cycle-solver-v1/`:
 
 `scripts/chemical_reconstruction_aromatic_h_verify.py OUTPUT PIN` rechecks
 each manifest without invoking either coordinate constructor.
+
+## Final bounded coverage check: TRP with retained CB
+
+Before dispatch: use **both** admitted sites from the sealed third-occurrence
+TRP panel (`indole-bend-transfer-03`, pin
+`6c99725758f36477d06b7be022456c44f3d77f70975244ba8c43b7b7058191b1`):
+1LZ1 A/TRP64 and 2LZM A/TRP158. This is a new fixed-CB/H task on previously
+examined structures/sites. Retain the former five-slot screening record; no
+new claim for 1IGD, 1SHG or 1LZA. Fix all observations including CB, withhold
+only the nine indole atoms. Use the same six-angle geometric ranking, one
+complete-H attempt on the rounded primary, and the same audits and held-out
+score. Do not select or substitute a different heavy pose after H placement.
+Report both outcomes including refusals. Close this check regardless of outcome.

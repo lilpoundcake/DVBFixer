@@ -5,7 +5,7 @@ import math
 from pathlib import Path
 
 from scripts.chemical_reconstruction_aromatic_h import (
-    HISTORICAL, PIN, bound_checkpoint, combined, h_view, placement, slots,
+    HISTORICAL, PIN, TRP_PIN, bound_checkpoint, combined, h_view, placement, slots,
 )
 from scripts.chemical_reconstruction_cycle_runner import extract_reference, prepare_cell
 from scripts.chemical_reconstruction_aromatic_ranking import rank_accepted
@@ -20,8 +20,9 @@ from dvbfixer.chemical_reconstruction.research_decode import decode_research_rec
 def verify(output,pin):
     snapshot = load(output,pin,"snapshot.json")
     transfer = snapshot["transfer"]
-    ledger = slots(transfer)
-    if snapshot["source"]!=PIN or json.loads(record_bytes(ledger))!=snapshot["ledger"]:
+    trp_fixed_cb = snapshot.get("trp_fixed_cb",False)
+    ledger = slots(transfer,trp_fixed_cb)
+    if snapshot["source"]!=(TRP_PIN if trp_fixed_cb else PIN) or json.loads(record_bytes(ledger))!=snapshot["ledger"]:
         raise ValueError("aromatic-H ledger mismatch")
     states = load(output,pin,"decisions.json")
     scores = load(output,pin,"heavy-exact-rmsd.json")

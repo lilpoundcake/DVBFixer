@@ -32,6 +32,8 @@ from dvbfixer.chemical_reconstruction.staged_contracts import StagedEnvelope
 
 HISTORICAL = ROOT / "physical-primary-05"
 PIN = "1075e7479e71b89a8e2f5516a36c8936c51116cc8663f35ba7defa944e19ff16"
+TRP_PANEL = ROOT / "indole-bend-transfer-03"
+TRP_PIN = "6c99725758f36477d06b7be022456c44f3d77f70975244ba8c43b7b7058191b1"
 TRANSFER = (
     ("tests/fixtures/regressions/1FR2.pdb", "ba93115f20b5e16eddbef8d70f1de7c25971b3c1c505acbaec5fb3670acf889a",
      {"PHE":"40", "TYR":"54", "TRP":None}),
@@ -40,7 +42,11 @@ TRANSFER = (
 )
 
 
-def slots(transfer):
+def slots(transfer, trp_fixed_cb=False):
+    if trp_fixed_cb:
+        ledger = load(TRP_PANEL,TRP_PIN,"snapshot.json")["ledger"]
+        return {key+"-TRP-fixedCB": (entry["site"],MASKS["TRP"].split("-")[1:])
+                for key,entry in ledger.items() if entry.get("admitted")}
     if not transfer:
         ledger = load(HISTORICAL,PIN,"snapshot.json")["ledger"]
         return {key: (entry["site"], MASKS[key.split("-")[1]].split("-")) for key,entry in ledger.items()}
@@ -102,12 +108,14 @@ def combined(cell,checkpoint,view,proposal):
     return dict(raw=raw,rounded=rounded,audit=audit)
 
 
-def run(output,transfer=False):
+def run(output,transfer=False,trp_fixed_cb=False):
     if git("status","--porcelain"):
         raise ValueError("clean research revision required")
     evidence = OwnedRun(output)
-    ledger = slots(transfer)
-    evidence.write("snapshot.json",dict(source=PIN,commit=git("rev-parse","HEAD"),transfer=transfer,ledger=ledger))
+    transfer = transfer or trp_fixed_cb
+    ledger = slots(transfer,trp_fixed_cb)
+    evidence.write("snapshot.json",dict(source=TRP_PIN if trp_fixed_cb else PIN,commit=git("rev-parse","HEAD"),
+                                        transfer=transfer,trp_fixed_cb=trp_fixed_cb,ledger=ledger))
     states,ready = {},{}
     parents = load(HISTORICAL,PIN,"decisions.json") if not transfer else {}
     for key,(site,mask) in ledger.items():
@@ -158,5 +166,7 @@ def run(output,transfer=False):
 if __name__=="__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output",type=Path)
-    parser.add_argument("--transfer",action="store_true")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--transfer",action="store_true")
+    group.add_argument("--trp-fixed-cb",action="store_true")
     run(**vars(parser.parse_args()))
