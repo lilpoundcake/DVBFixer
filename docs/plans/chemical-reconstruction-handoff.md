@@ -278,6 +278,18 @@ heavy-only. Source ligand H/disorder, unprovided authority, linked/metal
 chemistry and unqualified peptide states refuse. MASTER atom and CONECT counts
 follow insertions; numbered TER records reserve their serials.
 
+**Separate declared anionic GLU trial (before dispatch).** Use an explicitly
+derived ideal graph: remove sidechain HE2, map the pinned acetate C/O/OXT
+geometry and formal charges to CD/OE1/OE2 using CG as the methyl-direction
+anchor and OE1 as the plane reference. The attachment carbon and the entire
+backbone retain the original CCD GLU ideal geometry. This is a fragment-based
+state hypothesis, not a deprotonated GLU structure deposited in the CCD.
+Check the full RDKit valence/CIP witness and Amber19SB GLU inventory before
+proposing atoms. Re-run the same six 1CSP sites with the frozen search and H
+checks; separately withhold both OE atoms of the first interior GLU in 1PGB
+chain A. No replacement upon refusal, no H-based heavy reselection. Keep the
+neutral GLH and historical unchanged-graph GLU routes distinct.
+
 **Latest source-placement result (2026-12-01):** the private source-authenticated
 FT1 and placement runners have completed three **synthetic** PHE/TYR/TRP
 controls. See the [control results and retained manifest pins](chemical-reconstruction-source-placement-controls.md).
