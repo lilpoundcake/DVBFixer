@@ -347,6 +347,20 @@ passed. This confirms consumption of the file pair for one protein; further
 H completion by `minimize` was necessary. Evidence and full CLI log:
 `tmp/chemical-reconstruction-cycle-solver-v1/sidecar-01/`.
 
+**Whole-protein protonation gate, frozen before dispatch.** Use the exact
+1PGB `sidecar-01/run/accepted` pair at pH 7 with ff19SB and TIP3P, retaining
+waters. Run PROPKA and Reduce on the heavy-complete checkpoint, keep all
+input coordinates including existing H, and add only absent H. Before
+publication load the rounded file and call `ForceField.createSystem` with
+no intervening H placement. Verify the input bonds and H ownership through
+readback. Transfer file: tracked `protein_context/5j13_selected.pdb` (three
+chains, eight declared disulfides, natural incomplete residues); compare
+file disposition to legacy on identical input and inspect the legacy output
+for direct system creation and disulfide retention. This file is independent
+of 1PGB but its natural damage was previously inventoried. No masking,
+cropping, site replacement or silent delegation of refused targets. Ligands
+are a separate parameterization problem, outside this protein/water gate.
+
 **Latest source-placement result (2026-12-01):** the private source-authenticated
 FT1 and placement runners have completed three **synthetic** PHE/TYR/TRP
 controls. See the [control results and retained manifest pins](chemical-reconstruction-source-placement-controls.md).
