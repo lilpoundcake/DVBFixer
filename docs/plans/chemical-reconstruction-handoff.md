@@ -517,6 +517,48 @@ zero D-Cα); absent deposited reference coordinates preclude pose scoring.
 Per-case positions and scores: `pdbfixer-recheck-{01,1TIM}/scores.json`
 under the same run root. These two panels are not a population-wide ranking.
 
+**Geometry-only readback.** `scripts/chemical_reconstruction_geometry_comparison.py`
+scores the saved PDB-rounded coordinates without pose error. Inspect only
+metrics involving a rebuilt atom: declared bond/angle deviations (0.10 Å,
+12°), ordered stereochemistry, template planar groups (0.05 Å), disulfide
+length, peptide bond/angles/omega, and heavy-atom vdW overlap ≥0.9 Å
+including water, excluding up to three bonded steps. The known source graph
+defines connectivity for these controlled deletions. This is a local screen,
+not full force-field relaxation, experimental validation or a whole-file
+acceptance gate. Before refinement, passing prototype/PDBFixer/either:
+whole sidechain 34/9/36 of 38, single sidechain atom 103/41/123 of 174,
+single backbone atom 14/49/61 of 160. Total 151/99/220 of 372. The unaltered
+deposited control passed 346/372. The same saved-output local check on the
+natural 5J13 masks passed 19/20 prototype (B GLU215 severe overlap) versus
+4/20 PDBFixer. Both had supplied all atoms. Cross-gap false peptide bonds
+are separate whole-system failures. Evidence: `geometry-comparison-01.json`
+and `geometry-5j13-comparison-01.json` in the same run root.
+
+Frozen retrospective rescue trial: take the 372 saved candidate pairs in
+order. Keep the first geometry pass (prototype, then PDBFixer). If neither
+passes, locally minimize generated heavy coordinates only from each available
+start in that same order, with declared CCD bond lengths, angles, planes and
+stereo, observed topology, peptide geometry, excluded-volume contacts and a
+weak displacement penalty. Bound each Cartesian displacement to ±2 Å.
+Require solver convergence and both raw and PDB-rounded passes of the same
+external audit. No source pose target, resampling, replacement or relaxed
+criteria. On H-stripped 5J13 apply the same procedure with the complete
+heavy checkpoint as context, then recheck all 20 sites on the composed file.
+
+`scripts/chemical_reconstruction_geometry_rescue.py` executed that replay:
+220 unchanged passes, 144 newly passing locally regularized predictions and
+eight retained failures. Whole sidechain 38/38; single sidechain heavy atom
+167/174; single backbone atom 159/160. Of 144 rescues, 20 used a private
+start and 124 a PDBFixer start. This is bounded least-squares heavy-geometry
+regularization, not an MD force-field minimum. The controlled rows reuse known
+connectivity and existing candidates; held-out coordinates are never an
+optimization target. No independent prospective success rate follows.
+5J13 B/GLU215 passed after local regularization of the prototype start;
+all 20 sites passed again on the final composed PDB. The file preserved
+4,110 input atom records and the `.dat` matched exactly 62 additions.
+See `geometry-rescue-01/{01.json,1TIM.json,5J13/accepted/}` below the same
+run root. No whole-system H or missing peptide segment repair is claimed.
+
 **Latest source-placement result (2026-12-01):** the private source-authenticated
 FT1 and placement runners have completed three **synthetic** PHE/TYR/TRP
 controls. See the [control results and retained manifest pins](chemical-reconstruction-source-placement-controls.md).
