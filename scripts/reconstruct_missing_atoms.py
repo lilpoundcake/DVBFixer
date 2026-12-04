@@ -12,6 +12,7 @@ from scripts.chemical_reconstruction_distal_planes import load
 from scripts.chemical_reconstruction_file_controls import atom_key, compose, inventory
 from scripts.chemical_reconstruction_ligand_file import repair_ligands
 from scripts.chemical_reconstruction_natural_lys import run_declared_sites
+from scripts.chemical_reconstruction_sidecar import read_upstream
 
 from dvbfixer.ccd import load_ccd_component
 from dvbfixer.chemical_reconstruction.observed_peptide import _parse_source
@@ -28,14 +29,15 @@ def reconstruct(path, directory, states, ccd=(), *, local_carbonyl=False):
     report = dict(source_sha256=pin, declared_states=sorted(states))
     try:
         _, atoms = _parse_source(source)
-        if path.with_suffix(".dat").exists():
-            raise ValueError("input has upstream .dat ownership; merging is not qualified")
         if len({atom_key(a) for a in atoms}) != len(atoms):
             raise ValueError("ambiguous source atom identity")
         preparation = prepare_source(source)
         if preparation.removed_metadata:
             raise ValueError("source links require metadata repair")
         missing = inventory(source)
+        upstream, sidecar_pin = read_upstream(path.with_suffix(".dat"), atoms, missing)
+        if upstream is not None:
+            report["upstream_dat"] = dict(sha256=sidecar_pin, inherited=len(upstream.added_atoms))
         declarations = []
         rows = report["sites"] = []
         for i, ((identity, name), mask) in enumerate(missing.items(), 1):
@@ -54,7 +56,7 @@ def reconstruct(path, directory, states, ccd=(), *, local_carbonyl=False):
         if not missing and not ligand_record.added_atoms:
             report["status"] = "no-missing-canonical-heavy-atoms"
         elif not missing:
-            report["pair"] = compose(directory, source, (), description=__doc__, prior=ligand_record)
+            report["pair"] = compose(directory, source, (), description=__doc__, prior=ligand_record, upstream=upstream)
             report["status"] = "accepted"
         else:
             panel = directory/"sites"
@@ -83,7 +85,7 @@ def reconstruct(path, directory, states, ccd=(), *, local_carbonyl=False):
             if any(math.dist(a.position, b.position) < .7 for a, b in combinations(raw, 2)
                    if a.identity.component != b.identity.component):
                 raise ValueError("generated atoms clash across sites before rounding")
-            report["pair"] = compose(directory, source, rounded, description=__doc__, prior=ligand_record)
+            report["pair"] = compose(directory, source, rounded, description=__doc__, prior=ligand_record, upstream=upstream)
             report["status"] = "accepted"
     except ValueError as exc:
         report.update(status="refused", reason=str(exc))

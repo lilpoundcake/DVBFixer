@@ -314,6 +314,39 @@ The private driver now accepts `--states LYS GLU ASP` as explicit declarations
 at damaged sites. No pH-based selection, native H accuracy, cross-residue
 superiority or public integration follows from the file controls.
 
+**Private sidecar continuation control.** Start from the accepted 1PGB GLU15
+PDB/DatRecord in `glu-file-01`. Retain that exact `.dat` and all GLU15
+coordinates; remove only observed ASP22 OD1/OD2. Run the file driver once
+with declared ASP. Check all inherited identities, new ownership, unchanged
+source records and the restraint keys consumed by minimize. This is a pipeline
+handoff on previously examined sites, not another pose-accuracy trial.
+Dangling, duplicate, chemically incompatible and ambiguous sidecar ownership
+must refuse before publication; an upstream variant conflicting with a
+damaged target's declared state must not be silently overwritten.
+For a separate downstream smoke, take a copy of the exact accepted pair and
+call the normal `minimize --no-solvent --keep-water --max-iter 25
+--atom-naming standard` CLI without an explicit `--dat` or `--rebuild-h`.
+Report the actual restraint resolution, any fallback, and whether a final
+PDB was written; this bounded run is not an MD or native-accuracy benchmark.
+
+The private driver now reads the adjacent upstream sidecar once, pins the bytes
+in `decision.json`, and binds every prior atom to exactly one source atom by
+case-sensitive chain, residue number, insertion code, name, residue name and
+element. The accepted sidecar includes both stages' restraint keys; the report
+counts newly added and inherited atoms separately. Existing Homology template
+and chain metadata, variant declarations and removed residues are carried
+forward. Prior ownership does not grant permission to move input coordinates.
+
+On the frozen 1PGB trial, 464 source atoms stayed fixed through reconstruction.
+All eight GLU15 entries survived; ASP22 added two heavy atoms and four H.
+The independently loaded sidecar matched exactly the union of 14 identities.
+`minimize` autodetected the sidecar, added H for the remaining 54 protein
+residues, ran both phases without a reported fallback, and wrote 927 atoms.
+On reloading that PDB, all 14 restraint keys resolved and `assert_all_l`
+passed. This confirms consumption of the file pair for one protein; further
+H completion by `minimize` was necessary. Evidence and full CLI log:
+`tmp/chemical-reconstruction-cycle-solver-v1/sidecar-01/`.
+
 **Latest source-placement result (2026-12-01):** the private source-authenticated
 FT1 and placement runners have completed three **synthetic** PHE/TYR/TRP
 controls. See the [control results and retained manifest pins](chemical-reconstruction-source-placement-controls.md).

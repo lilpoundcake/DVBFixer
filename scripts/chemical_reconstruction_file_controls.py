@@ -4,6 +4,7 @@ import hashlib
 import json
 import math
 from collections import defaultdict
+from dataclasses import replace
 from itertools import combinations
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -106,7 +107,8 @@ def verify_pair(bundle, source, expected, *, prior_entries=()):
     _global_ca([a for a in read_atoms if a.residue_name in CANONICAL_HEAVY_ATOMS], allow_missing_cb=None)
 
 
-def compose(directory, source, generated, *, description="Private paired LYS heavy and selected H control", prior=None):
+def compose(directory, source, generated, *, description="Private paired LYS heavy and selected H control",
+            prior=None, upstream=None):
     lines, atoms = _parse_source(source)
     existing = {atom_key(a) for a in atoms}
     expected = {o.identity: o for o in generated}
@@ -135,6 +137,17 @@ def compose(directory, source, generated, *, description="Private paired LYS hea
                                        resname=names[r], atom=o.identity.name, element=o.element))
     if prior is not None and record.merge(prior) != len(prior.added_atoms):
         raise ValueError("overlapping ligand and protein ownership")
+    current_count = len(record.added_atoms)
+    prior_entries = list(prior.added_atoms) if prior else []
+    if upstream is not None:
+        # Re-tally both sets from atom entries, including old records with an
+        # empty summary. Preserve all upstream non-ownership metadata.
+        inherited = replace(upstream, description=description, added_atoms=[], residue_summary={})
+        inherited.merge(DatRecord(added_atoms=upstream.added_atoms))
+        if inherited.merge(DatRecord(added_atoms=record.added_atoms)) != current_count:
+            raise ValueError("new ownership overlaps upstream .dat")
+        record = inherited
+        prior_entries.extend(upstream.added_atoms)
     with TemporaryDirectory(dir=directory) as tmp:
         bundle = Path(tmp)/"pair"
         bundle.mkdir()
@@ -142,9 +155,11 @@ def compose(directory, source, generated, *, description="Private paired LYS hea
         output_lines = update_master_counts(lines, len(atoms)+len(generated), sum(l.startswith("CONECT") for l in lines))
         pdb.write_bytes("".join(l+"".join(after[i]) for i, l in enumerate(output_lines)).encode("ascii"))
         record.save(bundle/"output.dat")
-        verify_pair(bundle, source, expected, prior_entries=prior.added_atoms if prior else ())
+        verify_pair(bundle, source, expected, prior_entries=prior_entries)
+        if upstream is not None and DatRecord.load(bundle/"output.dat") != record:
+            raise ValueError("upstream metadata or summary changed on disk")
         bundle.rename(directory/"accepted")
-    return dict(cross_pairs=len(cross), minimum_distance=min(cross, default=None), added=len(record.added_atoms))
+    return dict(cross_pairs=len(cross), minimum_distance=min(cross, default=None), added=current_count)
 
 
 def str_key(entry):

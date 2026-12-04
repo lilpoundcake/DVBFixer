@@ -49,6 +49,58 @@ def test_no_partial_output_after_late_ligand_refusal(tmp_path):
     assert path.read_bytes() == orig
 
 
+def test_inherited_ownership_is_fixed_and_distinct_from_current_additions(tmp_path):
+    source = tmp_path/"input.pdb"
+    source.write_text(acetate("a", 1, 0)+acetate("A", 4, 20)+"END\n")
+    upstream = DatRecord(
+        added_atoms=[dict(chain="a", resid="1", icode="A", resname="ACT", atom="O", element="O")],
+        target_chains={"a": 1}, templates=["scaffold"], removed_residues=[{"reason": "upstream"}])
+    upstream.save(source.with_suffix(".dat"))
+    dest = tmp_path/"run"
+    report = reconstruct(source, dest, set(), [ACT])
+    assert report["status"] == "accepted"
+    assert report["upstream_dat"]["inherited"] == 1
+    assert report["pair"]["added"] == 2
+    merged = DatRecord.load(dest/"accepted/output.dat")
+    assert merged.added_keys() == upstream.added_keys() | {("a", "1", "A", "CH3"), ("A", "1", "A", "CH3")}
+    assert merged.residue_summary == {"a/ACT1": {"heavy": 2, "hydrogen": 0}, "A/ACT1": {"heavy": 1, "hydrogen": 0}}
+    assert (merged.templates, merged.target_chains, merged.removed_residues) == (
+        upstream.templates, upstream.target_chains, upstream.removed_residues)
+    assert DatRecord.load(source.with_suffix(".dat")) == upstream
+
+
+@pytest.mark.parametrize("damage", ["duplicate", "absent", "element", "chain", "icode"])
+def test_sidecar_identity_errors_do_not_publish(tmp_path, damage):
+    source = tmp_path/"input.pdb"
+    source.write_text(acetate("a", 1, 0)+"END\n")
+    row = dict(chain="a", resid="1", icode="A", resname="ACT", atom="O", element="O")
+    entries = [row]
+    if damage == "duplicate":
+        entries.append(row.copy())
+    else:
+        row.update({"absent": {"atom": "CH3"}, "element": {"element": "C"},
+                    "chain": {"chain": "A"}, "icode": {"icode": ""}}[damage])
+    DatRecord(added_atoms=entries).save(source.with_suffix(".dat"))
+    dest = tmp_path/"run"
+    result = reconstruct(source, dest, set(), [ACT])
+    assert result["status"] == "refused" and "upstream .dat atom" in result["reason"]
+    assert not (dest/"accepted").exists()
+
+
+@pytest.mark.parametrize("label", ["a:1:A", "a:1"])
+def test_upstream_state_conflict_refused_before_construction(tmp_path, label):
+    source = tmp_path/"input.pdb"
+    line = _format_generated_atom(serial=1, name="CA", element="C", position=(0., 0., 0.),
+                                  residue_name="ASP", chain_id="a", sequence_number="1",
+                                  insertion_code="A" if label.endswith(":A") else "")
+    source.write_text("ATOM  "+line[6:]+"END\n")
+    DatRecord(variant_overrides={label: "ASH"}).save(source.with_suffix(".dat"))
+    dest = tmp_path/"run"
+    result = reconstruct(source, dest, {"ASP"})
+    assert result["status"] == "refused" and "conflicting upstream variant" in result["reason"]
+    assert not (dest/"sites").exists()
+
+
 @pytest.mark.parametrize(("acid", "neutral", "oxygens", "h"), [
     ("GLU", "GLH", ("OE1", "OE2"), "HE2"), ("ASP", "ASH", ("OD1", "OD2"), "HD2"),
 ])
