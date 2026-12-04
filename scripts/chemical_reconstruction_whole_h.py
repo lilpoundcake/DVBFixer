@@ -1,0 +1,171 @@
+"""Private ff19SB protein/water protonation and independent on-disk system gate."""
+import math
+from dataclasses import replace
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+import numpy as np
+from openmm import Vec3, unit
+from openmm.app import ForceField, Modeller, PDBFile
+from scripts.chemical_reconstruction_file_controls import atom_key, compose, inventory
+
+from dvbfixer.chemical_reconstruction.contracts import Observation, Unit
+from dvbfixer.chemical_reconstruction.observed_peptide import _parse_source
+from dvbfixer.domain.structure_identity import ExactAtomRef
+from dvbfixer.ffutils.dat import DatRecord
+from dvbfixer.ffutils.geometry import (
+    assert_all_l,
+    detect_misplaced_hydrogens,
+    repair_misplaced_hydrogens,
+)
+from dvbfixer.ffutils.variants import build_variants_list, fix_lyn_hz_naming
+from dvbfixer.model.diffusion.protein_atoms import CANONICAL_HEAVY_ATOMS
+from dvbfixer.prepare.pipeline import _run_propka_reduce_variants
+from dvbfixer.protein_completion.links import parse_declared_links
+
+XML = ("amber19/protein.ff19SB.xml", "amber19/tip3p.xml")
+
+
+def key(atom):
+    r = atom.residue
+    return r.chain.id, r.id, r.insertionCode.strip(), atom.name
+
+
+def bonds(topology):
+    return {frozenset((key(a), key(b))) for a, b in topology.bonds()}
+
+
+def fit_generated_water(model, ff, fixed):
+    """Keep the proposed orientation; impose the loaded rigid-water triangle at fixed O."""
+    water = [r for r in model.topology.residues() if r.name == "HOH"]
+    if not water:
+        return 0
+    system = ff.createSystem(model.topology, rigidWater=True)
+    lengths = {}
+    for i in range(system.getNumConstraints()):
+        a, b, d = system.getConstraintParameters(i)
+        lengths[frozenset((a, b))] = d.value_in_unit(unit.nanometer)
+    xyz = np.asarray(model.positions.value_in_unit(unit.nanometer))
+    count = 0
+    for residue in water:
+        atoms = {a.name: a for a in residue.atoms()}
+        if atoms.keys() != {"O", "H1", "H2"}:
+            raise ValueError("unexpected water inventory")
+        o, h, k = (atoms[n].index for n in ("O", "H1", "H2"))
+        if key(atoms["H1"]) in fixed or key(atoms["H2"]) in fixed:
+            continue
+        oh, ok, hh = [lengths[frozenset(pair)] for pair in ((o, h), (o, k), (h, k))]
+        if oh != ok or not 0 < hh < 2*oh:
+            raise ValueError("invalid symmetric rigid-water constraints")
+        u, v = xyz[h]-xyz[o], xyz[k]-xyz[o]
+        if min(np.linalg.norm(u), np.linalg.norm(v)) < 1e-10:
+            raise ValueError("degenerate proposed water bond")
+        u, v = u/np.linalg.norm(u), v/np.linalg.norm(v)
+        axis, lateral = u+v, u-v
+        if min(np.linalg.norm(axis), np.linalg.norm(lateral)) < 1e-10:
+            raise ValueError("degenerate proposed water orientation")
+        mid = xyz[o]+math.sqrt(oh**2-(hh/2)**2)*axis/np.linalg.norm(axis)
+        offset = (hh/2)*lateral/np.linalg.norm(lateral)
+        model.positions[h] = Vec3(*(mid+offset))*unit.nanometer
+        model.positions[k] = Vec3(*(mid-offset))*unit.nanometer
+        count += 1
+    return count
+
+
+def protonate(source, upstream, directory, ph, declared, report):
+    if not math.isfinite(ph) or not 0 <= ph <= 14:
+        raise ValueError("pH outside supported range [0,14]")
+    lines, atoms = _parse_source(source)
+    if inventory(source) or any(a.residue_name not in CANONICAL_HEAVY_ATOMS and a.residue_name != "HOH" for a in atoms):
+        raise ValueError("whole-H needs complete canonical protein and water; ligand parameterization is separate")
+    fixed = {(a.chain_id, a.sequence_number, a.insertion_code, a.name): a for a in atoms}
+    components = {k[:3]: atom_key(a).component for k, a in fixed.items()}
+    if len(fixed) != len(atoms) or any(a.alternate_location or a.occurrence != 1 for a in atoms):
+        raise ValueError("ambiguous PDB atom or residue identity")
+    with TemporaryDirectory(dir=directory) as tmp:
+        path = Path(tmp)/"checkpoint.pdb"
+        path.write_bytes(source)
+        pdb = PDBFile(str(path))
+        base_bonds = bonds(pdb.topology)
+        if set(map(key, pdb.topology.atoms())) != fixed.keys():
+            raise ValueError("OpenMM input naming does not preserve exact source atoms")
+        for link in parse_declared_links(lines, atoms):
+            edge = frozenset((a.component.chain_id, a.component.sequence_number, a.component.insertion_code, a.name)
+                             for a in (link.left, link.right))
+            if edge not in base_bonds:
+                raise ValueError(f"{link.record} absent from OpenMM topology: {edge}")
+        ss = [b for b in base_bonds if all(n[-1] == "SG" for n in b)]
+        endpoints = {k[:3] for b in ss for k in b}
+        if len(endpoints) != 2*len(ss):
+            raise ValueError("ambiguous disulfide assignment")
+        stages = {}
+        decisions = _run_propka_reduce_variants(path, ph, None, stage_status=stages)
+    report.update(ph=ph, engines=stages, forcefield=XML, disulfides=len(ss))
+    if stages != {"propka": "completed", "reduce": "completed"}:
+        raise ValueError(f"incomplete protonation engines: {stages}")
+    variants = {(c, str(n), i): v for (c, n, i), v in decisions.items()}
+    variants.update(dict.fromkeys(endpoints, "CYX"))
+    if any(v == "CYX" and k not in endpoints for k, v in variants.items()):
+        raise ValueError("predicted disulfide state without a topology bond")
+    prior = upstream or DatRecord()
+    required = dict(declared)
+    for label, v in (prior.variant_overrides or {}).items():
+        parts = label.split(":")
+        required[parts[0], parts[1], parts[2].strip() if len(parts) == 3 else ""] = v
+    for k, name in required.items():
+        residue = fixed.get((*k, "CA"))
+        if residue is None or variants.get(k, residue.residue_name) != name:
+            raise ValueError(f"whole-H prediction conflicts with bound state: {k}={name}")
+    ff = ForceField(*XML)
+    model = Modeller(pdb.topology, pdb.positions)
+    model.addHydrogens(ff, pH=min(ph, 9.99), variants=build_variants_list(model.topology, variants))
+    repair_misplaced_hydrogens(model.topology, model.positions)
+    fix_lyn_hz_naming(model.topology, variants)
+    report["waters_fit_to_tip3p"] = fit_generated_water(model, ff, fixed)
+    positions = model.positions.value_in_unit(unit.angstrom)
+    generated = []
+    seen = set()
+    for a in model.topology.atoms():
+        k = key(a)
+        if k in seen:
+            raise ValueError(f"duplicate atom after H placement: {k}")
+        seen.add(k)
+        xyz = positions[a.index]
+        if k in fixed:
+            # A zero-mass fixed atom can round through a single-precision
+            # OpenMM Context. Its PDB coordinate must remain identical; the
+            # writer always copies its original line, never this position.
+            if tuple(round(v, 3) for v in xyz) != fixed[k].position:
+                raise ValueError(f"whole-H would move an input atom at PDB precision: {k}")
+        else:
+            if a.element.symbol != "H" or k[:3] not in components:
+                raise ValueError("non-hydrogen or new residue generated by whole-H")
+            generated.append(Observation(ExactAtomRef(components[k[:3]], k[3]), "H",
+                                         tuple(round(v, 3) for v in xyz), Unit.ANGSTROM))
+    if not fixed.keys() <= seen:
+        raise ValueError("selected protonation would remove or rename an input H")
+    expected_bonds = bonds(model.topology)
+    if {b for b in expected_bonds if b <= fixed.keys()} != base_bonds:
+        raise ValueError("whole-H changed fixed-atom bonds")
+    overrides = dict(prior.variant_overrides or {})
+    overrides.update({":".join(k): v for k, v in variants.items() if not (k in required and k[2] == ""
+                     and ":".join(k[:2]) in overrides)})
+    provenance = replace(prior, variant_overrides=overrides or None)
+    report["variants"] = overrides
+
+    def direct_system(path):
+        final = PDBFile(str(path))
+        if bonds(final.topology) != expected_bonds:
+            raise ValueError("on-disk topology differs from protonated topology")
+        assert_all_l(final.topology, final.positions)
+        system = ForceField(*XML).createSystem(final.topology)
+        report["direct_system_particles"] = system.getNumParticles()
+        findings = detect_misplaced_hydrogens(final.topology, final.positions)
+        if findings:
+            report["geometry_findings"] = [(key(f.h_atom), f.reason) for f in findings]
+            raise ValueError(f"{len(findings)} misplaced hydrogens after rounding")
+        if system.getNumParticles() != len(seen):
+            raise ValueError("on-disk force-field particle count mismatch")
+
+    return compose(directory, source, generated, upstream=provenance, validate_pdb=direct_system,
+                   description="Private whole-protein protonation including inherited reconstruction ownership")

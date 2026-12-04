@@ -361,6 +361,26 @@ of 1PGB but its natural damage was previously inventoried. No masking,
 cropping, site replacement or silent delegation of refused targets. Ligands
 are a separate parameterization problem, outside this protein/water gate.
 
+The private driver exposes this stage as `--whole-protein-ph 7`. On the
+1PGB checkpoint, the first trial refused a sub-PDB-precision difference in
+OpenMM's fixed coordinates. The second checked at PDB precision but refused
+eight H geometry findings on readback. Both decisions remain under
+`tmp/chemical-reconstruction-cycle-solver-v1/whole-H-1PGB-{01,02}`. The
+revised path copies original atom records and fits only fully generated water
+H pairs to the loaded TIP3P constraint lengths. Trial `whole-H-1PGB-03`
+passed: 24 waters fitted, 470 fixed atom records unchanged, 457 new H,
+471 total restraint identities including 14 inherited. A separate read of the
+published PDB produced a 927-particle ff19SB/TIP3P system directly. This
+measures system construction, not experimental H accuracy or reproducibility.
+
+The frozen 5J13 transfer refused before protonation: the three declared
+states do not cover all 20 incomplete residues. No accepted output. The
+retained legacy preparation of the same input preserved all eight deposited
+disulfides on readback but direct system creation with these XMLs failed at
+SO4. Do not remove the sulfate to count this as a pass. Evidence:
+`whole-H-5J13-01` and `natural-LYS-legacy-01/5j13_selected` under the same
+run root. Neither arm establishes ready-to-simulate transfer to this complex.
+
 **Latest source-placement result (2026-12-01):** the private source-authenticated
 FT1 and placement runners have completed three **synthetic** PHE/TYR/TRP
 controls. See the [control results and retained manifest pins](chemical-reconstruction-source-placement-controls.md).

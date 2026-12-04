@@ -82,7 +82,7 @@ def verify_pair(bundle, source, expected, *, prior_entries=()):
     """Reparse the actual two files, without constructing atoms or a DatRecord."""
     lines, atoms = _parse_source(source)
     existing = {atom_key(a) for a in atoms}
-    names = {_component_ref(a): a.residue_name for a in atoms}
+    parents = {_component_ref(a): (a.residue_name, a.record) for a in atoms}
     pdb = (bundle/"output.pdb").read_bytes()
     read_lines, read_atoms = _parse_source(pdb)
     new = [a for a in read_atoms if atom_key(a) not in existing]
@@ -94,8 +94,8 @@ def verify_pair(bundle, source, expected, *, prior_entries=()):
         raise ValueError("on-disk generated inventory mismatch")
     for a in new:
         o = expected[atom_key(a)]
-        if (a.element != o.element or a.position != o.position or a.record != "ATOM  "
-                or a.residue_name != names[_component_ref(a)] or read_lines[a.line_index][54:66] != "  1.00  0.00"):
+        if (a.element != o.element or a.position != o.position
+                or (a.residue_name, a.record) != parents[_component_ref(a)] or read_lines[a.line_index][54:66] != "  1.00  0.00"):
             raise ValueError("on-disk generated atom mismatch")
     dat = DatRecord.load(bundle/"output.dat")
     entries = [dict(chain=a.chain_id, resid=a.sequence_number, icode=a.insertion_code,
@@ -108,7 +108,7 @@ def verify_pair(bundle, source, expected, *, prior_entries=()):
 
 
 def compose(directory, source, generated, *, description="Private paired LYS heavy and selected H control",
-            prior=None, upstream=None):
+            prior=None, upstream=None, validate_pdb=None):
     lines, atoms = _parse_source(source)
     existing = {atom_key(a) for a in atoms}
     expected = {o.identity: o for o in generated}
@@ -123,16 +123,18 @@ def compose(directory, source, generated, *, description="Private paired LYS hea
     after = defaultdict(list)
     record = DatRecord(description=description)
     names = {_component_ref(a): a.residue_name for a in atoms}
+    records = {_component_ref(a): a.record for a in atoms}
+    last_indices = {_component_ref(a): a.line_index for a in atoms}
     for o in generated:
         r = o.identity.component
-        last = max(a.line_index for a in atoms if _component_ref(a) == r)
+        last = last_indices[r]
         while last+1 < len(lines) and lines[last+1].startswith("ANISOU"):
             last += 1
         serial += 1
         line = _format_generated_atom(serial=serial, name=o.identity.name, element=o.element,
                                       position=o.position, residue_name=names[r], chain_id=r.chain_id,
                                       sequence_number=r.sequence_number, insertion_code=r.insertion_code)
-        after[last].append("ATOM  "+line[6:])
+        after[last].append(records[r]+line[6:])
         record.added_atoms.append(dict(chain=r.chain_id, resid=r.sequence_number, icode=r.insertion_code,
                                        resname=names[r], atom=o.identity.name, element=o.element))
     if prior is not None and record.merge(prior) != len(prior.added_atoms):
@@ -158,6 +160,8 @@ def compose(directory, source, generated, *, description="Private paired LYS hea
         verify_pair(bundle, source, expected, prior_entries=prior_entries)
         if upstream is not None and DatRecord.load(bundle/"output.dat") != record:
             raise ValueError("upstream metadata or summary changed on disk")
+        if validate_pdb is not None:
+            validate_pdb(pdb)
         bundle.rename(directory/"accepted")
     return dict(cross_pairs=len(cross), minimum_distance=min(cross, default=None), added=current_count)
 

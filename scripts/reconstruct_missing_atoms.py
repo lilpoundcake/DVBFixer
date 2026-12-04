@@ -21,7 +21,49 @@ from dvbfixer.chemical_reconstruction.source_preparation import prepare_source
 from dvbfixer.chemical_reconstruction.staged_contracts import StagedResult
 
 
-def reconstruct(path, directory, states, ccd=(), *, local_carbonyl=False):
+def reconstruct(path, directory, states, ccd=(), *, local_carbonyl=False, whole_protein_ph=None):
+    if whole_protein_ph is not None:
+        return _whole_file(path, directory, states, ccd, local_carbonyl, whole_protein_ph)
+    return _repair_file(path, directory, states, ccd, local_carbonyl)
+
+
+def _whole_file(path, directory, states, ccd, local_carbonyl, ph):
+    from openmm import OpenMMException
+    from scripts.chemical_reconstruction_whole_h import protonate
+
+    from dvbfixer.ffutils.geometry import ChiralityError, HydrogenGeometryError
+
+    directory.mkdir(exist_ok=False)
+    stage = directory/"heavy-stage"
+    heavy = _repair_file(path, stage, states, ccd, local_carbonyl)
+    report = dict(heavy_stage=heavy, source_sha256=heavy["source_sha256"], whole_protein={})
+    try:
+        if heavy["status"] == "refused":
+            raise ValueError(heavy["reason"])
+        checkpoint = path
+        if heavy["status"] == "accepted":
+            (stage/"accepted").rename(stage/"checkpoint")
+            checkpoint = stage/"checkpoint/output.pdb"
+        source = checkpoint.read_bytes()
+        pin = hashlib.sha256(source).hexdigest()
+        if checkpoint == path and pin != heavy["source_sha256"]:
+            raise ValueError("input changed after heavy-stage admission")
+        _, atoms = _parse_source(source)
+        upstream, dat_pin = read_upstream(checkpoint.with_suffix(".dat"), atoms, {})
+        if checkpoint == path and dat_pin != heavy.get("upstream_dat", {}).get("sha256"):
+            raise ValueError("input sidecar changed after heavy-stage admission")
+        report.update(checkpoint_sha256=pin, checkpoint_dat_sha256=dat_pin)
+        declared = {(r["identity"]["chain_id"], r["identity"]["sequence_number"], r["identity"]["insertion_code"]):
+                    r["residue"] for r in heavy["sites"]}
+        report["pair"] = protonate(source, upstream, directory, ph, declared, report["whole_protein"])
+        report["status"] = "accepted"
+    except (ValueError, OpenMMException, ChiralityError, HydrogenGeometryError) as exc:
+        report.update(status="refused", reason=str(exc))
+    (directory/"decision.json").write_text(json.dumps(report, indent=2)+"\n")
+    return report
+
+
+def _repair_file(path, directory, states, ccd, local_carbonyl):
     with path.open("rb") as stream:
         source = stream.read(16 * 1024 * 1024 + 1)
     directory.mkdir(exist_ok=False)
@@ -103,8 +145,11 @@ def main():
                         help="local CCD authority for every instance of a ligand (repeatable)")
     parser.add_argument("--local-carbonyl", action="store_true",
                         help="try a local CCD planar construction for one missing carbonyl O on rigid-fit refusal")
+    parser.add_argument("--whole-protein-ph", type=float, metavar="PH",
+                        help="complete protein and water H with PROPKA/Reduce and verify direct ff19SB system creation")
     args = parser.parse_args()
-    result = reconstruct(args.input, args.run_directory, set(args.states), args.ccd, local_carbonyl=args.local_carbonyl)
+    result = reconstruct(args.input, args.run_directory, set(args.states), args.ccd, local_carbonyl=args.local_carbonyl,
+                         whole_protein_ph=args.whole_protein_ph)
     print(result["status"]+": "+str(args.run_directory/"decision.json"))
     if "reason" in result:
         print(result["reason"], file=sys.stderr)

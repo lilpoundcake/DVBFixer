@@ -13,6 +13,17 @@ ACT = ("ACT", Path(__file__).parent/"fixtures/chemical_reconstruction/ccd/ACT.ci
        "84496b5575ab0672cfc921426995c80ae04968435ad9581c3b47d07ea1e0839d")
 
 
+def test_whole_protein_keeps_ligand_repair_private_on_protonation_refusal(tmp_path):
+    source = tmp_path/"input.pdb"
+    source.write_text(acetate("a", 1, 0)+"END\n")
+    directory = tmp_path/"run"
+    result = reconstruct(source, directory, set(), [ACT], whole_protein_ph=7)
+    assert result["status"] == "refused"
+    assert "ligand parameterization" in result["reason"]
+    assert (directory/"heavy-stage/checkpoint/output.dat").is_file()
+    assert not (directory/"accepted").exists()
+
+
 def acetate(chain, start, offset):
     observed = [("C", -.072, 0), ("O", -.682, 1.056), ("OXT", -.682, -1.056)]
     return "".join(_format_generated_atom(serial=i, name=n, element=n[0], position=(x+offset, y, 0),
