@@ -13,6 +13,18 @@ ACT = ("ACT", Path(__file__).parent/"fixtures/chemical_reconstruction/ccd/ACT.ci
        "84496b5575ab0672cfc921426995c80ae04968435ad9581c3b47d07ea1e0839d")
 
 
+def test_sulfate_parameters_do_not_admit_missing_sulfate_atoms(tmp_path):
+    source = tmp_path/"incomplete.pdb"
+    source.write_text(_format_generated_atom(serial=1, name="S", element="S", position=(0., 0., 0.),
+                                             residue_name="SO4", chain_id="B", sequence_number="301",
+                                             insertion_code="")+"END\n")
+    destination = tmp_path/"run"
+    report = reconstruct(source, destination, set(), whole_protein_ph=7, parametrize_sulfate=True)
+    assert report["status"] == "refused" and "exact five atoms" in report["reason"]
+    assert not (destination/"accepted").exists()
+    assert not (destination/"parameterization").exists()
+
+
 def test_whole_protein_keeps_ligand_repair_private_on_protonation_refusal(tmp_path):
     source = tmp_path/"input.pdb"
     source.write_text(acetate("a", 1, 0)+"END\n")

@@ -1,6 +1,8 @@
 """Private ff19SB protein/water protonation and independent on-disk system gate."""
+import hashlib
 import math
 from dataclasses import replace
+from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -72,11 +74,22 @@ def fit_generated_water(model, ff, fixed):
     return count
 
 
-def protonate(source, upstream, directory, ph, declared, report):
+def protonate(source, upstream, directory, ph, declared, report, sulfate_prmtop=None):
     if not math.isfinite(ph) or not 0 <= ph <= 14:
         raise ValueError("pH outside supported range [0,14]")
     lines, atoms = _parse_source(source)
-    if inventory(source) or any(a.residue_name not in CANONICAL_HEAVY_ATOMS and a.residue_name != "HOH" for a in atoms):
+    allowed = set(CANONICAL_HEAVY_ATOMS) | {"HOH"}
+    extra_xml = None
+    if sulfate_prmtop is not None:
+        from scripts.chemical_reconstruction_sulfate_system import sulfate_xml, verify_sulfates
+
+        with TemporaryDirectory(dir=directory) as tmp:
+            snapshot = Path(tmp)/"sulfate.prmtop"
+            snapshot.write_bytes(Path(sulfate_prmtop).read_bytes())
+            report["sulfate_prmtop_sha256"] = hashlib.sha256(snapshot.read_bytes()).hexdigest()
+            extra_xml = sulfate_xml(snapshot)
+        allowed.add("SO4")
+    if inventory(source) or any(a.residue_name not in allowed for a in atoms):
         raise ValueError("whole-H needs complete canonical protein and water; ligand parameterization is separate")
     fixed = {(a.chain_id, a.sequence_number, a.insertion_code, a.name): a for a in atoms}
     components = {k[:3]: atom_key(a).component for k, a in fixed.items()}
@@ -116,7 +129,7 @@ def protonate(source, upstream, directory, ph, declared, report):
         residue = fixed.get((*k, "CA"))
         if residue is None or variants.get(k, residue.residue_name) != name:
             raise ValueError(f"whole-H prediction conflicts with bound state: {k}={name}")
-    ff = ForceField(*XML)
+    ff = ForceField(*XML, *([StringIO(extra_xml)] if extra_xml else []))
     model = Modeller(pdb.topology, pdb.positions)
     model.addHydrogens(ff, pH=min(ph, 9.99), variants=build_variants_list(model.topology, variants))
     repair_misplaced_hydrogens(model.topology, model.positions)
@@ -158,7 +171,14 @@ def protonate(source, upstream, directory, ph, declared, report):
         if bonds(final.topology) != expected_bonds:
             raise ValueError("on-disk topology differs from protonated topology")
         assert_all_l(final.topology, final.positions)
-        system = ForceField(*XML).createSystem(final.topology)
+        files = list(XML)
+        if extra_xml:
+            supplemental = path.parent/"SO4.xml"
+            supplemental.write_text(extra_xml)
+            files.append(str(supplemental))
+        system = ForceField(*files).createSystem(final.topology)
+        if extra_xml:
+            report["verified_sulfates"] = verify_sulfates(system, final.topology)
         report["direct_system_particles"] = system.getNumParticles()
         findings = detect_misplaced_hydrogens(final.topology, final.positions)
         if findings:

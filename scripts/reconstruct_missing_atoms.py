@@ -21,13 +21,19 @@ from dvbfixer.chemical_reconstruction.source_preparation import prepare_source
 from dvbfixer.chemical_reconstruction.staged_contracts import StagedResult
 
 
-def reconstruct(path, directory, states, ccd=(), *, local_carbonyl=False, whole_protein_ph=None):
+def reconstruct(path, directory, states, ccd=(), *, local_carbonyl=False, whole_protein_ph=None,
+                sulfate_prmtop=None, parametrize_sulfate=False):
+    if sulfate_prmtop and parametrize_sulfate:
+        raise ValueError("choose existing sulfate parameters or a new RESP calculation")
     if whole_protein_ph is not None:
-        return _whole_file(path, directory, states, ccd, local_carbonyl, whole_protein_ph)
+        return _whole_file(path, directory, states, ccd, local_carbonyl, whole_protein_ph, sulfate_prmtop,
+                           parametrize_sulfate)
+    if sulfate_prmtop is not None or parametrize_sulfate:
+        raise ValueError("sulfate parameters require --whole-protein-ph")
     return _repair_file(path, directory, states, ccd, local_carbonyl)
 
 
-def _whole_file(path, directory, states, ccd, local_carbonyl, ph):
+def _whole_file(path, directory, states, ccd, local_carbonyl, ph, sulfate_prmtop, calculate_sulfate):
     from openmm import OpenMMException
     from scripts.chemical_reconstruction_whole_h import protonate
 
@@ -35,7 +41,8 @@ def _whole_file(path, directory, states, ccd, local_carbonyl, ph):
 
     directory.mkdir(exist_ok=False)
     stage = directory/"heavy-stage"
-    heavy = _repair_file(path, stage, states, ccd, local_carbonyl)
+    heavy = _repair_file(path, stage, states, ccd, local_carbonyl,
+                         retain_sulfate=sulfate_prmtop is not None or calculate_sulfate)
     report = dict(heavy_stage=heavy, source_sha256=heavy["source_sha256"], whole_protein={})
     try:
         if heavy["status"] == "refused":
@@ -55,7 +62,10 @@ def _whole_file(path, directory, states, ccd, local_carbonyl, ph):
         report.update(checkpoint_sha256=pin, checkpoint_dat_sha256=dat_pin)
         declared = {(r["identity"]["chain_id"], r["identity"]["sequence_number"], r["identity"]["insertion_code"]):
                     r["residue"] for r in heavy["sites"]}
-        report["pair"] = protonate(source, upstream, directory, ph, declared, report["whole_protein"])
+        if calculate_sulfate:
+            from scripts.chemical_reconstruction_sulfate_system import parametrize_sulfate
+            sulfate_prmtop = parametrize_sulfate(source, directory/"parameterization")
+        report["pair"] = protonate(source, upstream, directory, ph, declared, report["whole_protein"], sulfate_prmtop)
         report["status"] = "accepted"
     except (ValueError, OpenMMException, ChiralityError, HydrogenGeometryError) as exc:
         report.update(status="refused", reason=str(exc))
@@ -63,7 +73,7 @@ def _whole_file(path, directory, states, ccd, local_carbonyl, ph):
     return report
 
 
-def _repair_file(path, directory, states, ccd, local_carbonyl):
+def _repair_file(path, directory, states, ccd, local_carbonyl, *, retain_sulfate=False):
     with path.open("rb") as stream:
         source = stream.read(16 * 1024 * 1024 + 1)
     directory.mkdir(exist_ok=False)
@@ -94,7 +104,8 @@ def _repair_file(path, directory, states, ccd, local_carbonyl):
                 raise ValueError("duplicate CCD declaration: "+component_id)
             authorities[component_id] = load_ccd_component(Path(cif_path), component_id, expected_sha256=digest)
         report["ligands"] = []
-        source, ligand_record = repair_ligands(source, authorities, report["ligands"], local=local_carbonyl)
+        source, ligand_record = repair_ligands(source, authorities, report["ligands"], local=local_carbonyl,
+                                             retain_sulfate=retain_sulfate)
         if not missing and not ligand_record.added_atoms:
             report["status"] = "no-missing-canonical-heavy-atoms"
         elif not missing:
@@ -139,17 +150,24 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", type=Path)
     parser.add_argument("run_directory", type=Path, help="new directory for decisions, evidence and accepted pair")
-    parser.add_argument("--states", nargs="+", default=[], choices=("LYS", "GLU", "ASP"),
-                        help="declare protonated LYS and/or anionic GLU/ASP at damaged protein sites")
+    parser.add_argument("--states", nargs="+", default=[],
+                        choices=("ARG", "ASN", "ASP", "GLN", "GLU", "LEU", "LYS", "MET", "THR"),
+                        help="declare canonical sidechain states at damaged protein sites (anionic ASP/GLU)")
     parser.add_argument("--ccd", nargs=3, action="append", default=[], metavar=("ID", "CIF", "SHA256"),
                         help="local CCD authority for every instance of a ligand (repeatable)")
     parser.add_argument("--local-carbonyl", action="store_true",
                         help="try a local CCD planar construction for one missing carbonyl O on rigid-fit refusal")
     parser.add_argument("--whole-protein-ph", type=float, metavar="PH",
                         help="complete protein and water H with PROPKA/Reduce and verify direct ff19SB system creation")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--sulfate-prmtop", type=Path, help="retain complete sulfate using dvbfixer parametrize prmtop")
+    group.add_argument("--parametrize-sulfate", action="store_true", help="run GAFF2/PySCF RESP for retained sulfate")
     args = parser.parse_args()
+    if (args.sulfate_prmtop or args.parametrize_sulfate) and args.whole_protein_ph is None:
+        parser.error("sulfate parameters require --whole-protein-ph")
     result = reconstruct(args.input, args.run_directory, set(args.states), args.ccd, local_carbonyl=args.local_carbonyl,
-                         whole_protein_ph=args.whole_protein_ph)
+                         whole_protein_ph=args.whole_protein_ph, sulfate_prmtop=args.sulfate_prmtop,
+                         parametrize_sulfate=args.parametrize_sulfate)
     print(result["status"]+": "+str(args.run_directory/"decision.json"))
     if "reason" in result:
         print(result["reason"], file=sys.stderr)

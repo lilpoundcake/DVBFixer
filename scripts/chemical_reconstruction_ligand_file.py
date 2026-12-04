@@ -15,10 +15,20 @@ from dvbfixer.pdb_component_reconstruction import (
 )
 
 
-def repair_ligands(source, authorities, decisions, *, local=False):
+def repair_ligands(source, authorities, decisions, *, local=False, retain_sulfate=False):
     _, atoms = _parse_source(source)
     targets = dict.fromkeys((_component_ref(a), a.residue_name) for a in atoms
                             if a.residue_name not in CANONICAL_HEAVY_ATOMS and a.residue_name != "HOH")
+    if retain_sulfate:
+        sulfates = [r for r, name in targets if name == "SO4"]
+        if not sulfates:
+            raise ValueError("sulfate parameters supplied without a sulfate")
+        for r in sulfates:
+            group = [a for a in atoms if _component_ref(a) == r]
+            if (len(group) != 5 or {a.name: a.element for a in group} !=
+                    {"S": "S", **dict.fromkeys(("O1", "O2", "O3", "O4"), "O")}):
+                raise ValueError("parameterized sulfate must already have the exact five atoms")
+            del targets[r, "SO4"]
     names = {name for _, name in targets}
     if names != authorities.keys():
         raise ValueError(f"CCD declarations differ from input: missing {sorted(names-authorities.keys())}, "

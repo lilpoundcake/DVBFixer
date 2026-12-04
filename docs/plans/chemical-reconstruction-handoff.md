@@ -393,6 +393,43 @@ This resolves the missing sulfate template on the legacy-prepared checkpoint;
 the private heavy-stage refusal on the deposited file still stands. No MD
 or sulfate interaction accuracy benchmark was run.
 
+Prospective integrated prototype: keep complete deposited 1CTF, remove
+only ASP A55 OD1/OD2. Declare anionic ASP, pH 7 and the retained
+`sulfate-param-02/SO4_mol.prmtop`. Require the actual private repair,
+full H stage, exact sulfate bonds/charge, direct system creation from the
+published XML/PDB and union of all additions in the sidecar. Compare the
+same mask to legacy. No removal of solvent, sulfate or failed sites.
+For 5J13 dispatch all 20 frozen rows using the same staged controls, including
+the additional explicit ARG/ASN/GLN/LEU/MET/THR states; no masking of observed
+H or change to the selection rules. Report individual refusals.
+
+Both the transferred sulfate parameters and a fresh GAFF2/PySCF RESP run
+passed on the 1CTF mask, starting from the same damaged input. The private
+single-command entry point from the checkout is:
+
+```
+python -m scripts.reconstruct_missing_atoms INPUT.pdb NEW_RUN_DIRECTORY \
+    --states ASP --whole-protein-ph 7 --parametrize-sulfate
+```
+
+In the scientific environment this runs the existing `dvbfixer parametrize`
+backend on the first intact full-occupancy sulfate. Alternatively pass
+`--sulfate-prmtop PATH` for a precomputed sulfate dianion template. Use the
+published `accepted/SO4.xml` alongside ff19SB/TIP3P when loading
+`accepted/output.pdb`. These flags support complete isolated sulfates only.
+The retained inputs, intermediate proposals, parameterization log and outputs
+are in `tmp/chemical-reconstruction-cycle-solver-v1/integrated-1CTF/`.
+In the transferred-parameter run, all 552 fixed records survived unchanged;
+two missing ASP oxygens and 642 H were independently matched to `.dat`.
+Fresh OpenMM readback gave 1,196 particles, one intact sulfate at charge −2
+and finite Reference energy. Held-out exact-name RMSD was 0.365 Å versus
+1.830 Å for legacy; the outputs have different total particle counts, so the
+potential energies are not comparable. This is one controlled accuracy case.
+On the original 5J13, all 20 enrolled sites reached an explicit
+`target-measured-hydrogen-geometry-unqualified` refusal
+(`integrated-5J13/decision.json`); the prototype did not delete H, switch to
+legacy, or publish a partial system.
+
 **Latest source-placement result (2026-12-01):** the private source-authenticated
 FT1 and placement runners have completed three **synthetic** PHE/TYR/TRP
 controls. See the [control results and retained manifest pins](chemical-reconstruction-source-placement-controls.md).
