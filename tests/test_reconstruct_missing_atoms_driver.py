@@ -12,6 +12,80 @@ from dvbfixer.pdb_component_reconstruction import _format_generated_atom
 ACT = ("ACT", Path(__file__).parent/"fixtures/chemical_reconstruction/ccd/ACT.cif",
        "84496b5575ab0672cfc921426995c80ae04968435ad9581c3b47d07ea1e0839d")
 
+PGB = Path(__file__).parent/"fixtures/protein_context/ncac_followup/1PGB.pdb"
+
+
+@pytest.mark.parametrize("number,mask", [(15,{a}) for a in ("N","CA","C","O")] +
+                         [(56,{"OXT"}), (15,None)])
+def test_private_backbone_file_readback(tmp_path, number, mask):
+    rows = PGB.read_text().splitlines(keepends=True)
+    removed = [r for r in rows if r.startswith("ATOM  ") and int(r[22:26]) == number and
+               (mask is None or r[12:16].strip() in mask)]
+    keep = [r for r in rows if r not in removed]
+    path = tmp_path/"input.pdb"
+    path.write_text("".join(keep))
+    run = tmp_path/"run"
+    report = reconstruct(path, run, set(), single_gaps=mask is None)
+    assert report["status"] == "accepted", report
+    expected = {("A",str(number),"",r[12:16].strip()) for r in removed}
+    out = run/"accepted/output.pdb"
+    assert expected == DatRecord.load(out.with_suffix(".dat")).added_keys()
+    assert set(r for r in keep if r.startswith(("ATOM  ","HETATM"))) <= set(out.read_text().splitlines(True))
+
+
+def test_gap_refuses_explicit_ter(tmp_path):
+    rows = PGB.read_text().splitlines(True)
+    path = tmp_path/"input.pdb"
+    path.write_text("".join("TER\n" if r.startswith("ATOM  ") and r[22:26].strip()=="15" and
+                            r[12:16].strip()=="N" else "" if r.startswith("ATOM  ") and
+                            r[22:26].strip()=="15" else r for r in rows))
+    run = tmp_path/"run"
+    report = reconstruct(path, run, set(), single_gaps=True)
+    assert report["status"] == "refused" and not (run/"accepted").exists()
+
+
+def test_standardize_mse_preserves_frame(tmp_path):
+    rows = []
+    for r in PGB.read_text().splitlines(True):
+        if r.startswith("ATOM  ") and r[17:20] == "MET":
+            r = "HETATM"+r[6:17]+"MSE"+r[20:]
+            if r[12:16].strip() == "SD":
+                r = r[:12]+"SE  "+r[16:76]+"SE"+r[78:]
+        elif r.startswith(("SEQRES","SHEET")):
+            r = r.replace("MET","MSE")
+        rows.append(r)
+    path = tmp_path/"input.pdb"
+    path.write_text("".join(rows))
+    run = tmp_path/"run"
+    report = reconstruct(path, run, set(), standardize=True, sidechain_only=True)
+    assert report["status"] == "accepted", report
+    out = (run/"accepted/output.pdb").read_text()
+    assert "MSE" not in out
+    for r in PGB.read_text().splitlines():
+        if r.startswith("ATOM  ") and r[17:20]=="MET" and r[12:16].strip() in {"N","CA","C","O"}:
+            assert r in out
+
+
+@pytest.mark.parametrize("water,expected", [(True,62), (False,0)])
+def test_strip_heterogens_and_water(tmp_path, water, expected):
+    source = PGB.parent.parent/"independent_followup/1CTF.pdb"
+    run = tmp_path/"run"
+    report = reconstruct(source, run, set(), strip_heterogens=True, keep_water=water)
+    assert report["status"] == "accepted", report
+    kept = [r for r in (run/"accepted/output.pdb").read_text().splitlines() if r.startswith("HETATM")]
+    assert len(kept) == expected and all(r[17:20]=="HOH" for r in kept)
+
+
+def test_substitution_updates_sequence_and_preserves_frame(tmp_path):
+    run = tmp_path/"run"
+    report = reconstruct(PGB, run, set(), mutations=["A:15:LYS"])
+    assert report["status"] == "accepted", report
+    rows = (run/"accepted/output.pdb").read_text().splitlines()
+    assert [n for r in rows if r.startswith("SEQRES") for n in r[19:].split()][14]=="LYS"
+    for r in PGB.read_text().splitlines():
+        if r.startswith("ATOM  ") and r[17:26]=="GLU A  15" and r[12:16].strip() in {"N","CA","C","O","CB"}:
+            assert r.replace("GLU","LYS") in rows
+
 
 def test_sidechain_singleton_uses_fixed_neighbours_without_publishing_h(tmp_path):
     source = Path(__file__).parent/"fixtures/protein_context/1UBQ.pdb"

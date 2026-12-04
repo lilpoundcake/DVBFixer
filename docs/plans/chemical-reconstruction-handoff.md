@@ -3893,3 +3893,31 @@ The [source input review](chemical-reconstruction-aromatic-placement-input-resul
 now admits metadata for all eight available retrospective PHE/TYR/TRP masks.
 It preserves the masked observations, complete scalar and pair coverage and
 one rigid fused block per TRP. No source-specific body or placement was made.
+
+### Private file-driver parity: backbone, terminal oxygen, edits and single-residue closure
+
+`python -m scripts.reconstruct_missing_atoms input.pdb new-run --single-gaps
+--whole-protein-ph 7` enables internal singleton closure. For example, on
+1PGB with GLU15 deleted, the shared SEQRES placement identifies the absent
+residue; the observed 14 and 16 anchors supply the peptide frame. A CCD
+heavy template is placed, only its atoms are regularized, and the rounded
+file is re-audited before the PDB/DatRecord pair is accepted. No original
+GLU15 coordinates or PDBFixer proposal enter the fit. All nine heavy atoms
+were restored, with C14–N15 and C15–N16 distances 1.330 and 1.329 Å;
+whole-H readback created a 927-particle system. An independently selected
+1UBQ LYS27 whole deletion also passed (9/9 heavy atoms; no whole-H trial).
+Evidence under `tmp/chemical-reconstruction-cycle-solver-v1/`:
+`prepare-parity-1PGB-01/gap/closure-02/`, `single-gap-transfer-1UBQ-01/`.
+No general loop closure claim: reject ambiguous placements, unavailable
+residue numbers, explicit segment boundaries and longer internal gaps.
+
+The same file entry point handles isolated missing N, CA, C or O using the
+bounded singleton search, and OXT from a terminal carboxylate frame. The five
+distinct 1PGB deletions passed PDB/DatRecord readback with unchanged observed
+atom records. Multi-atom partial backbone loss is not qualified. Optional
+`--mutate A:15:LYS` preserves the peptide backbone; `--standardize` uses
+the installed PDBFixer substitution table, not its coordinate builder.
+Externally linked mutation sites are refused. Tested 1PGB GLU15→LYS and a
+controlled MSE1→MET conversion. `--strip-heterogens` removed sulfate and
+water from 1CTF; with `--keep-water`, all 62 waters were retained and sulfate
+was removed. These are private driver options, not changes to `prepare`.
