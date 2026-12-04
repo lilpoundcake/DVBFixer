@@ -85,3 +85,20 @@ heavy→H handoff. This establishes that this private path can carry those
 two mask types through reconstruction and audit. It does not characterize
 arbitrary missing subsets, establish native H positions, or qualify a public
 preparation backend.
+
+## Partial observed ring → complete H: protocol before enrollment
+
+Use the 12 original packing sites, taking the frozen winner from each of
+`aromatic-fixed-cg-01` and `aromatic-fixed-edge-01` (CG/CD1 least-squares
+arm). CB remains observed in both. Keep all observed ring atoms outside the
+generated-heavy mask. Recheck actual request, ranked label, fixed and added
+identities, raw/rounded geometry and parent evidence before passing the
+rounded additions to the same complete-H compiler and combined audit.
+If both patterns return a passing handoff, screen the **fourth** interior
+occurrence of each PHE/TYR/TRP in the original first chain of the pinned
+1B0O, 1PYP and 1TRI sources from `physical-primary-05`. Freeze literal
+identities before generation. No replacement if absent/incompatible. Use
+the same CG and CG/CD1 constructors and frozen selection as the historical
+runs. No repeated H proposals, altered angle, observed-atom relabeling or
+refitting to the held-out coordinates. Score rounded missing-heavy atoms
+only after all H decisions, separately by arm; report each failure stage.
