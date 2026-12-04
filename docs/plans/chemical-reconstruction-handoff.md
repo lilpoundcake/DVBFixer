@@ -381,6 +381,18 @@ SO4. Do not remove the sulfate to count this as a pass. Evidence:
 `whole-H-5J13-01` and `natural-LYS-legacy-01/5j13_selected` under the same
 run root. Neither arm establishes ready-to-simulate transfer to this complex.
 
+Follow-up, same intact legacy 5J13 output: ran this branch's `dvbfixer
+parametrize` on its B301 sulfate with `-n SO4 --net-charge -2 -c resp
+--qm-engine pyscf --keep-intermediate`. `scripts/chemical_reconstruction_sulfate_system.py`
+converts the resulting five-atom prmtop to a supplemental OpenMM XML and
+checks direct system construction with ff19SB/TIP3P. All 8,327 particles
+were included; B301/B302/B303 each retained four S–O bonds, no external
+bonds and charge −2 within 0.0001 e. No coordinate edits or additional
+hydrogen placement. Artifacts: `tmp/chemical-reconstruction-cycle-solver-v1/sulfate-param-02/`.
+This resolves the missing sulfate template on the legacy-prepared checkpoint;
+the private heavy-stage refusal on the deposited file still stands. No MD
+or sulfate interaction accuracy benchmark was run.
+
 **Latest source-placement result (2026-12-01):** the private source-authenticated
 FT1 and placement runners have completed three **synthetic** PHE/TYR/TRP
 controls. See the [control results and retained manifest pins](chemical-reconstruction-source-placement-controls.md).
