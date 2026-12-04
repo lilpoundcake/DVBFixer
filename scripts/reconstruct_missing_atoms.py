@@ -95,8 +95,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", type=Path)
     parser.add_argument("run_directory", type=Path, help="new directory for decisions, evidence and accepted pair")
-    parser.add_argument("--states", nargs="+", default=[], choices=("LYS",),
-                        help="declare protonated LYS at damaged protein sites")
+    parser.add_argument("--states", nargs="+", default=[], choices=("LYS", "GLU", "ASP"),
+                        help="declare protonated LYS and/or anionic GLU/ASP at damaged protein sites")
     parser.add_argument("--ccd", nargs=3, action="append", default=[], metavar=("ID", "CIF", "SHA256"),
                         help="local CCD authority for every instance of a ligand (repeatable)")
     parser.add_argument("--local-carbonyl", action="store_true",

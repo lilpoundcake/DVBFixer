@@ -101,8 +101,9 @@ def load_parent(name):
     return load_geometry_authority(found[0][0], name, expected_sha256=found[0][1])
 
 
-def authority_for(source, state, identity, evidence):
-    parent, alanine = load_parent(source), load_ccd('ALA')
+def authority_for(source, state, identity, evidence, *, parent=None):
+    parent = load_parent(source) if parent is None else parent
+    alanine = load_ccd('ALA')
     inventory = transport_inventory(raw_inventory(state), target=ForceFieldTarget.AMBER19SB, profile=NamingProfile.STANDARD)
     left = ComponentInstanceRef(identity.model, '__left_chemical_witness__', '1')
     right = ComponentInstanceRef(identity.model, '__right_chemical_witness__', '1')

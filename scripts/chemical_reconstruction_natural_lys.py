@@ -8,6 +8,7 @@ from scripts.chemical_reconstruction_all20_controls import (
     prepare_source, prepare_source_probe, select_interior_target,
 )
 from scripts.chemical_reconstruction_aromatic_inputs import pinned
+from scripts.chemical_reconstruction_carboxylate_state import SOURCES, carboxylate_parent
 from dvbfixer.chemical_reconstruction.conformer_search import audit_search_result, search_conformers
 from dvbfixer.chemical_reconstruction.cycle_ft1_evidence import OwnedRun
 from dvbfixer.chemical_reconstruction.staged_audit import audit_staged_result
@@ -51,7 +52,13 @@ def run_declared_sites(output, source, pin, declarations, enrollment):
         try:
             preparation = prepare_source(source)
             identity = exact or select_interior_target(source, name, chain=chain, number=number)
-            authority = authority_for(name, name, identity, {})
+            parent_authority = carboxylate_parent(name) if name in SOURCES else None
+            authority = authority_for(name, name, identity, {}, parent=parent_authority)
+            if parent_authority is not None:
+                state["derived_authority"] = parent_authority.state.authority.source
+                state["polymer_charge"] = authority.state.graph.net_charge
+                if authority.state.graph.net_charge != -1:
+                    raise ValueError("derived internal carboxylate must carry charge -1")
             types = backbone_types(name)
             probe = prepare_source_probe(preparation, authority, withheld=frozenset())
             request = probe.request

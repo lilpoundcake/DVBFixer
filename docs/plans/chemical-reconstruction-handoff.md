@@ -290,6 +290,30 @@ checks; separately withhold both OE atoms of the first interior GLU in 1PGB
 chain A. No replacement upon refusal, no H-based heavy reselection. Keep the
 neutral GLH and historical unchanged-graph GLU routes distinct.
 
+All six 1CSP arms passed together (24 heavy, 50 selected H, unchanged 537
+source atoms, 2,249 inter-site generated pairs, minimum 3.652 Å). No native
+score exists for the four natural GLU masks. Exact-name heavy RMSD of LYS5/7
+was 2.524/2.315 Å vs legacy 1.353/2.504 Å. On 1PGB GLU15, two heavy and six H
+passed, with both exact and symmetry-aware OE1/OE2 RMSD 0.918 Å vs legacy
+0.709 Å. `tmp/chemical-reconstruction-cycle-solver-v1/glu-file-01/verification.json`.
+
+**Prospective analogue transfer:** use the identical acetate frame for explicitly
+declared ASP (CG/CB/OD1/OD2 removing HD2). Withhold OD1 and OD2 at the first
+interior chain-A ASP in the full 1PGB and 1UBQ files. Keep every other atom,
+including any unrelated natural damage. Same search, audit, tolerances and
+comparison to legacy; no substituted targets. Preserve the unchanged-graph
+ASP/ASH historical controls.
+
+Both ASP trials passed (two heavy + four H each; source and generated-only
+DatRecord independently checked). Fixed-frame OD1/OD2 RMSD, private vs
+legacy: 1UBQ ASP21 **0.445 vs 1.812 Å** (symmetry-aware 0.445 vs 1.524);
+1PGB ASP22 **0.321 vs 0.276 Å** (unchanged under symmetry). Both file
+drivers used the same damaged inputs and kept water. Evidence:
+`tmp/chemical-reconstruction-cycle-solver-v1/asp-file-01/verification.json`.
+The private driver now accepts `--states LYS GLU ASP` as explicit declarations
+at damaged sites. No pH-based selection, native H accuracy, cross-residue
+superiority or public integration follows from the file controls.
+
 **Latest source-placement result (2026-12-01):** the private source-authenticated
 FT1 and placement runners have completed three **synthetic** PHE/TYR/TRP
 controls. See the [control results and retained manifest pins](chemical-reconstruction-source-placement-controls.md).
