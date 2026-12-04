@@ -1,4 +1,4 @@
-"""Private natural-damage gate on every incomplete LYS in the pinned 5J13 input."""
+"""Private natural-damage gate on every incomplete LYS in a pinned source."""
 import argparse
 from pathlib import Path
 
@@ -24,15 +24,21 @@ SITES = {
 }
 
 
-def run(output):
-    source = pinned(PATH, PIN)
+def run(output, panel="5J13"):
+    path, pin, sites = PATH, PIN, SITES
+    if panel == "8CZ8":
+        path = Path("tests/fixtures/8cz8/8cz8_t_u.pdb")
+        pin = "68152013bb12d9a0a209e7b65dbe42fe284a7e86b563cfdc060585426f6e4d6b"
+        sites = {("E", n): ["CD", "CE", "CG", "NZ"]
+                 for n in "299 307 320 378 386 403 428 435 503 517 549".split()}
+    source = pinned(path, pin)
     evidence = OwnedRun(output)
-    evidence.write("enrollment.json", dict(source=PIN, sites=[
-        dict(chain=c, number=n, missing=m) for (c, n), m in SITES.items()]))
+    evidence.write("enrollment.json", dict(source=pin, sites=[
+        dict(chain=c, number=n, missing=m) for (c, n), m in sites.items()]))
     parameters = load_amide_authority(FFBONDED, expected_sha256=FFBONDED_SHA256)
     types = backbone_types("LYS")
     outcomes = {}
-    for (chain, number), missing in SITES.items():
+    for (chain, number), missing in sites.items():
         key = f"{chain}-LYS{number}"
         state = outcomes[key] = {"stage": "source"}
         try:
@@ -71,4 +77,5 @@ def run(output):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
-    run(parser.parse_args().output)
+    parser.add_argument("--panel", choices=("5J13", "8CZ8"), default="5J13")
+    run(**vars(parser.parse_args()))

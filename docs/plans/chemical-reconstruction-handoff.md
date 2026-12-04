@@ -151,6 +151,12 @@ withholding, no native RMSD, no cropping or updates to earlier sites' coordinate
 Declare LYS explicitly. Use unchanged source preparation, conformer search and
 staged complete H. Record all five dispositions, including admission failures.
 This tests actual input compatibility before proposing a `prepare` adapter.
+All five 5J13 targets carry input H and were refused before construction:
+`natural-LYS-01/complete.json` SHA-256
+`4b6728153253e2ea4641fe0ab0157d2fe37a4abcff98ab8b580668e0729e2fb0`.
+Retain them as input compatibility failures, without stripping H. Separately,
+enroll all eleven incomplete LYS of the tracked 8CZ8 E input, including
+terminal 299. Same method, no retries, exact inventory frozen before dispatch.
 
 **Latest source-placement result (2026-12-01):** the private source-authenticated
 FT1 and placement runners have completed three **synthetic** PHE/TYR/TRP
