@@ -66,3 +66,22 @@ only the nine indole atoms. Use the same six-angle geometric ranking, one
 complete-H attempt on the rounded primary, and the same audits and held-out
 score. Do not select or substitute a different heavy pose after H placement.
 Report both outcomes including refusals. Close this check regardless of outcome.
+
+Both sites passed, including raw/rounded geometry, conditional CIP and
+pair accounting. At each site CB remained a source observation, all nine
+indole atoms remained generated heavy atoms, and the complete selected TRP
+hydrogen mask contained ten atoms. Exact-name fixed-frame RMSD on the nine
+withheld heavy atoms was **0.340 Å** (1LZ1 TRP64) and **0.749 Å** (2LZM
+TRP158). Neither value is an H RMSD. The verifier reproduced both results
+from the saved parents and H proposals without constructing coordinates,
+and still reproduced the nine historical and six paired-transfer results.
+`aromatic-H-03/complete.json` SHA-256:
+`4f2209bb0f53c6a98827da8652800c8250abced2fc415c17395d1c74ab25ce37`.
+
+**Final bounded result:** 17 executed arms at 14 distinct sites; six absent
+mask slots in the second panel remain absent. PHE, TYR and TRP each have at
+least one passing whole-sidechain and one passing measured-CB example of the
+heavy→H handoff. This establishes that this private path can carry those
+two mask types through reconstruction and audit. It does not characterize
+arbitrary missing subsets, establish native H positions, or qualify a public
+preparation backend.

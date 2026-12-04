@@ -133,7 +133,10 @@ transfer sites (six of twelve predeclared transfer arms; six absent).
 Generated heavy coordinates remain role-labelled and fixed at PDB precision
 while H is proposed. All 15 scored arms independently passed readback of
 heavy geometry, H geometry, conditional CIP, provenance and pair coverage.
-TRP with a retained CB had no transfer case in this panel.
+TRP with a retained CB had no transfer case in that panel. A subsequent
+predeclared two-site fixed-CB TRP check passed at 1LZ1 TRP64 and 2LZM
+TRP158. The 17 executed arms across the three panels cover all three
+aromatics under both masks; this closes the bounded handoff check.
 
 **Latest source-placement result (2026-12-01):** the private source-authenticated
 FT1 and placement runners have completed three **synthetic** PHE/TYR/TRP
