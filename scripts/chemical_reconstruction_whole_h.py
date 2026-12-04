@@ -102,6 +102,16 @@ def protonate(source, upstream, directory, ph, declared, report, sulfate_prmtop=
         base_bonds = bonds(pdb.topology)
         if set(map(key, pdb.topology.atoms())) != fixed.keys():
             raise ValueError("OpenMM input naming does not preserve exact source atoms")
+        broken = []
+        for edge in base_bonds:
+            a, b = sorted(edge)
+            if a[:3] != b[:3] and {a[-1], b[-1]} == {"C", "N"}:
+                distance = math.dist(fixed[a].position, fixed[b].position)
+                if not 1 <= distance <= 1.8:
+                    broken.append((a, b, distance))
+        if broken:
+            report["invalid_peptide_bonds"] = sorted(broken)
+            raise ValueError(f"{len(broken)} OpenMM peptide bonds incompatible with observed coordinates")
         for link in parse_declared_links(lines, atoms):
             edge = frozenset((a.component.chain_id, a.component.sequence_number, a.component.insertion_code, a.name)
                              for a in (link.left, link.right))

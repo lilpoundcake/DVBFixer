@@ -42,7 +42,7 @@ def enroll(single_source=None):
     return rows
 
 
-def check(row, directory):
+def check(row, directory, sidechain_only=False):
     source = Path(row["path"]).read_bytes()
     if hashlib.sha256(source).hexdigest() != row["sha256"]:
         raise ValueError("enrolled source changed")
@@ -55,6 +55,15 @@ def check(row, directory):
     omit = {a.line_index for a in held.values()}
     damaged = "".join(line for i, line in enumerate(lines) if i not in omit).encode("ascii")
     (directory/"input.pdb").write_bytes(damaged)
+    if sidechain_only and not set(row["mask"]) & {"N", "CA", "C", "O"}:
+        from scripts.chemical_reconstruction_sidechain_only import sidechain_site
+
+        preparation = prepare_source(damaged)
+        if preparation.removed_metadata:
+            raise ValueError("source links require metadata repair")
+        evidence = {}
+        _, additions = sidechain_site(preparation, target, residue, row["state"], row["mask"], evidence)
+        return score(additions, held, evidence)
     parent = carboxylate_parent(residue) if residue in SOURCES else None
     authority = authority_for(residue, row["state"], target, {}, parent=parent)
     preparation = prepare_source(damaged)
@@ -72,14 +81,18 @@ def check(row, directory):
     if result.selected_index is None:
         return dict(status="refused", reason=result.reason)
     candidate = result.attempts[result.selected_index].rounded
-    if {o.identity for o in candidate.additions} != held.keys():
+    return score(candidate.additions, held, {})
+
+
+def score(additions, held, evidence):
+    if {o.identity for o in additions} != held.keys():
         raise RuntimeError("selected additions differ from mask")
-    coords = {o.identity.name: o.position for o in candidate.additions}
-    squared = [math.dist(o.position, held[o.identity].position)**2 for o in candidate.additions]
-    return dict(status="passed", positions=coords, rmsd=math.sqrt(sum(squared)/len(squared)))
+    coords = {o.identity.name: o.position for o in additions}
+    squared = [math.dist(o.position, held[o.identity].position)**2 for o in additions]
+    return dict(status="passed", positions=coords, rmsd=math.sqrt(sum(squared)/len(squared)), **evidence)
 
 
-def run(output, single_source=None):
+def run(output, single_source=None, sidechain_only=False):
     rows = enroll(single_source)
     output.mkdir(exist_ok=False)
     (output/"enrollment.json").write_text(json.dumps(rows, indent=2))
@@ -88,7 +101,7 @@ def run(output, single_source=None):
         directory = output/f"{row['residue']}-{row['label']}"
         directory.mkdir()
         try:
-            outcome = check(row, directory)
+            outcome = check(row, directory, sidechain_only)
         except ValueError as exc:
             outcome = dict(status="refused", reason=str(exc))
         results.append({**row, **outcome})
@@ -100,4 +113,5 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
     parser.add_argument("--single-source", type=Path, help="first interior chain-A site of every residue in this PDB")
+    parser.add_argument("--sidechain-only", action="store_true", help="use private boundary/singleton sidechain mode")
     run(**vars(parser.parse_args()))

@@ -465,6 +465,36 @@ four terminal targets lacked two peptide neighbours and four interior
 targets had broken/ambiguous peptide ports. Whole-file refusal, no accepted
 pair. `tmp/chemical-reconstruction-cycle-solver-v1/5J13-protein-H-rebuild-01/`.
 
+Next private heavy-only trial: retain the exact H-stripped 5J13 checkpoint
+and all 20 sites. With intact observed N/CA/C/O allow sidechain construction
+at a boundary using only positively observed peptide bonds; no boundary H
+or terminal chemistry assignment. Refuse ambiguous boundaries and any
+subsequent whole-system topology inventing a long peptide bond. For single
+sidechain holes, keep a passing grid prediction first, otherwise try one
+local template fit constrained by the surviving one-/two-bond neighbours.
+Keep the existing raw/rounded geometry gates. Repeat both frozen all20 panels
+and retain primary results separately; these are retrospective comparisons.
+
+`--sidechain-only` in the private file driver ran the 5J13 trial. All
+20 sites passed the heavy stage. Independent disk readback confirmed
+4,110 unchanged input atom records plus exactly the 62 intended heavy
+atoms in the `.dat`, including the eight previously refused sites.
+No observed peptide bond across a gap is presumed during sidechain fitting.
+The checkpoint is `boundary-5J13-01/heavy-stage/checkpoint/output.{pdb,dat}`
+under `tmp/chemical-reconstruction-cycle-solver-v1/`. Whole-file protonation
+refused before adding H: OpenMM inferred four C–N bonds across missing
+segments (A61→64 5.20 Å, A114→133 28.60 Å, C140→147 12.31 Å, C197→204
+10.39 Å). No final system; recovering sidechains does not recover the gaps
+or establish chemical termini at their flanks.
+
+Across the two unchanged all20 panels, accepted singleton sidechain masks
+increased from 23 to 45 of 87 (1UBQ/1FR2) and from 34 to 60 of 87 (1TIM).
+The 48 additional rounded proposals had median exact-name displacement
+0.045 Å and maximum 1.241 Å. No previously accepted coordinate changed.
+Whole-sidechain and backbone results are unchanged. Remaining singleton
+failures include geometry/stereo constraints, admission and metadata.
+See `sidechain-only-recheck-{01,1TIM}/results.json` in the same run root.
+
 **Latest source-placement result (2026-12-01):** the private source-authenticated
 FT1 and placement runners have completed three **synthetic** PHE/TYR/TRP
 controls. See the [control results and retained manifest pins](chemical-reconstruction-source-placement-controls.md).

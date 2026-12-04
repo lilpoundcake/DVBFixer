@@ -64,14 +64,15 @@ class ObservedPeptideProbe:
     request: ReconstructionRequest
     source_atom_count: int
     withheld: frozenset[ExactAtomRef]
-    real_peptide_partners: tuple[ExactAtomRef, ExactAtomRef]
+    real_peptide_partners: tuple[ExactAtomRef, ...]
     raw_link_record_count: int
     unassessed_internal_connections: tuple[tuple[ExactAtomRef, ExactAtomRef], ...]
 
 
 def prepare_observed_probe(source: bytes, authority: LocalPeptideAuthority, *, withheld: frozenset[str],
                            operation: Operation = Operation.HEAVY,
-                           minimum_volume: float = .05, planar_tolerance_angstrom: float = .05) -> ObservedPeptideProbe:
+                           minimum_volume: float = .05, planar_tolerance_angstrom: float = .05,
+                           sidechain_only: bool = False) -> ObservedPeptideProbe:
     if operation != Operation.HEAVY:
         raise PeptideStateError("amide-hydrogen-geometry-authority-unqualified")
     lines, atoms = _parse_source(source)
@@ -87,17 +88,18 @@ def prepare_observed_probe(source: bytes, authority: LocalPeptideAuthority, *, w
     withheld_refs = frozenset(ExactAtomRef(target, n) for n in withheld)
     groups = list(dict.fromkeys(_component_ref(a) for a in atoms if a.record == "ATOM  " and a.chain_id == target.chain_id))
     index = groups.index(target)
-    if index == 0 or index == len(groups)-1:
+    if not sidechain_only and (index == 0 or index == len(groups)-1):
         raise PeptideStateError("both real observed peptide neighbours required")
-    before, after = groups[index-1], groups[index+1]
-    continuity = observed_peptide_continuity(lines, target.chain_id,
-                                           [(i.sequence_number, i.insertion_code) for i in (before, target, after)])
-    if continuity != (True, True):
+    if sidechain_only and not {"N", "CA", "C", "O"} <= present:
+        raise PeptideStateError("boundary-sidechain-needs-intact-backbone")
+    segment = groups[max(0, index-1):index+2]
+    continuity = observed_peptide_continuity(lines, target.chain_id, [(i.sequence_number, i.insertion_code) for i in segment])
+    if None in continuity or (not sidechain_only and not all(continuity)):
         raise PeptideStateError("observed peptide ports are broken or ambiguous")
-    incoming = (ExactAtomRef(before, "C"), ExactAtomRef(target, "N"))
-    outgoing = (ExactAtomRef(target, "C"), ExactAtomRef(after, "N"))
+    pairs = [(ExactAtomRef(left, "C"), ExactAtomRef(right, "N"))
+             for left, right, bonded in zip(segment[:-1], segment[1:], continuity, strict=True) if bonded]
     links: dict[frozenset[ExactAtomRef], Connection] = {
-        frozenset(pair): Connection(ExternalLink(*pair, 1.), LinkKind.COVALENT) for pair in (incoming, outgoing)}
+        frozenset(pair): Connection(ExternalLink(*pair, 1.), LinkKind.COVALENT) for pair in pairs}
     original_refs = {a.serial: ExactAtomRef(_component_ref(a), a.name) for a in atoms}
     intra = []
     target_bonds = {frozenset((b.atom1, b.atom2)) for b in authority.state.graph.bonds}
@@ -137,13 +139,14 @@ def prepare_observed_probe(source: bytes, authority: LocalPeptideAuthority, *, w
                        else Component(i, ChemistryKind.UNKNOWN) for i in ids)
     raw_records = tuple(line for line in lines if line[:6].strip() in {"CONECT", "LINK", "SSBOND"})
     constraints = (*authority.constraints(minimum_volume=minimum_volume, planar_tolerance_angstrom=planar_tolerance_angstrom),
-                   *(Constraint(ConstraintKind.DISTANCE, pair, Unit.ANGSTROM, 1., 1.8) for pair in (incoming, outgoing)))
+                   *(Constraint(ConstraintKind.DISTANCE, pair, Unit.ANGSTROM, 1., 1.8) for pair in pairs))
     request = ReconstructionRequest(hashlib.sha256(source).hexdigest(), Operation.HEAVY, components, observations,
                                     frozenset({target}), Ownership(generated), tuple(links.values()), constraints,
                                     origin=Origin("conditional-local-peptide-observed-v1", authority.digest,
                                     (("withheld", digest_record(withheld_refs)), ("raw_link_records", digest_record(raw_records)),
                                      ("chemistry_scope", "ALA witnesses are not actual source neighbours; full context unassessed"))))
-    return ObservedPeptideProbe(request, len(atoms), withheld_refs, (incoming[0], outgoing[1]), len(raw_records), tuple(intra))
+    partners = tuple(a for pair in pairs for a in pair if a.component != target)
+    return ObservedPeptideProbe(request, len(atoms), withheld_refs, partners, len(raw_records), tuple(intra))
 
 
 def compile_peptide_plan(probe: ObservedPeptideProbe, policy: AuditPolicy) -> GeometryPlan:

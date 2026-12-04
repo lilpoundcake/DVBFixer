@@ -13,6 +13,20 @@ ACT = ("ACT", Path(__file__).parent/"fixtures/chemical_reconstruction/ccd/ACT.ci
        "84496b5575ab0672cfc921426995c80ae04968435ad9581c3b47d07ea1e0839d")
 
 
+def test_sidechain_singleton_uses_fixed_neighbours_without_publishing_h(tmp_path):
+    source = Path(__file__).parent/"fixtures/protein_context/1UBQ.pdb"
+    lines = source.read_text().splitlines(keepends=True)
+    held = next(line for line in lines if line.startswith("ATOM  ") and line[17:20] == "ASN"
+                and line[12:16].strip() == "CG")
+    damaged = tmp_path/"input.pdb"
+    damaged.write_text("".join(line for line in lines if line != held))
+    run = tmp_path/"run"
+    report = reconstruct(damaged, run, {"ASN"}, sidechain_only=True)
+    assert report["status"] == "accepted"
+    assert report["sites"][0]["method"] == "local-singleton"
+    assert DatRecord.load(run/"accepted/output.dat").added_keys() == {("A", held[22:26].strip(), "", "CG")}
+
+
 def test_sulfate_parameters_do_not_admit_missing_sulfate_atoms(tmp_path):
     source = tmp_path/"incomplete.pdb"
     source.write_text(_format_generated_atom(serial=1, name="S", element="S", position=(0., 0., 0.),

@@ -92,14 +92,14 @@ def prepare_source(source: bytes) -> SourcePreparation:
 
 
 def prepare_source_probe(preparation: SourcePreparation, authority: LocalPeptideAuthority, *,
-                         withheld: frozenset[str]) -> ObservedPeptideProbe:
+                         withheld: frozenset[str], sidechain_only: bool = False) -> ObservedPeptideProbe:
     source = preparation.prepared_text.encode("ascii")
     lines, atoms = _parse_source(source)
     # Check the complete target BEFORE withholding; a mask cannot hide disorder.
     for atom in atoms:
         if _component_ref(atom) == authority.identity and float(lines[atom.line_index][54:60]) != 1:
             raise PeptideStateError("target-partial-occupancy-unqualified")
-    probe = prepare_observed_probe(source, authority, withheld=withheld)
+    probe = prepare_observed_probe(source, authority, withheld=withheld, sidechain_only=sidechain_only)
     r = probe.request
     fractional = frozenset(o.identity for o in r.observations if o.occupancy != 1)
     policy = OpaqueContextPolicy(preparation.prepared_sha256, preparation.digest, fractional, digest_record(r.observations))

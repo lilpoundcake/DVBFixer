@@ -22,18 +22,18 @@ from dvbfixer.chemical_reconstruction.staged_contracts import StagedResult
 
 
 def reconstruct(path, directory, states, ccd=(), *, local_carbonyl=False, whole_protein_ph=None,
-                sulfate_prmtop=None, parametrize_sulfate=False):
+                sulfate_prmtop=None, parametrize_sulfate=False, sidechain_only=False):
     if sulfate_prmtop and parametrize_sulfate:
         raise ValueError("choose existing sulfate parameters or a new RESP calculation")
     if whole_protein_ph is not None:
         return _whole_file(path, directory, states, ccd, local_carbonyl, whole_protein_ph, sulfate_prmtop,
-                           parametrize_sulfate)
+                           parametrize_sulfate, sidechain_only)
     if sulfate_prmtop is not None or parametrize_sulfate:
         raise ValueError("sulfate parameters require --whole-protein-ph")
-    return _repair_file(path, directory, states, ccd, local_carbonyl)
+    return _repair_file(path, directory, states, ccd, local_carbonyl, sidechain_only=sidechain_only)
 
 
-def _whole_file(path, directory, states, ccd, local_carbonyl, ph, sulfate_prmtop, calculate_sulfate):
+def _whole_file(path, directory, states, ccd, local_carbonyl, ph, sulfate_prmtop, calculate_sulfate, sidechain_only):
     from openmm import OpenMMException
     from scripts.chemical_reconstruction_whole_h import protonate
 
@@ -42,7 +42,7 @@ def _whole_file(path, directory, states, ccd, local_carbonyl, ph, sulfate_prmtop
     directory.mkdir(exist_ok=False)
     stage = directory/"heavy-stage"
     heavy = _repair_file(path, stage, states, ccd, local_carbonyl,
-                         retain_sulfate=sulfate_prmtop is not None or calculate_sulfate)
+                         retain_sulfate=sulfate_prmtop is not None or calculate_sulfate, sidechain_only=sidechain_only)
     report = dict(heavy_stage=heavy, source_sha256=heavy["source_sha256"], whole_protein={})
     try:
         if heavy["status"] == "refused":
@@ -73,7 +73,7 @@ def _whole_file(path, directory, states, ccd, local_carbonyl, ph, sulfate_prmtop
     return report
 
 
-def _repair_file(path, directory, states, ccd, local_carbonyl, *, retain_sulfate=False):
+def _repair_file(path, directory, states, ccd, local_carbonyl, *, retain_sulfate=False, sidechain_only=False):
     with path.open("rb") as stream:
         source = stream.read(16 * 1024 * 1024 + 1)
     directory.mkdir(exist_ok=False)
@@ -110,6 +110,30 @@ def _repair_file(path, directory, states, ccd, local_carbonyl, *, retain_sulfate
             report["status"] = "no-missing-canonical-heavy-atoms"
         elif not missing:
             report["pair"] = compose(directory, source, (), description=__doc__, prior=ligand_record, upstream=upstream)
+            report["status"] = "accepted"
+        elif sidechain_only:
+            from scripts.chemical_reconstruction_sidechain_only import sidechain_site
+
+            preparation = prepare_source(source)
+            raw, rounded, failures = [], [], []
+            if preparation.removed_metadata:
+                raise ValueError("sidechain checkpoint requires metadata repair")
+            for row, (_, _, _, name, identity, mask) in zip(rows, declarations, strict=True):
+                try:
+                    before, after = sidechain_site(preparation, identity, name, name, mask, row)
+                except ValueError as exc:
+                    row["reason"] = str(exc)
+                    failures.append(f"{row['key']}: {exc}")
+                    continue
+                raw.extend(before)
+                rounded.extend(after)
+            if failures:
+                raise ValueError("; ".join(failures))
+            if any(math.dist(a.position, b.position) < .7 for a, b in combinations(raw, 2)
+                   if a.identity.component != b.identity.component):
+                raise ValueError("raw sidechain proposals clash across sites")
+            report["pair"] = compose(directory, source, rounded, description="Sidechain heavy-only reconstruction",
+                                     prior=ligand_record, upstream=upstream)
             report["status"] = "accepted"
         else:
             panel = directory/"sites"
@@ -157,6 +181,8 @@ def main():
                         help="local CCD authority for every instance of a ligand (repeatable)")
     parser.add_argument("--local-carbonyl", action="store_true",
                         help="try a local CCD planar construction for one missing carbonyl O on rigid-fit refusal")
+    parser.add_argument("--sidechain-only", action="store_true",
+                        help="build sidechain heavy atoms without assigning H at peptide boundaries")
     parser.add_argument("--whole-protein-ph", type=float, metavar="PH",
                         help="complete protein and water H with PROPKA/Reduce and verify direct ff19SB system creation")
     group = parser.add_mutually_exclusive_group()
@@ -167,7 +193,7 @@ def main():
         parser.error("sulfate parameters require --whole-protein-ph")
     result = reconstruct(args.input, args.run_directory, set(args.states), args.ccd, local_carbonyl=args.local_carbonyl,
                          whole_protein_ph=args.whole_protein_ph, sulfate_prmtop=args.sulfate_prmtop,
-                         parametrize_sulfate=args.parametrize_sulfate)
+                         parametrize_sulfate=args.parametrize_sulfate, sidechain_only=args.sidechain_only)
     print(result["status"]+": "+str(args.run_directory/"decision.json"))
     if "reason" in result:
         print(result["reason"], file=sys.stderr)
