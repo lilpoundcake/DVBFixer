@@ -108,6 +108,21 @@ def combined(cell,checkpoint,view,proposal):
     return dict(raw=raw,rounded=rounded,audit=audit)
 
 
+def complete_h(cell,checkpoint,evidence,key,state):
+    state["parent_binding"] = checkpoint.plan_digest
+    try:
+        view = h_view(cell,checkpoint)
+    except ValueError as exc:
+        state["H_refused"] = str(exc)
+        return
+    proposal = propose(view.request,view.plan)
+    result = combined(cell,checkpoint,view,proposal)
+    evidence.write(key+"-H.json",dict(proposal=proposal,**result))
+    state.update(passed=result["audit"].passed,findings=result["audit"].findings,
+                 heavy=len(checkpoint.additions),H=len(view.request.ownership.generated),
+                 view=view.request.digest,plan=view.plan.digest)
+
+
 def run(output,transfer=False,trp_fixed_cb=False):
     if git("status","--porcelain"):
         raise ValueError("clean research revision required")
@@ -144,18 +159,7 @@ def run(output,transfer=False,trp_fixed_cb=False):
             continue
         checkpoint = bound_checkpoint(cell,source,output if transfer else HISTORICAL,key,state)
         ready[key] = cell,checkpoint
-        state["parent_binding"] = checkpoint.plan_digest
-        try:
-            view = h_view(cell,checkpoint)
-        except ValueError as exc:
-            state["H_refused"] = str(exc)
-            continue
-        proposal = propose(view.request,view.plan)
-        result = combined(cell,checkpoint,view,proposal)
-        evidence.write(key+"-H.json",dict(proposal=proposal,**result))
-        state.update(passed=result["audit"].passed,findings=result["audit"].findings,
-                     heavy=len(checkpoint.additions),H=len(view.request.ownership.generated),
-                     view=view.request.digest,plan=view.plan.digest)
+        complete_h(cell,checkpoint,evidence,key,state)
     evidence.write("decisions.json",states)
     scores = {key:measure_heavy_holdout(cell.request,checkpoint.additions,extract_reference(cell))[1]
               for key,(cell,checkpoint) in ready.items()}
