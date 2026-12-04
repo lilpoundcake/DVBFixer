@@ -128,14 +128,24 @@ def rescue(path, name, state, site, candidates, fixed):
             try:
                 pts = regularize(fixed, elements, adj, name, state, site, start) if refine else start
                 rounded = {n: tuple(round(x, 3) for x in p) for n, p in pts.items()}
-                issues = audit(path, name, state, site, pts)
+                issues = audit(path, name, state, site, pts, fixed_context=fixed)
                 if refine:
-                    issues = sorted(set(issues) | set(audit(path, name, state, site, rounded)))
+                    issues = sorted(set(issues) | set(audit(path, name, state, site, rounded, fixed_context=fixed)))
             except ValueError as exc:
                 issues = [str(exc)]
             evidence.append(dict(method=method, refined=refine, issues=issues))
             if not issues:
                 return dict(positions=rounded, attempts=evidence)
+    remaining = set(elements)-fixed.keys()
+    if len(remaining) == 1:
+        from scripts.chemical_reconstruction_singleton_lattice import search_singleton
+
+        target, = remaining
+        if target[:3] != site:
+            raise ValueError("singleton outside target site")
+        pts, details = search_singleton(path, name, state, site, target[-1], fixed)
+        evidence.append(dict(method="singleton-lattice", issues=[] if pts else [details["status"]], **details))
+        return dict(positions=pts, attempts=evidence)
     return dict(positions=None, attempts=evidence)
 
 

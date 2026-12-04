@@ -559,6 +559,31 @@ all 20 sites passed again on the final composed PDB. The file preserved
 See `geometry-rescue-01/{01.json,1TIM.json,5J13/accepted/}` below the same
 run root. No whole-system H or missing peptide segment repair is claimed.
 
+Prospective last-resort singleton trial on the eight retained failures:
+search Cartesian PDB lattice points inside the intersection of named heavy
+bond shells, starting coarse then subdividing down to 0.001 Å. Use the
+unchanged independent local geometry validator. No deposited missing-atom
+coordinate, movement of observations, relaxed tolerance or per-case branch.
+Keep existing passes first. Distinguish exhausted computational budget from
+a fully exhausted finite lattice with no admissible position.
+
+Separate transfer control, before dispatch: first internal chain-A ARG, ASP,
+GLN and GLU in tracked 1A3N. Test each distinct previously failing
+residue/atom combination (ARG CA/CG/NH1; ASP OD1; GLN OE1/NE2; GLU OE1)
+using lattice search alone, same geometry and 50,000-box budget, known
+connectivity and all other coordinates fixed. No replacement sites.
+
+All eight retrospective refusals found admissible coordinates without moving
+any observation. The search took 17–12,469 boxes; 1TIM ASP29 OD1 was hardest
+(8,451 full audits). Across both panels 372/372 saved proposals passed
+independent geometry readback, and the 364 earlier accepted positions were
+identical. The seven 1A3N transfer masks all passed without starting proposals
+(21–313 boxes). Evidence: `geometry-singleton-lattice-01/{01.json,1TIM.json,
+1A3N-transfer.json}`. This private rescue replay requires a known bond graph.
+The finite-grid argument applies to one heavy atom with fixed neighbours;
+it is not a guarantee of feasibility or runtime on arbitrary inputs. With a
+budget, pending boxes yield `budget-exhausted`, not an infeasibility claim.
+
 **Latest source-placement result (2026-12-01):** the private source-authenticated
 FT1 and placement runners have completed three **synthetic** PHE/TYR/TRP
 controls. See the [control results and retained manifest pins](chemical-reconstruction-source-placement-controls.md).

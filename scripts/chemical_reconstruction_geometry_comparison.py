@@ -38,11 +38,15 @@ def authority(name, state, chain, number, ic):
                          parent=carboxylate_parent(name) if name in SOURCES else None)
 
 
-def audit(path, name, state, site, generated):
+def audit(path, name, state, site, generated, *, fixed_context=None):
     if not generated or any(len(p) != 3 or not all(math.isfinite(x) for x in p) for p in generated.values()):
         return ["empty-or-nonfinite-proposal"]
     fixed, elements, adj = topology(path)
     new = {(*site, n): p for n, p in generated.items()}
+    if fixed_context is not None:
+        if fixed_context.keys() != fixed.keys()-new.keys():
+            raise ValueError("fixed context must contain exactly the non-generated atoms")
+        fixed = fixed_context
     xyz = fixed | new
     auth = authority(name, state, *site)
     graph = auth.state.graph
