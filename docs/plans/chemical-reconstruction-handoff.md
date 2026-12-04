@@ -198,6 +198,38 @@ on disk readback. Run legacy on both identical inputs including rejected files.
 These are synthetic masks in independent folds, not genuine missing-atom or
 whole-file protonation evidence. No replacement sites or changed tolerances.
 
+**Decision: do not offer the backend yet.** All 18 source H on the five 5J13
+LYS have recognized names, an observed heavy parent and complete observed
+sibling groups. Counts at A59/A95/A136/B161/B191 are 4/2/2/2/8. All 18
+observed X–H lengths are shorter than the staged targets by 0.119–0.150 Å
+(backbone N–H uses the amide override, carbon uses the CCD). The existing
+fixed-bond allowance is 0.100 Å. This is a fixed–fixed inconsistency: no
+choice of generated coordinates can correct it. Input H coordinates need
+not be experimentally determined; the discrepancy alone does not establish
+their origin. Retain the refusal. Supporting such inputs would require a
+separately justified observed-H geometry convention, not a wider tolerance
+on generated H. Full canonical-heavy inventory of these natural files was
+62 missing atoms in 20 residues (5J13) and 154 in 36 (8CZ8).
+
+Paired file control `tmp/chemical-reconstruction-cycle-solver-v1/file-LYS-01/`:
+
+| Input | Private file decision | Private / legacy held-out heavy RMSD, Å |
+|---|---|---|
+| 1PGB | One pair published; 8 heavy + 26 selected H, source records byte-identical; 289 cross-site pairs, closest 17.341 Å | A4: 3.223 / 1.619; A10: 2.676 / 2.439 |
+| 1CSP | Refused before construction: in addition to the two masked LYS, GLU3/21/36/66 each naturally lack four heavy atoms; no private pair | A5: — / 1.353; A7: — / 2.504 |
+
+Both legacy jobs exited zero with all inventoried missing heavy atoms present
+in the PDB and recorded in `.dat`; no native RMSD for the naturally absent
+GLU atoms. The private pair is a selected-residue construction, not a
+fully protonated `prepare` product. The passing pair is well separated, not
+a dense-contact validation. Independent disk readback refused a changed
+source record, changed generated coordinate and omitted sidecar entry in
+three separate copies. Run `python -m scripts.chemical_reconstruction_file_controls_verify
+tmp/chemical-reconstruction-cycle-solver-v1/file-LYS-01` for pinned readback.
+Private output PDB/DatRecord SHA-256:
+`d29df64ffa9033bcd0bf5823b3eea2f8dde2ecb9d156695a1947fcaee6dc89fe` /
+`8a0658cf5b788d2ae11e315033eabb8244f28fe611abe48b67d73d491ff7ab47`.
+
 **Latest source-placement result (2026-12-01):** the private source-authenticated
 FT1 and placement runners have completed three **synthetic** PHE/TYR/TRP
 controls. See the [control results and retained manifest pins](chemical-reconstruction-source-placement-controls.md).

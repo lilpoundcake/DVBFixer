@@ -32,6 +32,10 @@ def run(output, panel="5J13"):
         sites = {("E", n): ["CD", "CE", "CG", "NZ"]
                  for n in "299 307 320 378 386 403 428 435 503 517 549".split()}
     source = pinned(path, pin)
+    run_sites(output, source, pin, sites)
+
+
+def run_sites(output, source, pin, sites):
     evidence = OwnedRun(output)
     evidence.write("enrollment.json", dict(source=pin, sites=[
         dict(chain=c, number=n, missing=m) for (c, n), m in sites.items()]))
