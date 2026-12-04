@@ -1,0 +1,74 @@
+"""Private natural-damage gate on every incomplete LYS in the pinned 5J13 input."""
+import argparse
+from pathlib import Path
+
+from scripts.chemical_reconstruction_all20_controls import (
+    FFBONDED, FFBONDED_SHA256, HEAVY_POLICY, audit_source_transport, authority_for,
+    backbone_types, compile_peptide_request_plan, load_amide_authority,
+    prepare_source, prepare_source_probe, select_interior_target,
+)
+from scripts.chemical_reconstruction_aromatic_inputs import pinned
+from dvbfixer.chemical_reconstruction.conformer_search import audit_search_result, search_conformers
+from dvbfixer.chemical_reconstruction.cycle_ft1_evidence import OwnedRun
+from dvbfixer.chemical_reconstruction.staged_audit import audit_staged_result
+from dvbfixer.chemical_reconstruction.staged_completion import complete_staged
+
+PATH = Path("tests/fixtures/protein_context/5j13_selected.pdb")
+PIN = "63154130ff3de95ab1a135154370ac91e07d8b776bb16067096c0c62c91e3106"
+SITES = {
+    ("A", "59"): ["CD", "CE", "NZ"],
+    ("A", "95"): ["CD", "CE", "CG", "NZ"],
+    ("A", "136"): ["CD", "CE", "CG", "NZ"],
+    ("B", "161"): ["CD", "CE", "CG", "NZ"],
+    ("B", "191"): ["CE", "NZ"],
+}
+
+
+def run(output):
+    source = pinned(PATH, PIN)
+    evidence = OwnedRun(output)
+    evidence.write("enrollment.json", dict(source=PIN, sites=[
+        dict(chain=c, number=n, missing=m) for (c, n), m in SITES.items()]))
+    parameters = load_amide_authority(FFBONDED, expected_sha256=FFBONDED_SHA256)
+    types = backbone_types("LYS")
+    outcomes = {}
+    for (chain, number), missing in SITES.items():
+        key = f"{chain}-LYS{number}"
+        state = outcomes[key] = {"stage": "source"}
+        try:
+            preparation = prepare_source(source)
+            identity = select_interior_target(source, "LYS", chain=chain, number=number)
+            authority = authority_for("LYS", "LYS", identity, {})
+            probe = prepare_source_probe(preparation, authority, withheld=frozenset())
+            request = probe.request
+            if sorted(a.name for a in request.ownership.generated) != missing:
+                raise RuntimeError("natural-damage inventory drift")
+            if not audit_source_transport(preparation, probe).passed:
+                raise RuntimeError("natural source transport mismatch")
+            state["stage"] = "heavy"
+            plan = compile_peptide_request_plan(request, HEAVY_POLICY)
+            roots = tuple(sorted(o.identity for o in request.observations if o.identity.component == identity))
+            parent = search_conformers(request, plan, authority, roots)
+            if parent.plan and audit_search_result(request, authority, parent):
+                raise RuntimeError("selected heavy parent integrity failure")
+            evidence.write(key+"-heavy.json", parent)
+            if parent.selected_index is None:
+                state.update(passed=False, reason=parent.reason)
+                continue
+            state["stage"] = "H"
+            incoming = probe.real_peptide_partners[0]
+            result = complete_staged(request, parent, authority, incoming, parameters, backbone_types=types)
+            if audit_staged_result(request, parent, authority, incoming, parameters, types, result):
+                raise RuntimeError("staged readback integrity failure")
+            evidence.write(key+"-H.json", result)
+            state.update(passed=bool(result.audit and result.audit.passed), reason=result.reason)
+        except ValueError as exc:
+            state.update(passed=False, reason=str(exc))
+    evidence.write("outcomes.json", outcomes)
+    evidence.write("complete.json", dict(members=dict(evidence.members)))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output", type=Path)
+    run(parser.parse_args().output)

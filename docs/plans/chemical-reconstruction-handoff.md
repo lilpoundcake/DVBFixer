@@ -143,6 +143,15 @@ but only 14/16 combined arms passed. At 1TRI TRP170 both failed the same
 generated HA angle, despite sub-0.12 Å heavy RMSD and correct conditional
 CA chirality. Retain the rejection; heavy accuracy is not complete-H validity.
 
+**Natural damage, private file-to-staged control.** Before running: use every
+naturally incomplete LYS in the pinned tracked 5J13 selected complex, one
+target at a time with all other atoms retained. Exact source and masks are
+frozen in `scripts/chemical_reconstruction_natural_lys.py`. No synthetic
+withholding, no native RMSD, no cropping or updates to earlier sites' coordinates.
+Declare LYS explicitly. Use unchanged source preparation, conformer search and
+staged complete H. Record all five dispositions, including admission failures.
+This tests actual input compatibility before proposing a `prepare` adapter.
+
 **Latest source-placement result (2026-12-01):** the private source-authenticated
 FT1 and placement runners have completed three **synthetic** PHE/TYR/TRP
 controls. See the [control results and retained manifest pins](chemical-reconstruction-source-placement-controls.md).

@@ -147,3 +147,8 @@ no such proposal; no wider tolerance, heavy motion, reference fitting or
 stereo reflection. Re-audit raw and rounded complete envelopes, including CIP
 and clashes. Accepted original proposals must remain coordinate-identical.
 These are retrospective controls, not a production launch criterion.
+
+On the two sealed panels, the 38 accepted proposals were unchanged. The two
+previously rejected TRP170 proposals passed after changing HA only (one site,
+two ring masks). `single-H-direction-01/complete.json`:
+`72ecd852ece9411eedd5c55bcbb1a0f76dec2b522716099cde8abfe84f9d52eb`.
