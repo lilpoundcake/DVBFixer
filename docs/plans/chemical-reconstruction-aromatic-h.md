@@ -135,3 +135,15 @@ Constructor-free readback: `scripts/chemical_reconstruction_observed_ring_h_veri
 Run manifests under `tmp/chemical-reconstruction-cycle-solver-v1/`:
 `observed-ring-H-01` `5e138cc8e8a9b8cde5ad69db39a41ca2b4987033bbc941638e537da7527378ab`;
 `observed-ring-H-02` `81e6ca7276db3988620272d4c093d2ff5195400c0bdee172a27eecc11f301dd3`.
+
+**Separate single-H direction experiment.** Keep both original panels sealed.
+Only for a rejected complete proposal with exclusively authority-angle findings,
+inspect generated single H on a declared three-heavy sp3 group. If the three
+H angles pass in raw and rounded geometry, leave the group alone. Otherwise
+try one direction with equal signed deviation from its three authority angles:
+solve the three fixed-direction dot products and seek unit length within the
+unchanged angular tolerance. Retain the authority bond length. No root means
+no such proposal; no wider tolerance, heavy motion, reference fitting or
+stereo reflection. Re-audit raw and rounded complete envelopes, including CIP
+and clashes. Accepted original proposals must remain coordinate-identical.
+These are retrospective controls, not a production launch criterion.
