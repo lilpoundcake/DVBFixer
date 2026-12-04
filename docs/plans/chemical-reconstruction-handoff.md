@@ -495,6 +495,28 @@ Whole-sidechain and backbone results are unchanged. Remaining singleton
 failures include geometry/stereo constraints, admission and metadata.
 See `sidechain-only-recheck-{01,1TIM}/results.json` in the same run root.
 
+**Matched PDBFixer comparison.** `scripts/chemical_reconstruction_pdbfixer_recheck.py`
+ran PDBFixer 1.12.0 (OpenMM 8.5.2 CPU, one thread, repository seeded retry)
+on the exact same 372 damaged inputs. No non-target repairs, missing sequence
+insertion, terminal OXT, H placement or downstream minimization. Fixed-frame
+exact-name RMSD after rounding to PDB precision; ≤1 Å counts as a pose hit,
+including refusals in the denominator. This threshold is not a geometry or
+chirality certificate. Some PDBFixer retries exhausted with chirality/clash
+warnings, and their returned coordinates are included.
+
+| Mask | Prototype returned / hits | PDBFixer returned / hits | Total | Paired median RMSD (prototype / PDBFixer, Å) |
+|---|---:|---:|---:|---:|
+| Whole sidechain | 35 / 19 | 38 / 8 | 38 | 0.984 / 2.202 |
+| Single sidechain atom | 105 / 97 | 174 / 133 | 174 | 0.063 / 0.428 |
+| Single backbone atom | 34 / 15 | 160 / 135 | 160 | 1.248 / 0.867 |
+
+Paired medians use only cases with predictions from both methods. Both
+reconstructors also completed 62/62 natural missing heavy atoms across
+20/20 damaged sites on the same H-stripped 5J13 (PDBFixer output reloaded,
+zero D-Cα); absent deposited reference coordinates preclude pose scoring.
+Per-case positions and scores: `pdbfixer-recheck-{01,1TIM}/scores.json`
+under the same run root. These two panels are not a population-wide ranking.
+
 **Latest source-placement result (2026-12-01):** the private source-authenticated
 FT1 and placement runners have completed three **synthetic** PHE/TYR/TRP
 controls. See the [control results and retained manifest pins](chemical-reconstruction-source-placement-controls.md).
