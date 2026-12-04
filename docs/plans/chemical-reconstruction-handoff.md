@@ -137,6 +137,11 @@ TRP with a retained CB had no transfer case in that panel. A subsequent
 predeclared two-site fixed-CB TRP check passed at 1LZ1 TRP64 and 2LZM
 TRP158. The 17 executed arms across the three panels cover all three
 aromatics under both masks; this closes the bounded handoff check.
+With a partially observed ring (fixed CG or fixed CG/CD1, always fixed CB),
+all 24 historical arms passed. At eight new sites both heavy poses passed,
+but only 14/16 combined arms passed. At 1TRI TRP170 both failed the same
+generated HA angle, despite sub-0.12 Å heavy RMSD and correct conditional
+CA chirality. Retain the rejection; heavy accuracy is not complete-H validity.
 
 **Latest source-placement result (2026-12-01):** the private source-authenticated
 FT1 and placement runners have completed three **synthetic** PHE/TYR/TRP

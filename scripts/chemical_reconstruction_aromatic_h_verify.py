@@ -17,6 +17,27 @@ from dvbfixer.chemical_reconstruction.proposals import ProposalResult
 from dvbfixer.chemical_reconstruction.research_decode import decode_research_record
 
 
+def verify_h(output,pin,key,state,cell,checkpoint):
+    if checkpoint.plan_digest!=state["parent_binding"]:
+        raise ValueError("changed parent binding")
+    try:
+        view = h_view(cell,checkpoint)
+    except ValueError as exc:
+        if state.get("H_refused")!=str(exc):
+            raise
+        return False
+    saved = load(output,pin,key+"-H.json")
+    proposal = decode_research_record(record_bytes(saved["proposal"]),ProposalResult)
+    result = combined(cell,checkpoint,view,proposal)
+    if (any(json.loads(record_bytes(v))!=saved[n] for n,v in result.items())
+            or view.request.digest!=state["view"] or view.plan.digest!=state["plan"]
+            or result["audit"].passed!=state["passed"]
+            or list(result["audit"].findings)!=state["findings"]
+            or len(view.request.ownership.generated)!=state["H"] or len(checkpoint.additions)!=state["heavy"]):
+        raise ValueError("saved combined H evidence mismatch: "+key)
+    return state["passed"]
+
+
 def verify(output,pin):
     snapshot = load(output,pin,"snapshot.json")
     transfer = snapshot["transfer"]
@@ -54,29 +75,12 @@ def verify(output,pin):
             if any(state[n]!=prior[n] for n in ("primary","base_pin","intrinsic_pin")):
                 raise ValueError("changed historical parent")
         checkpoint = bound_checkpoint(cell,source,output if transfer else HISTORICAL,key,state)
-        if checkpoint.plan_digest!=state["parent_binding"]:
-            raise ValueError("changed parent binding")
         ref = {o.identity:o.position for o in extract_reference(cell)}
         rms = math.sqrt(math.fsum(math.dist(o.position,ref[o.identity])**2 for o in checkpoint.additions)/len(ref))
         if not math.isclose(rms,scores[key],rel_tol=0,abs_tol=1e-12):
             raise ValueError("changed heavy holdout")
         checked.add(key)
-        try:
-            view = h_view(cell,checkpoint)
-        except ValueError as exc:
-            if state.get("H_refused")!=str(exc):
-                raise
-            continue
-        saved = load(output,pin,key+"-H.json")
-        proposal = decode_research_record(record_bytes(saved["proposal"]),ProposalResult)
-        result = combined(cell,checkpoint,view,proposal)
-        if (any(json.loads(record_bytes(v))!=saved[n] for n,v in result.items())
-                or view.request.digest!=state["view"] or view.plan.digest!=state["plan"]
-                or result["audit"].passed!=state["passed"]
-                or list(result["audit"].findings)!=state["findings"]
-                or len(view.request.ownership.generated)!=state["H"] or len(checkpoint.additions)!=state["heavy"]):
-            raise ValueError("saved combined H evidence mismatch: "+key)
-        accepted += int(state["passed"])
+        accepted += int(verify_h(output,pin,key,state,cell,checkpoint))
     if checked!=scores.keys():
         raise ValueError("changed scored denominator")
     print(f"Verified {accepted} end-to-end passes; {len(checked)} heavy parents; {len(ledger)} slots.")

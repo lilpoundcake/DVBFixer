@@ -102,3 +102,36 @@ the same CG and CG/CD1 constructors and frozen selection as the historical
 runs. No repeated H proposals, altered angle, observed-atom relabeling or
 refitting to the held-out coordinates. Score rounded missing-heavy atoms
 only after all H decisions, separately by arm; report each failure stage.
+
+All 24 historical arms (12 sites × two masks) passed end to end. The
+fourth-occurrence ledger was frozen as
+`3d12b2fe7b6b00a4c36b7721f6e9dea87839ca348c7ff23bba39ffbdab7b44d4`.
+Eight of nine slots were present; 1B0O had no fourth interior TRP. Both
+heavy masks passed on all eight. Results below are rounded exact-name
+RMSDs in Å over only the atoms missing in that column:
+
+| Site | CG fixed | CG and CD1 fixed | Complete-H result (both arms) |
+|---|---:|---:|---|
+| 1B0O PHE151 | 2.140 | 0.015 | pass |
+| 1B0O TYR102 | 1.944 | 0.050 | pass |
+| 1PYP PHE83 | 1.417 | 0.119 | pass |
+| 1PYP TYR35 | 0.587 | 0.106 | pass |
+| 1PYP TRP187 | 0.960 | 0.186 | pass |
+| 1TRI PHE86 | 0.350 | 0.159 | pass |
+| 1TRI TYR210 | 1.930 | 0.204 | pass |
+| 1TRI TRP170 | 0.096 | 0.113 | reject: C–CA–HA angle |
+
+For comparison on identical atoms, omit CD1 from CG-only scoring as well.
+The transfer median then changes from 1.186 to 0.116 Å, with seven of eight
+improved. Historical matched medians were 0.373/0.137 Å (ten of twelve
+improved). These are heavy-only scores; both heavy scores at TRP170 are
+retained even though the combined result failed. On both masks its sole
+failing authority angle was C–CA–HA: raw 103.764°, rounded 103.779°,
+target 109.440° ± 5°. CA remained conditionally S. No coordinates were
+moved or reselected to pass. Fourteen of sixteen executed transfer arms
+passed the combined audit. No observed CG/CD1 entered generated ownership.
+
+Constructor-free readback: `scripts/chemical_reconstruction_observed_ring_h_verify.py OUTPUT PIN`.
+Run manifests under `tmp/chemical-reconstruction-cycle-solver-v1/`:
+`observed-ring-H-01` `5e138cc8e8a9b8cde5ad69db39a41ca2b4987033bbc941638e537da7527378ab`;
+`observed-ring-H-02` `81e6ca7276db3988620272d4c093d2ff5195400c0bdee172a27eecc11f301dd3`.
