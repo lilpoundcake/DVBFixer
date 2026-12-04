@@ -36,19 +36,23 @@ def run(output, panel="5J13"):
 
 
 def run_sites(output, source, pin, sites):
+    declarations = [(f"{c}-LYS{n}", c, n, "LYS", None, m) for (c, n), m in sites.items()]
+    enrollment = [dict(chain=c, number=n, missing=m) for (c, n), m in sites.items()]
+    return run_declared_sites(output, source, pin, declarations, enrollment)
+
+
+def run_declared_sites(output, source, pin, declarations, enrollment):
     evidence = OwnedRun(output)
-    evidence.write("enrollment.json", dict(source=pin, sites=[
-        dict(chain=c, number=n, missing=m) for (c, n), m in sites.items()]))
+    evidence.write("enrollment.json", dict(source=pin, sites=enrollment))
     parameters = load_amide_authority(FFBONDED, expected_sha256=FFBONDED_SHA256)
-    types = backbone_types("LYS")
     outcomes = {}
-    for (chain, number), missing in sites.items():
-        key = f"{chain}-LYS{number}"
+    for key, chain, number, name, exact, missing in declarations:
         state = outcomes[key] = {"stage": "source"}
         try:
             preparation = prepare_source(source)
-            identity = select_interior_target(source, "LYS", chain=chain, number=number)
-            authority = authority_for("LYS", "LYS", identity, {})
+            identity = exact or select_interior_target(source, name, chain=chain, number=number)
+            authority = authority_for(name, name, identity, {})
+            types = backbone_types(name)
             probe = prepare_source_probe(preparation, authority, withheld=frozenset())
             request = probe.request
             if sorted(a.name for a in request.ownership.generated) != missing:
@@ -76,6 +80,7 @@ def run_sites(output, source, pin, sites):
             state.update(passed=False, reason=str(exc))
     evidence.write("outcomes.json", outcomes)
     evidence.write("complete.json", dict(members=dict(evidence.members)))
+    return outcomes
 
 
 if __name__ == "__main__":

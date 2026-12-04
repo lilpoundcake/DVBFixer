@@ -1,0 +1,88 @@
+"""CCD-bound ligand stage for the private whole-file reconstruction driver."""
+import math
+from collections import Counter
+
+from scripts.chemical_reconstruction_carbonyl import local_carbonyl
+
+from dvbfixer.chemical_reconstruction.observed_peptide import _parse_source
+from dvbfixer.domain.structure_identity import ExactAtomRef
+from dvbfixer.ffutils.dat import DatRecord
+from dvbfixer.model.diffusion.protein_atoms import CANONICAL_HEAVY_ATOMS
+from dvbfixer.pdb_component_reconstruction import (
+    _component_ref,
+    reconstruct_pdb_component,
+    update_master_counts,
+)
+
+
+def repair_ligands(source, authorities, decisions, *, local=False):
+    _, atoms = _parse_source(source)
+    targets = dict.fromkeys((_component_ref(a), a.residue_name) for a in atoms
+                            if a.residue_name not in CANONICAL_HEAVY_ATOMS and a.residue_name != "HOH")
+    names = {name for _, name in targets}
+    if names != authorities.keys():
+        raise ValueError(f"CCD declarations differ from input: missing {sorted(names-authorities.keys())}, "
+                         f"unused {sorted(authorities.keys()-names)}")
+    record = DatRecord(description="CCD-authorized heavy atoms")
+    for r, name in targets:
+        component = authorities[name]
+        old_lines, old_atoms = _parse_source(source)
+        selected = {a.serial: a for a in old_atoms if _component_ref(a) == r}
+        if any(a.residue_name != name or a.element in {"H", "D"} or
+               float(old_lines[a.line_index][54:60]) != 1 for a in selected.values()):
+            raise ValueError(f"{name}: ambiguous residue, partial occupancy or explicit ligand H")
+        allowed = {frozenset((b.atom1, b.atom2)) for b in component.bonds}
+        for line in old_lines:
+            if line.startswith("CONECT"):
+                serials = [int(line[j:j+5]) for j in range(6, len(line.rstrip()), 5)]
+                if serials and serials[0] in selected:
+                    for other in serials[1:]:
+                        if other in selected and frozenset((selected[serials[0]].name, selected[other].name)) not in allowed:
+                            raise ValueError(f"{name}: input CONECT contradicts CCD graph")
+        bundle, output = reconstruct_pdb_component(
+            source, component, model=r.model, chain_id=r.chain_id, sequence_number=r.sequence_number,
+            insertion_code=r.insertion_code, occurrence=r.occurrence)
+        rigid_findings = [f.code for f in bundle.result.findings]
+        if local and output is None:
+            bundle, output = local_carbonyl(source, component, r, bundle)
+        decisions.append(dict(residue=name, chain=r.chain_id, number=r.sequence_number, icode=r.insertion_code,
+                              ccd_sha256=component.provenance.sha256, input_sha256=bundle.input_sha256,
+                              output_sha256=bundle.output_sha256, added=list(bundle.added_atom_names),
+                              rigid_findings=rigid_findings, findings=[f.code for f in bundle.result.findings]))
+        if output is None:
+            raise ValueError(f"{r.chain_id}/{name}{r.sequence_number}{r.insertion_code}: "
+                             f"{bundle.result.status.value}: {decisions[-1]['findings']}")
+        new_lines, new_atoms = _parse_source(output)
+        expected = {ExactAtomRef(r, n) for n in bundle.added_atom_names}
+        additions = [a for a in new_atoms if ExactAtomRef(_component_ref(a), a.name) in expected]
+        if len(additions) != len(expected):
+            raise ValueError("CCD generated identity count mismatch")
+        omit = {a.line_index for a in additions}
+        serials = {a.serial for a in additions}
+        expected_bonds = Counter()
+        target_serials = {a.name: a.serial for a in new_atoms if _component_ref(a) == r}
+        for b in bundle.result.resolved_graph.bonds:
+            for a, neighbor in ((b.atom1, b.atom2), (b.atom2, b.atom1)):
+                if ExactAtomRef(r, a) in expected:
+                    expected_bonds[target_serials[a], target_serials[neighbor]] += 1
+        observed_bonds = Counter()
+        for i, line in enumerate(new_lines):
+            if line.startswith("CONECT") and int(line[6:11]) in serials:
+                omit.add(i)
+                for j in range(11, len(line.rstrip()), 5):
+                    observed_bonds[int(line[6:11]), int(line[j:j+5])] += 1
+        expected_lines = (update_master_counts(old_lines, len(new_atoms), sum(l.startswith("CONECT") for l in new_lines))
+                          if additions else old_lines)
+        if observed_bonds != expected_bonds or [l for i, l in enumerate(new_lines) if i not in omit] != expected_lines:
+            raise ValueError("CCD bond readback or source-record preservation failed")
+        positions = {c.identity: c.position for c in bundle.result.coordinates}
+        for a in additions:
+            coords = positions[ExactAtomRef(r, a.name)]
+            if any(abs(x-y) > .000500001 for x, y in zip(coords, a.position, strict=True)):
+                raise ValueError("CCD coordinate readback failed")
+            if any(math.dist(a.position, other.position) < .7 for other in old_atoms if _component_ref(other) != r):
+                raise ValueError("rounded ligand clashes with retained context")
+            record.added_atoms.append(dict(chain=r.chain_id, resid=r.sequence_number, icode=r.insertion_code,
+                                           resname=name, atom=a.name, element=a.element))
+        source = output
+    return source, record

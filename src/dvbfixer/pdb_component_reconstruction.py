@@ -37,6 +37,22 @@ class PdbComponentError(ValueError):
     """A PDB cannot be mapped or materialized without guessing identity."""
 
 
+def update_master_counts(lines: list[str], coordinate_count: int, conect_count: int) -> list[str]:
+    """Keep the original MASTER except NUMCOORD and NUMCONECT (PDB columns 51–55, 61–65)."""
+    records = [i for i, line in enumerate(lines) if line.startswith("MASTER")]
+    if not records:
+        return lines
+    if len(records) != 1 or max(coordinate_count, conect_count) > 99999:
+        raise PdbComponentError("ambiguous MASTER record or count overflow")
+    i, = records
+    line = lines[i]
+    if len(line.rstrip("\r\n")) < 65 or any(l.strip() not in {"END", ""} for l in lines[i+1:]):
+        raise PdbComponentError("invalid MASTER position or record length")
+    result = lines.copy()
+    result[i] = line[:50]+f"{coordinate_count:5d}"+line[55:60]+f"{conect_count:5d}"+line[65:]
+    return result
+
+
 @dataclass(frozen=True, slots=True)
 class PdbAtom:
     line_index: int
@@ -400,7 +416,14 @@ def materialize_reconstruction(
     ]
     if not generated:
         return "".join(lines).encode("ascii"), ()
-    next_serial = max((atom.serial for atom in atoms), default=0) + 1
+    used_serials = {atom.serial for atom in atoms}
+    for line in lines:
+        if line[:6].strip() == "TER" and line[6:11].strip():
+            try:
+                used_serials.add(int(line[6:11]))
+            except ValueError as exc:
+                raise PdbComponentError("invalid TER serial") from exc
+    next_serial = max(used_serials, default=0) + 1
     serial_by_name = {atom.name: atom.serial for atom in selected}
     generated_lines: list[str] = []
     for coordinate in generated:
@@ -440,11 +463,10 @@ def materialize_reconstruction(
         for start in range(0, len(neighbors), 4):
             values = [serial_by_name[name], *neighbors[start : start + 4]]
             conect.append("CONECT" + "".join(f"{value:5d}" for value in values) + "\n")
-    end_index = next(
-        (index for index in range(len(output) - 1, -1, -1) if output[index].startswith("END")),
-        len(output),
-    )
+    end_index = next((i for i, line in enumerate(output) if line[:6].strip() in {"MASTER", "END"}),
+                     len(output))
     output[end_index:end_index] = conect
+    output = update_master_counts(output, len(atoms)+len(generated), sum(l.startswith("CONECT") for l in output))
     return "".join(output).encode("ascii"), tuple(coordinate.identity.name for coordinate in generated)
 
 

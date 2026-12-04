@@ -230,6 +230,54 @@ Private output PDB/DatRecord SHA-256:
 `d29df64ffa9033bcd0bf5823b3eea2f8dde2ecb9d156695a1947fcaee6dc89fe` /
 `8a0658cf5b788d2ae11e315033eabb8244f28fe611abe48b67d73d491ff7ab47`.
 
+**Private file-driver control.** The charged GLU trial on the old 1CSP
+damage ledger refused all four glutamates because CCD GLU and the declared
+anionic polymer atom/bond inventories do not match. Keep that refusal; the
+driver offers LYS only until there is an appropriate GLU geometry authority.
+For ligand heavy-atom repair reuse the isolated Class A CCD constructor. Freeze
+three workflow checks: acetate from its pinned template with CH3 omitted;
+the same acetate translated outside the damaged 1PGB A4/A10 fold; and a
+missing-CCD control. Retain all other coordinates and original CONECT records,
+check newly written CCD bonds and include all generated atoms in one `.dat`.
+These synthetic ligand coordinates test file integration, not pose accuracy.
+Follow-up deposited-complex control: 1STP withhold only BTN A300 O3 and
+its incident CONECT endpoints; omit MASTER from the derived damaged file.
+Retain all other coordinates and links. Original PDB SHA-256
+`6fbb3d5c324e717fe7284703426e74ea58191431720daab1b2faa0bbb6430f30`;
+BTN CCD `9fff069dc9e0387d49c3ef62cab0867a10dae56274931a779fb87f377b9c11ea`.
+Use the unmodified Class A policy; no alternate pose or site upon refusal.
+Frozen rigid experiment closed with an anchor-RMSD refusal. Separate
+retrospective hypothesis on the same saved input: for one neutral terminal
+O doubly bonded to a C with two observed single-bond neighbours, construct
+from the local CCD bond length and two CCD angles. Require raw and rounded
+whole-graph bond/stereo/clash checks and both generated angles within 5°.
+Keep all observed atoms fixed. No thresholds fitted to O3; not an independent
+replication. This explicit private flag does not change `reconstruct-component`.
+
+The acetate-only control added CH3; the mixed control added that ligand C,
+eight LYS heavy atoms and 26 selected LYS H, all recorded in the same `.dat`.
+Omitting the CCD refused the file without an accepted pair. The separate local
+1STP trial passed and restored O3 at **0.072 Å** fixed-frame distance from the
+withheld deposited coordinate. All 1,000 retained atoms stayed fixed. This is
+one carbonyl in a previously examined site, not general ligand accuracy.
+Evidence: `tmp/chemical-reconstruction-cycle-solver-v1/mixed-file-driver-01/`.
+
+From the repository root in the scientific environment, the private driver is:
+
+```bash
+python -m scripts.reconstruct_missing_atoms input.pdb new-run \
+  --states LYS --ccd BTN /path/to/BTN.cif "$BTN_SHA256" --local-carbonyl
+```
+
+Omit `--states` for ligand-only damage, and `--ccd` for protein-only inputs.
+Repeat `--ccd` for different isolated ligand IDs. Declare protonated LYS only
+when justified. The input is never overwritten. Read `decision.json` for the
+per-site result; only `accepted/output.pdb` and `accepted/output.dat` are the
+completed pair. An existing run directory cannot be reused. Ligand output is
+heavy-only. Source ligand H/disorder, unprovided authority, linked/metal
+chemistry and unqualified peptide states refuse. MASTER atom and CONECT counts
+follow insertions; numbered TER records reserve their serials.
+
 **Latest source-placement result (2026-12-01):** the private source-authenticated
 FT1 and placement runners have completed three **synthetic** PHE/TYR/TRP
 controls. See the [control results and retained manifest pins](chemical-reconstruction-source-placement-controls.md).
