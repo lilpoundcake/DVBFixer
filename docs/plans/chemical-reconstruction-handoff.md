@@ -4075,3 +4075,17 @@ unseeded repeats. All four passed heavy repair and built the 7,517-particle
 system, but none published a complete file: rounded protein sibling-H
 contacts failed at A154, A86, B130, and A48/A86 respectively. These failures
 were outside the terminal sites and remain open.
+
+**1TIM sibling-H follow-up.** A traced run (`1TIM-h-diagnosis-01/trace.json`)
+isolated the failure before serialization. A86 HG22/HG23 were 1.496 Å apart
+after `addHydrogens`; assigning new tripod slots to those two while reserving
+the nearest slot to the fixed HG21 produced a *different* clash, HG21/HG23
+at 1.116 Å. The one-heavy-neighbour, three-H repair now orients the tripod
+about the parent–neighbour axis using the actual retained sibling direction.
+It moves only flagged H. The 1.500 Å cutoff and rounded-output gate are unchanged.
+Four fresh public runs on the same damaged input accepted 4/4. Independent
+readback (`1TIM-h-azimuth-01/independent.json`) rebuilt four 7,517-particle
+systems; each preserved all 3,738 observed atom records with exact ownership
+of 3,779 additions. GLN53 passed its local audit; B248 OXT–CD2 remained
+2.321 Å. Minimum sibling-H distances in the four files ranged from 1.504 to
+1.512 Å. These runs resolve the observed 1TIM failure, not every H geometry.

@@ -42,3 +42,33 @@ def test_nonoxygen_nominal_moderate_and_gross(symbol, target, moderate, gross, k
         assert after == before
     assert detect_misplaced_hydrogens(topology, positions) == []
     assert repair_misplaced_hydrogens(topology, positions) == 0
+
+
+@pytest.mark.parametrize("symbol,length", [("C", 1.09), ("N", 1.01)])
+def test_sibling_repair_aligns_tripod_to_retained_hydrogen(symbol, length):
+    pytest.importorskip("openmm")
+    from openmm import Vec3, unit
+    from openmm.app import Topology, element
+
+    from dvbfixer.ffutils.geometry import detect_misplaced_hydrogens, repair_misplaced_hydrogens
+
+    topology = Topology()
+    residue = topology.addResidue("LIG", topology.addChain())
+    parent = topology.addAtom("X", element.Element.getBySymbol(symbol), residue)
+    neighbor = topology.addAtom("C", element.carbon, residue)
+    topology.addBond(parent, neighbor)
+    coords = [Vec3(0, 0, 0), Vec3(0, 0, 1.5)]
+    theta = math.radians(109.5)
+    # H1 lies between slots of the old Cartesian tripod. Only H2/H3 clash.
+    for i, azimuth in enumerate((55, 200, 245), 1):
+        topology.addBond(parent, topology.addAtom(f"H{i}", element.hydrogen, residue))
+        phi = math.radians(azimuth)
+        coords.append(length * Vec3(math.sin(theta)*math.cos(phi), math.sin(theta)*math.sin(phi),
+                                    math.cos(theta)))
+    positions = coords.copy() * unit.angstrom
+    assert {f.h_atom.name for f in detect_misplaced_hydrogens(topology, positions)} == {"H2", "H3"}
+    assert repair_misplaced_hydrogens(topology, positions) == 2
+    repaired = positions.value_in_unit(unit.angstrom)
+    assert repaired[:3] == coords[:3]
+    rounded = [Vec3(*(round(x, 3) for x in p)) for p in repaired] * unit.angstrom
+    assert not detect_misplaced_hydrogens(topology, rounded)

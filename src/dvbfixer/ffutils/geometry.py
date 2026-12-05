@@ -444,6 +444,7 @@ def _tetrahedral_h_positions(
     heavy_neighbor_positions: list[tuple[float, float, float]],
     bond_len: float,
     n_h: int,
+    fixed_sibling: tuple[float, float, float] | None = None,
 ) -> list[tuple[float, float, float]] | None:
     """Compute ideal H positions on ``parent`` given its heavy neighbours.
 
@@ -506,6 +507,15 @@ def _tetrahedral_h_positions(
     if n_heavy == 1 and n_h == 3:
         u = heavy_dirs[0]
         p1 = _perp_to(u)
+        if fixed_sibling is not None:
+            # Use the retained H's azimuth for slot zero. Merely reserving
+            # its nearest slot on an arbitrarily rotated methyl/NH3 tripod
+            # can put a rebuilt sibling less than 1.5 Å from the retained H.
+            v = tuple(fixed_sibling[i] - parent_pos[i] for i in range(3))
+            axial = sum(v[i] * u[i] for i in range(3))
+            radial = _unit((v[0] - axial*u[0], v[1] - axial*u[1], v[2] - axial*u[2]))
+            if radial is not None:
+                p1 = radial
         p2 = _cross(u, p1)
         # cos(109.5°) = -0.334 → component along u is negative (away from
         # the heavy neighbour), which is what we want.
@@ -706,16 +716,18 @@ def repair_misplaced_hydrogens(
             continue
         parent_findings = remaining
 
+        misplaced_ids = {f.h_atom.index for f in parent_findings}
+        retained = [h for h in all_h if h.index not in misplaced_ids]
         h_targets = _tetrahedral_h_positions(
             parent_pos,
             [_pos(positions, hn) for hn in heavy_neighbors],
             bond_len,
             n_h=len(all_h),
+            fixed_sibling=_pos(positions, retained[0]) if len(retained) == 1 else None,
         )
 
         if h_targets is not None:
             # Mark slots already occupied by well-placed sibling H's.
-            misplaced_ids = {f.h_atom.index for f in parent_findings}
             used = set()
             for h in all_h:
                 if h.index in misplaced_ids:
