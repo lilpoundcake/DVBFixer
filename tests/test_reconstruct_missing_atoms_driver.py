@@ -45,15 +45,18 @@ def test_gap_refuses_explicit_ter(tmp_path):
     assert report["status"] == "refused" and not (run/"accepted").exists()
 
 
-def test_standardize_mse_preserves_frame(tmp_path):
+@pytest.mark.parametrize("component", ["MSE", "XMT"])
+def test_standardize_mse_preserves_frame(tmp_path,component):
     rows = []
+    if component=="XMT":
+        rows.append("MODRES 1PGB XMT A    1  MET  CONTROL\n")
     for r in PGB.read_text().splitlines(True):
         if r.startswith("ATOM  ") and r[17:20] == "MET":
-            r = "HETATM"+r[6:17]+"MSE"+r[20:]
+            r = "HETATM"+r[6:17]+component+r[20:]
             if r[12:16].strip() == "SD":
                 r = r[:12]+"SE  "+r[16:76]+"SE"+r[78:]
         elif r.startswith(("SEQRES","SHEET")):
-            r = r.replace("MET","MSE")
+            r = r.replace("MET",component)
         rows.append(r)
     path = tmp_path/"input.pdb"
     path.write_text("".join(rows))
@@ -61,7 +64,7 @@ def test_standardize_mse_preserves_frame(tmp_path):
     report = reconstruct(path, run, set(), standardize=True, sidechain_only=True)
     assert report["status"] == "accepted", report
     out = (run/"accepted/output.pdb").read_text()
-    assert "MSE" not in out
+    assert component not in out
     for r in PGB.read_text().splitlines():
         if r.startswith("ATOM  ") and r[17:20]=="MET" and r[12:16].strip() in {"N","CA","C","O"}:
             assert r in out
@@ -77,6 +80,16 @@ def test_strip_heterogens_and_water(tmp_path, water, expected):
     assert len(kept) == expected and all(r[17:20]=="HOH" for r in kept)
 
 
+def test_conflicting_modres_refuses_before_substitution(tmp_path):
+    source = tmp_path / "input.pdb"
+    records = "MODRES 1PGB MET A    1  MET  CONTROL\nMODRES 1PGB MET A    1  ALA  CONTROL\n"
+    source.write_text(records + PGB.read_text())
+    directory = tmp_path / "run"
+    report = reconstruct(source, directory, set(), standardize=True)
+    assert report["status"] == "refused" and "conflicting MODRES" in report["reason"]
+    assert not (directory / "accepted").exists()
+
+
 def test_substitution_updates_sequence_and_preserves_frame(tmp_path):
     run = tmp_path/"run"
     report = reconstruct(PGB, run, set(), mutations=["A:15:LYS"])
@@ -86,6 +99,92 @@ def test_substitution_updates_sequence_and_preserves_frame(tmp_path):
     for r in PGB.read_text().splitlines():
         if r.startswith("ATOM  ") and r[17:26]=="GLU A  15" and r[12:16].strip() in {"N","CA","C","O","CB"}:
             assert r.replace("GLU","LYS") in rows
+
+
+def test_substitution_retains_link_to_preserved_backbone(tmp_path):
+    source = tmp_path / "input.pdb"
+    link = "LINK         C   GLY A  14                 N   GLU A  15     1555   1555  1.33\n"
+    source.write_text(link + PGB.read_text())
+    directory = tmp_path / "run"
+    report = reconstruct(source, directory, set(), mutations=["A:15:LYS"], sidechain_only=True)
+    assert report["status"] == "accepted", report
+    assert link.replace("GLU", "LYS") in (directory / "accepted/output.pdb").read_text()
+
+
+def test_intentional_deletion_not_filled_by_single_gaps(tmp_path):
+    dest = tmp_path/"run"
+    report = reconstruct(PGB,dest,set(),mutations=["A:15:del"],single_gaps=True)
+    assert report["status"]=="accepted",report
+    assert report["single_gaps"][0]["status"]=="retained-intentional-deletion"
+    record = DatRecord.load(dest/"accepted/output.dat")
+    assert record.removed_residues[0]["resid"]=="15" and not record.added_atoms
+
+
+def test_inspect_distinguishes_terminal_overhang_from_internal_gap():
+    from scripts.chemical_reconstruction_inspect import inspect
+
+    source = b"".join(l for l in PGB.read_bytes().splitlines(True) if not (
+        l.startswith(b"ATOM  ") and l[22:26].strip() in {b"15",b"56"}))
+    result = inspect(source)
+    assert [(g["kind"],g["seqres_from"],g["seqres_to"]) for g in result["missing_residues"]] == [
+        ("internal",15,15),("C-terminal",56,56)]
+    assert not result["missing_terminals"]
+
+
+def test_sulfate_added_bonds_and_fixed_water_refusal():
+    from scripts.chemical_reconstruction_sulfate_system import repair_sulfate_oxygen
+
+    from dvbfixer.chemical_reconstruction.observed_peptide import _parse_source
+    from dvbfixer.pdb_component_reconstruction import _component_ref
+
+    source = (PGB.parent.parent/"independent_followup/1CTF.pdb").read_bytes()
+    for oxygen in ("O1","O3"):
+        rows = [r for r in source.splitlines(True) if not r.startswith(b"CONECT") and not (
+            r.startswith(b"HETATM") and r[17:20]==b"SO4" and r[12:16].decode().strip()==oxygen)]
+        raw = b"".join(rows)
+        group = [a for a in _parse_source(raw)[1] if a.residue_name=="SO4"]
+        identity = _component_ref(group[0])
+        if oxygen=="O3":
+            with pytest.raises(ValueError,match="clashes"):
+                repair_sulfate_oxygen(raw,identity)
+        else:
+            output,entry = repair_sulfate_oxygen(raw,identity)
+            assert entry["atom"]==oxygen and sum(l.startswith(b"CONECT") for l in output.splitlines())==4
+
+
+def test_disulfide_site_and_partner_survive_readback(tmp_path):
+    from scripts.chemical_reconstruction_geometry_comparison import topology
+
+    original = PGB.parent.parent/"scoring_followup/1CRN.pdb"
+    path = tmp_path/"input.pdb"
+    path.write_text("".join(l for l in original.read_text().splitlines(True) if
+        not (l.startswith("ATOM  ") and l[12:16].strip()=="SG" and l[17:26]=="CYS A   3")))
+    dest = tmp_path/"ss"
+    report = reconstruct(path,dest,{"CYS"},clean_conect=True,sidechain_only=True)
+    assert report["status"]=="accepted",report
+    assert report["sites"][0]["method"]=="declared-disulfide-torsion"
+    k = ("A","3","","SG")
+    assert ("A","40","","SG") in topology(str(dest/"accepted/output.pdb"))[2][k]
+    assert DatRecord.load(dest/"accepted/output.dat").added_keys()=={k}
+
+
+def test_ligand_hydrogens_preserve_ccd_state_and_source_lines(tmp_path):
+    from scripts.chemical_reconstruction_ligand_system import materialize_instance
+
+    from dvbfixer.ccd import ccd_to_all_atom_graph, load_ccd_component
+    from dvbfixer.chemical_reconstruction.observed_peptide import _parse_source
+    from dvbfixer.pdb_component_reconstruction import _component_ref
+
+    path = tmp_path/"act.pdb"
+    path.write_text(acetate("a",1,0)+"END\n")
+    dest = tmp_path/"heavy"
+    assert reconstruct(path,dest,set(),[ACT])["status"]=="accepted"
+    heavy = (dest/"accepted/output.pdb").read_bytes()
+    _, atoms = _parse_source(heavy)
+    graph = ccd_to_all_atom_graph(load_ccd_component(ACT[1],"ACT",expected_sha256=ACT[2]))
+    full, entries, points = materialize_instance(heavy,graph,_component_ref(atoms[0]))
+    assert {e["atom"] for e in entries}=={"H1","H2","H3"} and len(points)==7
+    assert set(heavy.splitlines(True)) <= set(full.splitlines(True))
 
 
 def test_sidechain_singleton_uses_fixed_neighbours_without_publishing_h(tmp_path):

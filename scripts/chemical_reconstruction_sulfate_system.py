@@ -1,17 +1,66 @@
 """Use a dvbfixer-parametrize sulfate prmtop in a retained ff19SB complex."""
 import argparse
+import math
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
 from io import StringIO
+from itertools import combinations
 from pathlib import Path
 
+import numpy as np
 import parmed
 from openmm import NonbondedForce, unit
 from openmm.app import ForceField, PDBFile
 from parmed.openmm import OpenMMParameterSet
+from scripts.chemical_reconstruction_ligand_file import complete_isolated_bonds
 
+from dvbfixer.chemical_reconstruction.measurement import angle_degrees
 from dvbfixer.chemical_reconstruction.observed_peptide import _parse_source
+from dvbfixer.diagnose.geometry import VDW_RADII_ANGSTROM
+from dvbfixer.pdb_component_reconstruction import (
+    _component_ref,
+    _external_links,
+)
+
+
+def repair_sulfate_oxygen(source, identity):
+    """Complete one oxygen of an explicitly requested isolated sulfate dianion."""
+    from scripts.chemical_reconstruction_backbone_file import insert_atoms
+
+    lines, atoms = _parse_source(source)
+    group = [a for a in atoms if _component_ref(a)==identity]
+    points = {a.name:np.array(a.position) for a in group}
+    expected = {"S":"S",**dict.fromkeys(("O1","O2","O3","O4"),"O")}
+    missing = expected.keys()-points.keys()
+    if (len(group)!=len(points) or any(expected.get(a.name)!=a.element for a in group)
+        or (missing and (len(missing)!=1 or "S" in missing))):
+        raise ValueError("parameterized sulfate needs the exact five atoms or one missing oxygen")
+    if _external_links(lines,atoms,group) or any(a.alternate_location or float(lines[a.line_index][54:60])!=1 for a in group):
+        raise ValueError("sulfate requires full occupancy and no covalent/coordination links")
+    if not missing:
+        return source,None
+    oxygen, = missing
+    offsets = np.array([points[n]-points["S"] for n in sorted(points) if n!="S"])
+    lengths = np.linalg.norm(offsets,axis=1)
+    if np.min(lengths)<1.35 or np.max(lengths)>1.60:
+        raise ValueError("sulfate S-O anchors outside geometry range")
+    direction = -np.sum(offsets/lengths[:,None],axis=0)
+    if np.linalg.norm(direction)<.1:
+        raise ValueError("degenerate sulfate tetrahedron")
+    p = tuple(np.round(points["S"]+np.mean(lengths)*direction/np.linalg.norm(direction),3))
+    points[oxygen] = p
+    if any(abs(angle_degrees(points[a],points["S"],points[b])-109.47)>12
+           for a,b in combinations(sorted(points.keys()-{"S"}),2)):
+        raise ValueError("invalid sulfate tetrahedral angles")
+    if any(math.dist(a.position,p) <= 1.52+VDW_RADII_ANGSTROM.get(a.element,1.7)-.9 for a in atoms if a not in group):
+        raise ValueError("rebuilt sulfate oxygen clashes with retained context")
+    result = insert_atoms(lines,atoms,group,{oxygen:p})
+    rows, completed = _parse_source(result)
+    ids = {a.name:a.serial for a in completed if _component_ref(a)==identity}
+    result = complete_isolated_bonds(rows,len(completed),ids,[("S",n) for n in points if n!="S"])
+    return result,dict(chain=identity.chain_id,resid=identity.sequence_number,
+        icode=identity.insertion_code,resname="SO4",atom=oxygen,element="O")
 
 
 def parametrize_sulfate(source, directory):

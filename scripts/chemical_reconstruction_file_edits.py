@@ -1,6 +1,8 @@
 """Explicit pre-repair edits; preserve atom serials and surviving coordinates."""
 
 from dataclasses import replace
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from dvbfixer.chemical_reconstruction.observed_peptide import _parse_source
 from dvbfixer.diagnose._common import is_water
@@ -9,7 +11,7 @@ from dvbfixer.ffutils.variants import ALL_VARIANTS
 from dvbfixer.model.diffusion.protein_atoms import CANONICAL_HEAVY_ATOMS
 from dvbfixer.pdb_component_reconstruction import _component_ref, _external_links
 from dvbfixer.pdbutils.sequence_evidence import observed_peptide_continuity
-from dvbfixer.prepare.mutations import parse_mutations
+from dvbfixer.prepare.mutations import apply_deletions_to_pdb_text, parse_mutations
 from dvbfixer.renumber import _align_residues_to_reference, parse_seqres
 from dvbfixer.terminal_caps import CAP_RESNAMES
 
@@ -25,9 +27,25 @@ def edit_source(source, mutations, standardize, strip, keep_water, upstream):
         requested, variants, deletions = parse_mutations(mutations)
     except SystemExit as exc:
         raise ValueError("invalid private --mutate selection") from exc
-    if variants or deletions:
-        raise ValueError("private --mutate accepts canonical substitutions only")
+    removed_sites = {(c, str(n), i.strip()) for c, n, i in deletions}
+    if not removed_sites <= groups.keys():
+        raise ValueError("absent mutation deletion target")
     changes = {}
+    parents = {}
+    if standardize:
+        for line in lines:
+            if not line.startswith("MODRES"):
+                continue
+            k = (line[16], line[18:22].strip(), line[22].strip())
+            if k not in groups:
+                continue
+            old, parent = line[12:15].strip(), line[24:27].strip()
+            if (
+                old != groups[k][0].residue_name
+                or not parent
+                or parents.setdefault(k, parent) != parent
+            ):
+                raise ValueError(f"conflicting MODRES at {k}")
     for chain, selections in requested.items():
         for number, name in selections:
             k = (chain, number, "")
@@ -43,11 +61,15 @@ def edit_source(source, mutations, standardize, strip, keep_water, upstream):
         | set(dnaResidues + rnaResidues)
         | {"NLN", "OLS", "OLT"}
     )
-    deleted, dropped, rename = set(), set(), {}
+    deleted, dropped, rename = set(removed_sites), set(), {}
+    cleanup_sites = []
     for k, group in groups.items():
         old = group[0].residue_name
-        if standardize and old not in polymer and substitutions.get(old) in CANONICAL_HEAVY_ATOMS:
-            changes.setdefault(k, substitutions[old])
+        if k in removed_sites:
+            continue
+        parent = parents.get(k, substitutions.get(old))
+        if standardize and old not in polymer and parent in CANONICAL_HEAVY_ATOMS:
+            changes.setdefault(k, parent)
         target = changes.get(k)
         if target and target != old:
             if (
@@ -58,7 +80,15 @@ def edit_source(source, mutations, standardize, strip, keep_water, upstream):
                 )
             ):
                 raise ValueError(f"mutation requires an unambiguous peptide backbone at {k}")
-            if _external_links(lines, atoms, group) or any(
+            # Keep the peptide frame. A common beta carbon can also stay,
+            # except for noncanonical chemistry with uncertain chirality.
+            keep = {"N", "CA", "C", "O", "OXT"}
+            if old in CANONICAL_HEAVY_ATOMS and target != "GLY":
+                keep.add("CB")
+            if any(
+                link.component_atom.name not in keep
+                for link in _external_links(lines, atoms, group)
+            ) or any(
                 line.startswith("SSBOND")
                 and k
                 in (
@@ -67,14 +97,11 @@ def edit_source(source, mutations, standardize, strip, keep_water, upstream):
                 )
                 for line in lines
             ):
-                raise ValueError(
-                    f"mutation of externally linked residue {k} requires explicit link handling"
-                )
-            # Keep the peptide frame. A common beta carbon can also stay,
-            # except for noncanonical chemistry with uncertain chirality.
-            keep = {"N", "CA", "C", "O", "OXT"}
-            if old in CANONICAL_HEAVY_ATOMS and target != "GLY":
-                keep.add("CB")
+                if not any(
+                    k == (c, n, "") for c, selections in requested.items() for n, _ in selections
+                ):
+                    raise ValueError(f"standardization removes a covalent anchor at {k}")
+                cleanup_sites.append((k[0], int(k[1]), k[2] or " ", old, target))
             dropped.update(a.serial for a in group if a.name not in keep)
             rename[k] = target
         elif (
@@ -87,7 +114,29 @@ def edit_source(source, mutations, standardize, strip, keep_water, upstream):
                 continue
             deleted.add(k)
             dropped.update(a.serial for a in group)
-    if not deleted and not rename:
+    removed_links, removal_metadata = set(), []
+    if deletions or cleanup_sites:
+        # Use the same glycan/disulfide/deletion policy as legacy. Transport
+        # only its atom/link decisions; rewrite CONECT from the original serials.
+        with TemporaryDirectory() as tmp:
+            original = Path(tmp) / "source.pdb"
+            original.write_bytes(source)
+            projected, removal_metadata = apply_deletions_to_pdb_text(
+                original, deletions, substitution_cleanups=cleanup_sites
+            )
+            try:
+                clean_lines, clean_atoms = _parse_source(Path(projected).read_bytes())
+            finally:
+                if Path(projected) != original:
+                    Path(projected).unlink(missing_ok=True)
+        kept = {a.serial: a for a in clean_atoms}
+        dropped.update(a.serial for a in atoms if a.serial not in kept)
+        deleted.update(k for k, g in groups.items() if not any(a.serial in kept for a in g))
+        removed_links = {l for l in lines if l.startswith(("LINK", "SSBOND"))} - set(clean_lines)
+        for k, g in groups.items():
+            if g[0].serial in kept and g[0].residue_name != kept[g[0].serial].residue_name:
+                rename[k] = kept[g[0].serial].residue_name
+    if not deleted and not rename and not variants:
         return source, upstream, {}, set()
     seq_changes = {}
     for chain, seq in parse_seqres(lines).items():
@@ -101,10 +150,18 @@ def edit_source(source, mutations, standardize, strip, keep_water, upstream):
                 k in rename or g[0].record == "ATOM  " or g[0].residue_name in CANONICAL_HEAVY_ATOMS
             )
         ]
-        observed = [(int(k[1]), k[2], substitutions.get(n, n)) for k, n in members]
+        observed = [(int(k[1]), k[2], parents.get(k, substitutions.get(n, n))) for k, n in members]
+        seq_parents = dict(substitutions)
+        annotated = {}
+        for k, n in members:
+            if k in parents:
+                annotated.setdefault(n, set()).add(parents[k])
+        seq_parents.update(
+            {n: next(iter(ps)) if len(ps) == 1 else "UNK" for n, ps in annotated.items()}
+        )
         continuity = observed_peptide_continuity(lines, chain, [(n, i) for n, i, _ in observed])
         protein, alignment = _align_residues_to_reference(
-            observed, [substitutions.get(n, n) for n in seq], continuity
+            observed, [seq_parents.get(n, n) for n in seq], continuity
         )
         if (
             not alignment
@@ -131,6 +188,8 @@ def edit_source(source, mutations, standardize, strip, keep_water, upstream):
     output = []
     for line in lines:
         rec = line[:6].strip()
+        if line in removed_links:
+            continue
         if rec in {"ATOM", "HETATM", "ANISOU", "SIGATM", "SIGUIJ", "TER"}:
             if rec != "TER" and int(line[6:11]) in dropped:
                 continue
@@ -148,8 +207,13 @@ def edit_source(source, mutations, standardize, strip, keep_water, upstream):
                 continue
             if kept != serials:
                 line = "CONECT" + "".join(f"{n:5d}" for n in kept) + "\n"
-        elif rec == "LINK" and (residue_at(line, 21) in deleted or residue_at(line, 51) in deleted):
-            continue
+        elif rec == "LINK":
+            if residue_at(line, 21) in deleted or residue_at(line, 51) in deleted:
+                continue
+            for col in (21, 51):
+                k = residue_at(line, col)
+                if k in rename:
+                    line = line[: col - 4] + rename[k] + line[col - 1 :]
         elif rec == "MODRES" and (line[16], line[18:22].strip(), line[22].strip()) in rename:
             continue
         elif (
@@ -201,7 +265,8 @@ def edit_source(source, mutations, standardize, strip, keep_water, upstream):
             )
             output[i] = "MASTER    " + "".join(f"{n:5d}" for n in counts) + "\n"
     edited = "".join(output).encode("ascii")
-    if upstream is not None:
+    if upstream is not None or removal_metadata or variants:
+        upstream = upstream or DatRecord()
         kept_atoms = {
             (a.chain_id, a.sequence_number, a.insertion_code, a.name): a
             for a in _parse_source(edited)[1]
@@ -218,8 +283,15 @@ def edit_source(source, mutations, standardize, strip, keep_water, upstream):
             parts = label.split(":")
             if tuple((parts + [""])[:3]) not in deleted | rename.keys():
                 overrides[label] = v
+        overrides.update(
+            {f"{chain}:{number}:": variant for (chain, number), variant in variants.items()}
+        )
         upstream = replace(
-            upstream, added_atoms=[], residue_summary={}, variant_overrides=overrides or None
+            upstream,
+            added_atoms=[],
+            residue_summary={},
+            variant_overrides=overrides or None,
+            removed_residues=(list(upstream.removed_residues or []) + removal_metadata) or None,
         )
         upstream.merge(DatRecord(added_atoms=retained))
     edits = dict(
@@ -228,5 +300,6 @@ def edit_source(source, mutations, standardize, strip, keep_water, upstream):
         ],
         stripped_residues=[dict(site=k, name=groups[k][0].residue_name) for k in sorted(deleted)],
         discarded_serials=sorted(dropped),
+        requested_variants={f"{c}:{n}:": v for (c, n), v in variants.items()},
     )
     return edited, upstream, edits, set(rename.values())

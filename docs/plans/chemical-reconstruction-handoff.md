@@ -3941,3 +3941,54 @@ missing OXT at A/HIS248 has a fixed C–O of 1.378 Å, outside the existing
 terminal anchor range. No observations or audit tolerances were changed.
 Retained results: `tmp/chemical-reconstruction-cycle-solver-v1/joint-backbone-01/`
 and `joint-backbone-02/{results.json,1TIM-local-readback.json}` in the same root.
+
+### Private file parity: canonical heavy atoms and retained ligands
+
+The private driver (`python -m scripts.reconstruct_missing_atoms`) now accepts
+the 20 canonical residue types on its heavy-only route (`--sidechain-only`;
+declare `HIP` for damaged HIS). In frozen panel `01`, **186/186 damaged files**
+passed with no PDBFixer proposal, zero local geometry findings on rounded
+readback, unchanged observed atom records and exactly the masked identities in
+the output `.dat`. These are repeated damage masks on a small set of residues.
+The historical seeded PDBFixer returned coordinates on all 186 and passed the local criteria for
+**71/186**; this comparison does not measure the full legacy prepare pipeline.
+The first one-case-per-type run refused three files with dangling CONECT.
+The 186-case run explicitly requested `--clean-conect`, which drops and
+reports entire dangling/empty records. See `all20-file-parity-01/`,
+`all20-file-parity-186/results.json` and `geometry-comparison-01.json` below
+`tmp/chemical-reconstruction-cycle-solver-v1/`.
+
+`--inspect` reports missing canonical atoms, SEQRES overhangs/internal gaps
+and missing free-terminal oxygen without repairing the file. `--standardize`
+consults site-specific MODRES. The mutation route uses existing deletion
+and link cleanup; controlled 1PGB GLU15 deletion remained absent with
+`--single-gaps`, and explicit LYN4 yielded a 926-particle system. In 1CRN
+the missing CYS3 SG was placed against its declared CYS40 partner, retaining
+three disulfides (642 particles); CYS3→ALA left two (643 particles). This
+does not infer an absent partner. On natural 5J13 the heavy checkpoint again
+completed 62 heavy atoms at 20 sites, but four real chain breaks prevented whole-file
+protonation. The refused run has no accepted final pair (`parity-5J13-02/`).
+
+For isolated organic components, supply `--ccd ID CIF SHA256`,
+`--parametrize-ligands` and `--whole-protein-ph PH`. CCD specifies ligand
+hydrogens and charge; protein pH does not select a ligand microspecies.
+The accepted directory includes the GAFF 2.11 base and named ligand XML.
+Readback checks exact atom names, bonds, individual RESP charges, severe
+ligand contacts, H geometry and direct OpenMM system creation. Acetate plus
+damaged LYS and 24 waters passed (934 particles). The initial 1STP biotin run
+refused at VAL133 because SEQRES continues past the observed TER. Explicit
+`--free-c-end A:133` models the observed fragment as a free carboxylate.
+That choice gave a 2,028-particle system with 84 waters; another H placement
+was refused for 0.979 Å overlap between SER45 HG and biotin H72. Both outcomes
+are retained (`organic-system-BTN-fragment-01/`, `organic-system-BTN-final/`).
+When such a contact is found, the driver can now locally minimize the
+participating generated protein H only, before identical final readback.
+An independent file comparison recovered every input atom record (455 for
+acetate, 1,000 for the biotin fragment); the sets of new identities matched
+the published `.dat` exactly (479 and 1,028, respectively).
+
+With explicit sulfate parameters, 1CTF O1/O2/O4 deletions passed geometry
+and system creation; O3 was refused against retained context: **3/4 accepted,
+one refusal** (`parity-sulfate-deletions-01/results.json`). Results do not
+qualify arbitrary ligands, covalent PTMs, glycans, metal coordination or longer
+peptide gaps. Public command integration is still pending.

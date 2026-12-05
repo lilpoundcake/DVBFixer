@@ -74,11 +74,15 @@ def fit_generated_water(model, ff, fixed):
     return count
 
 
-def protonate(source, upstream, directory, ph, declared, report, sulfate_prmtop=None):
+def protonate(source, upstream, directory, ph, declared, report, sulfate_prmtop=None, *, ligand_templates=None,
+              ligands=None, requested_variants=None):
     if not math.isfinite(ph) or not 0 <= ph <= 14:
         raise ValueError("pH outside supported range [0,14]")
     lines, atoms = _parse_source(source)
     allowed = set(CANONICAL_HEAVY_ATOMS) | {"HOH"}
+    supplements = dict(ligand_templates or {})
+    ligands = ligands or {}
+    allowed.update(name for name, _, _ in ligands.values())
     extra_xml = None
     if sulfate_prmtop is not None:
         from scripts.chemical_reconstruction_sulfate_system import sulfate_xml, verify_sulfates
@@ -88,6 +92,7 @@ def protonate(source, upstream, directory, ph, declared, report, sulfate_prmtop=
             snapshot.write_bytes(Path(sulfate_prmtop).read_bytes())
             report["sulfate_prmtop_sha256"] = hashlib.sha256(snapshot.read_bytes()).hexdigest()
             extra_xml = sulfate_xml(snapshot)
+            supplements["SO4.xml"] = extra_xml
         allowed.add("SO4")
     if inventory(source) or any(a.residue_name not in allowed for a in atoms):
         raise ValueError("whole-H needs complete canonical protein and water; ligand parameterization is separate")
@@ -128,6 +133,11 @@ def protonate(source, upstream, directory, ph, declared, report, sulfate_prmtop=
         raise ValueError(f"incomplete protonation engines: {stages}")
     variants = {(c, str(n), i): v for (c, n, i), v in decisions.items()}
     variants.update(dict.fromkeys(endpoints, "CYX"))
+    for label,variant in (requested_variants or {}).items():
+        site = tuple(label.split(":"))
+        if (site in endpoints) != (variant=="CYX"):
+            raise ValueError(f"{label}: requested state conflicts with disulfide connectivity")
+        variants[site] = variant
     if any(v == "CYX" and k not in endpoints for k, v in variants.items()):
         raise ValueError("predicted disulfide state without a topology bond")
     prior = upstream or DatRecord()
@@ -139,12 +149,37 @@ def protonate(source, upstream, directory, ph, declared, report, sulfate_prmtop=
         residue = fixed.get((*k, "CA"))
         if residue is None or variants.get(k, residue.residue_name) != name:
             raise ValueError(f"whole-H prediction conflicts with bound state: {k}={name}")
-    ff = ForceField(*XML, *([StringIO(extra_xml)] if extra_xml else []))
+    ff = ForceField(*XML, *(StringIO(xml) for xml in supplements.values()))
     model = Modeller(pdb.topology, pdb.positions)
     model.addHydrogens(ff, pH=min(ph, 9.99), variants=build_variants_list(model.topology, variants))
     repair_misplaced_hydrogens(model.topology, model.positions)
     fix_lyn_hz_naming(model.topology, variants)
     report["waters_fit_to_tip3p"] = fit_generated_water(model, ff, fixed)
+    if ligands:
+        from openmm import Context, LocalEnergyMinimizer, Platform, VerletIntegrator
+        from scripts.chemical_reconstruction_ligand_system import ligand_clashes
+
+        clashes = ligand_clashes(model.topology,model.positions,ligands)
+        report["ligand_contacts_before_relax"] = [dict(overlap=m.value,atoms=[a.to_dict() for a in m.atoms]) for m in clashes]
+        if clashes:
+            # Relax only new protein H at offending contacts. Observed atoms,
+            # CCD ligand geometry and fitted rigid-water triangles stay fixed.
+            affected = {(a.chain,a.resid,a.icode,a.atom) for m in clashes for a in m.atoms}-fixed.keys()
+            local = ff.createSystem(model.topology,rigidWater=False,constraints=None)
+            mobile = []
+            for a in model.topology.atoms():
+                if key(a) in affected and a.element.symbol=="H" and a.residue.name!="HOH":
+                    mobile.append(a.index)
+                else:
+                    local.setParticleMass(a.index,0)
+            if mobile:
+                context = Context(local,VerletIntegrator(.001),Platform.getPlatformByName("Reference"))
+                context.setPositions(model.positions)
+                LocalEnergyMinimizer.minimize(context,maxIterations=200)
+                relaxed = context.getState(getPositions=True).getPositions()
+                for i in mobile:
+                    model.positions[i] = relaxed[i]
+                report["relaxed_generated_hydrogens"] = len(mobile)
     positions = model.positions.value_in_unit(unit.angstrom)
     generated = []
     seen = set()
@@ -182,13 +217,18 @@ def protonate(source, upstream, directory, ph, declared, report, sulfate_prmtop=
             raise ValueError("on-disk topology differs from protonated topology")
         assert_all_l(final.topology, final.positions)
         files = list(XML)
-        if extra_xml:
-            supplemental = path.parent/"SO4.xml"
-            supplemental.write_text(extra_xml)
+        for filename, xml in supplements.items():
+            supplemental = path.parent/filename
+            supplemental.write_text(xml)
             files.append(str(supplemental))
         system = ForceField(*files).createSystem(final.topology)
         if extra_xml:
             report["verified_sulfates"] = verify_sulfates(system, final.topology)
+        if ligands:
+            from scripts.chemical_reconstruction_ligand_system import verify_ligands
+
+            report["verified_ligands"] = verify_ligands(system,final.topology,final.positions,ligands)
+            report["supplemental_forcefields"] = list(supplements)
         report["direct_system_particles"] = system.getNumParticles()
         findings = detect_misplaced_hydrogens(final.topology, final.positions)
         if findings:

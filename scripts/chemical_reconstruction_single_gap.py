@@ -140,7 +140,7 @@ def close_gap(lines, atoms, left, right, site, name, directory, decisions):
     raise ValueError(f"{site}: no single-residue closure passed rounded geometry")
 
 
-def fill_single_gaps(source, directory, decisions):
+def fill_single_gaps(source, directory, decisions, *, intentional_deletions=()):
     record = DatRecord(description="Internal single-residue closure")
     lines, atoms = _parse_source(source)
     sequences = parse_seqres(lines)
@@ -165,6 +165,10 @@ def fill_single_gaps(source, directory, decisions):
             if b == a + 1:
                 continue
             left, right = ordered[i : i + 2]
+            numbered_gap = {(chain,str(n),"") for n in range(left[0]+1,right[0])}
+            if numbered_gap and len(numbered_gap)==b-a-1 and numbered_gap <= set(intentional_deletions):
+                decisions.append(dict(after=left,chain=chain,status="retained-intentional-deletion"))
+                continue
             if (
                 b != a + 2
                 or right[0] != left[0] + 2

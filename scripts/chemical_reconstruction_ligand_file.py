@@ -15,25 +15,45 @@ from dvbfixer.pdb_component_reconstruction import (
 )
 
 
+def complete_isolated_bonds(lines, count, ids, edges):
+    """Keep existing records; add only missing edges of the declared component."""
+    expected = {tuple(sorted((ids[a],ids[b]))) for a,b in edges}
+    existing = set()
+    selected = set(ids.values())
+    for line in lines:
+        if line.startswith("CONECT"):
+            numbers = [int(line[i:i+5]) for i in range(6,len(line.rstrip()),5) if line[i:i+5].strip()]
+            if numbers and numbers[0] in selected:
+                existing.update(tuple(sorted((numbers[0],v))) for v in numbers[1:])
+    if existing-expected:
+        raise ValueError("isolated ligand connectivity conflicts with declared graph")
+    bonds = [f"CONECT{a:5d}{b:5d}\n" for a,b in sorted(expected-existing)]
+    rows = update_master_counts(lines,count,sum(l.startswith("CONECT") for l in lines)+len(bonds)).copy()
+    end = next((i for i,l in enumerate(rows) if l.startswith("MASTER") or l.strip()=="END"),len(rows))
+    rows[end:end] = bonds
+    return "".join(rows).encode("ascii")
+
+
 def repair_ligands(source, authorities, decisions, *, local=False, retain_sulfate=False):
     _, atoms = _parse_source(source)
     targets = dict.fromkeys((_component_ref(a), a.residue_name) for a in atoms
                             if a.residue_name not in CANONICAL_HEAVY_ATOMS and a.residue_name != "HOH")
+    record = DatRecord(description="Authorized ligand heavy atoms")
     if retain_sulfate:
+        from scripts.chemical_reconstruction_sulfate_system import repair_sulfate_oxygen
         sulfates = [r for r, name in targets if name == "SO4"]
         if not sulfates:
             raise ValueError("sulfate parameters supplied without a sulfate")
         for r in sulfates:
-            group = [a for a in atoms if _component_ref(a) == r]
-            if (len(group) != 5 or {a.name: a.element for a in group} !=
-                    {"S": "S", **dict.fromkeys(("O1", "O2", "O3", "O4"), "O")}):
-                raise ValueError("parameterized sulfate must already have the exact five atoms")
+            source,added = repair_sulfate_oxygen(source,r)
+            if added:
+                record.added_atoms.append(added)
+                decisions.append(dict(method="sulfate-tetrahedron",**added))
             del targets[r, "SO4"]
     names = {name for _, name in targets}
     if names != authorities.keys():
         raise ValueError(f"CCD declarations differ from input: missing {sorted(names-authorities.keys())}, "
                          f"unused {sorted(authorities.keys()-names)}")
-    record = DatRecord(description="CCD-authorized heavy atoms")
     for r, name in targets:
         component = authorities[name]
         old_lines, old_atoms = _parse_source(source)

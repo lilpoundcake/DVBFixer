@@ -13,9 +13,11 @@ from scripts.chemical_reconstruction_geometry_rescue import regularize
 from scripts.chemical_reconstruction_single_gap import incoming_peptide_frame, unit
 from scripts.chemical_reconstruction_singleton_lattice import search_singleton
 
+from dvbfixer.chemical_reconstruction.contracts import Observation, Unit
 from dvbfixer.chemical_reconstruction.measurement import angle_degrees
 from dvbfixer.chemical_reconstruction.observed_peptide import _parse_source
 from dvbfixer.diagnose.geometry import VDW_RADII_ANGSTROM
+from dvbfixer.domain.structure_identity import ExactAtomRef
 from dvbfixer.ffutils.dat import DatRecord
 from dvbfixer.ffutils.geometry import ChiralityError, assert_all_l
 from dvbfixer.model.diffusion.protein_atoms import CANONICAL_HEAVY_ATOMS
@@ -62,7 +64,7 @@ def insert_atoms(lines, atoms, group, points):
     return "".join(rows).encode("ascii")
 
 
-def free_ends(lines, atoms):
+def free_ends(lines, atoms, declared=()):
     """Only add a carboxylate to the final observed protein residue of a chain."""
     chains = {}
     for a in atoms:
@@ -73,14 +75,32 @@ def free_ends(lines, atoms):
         ):
             chains.setdefault(a.chain_id, {})[_component_ref(a)] = a.residue_name
     seqres = parse_seqres(lines)
+    remaining = set(declared)
     for chain, residues in chains.items():
         last = next(reversed(residues))
         if residues[last] not in CANONICAL_HEAVY_ATOMS:
             continue
         group = [a for a in atoms if _component_ref(a) == last]
+        label = f"{chain}:{last.sequence_number}" + (
+            f":{last.insertion_code}" if last.insertion_code else ""
+        )
+        explicit = label in remaining
+        if explicit:
+            i = group[-1].line_index + 1
+            while i < len(lines) and lines[i].startswith("ANISOU"):
+                i += 1
+            if (
+                i >= len(lines)
+                or not lines[i].startswith("TER")
+                or any(
+                    link.component_atom.name == "C" for link in _external_links(lines, atoms, group)
+                )
+            ):
+                raise ValueError(f"{label}: declared free C-end needs TER and an unlinked carbonyl")
+            remaining.remove(label)
         if any(a.name == "OXT" for a in group):
             continue
-        if chain in seqres:
+        if chain in seqres and not explicit:
             observed = [(int(r.sequence_number), r.insertion_code, n) for r, n in residues.items()]
             continuity = observed_peptide_continuity(lines, chain, [(n, i) for n, i, _ in observed])
             _, placement = _align_residues_to_reference(observed, seqres[chain], continuity)
@@ -100,6 +120,8 @@ def free_ends(lines, atoms):
         if any(link.component_atom.name == "C" for link in _external_links(lines, atoms, group)):
             continue
         yield last, residues[last]
+    if remaining:
+        raise ValueError(f"not final observed canonical C-ends: {sorted(remaining)}")
 
 
 def terminal_oxygen(group, atoms):
@@ -113,8 +135,10 @@ def terminal_oxygen(group, atoms):
         and 105 <= angle_degrees(ca, c, o) <= 135
     ):
         a = group[0]
-        raise ValueError(f"{a.chain_id}/{a.residue_name}{a.sequence_number}{a.insertion_code}: "
-                         "invalid terminal carboxylate anchors")
+        raise ValueError(
+            f"{a.chain_id}/{a.residue_name}{a.sequence_number}{a.insertion_code}: "
+            "invalid terminal carboxylate anchors"
+        )
     bisector = (c - ca) / np.linalg.norm(c - ca) + (c - o) / np.linalg.norm(c - o)
     point = tuple(np.round(c + 1.25 * bisector / np.linalg.norm(bisector), 3))
     for a in atoms:
@@ -223,14 +247,154 @@ def joint_backbone(path, lines, atoms, group, mask, site, residue, state):
     raise ValueError(f"{site}: joint geometry refused: {sorted(issues)}")
 
 
-def repair_backbone(source, directory, decisions):
+def disulfide_sulfur(lines, atoms, group, mask, site, directory):
+    """Search the single CA–CB torsion for a declared fixed partner in the same frame."""
+    from dvbfixer.protein_completion.links import parse_declared_links
+
+    marker = (*site, "SG")
+    if "SG" not in mask or not any(l.startswith("SSBOND") for l in lines):
+        return None
+    placeholder = insert_atoms(lines, atoms, group, {"SG": group[0].position})
+    reference = _parse_source(placeholder)
+    partners = set()
+    declared = parse_declared_links(*reference)
+
+    def key(ref):
+        r = ref.component
+        return r.chain_id, r.sequence_number, r.insertion_code, ref.name
+
+    for link in declared:
+        edge = {key(link.left), key(link.right)}
+        if marker in edge:
+            if link.record != "SSBOND":
+                raise ValueError("missing SG has a non-disulfide link")
+            partners.update(edge - {marker})
+    if not partners:
+        return None
+    if len(partners) != 1 or set(mask) != {"SG"}:
+        raise ValueError("single-SG repair requires one declared and observed partner")
+    (partner,) = partners
+    if any(
+        partner in {key(l.left), key(l.right)} and marker not in {key(l.left), key(l.right)}
+        for l in declared
+    ):
+        raise ValueError("disulfide partner has another declared link")
+    by_key = {(a.chain_id, a.sequence_number, a.insertion_code, a.name): a for a in atoms}
+    if any(
+        k not in by_key
+        or by_key[k].alternate_location
+        or float(lines[by_key[k].line_index][54:60]) != 1
+        for k in (partner, (*partner[:3], "CB"))
+    ):
+        raise ValueError("incomplete or ambiguous disulfide partner")
+    cb, ca, sg, other_cb = [
+        np.array(by_key[k].position)
+        for k in ((*site, "CB"), (*site, "CA"), partner, (*partner[:3], "CB"))
+    ]
+    axis = unit(ca - cb)
+    lateral = unit(np.cross(axis, sg - cb))
+    radial = np.cross(lateral, axis)
+    graph = authority("CYS", "CYS", *site).state.graph
+    ideal = {a.name: a.ideal_position for a in graph.atoms}
+    theta = np.radians(angle_degrees(ideal["SG"], ideal["CB"], ideal["CA"]))
+    length = math.dist(ideal["SG"], ideal["CB"])
+    candidates = []
+    for phi in np.radians(np.arange(360)):
+        p = tuple(
+            np.round(
+                cb
+                + length
+                * (
+                    np.cos(theta) * axis
+                    + np.sin(theta) * (np.cos(phi) * radial + np.sin(phi) * lateral)
+                ),
+                3,
+            )
+        )
+        d = math.dist(p, sg)
+        if not 1.95 <= d <= 2.15:
+            continue
+        angles = (angle_degrees(cb, p, sg), angle_degrees(p, sg, other_cb))
+        if all(90 <= v <= 117 for v in angles):
+            candidates.append((abs(d - 2.03) / 0.05 + sum(abs(v - 104) / 10 for v in angles), p))
+    with TemporaryDirectory(dir=directory) as tmp:
+        for i, (_, p) in enumerate(sorted(candidates)):
+            path = Path(tmp) / f"ss-{i}.pdb"
+            path.write_bytes(insert_atoms(lines, atoms, group, {"SG": p}))
+            _, _, adj = topology(str(path))
+            if (
+                adj[marker] - {(*site, "CB")} != {partner}
+                or adj[partner] - {(*partner[:3], "CB")} != {marker}
+                or audit(str(path), "CYS", "CYS", site, {"SG": p})
+            ):
+                continue
+            return p, partner
+    raise ValueError("no SG torsion satisfied the declared disulfide and local geometry")
+
+
+def repair_sidechain(source, directory, preparation, identity, residue, state, mask, evidence):
+    """Audit the sidechain proposal in context; retry without a PDBFixer start."""
+    from scripts.chemical_reconstruction_geometry_rescue import rescue
+    from scripts.chemical_reconstruction_sidechain_only import sidechain_site
+
+    site = identity.chain_id, identity.sequence_number, identity.insertion_code
+    lines, atoms = _parse_source(source)
+    group = [a for a in atoms if _component_ref(a) == identity]
+    if any(a.alternate_location or float(lines[a.line_index][54:60]) != 1 for a in group):
+        raise ValueError("ambiguous or partial occupancy at sidechain target")
+    expected_names = set(CANONICAL_HEAVY_ATOMS[residue]) | {"OXT"}
+    if any(a.name not in expected_names or a.element != a.name[0] for a in group):
+        raise ValueError("heavy sidechain repair requires canonical observed heavy atoms at the target")
+    linked = disulfide_sulfur(lines, atoms, group, mask, site, directory)
+    if linked is not None:
+        point, partner = linked
+        evidence.update(method="declared-disulfide-torsion", partner=partner)
+        addition = Observation(ExactAtomRef(identity, "SG"), "S", point, Unit.ANGSTROM)
+        return (addition,), (addition,)
+    if any(link.component_atom.name in mask for link in _external_links(lines, atoms, group)):
+        raise ValueError("missing sidechain anchor requires linkage-aware reconstruction")
+    try:
+        _, additions = sidechain_site(preparation, identity, residue, state, mask, evidence)
+        start = {o.identity.name: o.position for o in additions}
+    except ValueError as exc:
+        evidence["initial_refusal"] = str(exc)
+        start = None
+    with TemporaryDirectory(dir=directory) as tmp:
+        path = Path(tmp) / "candidate.pdb"
+        path.write_bytes(
+            insert_atoms(lines, atoms, group, start or dict.fromkeys(mask, group[0].position))
+        )
+        coords, _, adj = topology(str(path))
+        mobile = {(*site, n) for n in mask}
+        if "SG" in mask and any(k[:3] != site for k in adj[*site, "SG"]):
+            raise ValueError("cannot infer an unobserved SG partner from proposal coordinates")
+        fixed = {k: v for k, v in coords.items() if k not in mobile}
+        result = rescue(str(path), residue, state, site, [("sidechain", start)], fixed)
+        evidence["geometry_attempts"] = result["attempts"]
+        points = result["positions"]
+        if points is None:
+            points, details = joint_backbone(
+                Path(tmp) / "joint.pdb", lines, atoms, group, mask, site, residue, state
+            )
+            evidence["joint"] = details
+        if "SG" in mask and any(
+            k[-1] == "SG" and math.dist(v, points["SG"]) < 2.3 for k, v in fixed.items()
+        ):
+            raise ValueError("ambiguous nearby sulfur for newly placed SG")
+    additions = tuple(
+        Observation(ExactAtomRef(identity, n), n[0], tuple(points[n]), Unit.ANGSTROM) for n in mask
+    )
+    return additions, additions
+
+
+def repair_backbone(source, directory, decisions, free_c_ends=()):
     record = DatRecord(description="Backbone and free C-terminal heavy atoms")
     lines, atoms = _parse_source(source)
     cases = []
     for (r, residue), mask in inventory(source).items():
         if BACKBONE.intersection(mask):
             cases.append((r, residue, mask))
-    cases.extend((r, name, ["OXT"]) for r, name in free_ends(lines, atoms))
+    cases.extend((r, name, ["OXT"]) for r, name in free_ends(lines, atoms, free_c_ends))
     with TemporaryDirectory(dir=directory) as temp:
         for i, (r, residue, mask) in enumerate(cases):
             lines, atoms = _parse_source(source)
