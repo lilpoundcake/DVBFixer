@@ -122,3 +122,28 @@ Use the frozen inputs for paired before/after results; audit restoration,
 local geometry, explicit links, observed coordinates, `.dat` ownership,
 H geometry and direct system creation independently. Do not count progress
 past one blocker as a successful complex.
+
+### First implementation: inventory and isolated chloride
+
+The legacy CLI accepts the pinned `--ccd` as a readback diagnostic. In the
+12 archived successful deletion cases, the target-specific check identified
+the missing atom directly in seven cases (BNZ, BZF, SO4, ATP, BTN, BEN,
+PLM); two had ambiguous inventories (HEM, ARA) and three lacked an exactly
+matching output residue (TPO, BGC, NAG). None of the twelve target sites
+was reported complete. Twelve fresh public legacy runs on the same damaged
+inputs with the target CCD reproduced those classifications (all exited 0).
+With and without acetate CH3, two real CLI controls
+reported four heavy atoms present and missing CH3 respectively. This is a
+diagnostic, not repair, graph validation or strict failure on mismatch.
+
+On the reconstruction route, an isolated chloride requires its pinned
+monatomic anion CCD, exact site/element identity, full occupancy, no explicit
+links and no suspect close heavy-atom contact. The standard water/ion XML
+supplies the parameters. A 1PGB-derived control with one distant observed
+Cl- passed serialized readback: 856 particles, charge −1, no external bonds,
+original chloride record unchanged, no chloride in added-atom ownership.
+Both original 181L/182L damaged inputs still refused: the first CL (A173)
+passed this stage, but the second (A178) has occupancy 0.50. It was neither
+removed nor silently turned into a full site. Evidence, including the first
+malformed synthetic control with misplaced MASTER, is in
+`inventory-chloride-g9z8_cyp/`. No real-complex completion is claimed here.

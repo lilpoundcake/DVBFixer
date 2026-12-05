@@ -158,6 +158,8 @@ def command_schema(name: str, description: str) -> dict:
             continue
         group_fields: list[str] = []
         for action in group._group_actions:
+            if name == "prepare" and action.dest == "ccd":
+                continue  # Local CCD files also need workspace binding for legacy inventory.
             if isinstance(action, argparse._HelpAction):
                 continue
             if action.dest in HIDDEN_DESTS:

@@ -84,9 +84,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                          "experimental source-checkout backend; validates canonical heavy repairs "
                          "and an ff19SB whole system, with standard atom names and explicit links.")
     reconstruction = p.add_argument_group("Chemical reconstruction backend only")
-    reconstruction.add_argument("--ccd", nargs=3, action="append", default=[],
+    ff.add_argument("--ccd", nargs=3, action="append", default=[],
                                 metavar=("ID", "CIF", "SHA256"),
-                                help="Retain an isolated ligand using its local CCD microspecies and compute GAFF2/RESP parameters.")
+                                help="Legacy: report saved ligand heavy atoms against a pinned CCD (diagnostic only). "
+                                     "Chemical reconstruction: use the CCD microspecies and compute GAFF2/RESP parameters.")
     reconstruction.add_argument("--sulfate-prmtop", help="Use verified sulfate dianion parameters from this prmtop.")
     reconstruction.add_argument("--single-gaps", action="store_true", help="Close unambiguous single internal SEQRES gaps.")
     reconstruction.add_argument("--clean-conect", action="store_true",
@@ -159,9 +160,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     add_runtime_help(p, batch=True)
     args = p.parse_args(argv)
     if args.backend != "chemical-reconstruction" and (
-        args.ccd or args.sulfate_prmtop or args.single_gaps or args.free_c_end or args.damaged_his_hip or args.clean_conect
+        args.sulfate_prmtop or args.single_gaps or args.free_c_end or args.damaged_his_hip or args.clean_conect
     ):
         p.error("reconstruction options require --backend chemical-reconstruction")
+    if args.ccd and (args.backend == "tleap-reduce" or not args.keep_heterogens):
+        p.error("--ccd requires retained heterogens and the legacy or chemical-reconstruction backend")
     if args.atom_naming is None:
         args.atom_naming = "standard" if args.backend == "chemical-reconstruction" else "gromacs"
     return args

@@ -78,6 +78,10 @@ Force field / pH:
                         source-checkout backend; validates canonical heavy
                         repairs and an ff19SB whole system, with standard atom
                         names and explicit links.
+  --ccd ID CIF SHA256   Legacy: report saved ligand heavy atoms against a
+                        pinned CCD (diagnostic only). Chemical reconstruction:
+                        use the CCD microspecies and compute GAFF2/RESP
+                        parameters.
   --ph PH               pH for adding hydrogens (default: 7.0)
   --ff FF [FF ...]      Force field selection for heterogen-H addition.
                         Accepts a short name (auto, amber, amber+glycam,
@@ -88,8 +92,6 @@ Force field / pH:
                         path is unaffected.
 
 Chemical reconstruction backend only:
-  --ccd ID CIF SHA256   Retain an isolated ligand using its local CCD
-                        microspecies and compute GAFF2/RESP parameters.
   --sulfate-prmtop SULFATE_PRMTOP
                         Use verified sulfate dianion parameters from this
                         prmtop.

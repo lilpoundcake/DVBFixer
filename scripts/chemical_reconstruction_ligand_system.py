@@ -8,7 +8,7 @@ from xml.etree import ElementTree as ET
 import numpy as np
 from openmm import NonbondedForce, unit
 from rdkit import Chem
-from scripts.chemical_reconstruction_ligand_file import complete_isolated_bonds
+from scripts.chemical_reconstruction_ligand_file import complete_isolated_bonds, retained_chloride
 
 from dvbfixer.ccd import ccd_to_all_atom_graph, load_ccd_component
 from dvbfixer.chemical_reconstruction.ccd_authority import _molecule, verify_cip
@@ -159,14 +159,20 @@ def prepare_ligand_system(source, prior, declarations, directory):
     record = prior or DatRecord()
     for name, cif, digest in declarations:
         component = load_ccd_component(Path(cif), name, expected_sha256=digest)
-        if component.provisional_class != "A":
-            raise ValueError("generic ligand parameters require isolated CCD Class A")
-        graph = ccd_to_all_atom_graph(component)
+        lines, atoms = _parse_source(source)
         groups = dict.fromkeys(
-            _component_ref(a) for a in _parse_source(source)[1] if a.residue_name == name
+            _component_ref(a) for a in atoms if a.residue_name == name
         )
         if not groups:
             raise ValueError("declared ligand absent from heavy checkpoint")
+        if name == "CL":
+            for k in groups:
+                retained_chloride(lines, atoms, [a for a in atoms if _component_ref(a) == k], component)
+                expected[k.chain_id, k.sequence_number, k.insertion_code] = (name, {"CL": -1.}, set())
+            continue  # The loaded Amber water/ion XML already contains Cl-.
+        if component.provisional_class != "A":
+            raise ValueError("generic ligand parameters require isolated CCD Class A")
+        graph = ccd_to_all_atom_graph(component)
         for i, k in enumerate(groups):
             source, entries, points = materialize_instance(source, graph, k)
             if record.merge(DatRecord(added_atoms=entries)) != len(entries):

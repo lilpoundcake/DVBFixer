@@ -148,6 +148,16 @@ with a local CCD file and its SHA-256 digest. The CCD defines the microspecies;
 the engine adds its hydrogens and computes GAFF2/PySCF RESP parameters. Sulfate
 instead takes `--sulfate-prmtop PATH`. General covalent ligands and metal
 coordination are unsupported. No automatic fallback to `legacy` is performed.
+An observed isolated full-occupancy chloride can use `--ccd CL CIF SHA256`:
+the backend retains its coordinates and verifies its charge and lack of
+bonds with the loaded Amber ion template. It does not generate an ion position.
+
+On `legacy`, the same `--ccd ID CIF SHA256` option is **diagnostic only**.
+It compares named heavy atoms and elements in each matching saved residue
+to the dictionary. A missing atom or an unresolved residue is reported; the
+legacy output and exit policy stay unchanged. Without a dictionary, ligand
+heavy-atom completeness is unverified. Inventory agreement does not establish
+bond orders, chemistry at a covalent linkage, or force-field readiness.
 
 Use new PDB and `.dat` paths. The printed evidence directory retains the
 decision, including the reason for a refusal. On success its `accepted/`

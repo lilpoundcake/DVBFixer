@@ -1153,6 +1153,14 @@ def main(argv=None):
         return _main_tleap_reduce_backend(args, input_path, output_path,
                                            dat_path)
 
+    from dvbfixer.prepare.ligand_inventory import load_inventory_authorities, report_inventory
+    inventory = None
+    if args.keep_heterogens:
+        try:
+            inventory = load_inventory_authorities(input_path, args.ccd)
+        except (ValueError, OSError) as exc:
+            raise SystemExit(f"ERROR: legacy ligand inventory: {exc}") from exc
+
     # Auto-infer CONECT records into a temp PDB copy so downstream flows
     # (glycosylation detection, mutation glycan walk, SS detection) work on
     # inputs that lack explicit CONECT.
@@ -1560,6 +1568,9 @@ def main(argv=None):
             )
 
     # Clean up the deletion-cleaned temp file (if one was created)
+    if inventory is not None:
+        report_inventory(output_path, *inventory)
+
     if deletion_path != Path(args.input).resolve() and deletion_path != Path(args.input):
         try:
             Path(deletion_path).unlink(missing_ok=True)

@@ -10,9 +10,33 @@ from dvbfixer.ffutils.dat import DatRecord
 from dvbfixer.model.diffusion.protein_atoms import CANONICAL_HEAVY_ATOMS
 from dvbfixer.pdb_component_reconstruction import (
     _component_ref,
+    _external_links,
     reconstruct_pdb_component,
     update_master_counts,
 )
+
+
+def retained_chloride(lines, atoms, group, component):
+    """Admit only an observed isolated Cl-; never generate an ion position."""
+    if (component.component_id != "CL" or component.formal_charge != -1 or component.bonds
+        or component.ambiguous or [(a.name, a.element, a.formal_charge) for a in component.atoms]
+        != [("CL", "CL", -1)]):
+        raise ValueError("chloride context requires a pinned single-atom Cl- dictionary")
+    atom = group[0]
+    label = f"{atom.chain_id}/CL{atom.sequence_number}{atom.insertion_code}"
+    if (len(group) != 1 or atom.name != "CL" or atom.element != "CL" or atom.alternate_location
+        or float(lines[atom.line_index][54:60]) != 1
+        or lines[atom.line_index][78:80].strip() not in ("", "1-")):
+        raise ValueError(f"{label}: chloride retention requires one full-occupancy unambiguous Cl-")
+    if _external_links(lines, atoms, group):
+        raise ValueError(f"{label}: linked chloride is not isolated context")
+    for other in atoms:
+        if other is atom:
+            continue
+        # Refuse potential undocumented coordination or covalent attachment.
+        cutoff = 2.3 if other.element in {"C", "N", "O", "P", "S", "F", "CL", "BR", "I"} else 4.
+        if other.element not in {"H", "D"} and math.dist(atom.position, other.position) < cutoff:
+            raise ValueError(f"{label}: close {other.element} contact; chloride isolation unverified")
 
 
 def complete_isolated_bonds(lines, count, ids, edges):
@@ -58,6 +82,12 @@ def repair_ligands(source, authorities, decisions, *, local=False, retain_sulfat
         component = authorities[name]
         old_lines, old_atoms = _parse_source(source)
         selected = {a.serial: a for a in old_atoms if _component_ref(a) == r}
+        if name == "CL":
+            retained_chloride(old_lines, old_atoms, list(selected.values()), component)
+            decisions.append(dict(method="retain-isolated-chloride", chain=r.chain_id,
+                                  number=r.sequence_number, icode=r.insertion_code,
+                                  residue=name, ccd_sha256=component.provenance.sha256))
+            continue
         for atom in selected.values():
             site = f"{r.chain_id}/{name}{r.sequence_number}{r.insertion_code}/{atom.name}"
             if atom.residue_name != name:

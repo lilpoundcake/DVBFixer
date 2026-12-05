@@ -262,6 +262,46 @@ def acetate(chain, start, offset):
                                           insertion_code="A") for i, (n, x, y) in enumerate(observed, start))
 
 
+def test_legacy_inventory_does_not_pool_ligand_instances(tmp_path, capsys):
+    from dvbfixer.prepare.ligand_inventory import load_inventory_authorities, report_inventory
+
+    source = tmp_path / "input.pdb"
+    source.write_text(acetate("a", 1, 0) + acetate("A", 4, 20) + "END\n")
+    output = tmp_path / "prepared.pdb"
+    methyl = _format_generated_atom(serial=7, name="CH3", element="C", position=(1, 0, 0),
+                                    residue_name="ACT", chain_id="a", sequence_number="1", insertion_code="A")
+    output.write_text(acetate("a", 1, 0) + methyl + acetate("A", 4, 20) + "END\n")
+    report_inventory(output, *load_inventory_authorities(source, [ACT]))
+    log = capsys.readouterr().out
+    assert "a/ACT1A: all 4 named CCD heavy atoms present" in log
+    assert "A/ACT1A: heavy inventory differs from CCD: missing=['CH3']" in log
+    output.write_text(source.read_text().replace("END\n", methyl + "END\n"))
+    report_inventory(output, *load_inventory_authorities(source, [ACT]))
+    assert "a/ACT1A: ambiguous atom identity" in capsys.readouterr().out
+
+
+def test_observed_chloride_rejects_partial_and_external_links():
+    from dataclasses import replace
+
+    from scripts.chemical_reconstruction_ligand_file import retained_chloride
+
+    from dvbfixer.ccd import load_ccd_component
+    from dvbfixer.chemical_reconstruction.observed_peptide import _parse_source
+
+    component = load_ccd_component(ACT[1], "ACT")
+    chloride = replace(component.atoms[0], name="CL", element="CL", formal_charge=-1)
+    component = replace(component, component_id="CL", atoms=(chloride,), bonds=(), formal_charge=-1)
+    line = "HETATM 9999 CL    CL X   1      60.000  60.000  60.000  1.00 20.00          CL1-\n"
+    for source, error in [(line, None), (line.replace("1.00 20.", "0.50 20."), "full-occupancy"),
+                          (line + acetate("A", 1, 0) + "CONECT    1 9999\n", "linked chloride")]:
+        lines, atoms = _parse_source((source+"END\n").encode())
+        if error is None:
+            retained_chloride(lines, atoms, atoms[:1], component)
+        else:
+            with pytest.raises(ValueError, match=error):
+                retained_chloride(lines, atoms, atoms[:1], component)
+
+
 def test_two_instances_share_ccd_and_preserve_distinct_sidecar_keys(tmp_path):
     master = "MASTER    "+"".join(f"{n:5d}" for n in (0, 0, 0, 0, 0, 0, 0, 0, 6, 1, 0, 0))
     source = acetate("a", 1, 0)+acetate("A", 4, 20)+"TER       7\n"+master+"\nEND\n"
