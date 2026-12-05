@@ -4031,3 +4031,17 @@ and had exactly the new atom identities in their `.dat`. Legacy published
 four of four; two failed local protein geometry and a third required a
 separate ligand parameterization step. The private 186-mask result above
 measures heavy repair alone, not 186 complete `prepare` runs.
+
+**Acetate SMILES follow-up.** On the same damaged mixed input,
+`--backend legacy --smiles 'ACT=CC(=O)[O-]'` refused X/ACT1: its observed
+heavy graph has C/O/O, with no methyl carbon. For the matched positive
+control, only the CCD-repaired CH3 record and its C–C bond were inserted;
+both damaged protein sites were left unchanged. Legacy then preserved all
+four ligand heavy coordinates and added exactly three methyl H (none on
+oxygen); all three appear in the `.dat`. Direct ff19SB/TIP3P system creation
+still lacks an ACT template: SMILES specifies chemistry, not force-field
+parameters. Chemical reconstruction explicitly rejects `--smiles`; its
+accepted damaged-ACT case used CCD and GAFF2/RESP. The first legacy mismatch
+wrote a partial PDB before rejecting. After moving the first PDB write past
+SMILES validation, the repeat refused without writing either output.
+Evidence: `public-prepare-smiles-01/` and `public-prepare-smiles-02/`.

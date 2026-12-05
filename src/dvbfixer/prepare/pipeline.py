@@ -1317,10 +1317,6 @@ def main(argv=None):
             if key not in precap_atom_keys:
                 new_atom_indices.add(atom.index)
 
-    # Write PDB with standard names first (OpenMM writes HETATM for non-standard)
-    with open(output_path, 'w') as f:
-        PDBFile.writeFile(fixer.topology, fixer.positions, f, keepIds=True)
-
     # Build var_lookup for variant name restoration (applied after each PDB
     # write). Split into an icode-specific map and an any-icode fallback map
     # (same pattern as ffutils.ff_names.apply_variants_to_pdb_text) so two
@@ -1359,14 +1355,6 @@ def main(argv=None):
                         line = f"{line[:17]}{var:>3s}{line[20:]}"
                 f.write(line)
 
-    _restore_variants(output_path)
-
-    # Emit CONECT records for inter/intra heterogen bonds. OpenMM's
-    # PDBFile.writeFile doesn't write CONECTs by default, so PyMOL/VMD can't
-    # show the protein-glycan and sugar-sugar bonds. minimize.py also needs
-    # them to reconstruct topology bonds.
-    _write_heterogen_conects(output_path, fixer.topology)
-
     if smiles_by_resname:
         old_atoms = list(fixer.topology.atoms())
         previous_new_keys = {
@@ -1385,16 +1373,18 @@ def main(argv=None):
         except SmilesPreparationError as exc:
             print(f"Error: {exc}", file=sys.stderr)
             raise SystemExit(2) from exc
-        with open(output_path, 'w') as f:
-            PDBFile.writeFile(fixer.topology, fixer.positions, f, keepIds=True)
-        _restore_variants(output_path)
-        _write_heterogen_conects(output_path, fixer.topology)
         new_atom_indices = set()
         for atom in fixer.topology.atoms():
             key = (atom.residue.chain.id, atom.residue.id,
                    atom.residue.insertionCode, atom.name)
             if key in previous_new_keys or key not in old_atom_keys:
                 new_atom_indices.add(atom.index)
+
+    # A rejected SMILES mapping must not publish (or overwrite) the PDB.
+    with open(output_path, 'w') as f:
+        PDBFile.writeFile(fixer.topology, fixer.positions, f, keepIds=True)
+    _restore_variants(output_path)
+    _write_heterogen_conects(output_path, fixer.topology)
 
     # BioLuminate-style polish: pipe through RDKit so it sees the full
     # molecular graph (CONECT-derived bonds + distance perception) and adds H

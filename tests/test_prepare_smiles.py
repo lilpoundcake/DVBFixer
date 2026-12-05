@@ -229,6 +229,23 @@ def test_prepare_rejects_incompatible_smiles_flags(tmp_path, flag):
     assert exc.value.code == 2
 
 
+def test_smiles_graph_refusal_preserves_existing_outputs(tmp_path, monkeypatch):
+    from openmm.app import PDBFile
+
+    source = tmp_path / "input.pdb"
+    source.write_text("HETATM    1  C   ACT X   1       0.000   0.000   0.000  1.00  0.00           C\nEND\n")
+    pdb = PDBFile(str(source))
+    monkeypatch.setattr("dvbfixer.prepare.pipeline.run_pdbfixer", lambda *a, **kw: (pdb, set(), {}))
+    out = tmp_path / "prepared.pdb"
+    dat = out.with_suffix(".dat")
+    for path in (out, dat):
+        path.write_bytes(b"previous output\n")
+    with pytest.raises(SystemExit) as exc:
+        prepare_main([str(source), "-o", str(out), "--smiles", "ACT=CC(=O)[O-]", "--no-infer-conect"])
+    assert exc.value.code == 2
+    assert out.read_bytes() == dat.read_bytes() == b"previous output\n"
+
+
 def test_zbs_forwards_smiles_to_prepare(monkeypatch, tmp_path):
     source = tmp_path / "input.pdb"
     source.write_text("END\n")
