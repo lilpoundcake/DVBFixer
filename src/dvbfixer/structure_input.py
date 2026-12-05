@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import math
 import os
+import shutil
 import sys
 import tempfile
 from collections.abc import Callable, Iterator, Sequence
@@ -432,13 +433,19 @@ _DEFAULT_FILE_SUFFIX = {
 def normalized_command_inputs(command: str, argv: Sequence[str]) -> Iterator[list[str]]:
     """Rewrite CIF path arguments to temporary PDBs for one CLI invocation."""
     original = list(argv)
+    backend = _option_value(original, "--backend")
+    reconstruction = command == "prepare" and (
+        "--backend=chemical-reconstruction" in original
+        or (backend is not None and backend[1] == "chemical-reconstruction")
+    )
     non_input_path_options = {
         "-o", "--output", "--pdb", "--dat", "--fit-dir", "--gromacs",
         "--postflight-report",
         "--diffusion-request",
     }
     references = [
-        None if index and original[index - 1] in non_input_path_options
+        None if (index and original[index - 1] in non_input_path_options)
+        or (command == "prepare" and index >= 2 and original[index - 2] == "--ccd")
         else _split_template_reference(token)
         for index, token in enumerate(original)
     ]
@@ -533,6 +540,10 @@ def normalized_command_inputs(command: str, argv: Sequence[str]) -> Iterator[lis
 
         for index, (source, requested_chain) in cif_refs:
             normalized = converted(source)
+            if reconstruction and source.with_suffix(".dat").exists():
+                if normalized.changed_chain_ids:
+                    raise StructureInputError("cannot apply a CIF .dat sidecar after chain remapping")
+                shutil.copyfile(source.with_suffix(".dat"), normalized.pdb_path.with_suffix(".dat"))
             replacement = str(normalized.pdb_path)
             if requested_chain is not None:
                 replacement += ":" + normalized.chain_map.get(requested_chain, requested_chain)
@@ -606,7 +617,9 @@ def normalized_command_inputs(command: str, argv: Sequence[str]) -> Iterator[lis
                 os.environ.pop(_ORIGINAL_INPUT_ENV, None)
             else:
                 os.environ[_ORIGINAL_INPUT_ENV] = previous_original
-            if combined_mapping:
+            # Reconstruction copies the normalized header byte-for-byte, and
+            # never overwrites an existing output, even on refusal.
+            if combined_mapping and not reconstruction:
                 candidates = set(work_parent.glob("*.pdb")) - before_pdbs
                 if explicit_output and explicit_output.suffix.lower() == ".pdb":
                     candidates.add(explicit_output)

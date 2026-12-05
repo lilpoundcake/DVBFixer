@@ -20,6 +20,9 @@ contracts; it does not reproduce scientific algorithms.
 - `src/dvbfixer/prepare/` owns the public preparation command and the default
   broad-input `legacy` path, including mutations, heterogens, and ligand SMILES.
 - `src/dvbfixer/prep_backend.py` owns the opt-in `tleap-reduce` implementation.
+- `src/dvbfixer/prepare/reconstruction.py` runs the experimental `chemical-reconstruction`
+  CLI backend against a matching trusted checkout. Its evidence directory owns
+  the validated ff19SB PDB/DatRecord pair and any supplemental ligand XML.
 - `src/dvbfixer/protonate.py` owns standalone post-hoc protonation. It is not a
   ZBS stage because legacy prepare already runs PROPKA and Reduce internally.
 - `src/dvbfixer/ffutils/geometry.py` owns shared rebuild, hydrogen-geometry,

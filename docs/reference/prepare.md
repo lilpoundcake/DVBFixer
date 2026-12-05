@@ -10,17 +10,22 @@ usage: dvbfixer prepare [-h] [-o OUTPUT] [--dat DAT]
                         [--propka | --no-propka]
                         [--protassign | --no-protassign]
                         [--his-default {HIE,HID}] [--cys-ss-pka CYS_SS_PKA]
-                        [--backend {tleap-reduce,legacy}] [--ph PH]
-                        [--ff FF [FF ...]] [--keep-water] [--strip-heterogens]
-                        [--no-heterogen-h] [--smiles RESNAME=SMILES]
-                        [--rename] [--no-infer-conect] [--cap-termini]
+                        [--backend {tleap-reduce,legacy,chemical-reconstruction}]
+                        [--ccd ID CIF SHA256]
+                        [--sulfate-prmtop SULFATE_PRMTOP] [--single-gaps]
+                        [--clean-conect] [--free-c-end CHAIN:RESID[:ICODE]]
+                        [--damaged-his-hip] [--ph PH] [--ff FF [FF ...]]
+                        [--keep-water] [--strip-heterogens] [--no-heterogen-h]
+                        [--smiles RESNAME=SMILES] [--rename]
+                        [--no-infer-conect] [--cap-termini]
                         [--cap-chain CHAIN] [--mutate CHAIN:RESNUM:NEW_AA]
                         [-v] [--log-file PATH] [--input-dir DIR]
                         [--output-dir DIR] [--recursive] [--fail-fast]
                         input
 
-Fix missing atoms and residues in a PDB structure using PDBFixer. Writes a
-.dat file recording added atoms for selective restraints during minimization.
+Fix missing atoms and residues in a PDB structure (PDBFixer by default).
+Writes a .dat file recording added atoms for selective restraints during
+minimization.
 
 options:
   -h, --help            show this help message and exit
@@ -34,10 +39,11 @@ Input / output:
 Force field / pH:
   --atom-naming {gromacs,standard}
                         Atom-naming convention for the output PDB. 'gromacs'
-                        (default): GROMACS amber99sb-ildn shifts (HB3→HB1
-                        keeping HB2, HZ3→HZ1 on LYN, O/OXT→OC2/OC1, H→HN for
-                        CHARMM). 'standard': IUPAC/AMBER-native names
-                        (HB2/HB3, HZ1/HZ2/HZ3, O/OXT, plain H).
+                        (default except with chemical-reconstruction): GROMACS
+                        amber99sb-ildn shifts (HB3→HB1 keeping HB2, HZ3→HZ1 on
+                        LYN, O/OXT→OC2/OC1, H→HN for CHARMM). 'standard':
+                        IUPAC/AMBER-native names (HB2/HB3, HZ1/HZ2/HZ3, O/OXT,
+                        plain H).
   --propka, --no-propka
                         Run PROPKA3 for pKa-driven AMBER variant renames
                         (ASH/GLH/HIP/CYM/LYN/CYX). Default ON. Pass --no-
@@ -57,7 +63,7 @@ Force field / pH:
                         (default: 99.99). This does not override predicted
                         pKa: pKa below --ph still gives thiolate CYM. Explicit
                         CONECT-detected SS pairs override PROPKA regardless.
-  --backend {tleap-reduce,legacy}
+  --backend {tleap-reduce,legacy,chemical-reconstruction}
                         Prep backend. 'legacy' (default): PDBFixer +
                         Modeller.addHydrogens; handles glycans, ligands,
                         heterogens and covalent-HETATM links. The chirality
@@ -68,7 +74,10 @@ Force field / pH:
                         (tleap for heavy atoms, reduce for H). Pure-protein
                         only — rejects non-canonical residues. Use when you
                         specifically want L-only heavy atoms produced by tleap
-                        itself.
+                        itself. 'chemical-reconstruction': experimental
+                        source-checkout backend; validates canonical heavy
+                        repairs and an ff19SB whole system, with standard atom
+                        names and explicit links.
   --ph PH               pH for adding hydrogens (default: 7.0)
   --ff FF [FF ...]      Force field selection for heterogen-H addition.
                         Accepts a short name (auto, amber, amber+glycam,
@@ -77,6 +86,21 @@ Force field / pH:
                         input. See docs/force-fields.md. Only consulted when
                         heterogen-H addition runs; the protein-only PDBFixer
                         path is unaffected.
+
+Chemical reconstruction backend only:
+  --ccd ID CIF SHA256   Retain an isolated ligand using its local CCD
+                        microspecies and compute GAFF2/RESP parameters.
+  --sulfate-prmtop SULFATE_PRMTOP
+                        Use verified sulfate dianion parameters from this
+                        prmtop.
+  --single-gaps         Close unambiguous single internal SEQRES gaps.
+  --clean-conect        Drop and report whole dangling/empty CONECT records on
+                        the working copy.
+  --free-c-end CHAIN:RESID[:ICODE]
+                        Treat this TER-terminated observed fragment end as a
+                        free carboxylate.
+  --damaged-his-hip     Declare HIP chemistry for damaged histidine
+                        sidechains.
 
 Content selection:
   --keep-water          Keep crystallographic waters

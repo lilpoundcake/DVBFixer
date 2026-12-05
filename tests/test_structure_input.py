@@ -63,6 +63,21 @@ def test_mmcif_conversion_preserves_single_ids_and_maps_only_long_ids(tmp_path: 
     assert {line[21] for line in text.splitlines() if line.startswith("ATOM")} == {"A", "B", "b"}
 
 
+@pytest.mark.parametrize("chain", ["A", "LONG"])
+def test_reconstruction_cif_sidecar_requires_unambiguous_chain_identity(tmp_path, chain):
+    source = tmp_path / "input.cif"
+    source.write_text(_mmcif(chains=(chain,)))
+    source.with_suffix(".dat").write_text('{"added_atoms":[]}')
+    argv = [str(source), "--backend=chemical-reconstruction"]
+    if chain == "LONG":
+        with pytest.raises(StructureInputError, match="sidecar after chain remapping"):
+            with normalized_command_inputs("prepare", argv):
+                pytest.fail("incompatible sidecar reached the backend")
+    else:
+        with normalized_command_inputs("prepare", argv) as normalized:
+            assert Path(normalized[0]).with_suffix(".dat").read_bytes() == source.with_suffix(".dat").read_bytes()
+
+
 def test_small_cif_converts_fractional_asymmetric_unit_and_bonds(tmp_path: Path):
     source = tmp_path / "ligand.cif"
     output = tmp_path / "internal.pdb"

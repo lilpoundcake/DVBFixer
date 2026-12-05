@@ -1127,7 +1127,7 @@ def main(argv=None):
     if smiles_by_resname:
         incompatible = []
         if getattr(args, "backend", "legacy") != "legacy":
-            incompatible.append("--backend tleap-reduce")
+            incompatible.append(f"--backend {args.backend}")
         if not args.keep_heterogens:
             incompatible.append("--strip-heterogens")
         if not args.heterogen_h:
@@ -1142,6 +1142,10 @@ def main(argv=None):
 
     output_path = Path(args.output) if args.output else input_path.with_stem(input_path.stem + "_prepared")
     dat_path = Path(args.dat) if args.dat else output_path.with_suffix(".dat")
+    if args.backend == "chemical-reconstruction":
+        from dvbfixer.prepare.reconstruction import run
+
+        return run(args, input_path, output_path, dat_path)
 
     # Opt-in deterministic protein backend. Legacy remains the default and
     # the broad-input route for glycans, ligands, PTMs and covalent HETATMs.

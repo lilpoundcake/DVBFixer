@@ -38,13 +38,14 @@ class FileOptions:
     keep_water: bool = False
     clean_conect: bool = False
     free_c_ends: tuple = ()
+    drop_water: bool = False
 
 
 def reconstruct(path, directory, states, ccd=(), *, local_carbonyl=False, whole_protein_ph=None,
                 sulfate_prmtop=None, parametrize_sulfate=False, sidechain_only=False, mutations=(),
                 standardize=False, strip_heterogens=False, keep_water=False, single_gaps=False,
-                parametrize_ligands=False, clean_conect=False, free_c_ends=()):
-    edits = FileOptions(tuple(mutations), standardize, strip_heterogens, keep_water, clean_conect, tuple(free_c_ends))
+                parametrize_ligands=False, clean_conect=False, free_c_ends=(), drop_water=False):
+    edits = FileOptions(tuple(mutations), standardize, strip_heterogens, keep_water, clean_conect, tuple(free_c_ends), drop_water)
     if parametrize_ligands and (whole_protein_ph is None or not ccd):
         raise ValueError("ligand parameterization needs --ccd and --whole-protein-ph")
     if sulfate_prmtop and parametrize_sulfate:
@@ -127,12 +128,13 @@ def _repair_file(path, directory, states, ccd, local_carbonyl, *, retain_sulfate
                 report["removed_conect"] = [asdict(m) for m in projection.removed_metadata]
                 projected = projection.prepared_text.splitlines(keepends=True)
                 source = "".join(update_master_counts(projected,len(atoms),sum(l.startswith("CONECT") for l in projected))).encode("ascii")
-        if edits.mutations or edits.standardize or edits.strip:
+        if edits.mutations or edits.standardize or edits.strip or edits.drop_water:
             from scripts.chemical_reconstruction_file_edits import edit_source
 
             upstream, sidecar_pin = read_upstream(path.with_suffix(".dat"), atoms, {})
             source, upstream, edits_report, mutation_states = edit_source(
-                source, edits.mutations, edits.standardize, edits.strip, edits.keep_water, upstream)
+                source, edits.mutations, edits.standardize, edits.strip, edits.keep_water, upstream,
+                drop_water=edits.drop_water)
             report["edits"] = edits_report
             states = set(states) | {heavy_state(n) for n in mutation_states}
             if upstream:
@@ -294,6 +296,7 @@ def main():
     parser.add_argument("--single-gaps", action="store_true", help="close uniquely numbered single internal SEQRES gaps")
     parser.add_argument("--strip-heterogens", action="store_true", help="remove non-polymer heterogens")
     parser.add_argument("--keep-water", action="store_true", help="retain waters when stripping heterogens")
+    parser.add_argument("--drop-water", action="store_true", help="remove water without removing other heterogens")
     parser.add_argument("--clean-conect", action="store_true", help="drop and report whole dangling/empty CONECT records on the working copy")
     parser.add_argument("--free-c-end", action="append", default=[], metavar="CHAIN:RESID[:ICODE]",
                         help="model an explicitly TER-terminated observed fragment with a free carboxylate even if SEQRES continues")
@@ -321,7 +324,7 @@ def main():
                          parametrize_sulfate=args.parametrize_sulfate, sidechain_only=args.sidechain_only,
                          mutations=args.mutate, standardize=args.standardize, strip_heterogens=args.strip_heterogens,
                          keep_water=args.keep_water, single_gaps=args.single_gaps,parametrize_ligands=args.parametrize_ligands,
-                         clean_conect=args.clean_conect, free_c_ends=args.free_c_end)
+                         clean_conect=args.clean_conect, free_c_ends=args.free_c_end, drop_water=args.drop_water)
     print(result["status"]+": "+str(args.run_directory/"decision.json"))
     if "reason" in result:
         print(result["reason"], file=sys.stderr)

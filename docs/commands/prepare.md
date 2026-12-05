@@ -119,12 +119,41 @@ requested chains warn while the selected existing chains are still processed.
 |---|---|
 | `--backend legacy` | Default; supports the broadest input classes |
 | `--backend tleap-reduce` | Opt-in AMBER pure-protein path; requires tleap and Reduce; rejects non-canonical residues and mutations |
-| `--atom-naming gromacs` | Default output naming |
+| `--backend chemical-reconstruction` | Experimental, checkout-backed canonical heavy repair and validated ff19SB protein/water protonation; optional CCD-defined isolated ligands |
+| `--atom-naming gromacs` | Default output naming except for chemical reconstruction |
 | `--atom-naming standard` | Native output atom naming rather than GROMACS aliases |
 
 GLYCAM-named glycans are handled using their templates. Protein attachment
 residues become NLN/OLS/OLT only when the attached sugar is GLYCAM-named, not
 merely because a PDB-named sugar is present. See the [glycoprotein recipe](../pipelines.md#glycoprotein-preparation-with-glycam).
+
+### Chemical reconstruction
+
+```bash
+dvbfixer prepare damaged.pdb --backend chemical-reconstruction --keep-water -o repaired.pdb
+```
+
+Use the scientific environment and the matching `feature/chemical-reconstruction`
+source checkout. An editable installation finds the engine there. For a wheel,
+set `DVBFIXER_RECONSTRUCTION_ROOT` to the absolute path of that trusted checkout:
+the wheel does not contain the experimental runner and its pinned CCD fixtures.
+This route uses standard atom names, PROPKA, Reduce and ff19SB. It uses explicit
+link evidence; it does not run legacy CONECT inference. Water is dropped unless
+`--keep-water` is selected. `--single-gaps` enables singleton internal closure;
+longer gaps are not modeled. A damaged histidine sidechain needs an explicit
+`--damaged-his-hip` declaration compatible with whole-file protonation.
+
+For each retained isolated organic ligand type, pass `--ccd ID CIF SHA256`
+with a local CCD file and its SHA-256 digest. The CCD defines the microspecies;
+the engine adds its hydrogens and computes GAFF2/PySCF RESP parameters. Sulfate
+instead takes `--sulfate-prmtop PATH`. General covalent ligands and metal
+coordination are unsupported. No automatic fallback to `legacy` is performed.
+
+Use new PDB and `.dat` paths. The printed evidence directory retains the
+decision, including the reason for a refusal. On success its `accepted/`
+contains the verified pair and any supplemental force-field XML; keep these
+XML files with the structure to recreate the system. The requested PDB and
+`.dat` are copies of the validated pair.
 
 ## Options
 

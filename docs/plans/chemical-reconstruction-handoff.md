@@ -4000,3 +4000,34 @@ and system creation; O3 was refused against retained context: **3/4 accepted,
 one refusal** (`parity-sulfate-deletions-01/results.json`). Results do not
 qualify arbitrary ligands, covalent PTMs, glycans, metal coordination or longer
 peptide gaps. Public command integration is still pending.
+
+### Opt-in `prepare` CLI integration (2026-12-05)
+
+`dvbfixer prepare --backend chemical-reconstruction` now invokes the
+checkout-backed driver for canonical heavy repair followed by whole-system
+protonation and validation. See [usage and runtime requirements](../commands/prepare.md#chemical-reconstruction).
+`legacy` is still the default; no ZBS, GUI or other PDBFixer consumer was
+switched. A wheel installation ran the 1PGB control with a separately configured
+checkout and a custom `--dat` path.
+
+Matched `prepare` invocations (`--keep-water --atom-naming standard`) used the
+same four inputs for both backends. The ACT reconstruction run additionally
+received the pinned ligand CCD. Evidence: `tmp/chemical-reconstruction-cycle-solver-v1/public-prepare-02/{results,audit}.json`.
+The first invocation attempt (`public-prepare-01/`) retained two incorrect
+input paths and exposed a CLI boundary bug that treated the CCD as a structure
+CIF. The repeated comparison used the original damage masks and corrected paths.
+
+| Input and missing atoms | Chemical reconstruction | Legacy |
+|---|---|---|
+| 1PGB A/GLU15 C, O | geometry passed; 927 particles | geometry passed; 927 particles |
+| 1UBQ A/LYS27 O, NZ | geometry passed; 1,405 particles | system built; local bond and angle findings |
+| 1TIM A/GLN53 C, O | local repair passed; file refused at fixed A/HIS248 terminal geometry; no output pair | system built; GLN53 bond, angle and clash findings |
+| Mixed 1PGB with two truncated LYS and acetate CH3 | geometry passed; 934 particles with reusable XML | both LYS passed; no ACT template for direct system creation |
+
+**Reconstruction: three of four files published, five sites / 13 heavy atoms
+restored in those files, one file refused, zero accepted files failing the
+readback checks.** All three preserved observed atom records byte-for-byte
+and had exactly the new atom identities in their `.dat`. Legacy published
+four of four; two failed local protein geometry and a third required a
+separate ligand parameterization step. The private 186-mask result above
+measures heavy repair alone, not 186 complete `prepare` runs.

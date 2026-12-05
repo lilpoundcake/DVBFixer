@@ -911,15 +911,15 @@ export const GENERATED_COMMANDS = [
         "label": "Atom Naming",
         "type": "select",
         "group": "Force field / pH",
-        "help": "Atom-naming convention for the output PDB. 'gromacs' (default): GROMACS amber99sb-ildn shifts (HB3→HB1 keeping HB2, HZ3→HZ1 on LYN, O/OXT→OC2/OC1, H→HN for CHARMM). 'standard': IUPAC/AMBER-native names (HB2/HB3, HZ1/HZ2/HZ3, O/OXT, plain H).",
+        "help": "Atom-naming convention for the output PDB. 'gromacs' (default except with chemical-reconstruction): GROMACS amber99sb-ildn shifts (HB3→HB1 keeping HB2, HZ3→HZ1 on LYN, O/OXT→OC2/OC1, H→HN for CHARMM). 'standard': IUPAC/AMBER-native names (HB2/HB3, HZ1/HZ2/HZ3, O/OXT, plain H).",
         "required": false,
         "repeatable": false,
         "multi": false,
-        "default": "gromacs",
         "options": [
           "gromacs",
           "standard"
-        ]
+        ],
+        "default": "gromacs"
       },
       {
         "flag": "--propka",
@@ -981,7 +981,7 @@ export const GENERATED_COMMANDS = [
         "label": "Backend",
         "type": "select",
         "group": "Force field / pH",
-        "help": "Prep backend. 'legacy' (default): PDBFixer + Modeller.addHydrogens; handles glycans, ligands, heterogens and covalent-HETATM links. The chirality invariant is enforced by minimize's post-phase-2 unconditional force-reflect (0.7.4+), so legacy prep's D-Cα risk is neutralised downstream. 'tleap-reduce': opt-in deterministic AmberTools + MolProbity pipeline (tleap for heavy atoms, reduce for H). Pure-protein only — rejects non-canonical residues. Use when you specifically want L-only heavy atoms produced by tleap itself.",
+        "help": "Prep backend. 'legacy' (default): PDBFixer + Modeller.addHydrogens; handles glycans, ligands, heterogens and covalent-HETATM links. The chirality invariant is enforced by minimize's post-phase-2 unconditional force-reflect (0.7.4+), so legacy prep's D-Cα risk is neutralised downstream. 'tleap-reduce': opt-in deterministic AmberTools + MolProbity pipeline (tleap for heavy atoms, reduce for H). Pure-protein only — rejects non-canonical residues. Use when you specifically want L-only heavy atoms produced by tleap itself. 'chemical-reconstruction': experimental source-checkout backend; validates canonical heavy repairs and an ff19SB whole system, with standard atom names and explicit links.",
         "required": false,
         "repeatable": false,
         "multi": false,

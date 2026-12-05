@@ -29,7 +29,7 @@ SUGAR_RESNAMES = set(PDB_SUGAR_RESNAMES | CHARMM_SUGAR_RESNAMES)
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(
         prog="dvbfixer prepare",
-        description="Fix missing atoms and residues in a PDB structure using PDBFixer. "
+        description="Fix missing atoms and residues in a PDB structure (PDBFixer by default). "
         "Writes a .dat file recording added atoms for selective restraints "
         "during minimization.",
     )
@@ -40,9 +40,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
     ff = p.add_argument_group("Force field / pH")
     ff.add_argument("--atom-naming", choices=["gromacs", "standard"],
-                    default="gromacs",
+                    default=None,
                     help="Atom-naming convention for the output PDB. "
-                         "'gromacs' (default): GROMACS amber99sb-ildn "
+                         "'gromacs' (default except with chemical-reconstruction): GROMACS amber99sb-ildn "
                          "shifts (HB3→HB1 keeping HB2, HZ3→HZ1 on LYN, "
                          "O/OXT→OC2/OC1, H→HN for CHARMM). 'standard': "
                          "IUPAC/AMBER-native names (HB2/HB3, HZ1/HZ2/HZ3, "
@@ -68,7 +68,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                          "(default: 99.99). This does not override predicted "
                          "pKa: pKa below --ph still gives thiolate CYM. Explicit "
                          "CONECT-detected SS pairs override PROPKA regardless.")
-    ff.add_argument("--backend", choices=["tleap-reduce", "legacy"],
+    ff.add_argument("--backend", choices=["tleap-reduce", "legacy", "chemical-reconstruction"],
                     default="legacy",
                     help="Prep backend. 'legacy' (default): PDBFixer + "
                          "Modeller.addHydrogens; handles glycans, ligands, "
@@ -80,7 +80,21 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                          "MolProbity pipeline (tleap for heavy atoms, reduce "
                          "for H). Pure-protein only — rejects non-canonical "
                          "residues. Use when you specifically want L-only "
-                         "heavy atoms produced by tleap itself.")
+                         "heavy atoms produced by tleap itself. 'chemical-reconstruction': "
+                         "experimental source-checkout backend; validates canonical heavy repairs "
+                         "and an ff19SB whole system, with standard atom names and explicit links.")
+    reconstruction = p.add_argument_group("Chemical reconstruction backend only")
+    reconstruction.add_argument("--ccd", nargs=3, action="append", default=[],
+                                metavar=("ID", "CIF", "SHA256"),
+                                help="Retain an isolated ligand using its local CCD microspecies and compute GAFF2/RESP parameters.")
+    reconstruction.add_argument("--sulfate-prmtop", help="Use verified sulfate dianion parameters from this prmtop.")
+    reconstruction.add_argument("--single-gaps", action="store_true", help="Close unambiguous single internal SEQRES gaps.")
+    reconstruction.add_argument("--clean-conect", action="store_true",
+                                help="Drop and report whole dangling/empty CONECT records on the working copy.")
+    reconstruction.add_argument("--free-c-end", action="append", default=[], metavar="CHAIN:RESID[:ICODE]",
+                                help="Treat this TER-terminated observed fragment end as a free carboxylate.")
+    reconstruction.add_argument("--damaged-his-hip", action="store_true",
+                                help="Declare HIP chemistry for damaged histidine sidechains.")
     ff.add_argument("--ph", type=float, default=DEFAULT_PH,
                     help=f"pH for adding hydrogens (default: {DEFAULT_PH})")
     ff.add_argument("--ff", nargs="+", default=["auto"],
@@ -143,4 +157,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
     from dvbfixer.batch import add_runtime_help
     add_runtime_help(p, batch=True)
-    return p.parse_args(argv)
+    args = p.parse_args(argv)
+    if args.backend != "chemical-reconstruction" and (
+        args.ccd or args.sulfate_prmtop or args.single_gaps or args.free_c_end or args.damaged_his_hip or args.clean_conect
+    ):
+        p.error("reconstruction options require --backend chemical-reconstruction")
+    if args.atom_naming is None:
+        args.atom_naming = "standard" if args.backend == "chemical-reconstruction" else "gromacs"
+    return args

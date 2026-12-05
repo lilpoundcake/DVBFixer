@@ -16,7 +16,7 @@ from dvbfixer.renumber import _align_residues_to_reference, parse_seqres
 from dvbfixer.terminal_caps import CAP_RESNAMES
 
 
-def edit_source(source, mutations, standardize, strip, keep_water, upstream):
+def edit_source(source, mutations, standardize, strip, keep_water, upstream, *, drop_water=False):
     from pdbfixer.pdbfixer import dnaResidues, rnaResidues, substitutions
 
     lines, atoms = _parse_source(source)
@@ -105,7 +105,7 @@ def edit_source(source, mutations, standardize, strip, keep_water, upstream):
             dropped.update(a.serial for a in group if a.name not in keep)
             rename[k] = target
         elif (
-            strip
+            (strip or (drop_water and is_water(old)))
             and all(a.record == "HETATM" for a in group)
             and old not in polymer
             and old not in substitutions

@@ -150,6 +150,10 @@ def command_schema(name: str, description: str) -> dict:
     for group in parser._action_groups:
         if group.title in {"Global logging", "Batch mode"}:
             continue
+        # The checkout-backed prepare adapter takes local CCD/parameter paths
+        # and publishes supplemental XML; neither has a workspace binding yet.
+        if name == "prepare" and group.title == "Chemical reconstruction backend only":
+            continue
         if name not in {"model", "zbs", "homology"} and group.title in {"Diffusion options", "Backend"}:
             continue
         group_fields: list[str] = []
@@ -162,6 +166,10 @@ def command_schema(name: str, description: str) -> dict:
                 has_output = True
                 continue
             field = _field(action, group.title, exclusive_by_action.get(action))
+            if name == "prepare" and action.dest == "backend":
+                field["options"].remove("chemical-reconstruction")
+            if name == "prepare" and action.dest == "atom_naming":
+                field["default"] = "gromacs"
             if action.option_strings:
                 flags.append(field)
                 group_fields.append(field["flag"])
