@@ -53,8 +53,16 @@ def repair_sulfate_oxygen(source, identity):
     if any(abs(angle_degrees(points[a],points["S"],points[b])-109.47)>12
            for a,b in combinations(sorted(points.keys()-{"S"}),2)):
         raise ValueError("invalid sulfate tetrahedral angles")
-    if any(math.dist(a.position,p) <= 1.52+VDW_RADII_ANGSTROM.get(a.element,1.7)-.9 for a in atoms if a not in group):
-        raise ValueError("rebuilt sulfate oxygen clashes with retained context")
+    for atom in atoms:
+        if atom in group:
+            continue
+        cutoff = 1.52 + VDW_RADII_ANGSTROM.get(atom.element, 1.7) - .9
+        distance = math.dist(atom.position, p)
+        if distance <= cutoff:
+            raise ValueError(f"rebuilt sulfate {oxygen} clashes with retained context: "
+                             f"{atom.chain_id}/{atom.residue_name}{atom.sequence_number}"
+                             f"{atom.insertion_code}/{atom.name} at {distance:.3f} Å "
+                             f"(minimum {cutoff:.3f} Å)")
     result = insert_atoms(lines,atoms,group,{oxygen:p})
     rows, completed = _parse_source(result)
     ids = {a.name:a.serial for a in completed if _component_ref(a)==identity}

@@ -58,9 +58,15 @@ def repair_ligands(source, authorities, decisions, *, local=False, retain_sulfat
         component = authorities[name]
         old_lines, old_atoms = _parse_source(source)
         selected = {a.serial: a for a in old_atoms if _component_ref(a) == r}
-        if any(a.residue_name != name or a.element in {"H", "D"} or
-               float(old_lines[a.line_index][54:60]) != 1 for a in selected.values()):
-            raise ValueError(f"{name}: ambiguous residue, partial occupancy or explicit ligand H")
+        for atom in selected.values():
+            site = f"{r.chain_id}/{name}{r.sequence_number}{r.insertion_code}/{atom.name}"
+            if atom.residue_name != name:
+                raise ValueError(f"{site}: ambiguous residue name {atom.residue_name}")
+            if atom.element in {"H", "D"}:
+                raise ValueError(f"{site}: explicit ligand H/D")
+            occupancy = float(old_lines[atom.line_index][54:60])
+            if occupancy != 1:
+                raise ValueError(f"{site}: partial occupancy {occupancy:.2f} (expected 1.00)")
         allowed = {frozenset((b.atom1, b.atom2)) for b in component.bonds}
         for line in old_lines:
             if line.startswith("CONECT"):
@@ -80,8 +86,9 @@ def repair_ligands(source, authorities, decisions, *, local=False, retain_sulfat
                               output_sha256=bundle.output_sha256, added=list(bundle.added_atom_names),
                               rigid_findings=rigid_findings, findings=[f.code for f in bundle.result.findings]))
         if output is None:
+            reasons = "; ".join(f"{f.code}: {f.message}" for f in bundle.result.findings)
             raise ValueError(f"{r.chain_id}/{name}{r.sequence_number}{r.insertion_code}: "
-                             f"{bundle.result.status.value}: {decisions[-1]['findings']}")
+                             f"{bundle.result.status.value}: {reasons}")
         new_lines, new_atoms = _parse_source(output)
         expected = {ExactAtomRef(r, n) for n in bundle.added_atom_names}
         additions = [a for a in new_atoms if ExactAtomRef(_component_ref(a), a.name) in expected]

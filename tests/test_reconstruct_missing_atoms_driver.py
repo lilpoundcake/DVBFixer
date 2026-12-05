@@ -176,7 +176,7 @@ def test_sulfate_added_bonds_and_fixed_water_refusal():
         group = [a for a in _parse_source(raw)[1] if a.residue_name=="SO4"]
         identity = _component_ref(group[0])
         if oxygen=="O3":
-            with pytest.raises(ValueError,match="clashes"):
+            with pytest.raises(ValueError,match=r"O3 clashes.*A/HOH131/O at 1.863 Å .*2.140 Å"):
                 repair_sulfate_oxygen(raw,identity)
         else:
             output,entry = repair_sulfate_oxygen(raw,identity)

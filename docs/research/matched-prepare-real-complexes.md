@@ -95,3 +95,30 @@ separately from `ccd_issues`; ideal ligand geometry is used for `target_geometry
   selection. 3RY6 failed on linked glycan NDG; 1JST on TPO in the ATP/Mn
   complex. These are first blockers of real inputs, not isolated component
   performance estimates. No partners were stripped to obtain a pass.
+
+## Error triage and repair queue
+
+Follow-up replays in `error-triage-qe1gufoj/` retain the original masks.
+With a separate `altlocs --policy occupancy` projection and selection JSON,
+1A3N reached the unsupported heme chemistry, 1ABE reached a terminal
+A/LYS306 C–O of 1.416 Å, and 1AKE reached A/AP5215/O1G occupancy 0.50.
+The damaged AP5 is on chain B; chain A is retained context. None of these
+three projections published a complete result. They do not replace the
+original refusals. The CLI now preserves the underlying CCD failure text
+(including measured and allowed anchor RMSD), separates ligand occupancy,
+explicit H and identity errors, and identifies the colliding sulfate partner.
+
+| Priority / failure | Proposed change | Acceptance check |
+|---|---|---|
+| 1. Successful legacy exit with missing ligand heavy atoms | When component authority is available, compare input and output inventories to it. Report missing atoms, graph completeness and parameter readiness separately. Preserve the existing automatic no-dictionary route; mark completeness unknown where it cannot be established. | Replay the 12 published damaged legacy outputs; none may be described as fully restored. Keep complete mapped acetate as a positive control. |
+| 2. Context versus repair target | Add a preflight per component with target/retained role, blocker, and required template. First implement exact preservation and parameterization of **isolated** monatomic ions such as chloride; snapshot charge, identity and coordinates, verify no coordination edges. | 181L/182L get past chloride with no stripped partners. Qualify BNZ/BZF/HED separately before claiming end-to-end success. |
+| 3. Alternative states and termini | Reuse the SHA-bound altloc selection report; expose unresolved partial occupancy and both source and selected identities. Inspect TER/SEQRES and terminal template bonds before H placement. Offer `--free-c-end` only for an explicitly intended fragment. | Replay 1A3N, 1ABE, 1AKE, 1BPI, 1R69, 1FR2 and the paired 1STP control. Preserve occupancies; do not treat 1ABE's long observed bond as evidence of a free fragment. |
+| 4. Flexible isolated ligands | Replace whole-component rigid fitting for eligible single-atom deletions with local bonded-anchor fitting plus bounded torsion candidates. Use the named CCD graph, retain every observed coordinate, reject underdetermined placements and test stereochemistry, clashes and direct system creation. | 7X35 PLM CG: current rigid RMSD **0.831 Å** versus **0.350 Å** maximum. Blind-mask additional lipid atoms and other conformers; preserve complete PLM. Do not relax the rigid tolerance globally. |
+| 5. Contacts with fixed solvent | Report the blocker. For 1CTF O3 the generated O···water O is **1.863 Å** versus **2.140 Å** minimum. Even the deposited O3 is only **1.944 Å** from HOH131/O. A bounded sampled tilt (1–12°, 10° azimuth grid) did not pass; this is not an impossibility proof. | Keep O1/O2/O4 passing and this input explicitly refused unless an independently validated candidate clears the same checks. Water removal/repositioning would be a different protocol. |
+| 6. Metal and covalent chemistry | Separate nonbonded ion retention, metal coordination, and covalently linked component repair. Resolve and verify named LINK/CONECT endpoints on readback. For heme require explicit chemical state and a compatible parameter model; for TPO/glycans require linked templates, including leaving atoms and external bonds. | 1CA2: compare all four Zn edges, not just `createSystem`. Test 3PTB/2GBP Ca, 1A3N heme, 3RY6 N-glycan, and 1JST TPO/Mn/ATP independently; unknown coordination models remain unsupported. |
+| 7. Protein naming, protonation and H | Diff exact identities before/after OpenMM parsing (1BTA) and before naming conversion (legacy AP5); resolve only bijective aliases. Report required vs predicted HIS states and precedence rather than overruling a locked state. In legacy use rigid-water geometry for generated water H and rerun rounded H checks. Classify directional O···H contacts separately from heavy clashes. | 1BTA preserves observations; 1AKE has no duplicate ligand-H names; all20-HIS has consistent state or explicit refusal; legacy water controls include all20-LYS and 2GBP. Repeat the 30 protein masks with site and whole-file findings counted separately. |
+
+Use the frozen inputs for paired before/after results; audit restoration,
+local geometry, explicit links, observed coordinates, `.dat` ownership,
+H geometry and direct system creation independently. Do not count progress
+past one blocker as a successful complex.
