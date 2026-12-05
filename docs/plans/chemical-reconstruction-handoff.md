@@ -4045,3 +4045,17 @@ accepted damaged-ACT case used CCD and GAFF2/RESP. The first legacy mismatch
 wrote a partial PDB before rejecting. After moving the first PDB write past
 SMILES validation, the repeat refused without writing either output.
 Evidence: `public-prepare-smiles-01/` and `public-prepare-smiles-02/`.
+
+**Observed terminal C–O versus generated OXT.** A moderately stretched fixed
+C–O (>1.350 Å) now triggers a warning instead of preventing a proposal up
+to the existing diagnose carbonyl outlier threshold (1.23 Å + 20%). Other
+anchor, candidate-clash and readback checks still apply. In
+`terminal-holdouts-01/`, 11 admitted terminal OXT holdouts across the frozen
+fixture list passed (two sites excluded). The native C–O range was
+1.220–1.273 Å. Median/max held-out displacement was 0.105/0.247 Å, unchanged
+when each observed C–O was artificially stretched to 1.40 Å along its native
+direction; all 11 controls at 1.50 Å refused. These tests establish directional
+invariance, not empirical qualification of all long carbonyl geometries.
+On the original 1TIM C/O damage, A/HIS248 now passed with a warning and the
+observations fixed. The complete file still refused: the generated B/HIS248
+OXT lay 2.278 Å from its observed CD2, below the unchanged 2.320 Å cutoff.

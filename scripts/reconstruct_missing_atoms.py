@@ -325,6 +325,9 @@ def main():
                          mutations=args.mutate, standardize=args.standardize, strip_heterogens=args.strip_heterogens,
                          keep_water=args.keep_water, single_gaps=args.single_gaps,parametrize_ligands=args.parametrize_ligands,
                          clean_conect=args.clean_conect, free_c_ends=args.free_c_end, drop_water=args.drop_water)
+    for entry in result.get("heavy_stage", result).get("backbone", []):
+        if "anchor_warning" in entry:
+            print("WARNING: " + entry["anchor_warning"], file=sys.stderr)
     print(result["status"]+": "+str(args.run_directory/"decision.json"))
     if "reason" in result:
         print(result["reason"], file=sys.stderr)

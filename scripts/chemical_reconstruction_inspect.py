@@ -59,7 +59,7 @@ def inspect(source):
     for r, name in free_ends(lines, atoms):
         row = dict(site=(r.chain_id, r.sequence_number, r.insertion_code), residue=name, atom="OXT")
         try:
-            terminal_oxygen([a for a in atoms if _component_ref(a) == r], atoms)
+            terminal_oxygen([a for a in atoms if _component_ref(a) == r], atoms, row)
         except ValueError as exc:
             row["anchor_finding"] = str(exc)
         report["missing_terminals"].append(row)

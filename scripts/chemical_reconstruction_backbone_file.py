@@ -16,6 +16,7 @@ from scripts.chemical_reconstruction_singleton_lattice import search_singleton
 from dvbfixer.chemical_reconstruction.contracts import Observation, Unit
 from dvbfixer.chemical_reconstruction.measurement import angle_degrees
 from dvbfixer.chemical_reconstruction.observed_peptide import _parse_source
+from dvbfixer.diagnose.chemistry import _BOND_LEN_WARN_FRAC, _CANONICAL_BOND_NM_BY_NAMES
 from dvbfixer.diagnose.geometry import VDW_RADII_ANGSTROM
 from dvbfixer.domain.structure_identity import ExactAtomRef
 from dvbfixer.ffutils.dat import DatRecord
@@ -124,32 +125,42 @@ def free_ends(lines, atoms, declared=()):
         raise ValueError(f"not final observed canonical C-ends: {sorted(remaining)}")
 
 
-def terminal_oxygen(group, atoms):
+def terminal_oxygen(group, atoms, details=None):
     pos = {a.name: np.array(a.position) for a in group}
     if not {"CA", "C", "O"} <= pos.keys():
         raise ValueError("terminal OXT needs observed CA, C and O")
     c, ca, o = (pos[n] for n in ("C", "CA", "O"))
+    co = np.linalg.norm(c - o)
+    # A moderately stretched observed carbonyl still defines a direction.
+    # Stop at diagnose's carbonyl outlier threshold, not its looser error tier.
+    max_co = 10 * _CANONICAL_BOND_NM_BY_NAMES["C", "O"] * (1 + _BOND_LEN_WARN_FRAC)
     if not (
         1.4 <= np.linalg.norm(c - ca) <= 1.65
-        and 1.15 <= np.linalg.norm(c - o) <= 1.35
+        and 1.15 <= co <= max_co
         and 105 <= angle_degrees(ca, c, o) <= 135
     ):
         a = group[0]
         raise ValueError(
             f"{a.chain_id}/{a.residue_name}{a.sequence_number}{a.insertion_code}: "
-            "invalid terminal carboxylate anchors"
+            f"invalid terminal carboxylate anchors (observed C–O {co:.3f} Å)"
+        )
+    if co > 1.35 and details is not None:
+        a = group[0]
+        details["anchor_warning"] = (
+            f"{a.chain_id}/{a.residue_name}{a.sequence_number}{a.insertion_code}: "
+            f"observed terminal C–O {co:.3f} Å exceeds 1.350 Å; kept fixed for OXT placement"
         )
     bisector = (c - ca) / np.linalg.norm(c - ca) + (c - o) / np.linalg.norm(c - o)
     point = tuple(np.round(c + 1.25 * bisector / np.linalg.norm(bisector), 3))
     for a in atoms:
         if a in group and a.name in {"CA", "C", "O", "N", "CB", "HA", "HA2", "HA3"}:
             continue
-        if (
-            math.dist(point, a.position)
-            < 1.52 + VDW_RADII_ANGSTROM.get(a.element.upper(), 1.7) - 0.9
-        ):
+        distance = math.dist(point, a.position)
+        minimum = 1.52 + VDW_RADII_ANGSTROM.get(a.element.upper(), 1.7) - 0.9
+        if distance < minimum:
             raise ValueError(
-                f"OXT clashes with {a.chain_id}/{a.residue_name}{a.sequence_number}/{a.name}"
+                f"OXT clashes with {a.chain_id}/{a.residue_name}{a.sequence_number}{a.insertion_code}/{a.name}: "
+                f"{distance:.3f} Å < {minimum:.3f} Å"
             )
     return point
 
@@ -414,8 +425,8 @@ def repair_backbone(source, directory, decisions, free_c_ends=()):
                     path, lines, atoms, group, mask, site, residue, state
                 )
             elif name == "OXT":
-                points = {name: terminal_oxygen(group, atoms)}
                 details = {"method": "terminal-planar-carboxylate"}
+                points = {name: terminal_oxygen(group, atoms, details)}
             else:
                 # The record supplies only a named node to OpenMM for template
                 # bond inference. Its temporary coordinates never enter the search.

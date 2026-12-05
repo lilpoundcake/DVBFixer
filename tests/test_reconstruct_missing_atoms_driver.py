@@ -45,6 +45,30 @@ def test_gap_refuses_explicit_ter(tmp_path):
     assert report["status"] == "refused" and not (run/"accepted").exists()
 
 
+def test_1tim_terminal_observation_warning_is_separate_from_candidate_clash():
+    from dataclasses import replace
+
+    import numpy as np
+    from scripts.chemical_reconstruction_backbone_file import terminal_oxygen
+
+    from dvbfixer.chemical_reconstruction.observed_peptide import _parse_source
+
+    _, atoms = _parse_source((PGB.parent.parent / "1TIM.pdb").read_bytes())
+    def terminal(chain):
+        return [a for a in atoms if a.chain_id == chain and a.sequence_number == "248"]
+
+    details = {}
+    group = terminal("A")
+    terminal_oxygen(group, atoms, details)
+    assert "1.378" in details["anchor_warning"]
+    with pytest.raises(ValueError, match=r"B/HIS248/CD2: 2.278 Å < 2.320 Å"):
+        terminal_oxygen(terminal("B"), atoms)
+    c, o = (np.array(next(a.position for a in group if a.name == n)) for n in ("C", "O"))
+    stretched = tuple(c + 1.50 * (o - c) / np.linalg.norm(o - c))
+    with pytest.raises(ValueError, match="invalid terminal carboxylate anchors"):
+        terminal_oxygen([replace(a, position=stretched) if a.name == "O" else a for a in group], atoms)
+
+
 @pytest.mark.parametrize("component", ["MSE", "XMT"])
 def test_standardize_mse_preserves_frame(tmp_path,component):
     rows = []
