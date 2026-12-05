@@ -28,6 +28,16 @@ def frame(axis, toward):
     return np.array([x, np.cross(z, x), z])
 
 
+def incoming_peptide_frame(l):
+    """Ideal trans N and CA inferred from a preceding CA/C/O plane (Å)."""
+    n = l["C"] + 1.33 * unit(unit(l["C"] - l["CA"]) + unit(l["C"] - l["O"]))
+    axis = unit(l["C"] - n)
+    transverse = unit(np.cross(axis, np.cross(axis, l["CA"] - l["C"])))
+    theta = np.radians(122)
+    ca = n + 1.46 * (np.cos(theta) * axis + np.sin(theta) * transverse)
+    return n, ca
+
+
 def close_gap(lines, atoms, left, right, site, name, directory, decisions):
     if any(a.alternate_location or float(lines[a.line_index][54:60]) != 1 for a in left + right):
         raise ValueError("ambiguous or partial occupancy at gap anchor")
@@ -48,11 +58,7 @@ def close_gap(lines, atoms, left, right, site, name, directory, decisions):
     if ideal.keys() != set(CANONICAL_HEAVY_ATOMS[name]):
         raise ValueError("incomplete gap template")
     # Trans peptide plane of the left anchor sets N and the direction to CA.
-    n = l["C"] + 1.33 * unit(unit(l["C"] - l["CA"]) + unit(l["C"] - l["O"]))
-    axis = unit(l["C"] - n)
-    transverse = unit(np.cross(axis, np.cross(axis, l["CA"] - l["C"])))
-    theta = np.radians(122)
-    ca = n + 1.46 * (np.cos(theta) * axis + np.sin(theta) * transverse)
+    n, ca = incoming_peptide_frame(l)
     template = frame(ideal["N"] - ideal["CA"], ideal["C"] - ideal["CA"])
     target = frame(n - ca, r["N"] - ca)
     serial = max(

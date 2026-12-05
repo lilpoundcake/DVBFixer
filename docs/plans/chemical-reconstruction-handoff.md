@@ -3921,3 +3921,23 @@ Externally linked mutation sites are refused. Tested 1PGB GLU15→LYS and a
 controlled MSE1→MET conversion. `--strip-heterogens` removed sulfate and
 water from 1CTF; with `--keep-water`, all 62 waters were retained and sulfate
 was removed. These are private driver options, not changes to `prepare`.
+
+**Partial multi-atom backbone masks (follow-up).** The private file driver
+now fits CCD coordinates locally to nearby anchors, using the incoming peptide
+plane to initialize missing N/CA. It jointly regularizes just the missing
+heavy atoms at an internal site, with an angle-guarded retry for angle-only
+refusals. The single-atom lattice route is unchanged. Check geometry before
+and after rounding and again in the composed heavy file. Two identifiable
+peptide flanks are required; missing disulfide-partner chemistry is not
+inferred. Local failure is not proof of geometric impossibility.
+
+Preselected masks: all six backbone pairs, all four backbone atoms, and
+O plus one distal sidechain atom. Initial 1PGB GLU15 / 1UBQ LYS27 experiment:
+10/16 passed, six 1PGB angle refusals. After adding the guarded retry, 16/16
+passed with unchanged input atom records and exact `.dat` ownership. The
+1PGB four-atom case also produced a 927-particle system. Additional 1TIM
+GLN53: 8/8 local readbacks passed; 0/8 complete files published. An unrelated
+missing OXT at A/HIS248 has a fixed C–O of 1.378 Å, outside the existing
+terminal anchor range. No observations or audit tolerances were changed.
+Retained results: `tmp/chemical-reconstruction-cycle-solver-v1/joint-backbone-01/`
+and `joint-backbone-02/{results.json,1TIM-local-readback.json}` in the same root.

@@ -16,7 +16,8 @@ PGB = Path(__file__).parent/"fixtures/protein_context/ncac_followup/1PGB.pdb"
 
 
 @pytest.mark.parametrize("number,mask", [(15,{a}) for a in ("N","CA","C","O")] +
-                         [(56,{"OXT"}), (15,None)])
+                         [(15,{"C","O"}), (15,{"O","OE1"}), (15,{"N","CA","C","O"}),
+                          (56,{"OXT"}), (15,None)])
 def test_private_backbone_file_readback(tmp_path, number, mask):
     rows = PGB.read_text().splitlines(keepends=True)
     removed = [r for r in rows if r.startswith("ATOM  ") and int(r[22:26]) == number and

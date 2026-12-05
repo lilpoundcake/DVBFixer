@@ -17,7 +17,7 @@ from dvbfixer.diagnose.chemistry import _PEPTIDE_ANGLE_RANGES
 from dvbfixer.diagnose.geometry import VDW_RADII_ANGSTROM
 
 
-def regularize(fixed, elements, adjacency, name, state, site, start):
+def regularize(fixed, elements, adjacency, name, state, site, start, *, angle_guard=False):
     mobile = [(*site, n) for n in sorted(start)]
     new = set(mobile)
     if not new or fixed.keys() & new:
@@ -102,6 +102,11 @@ def regularize(fixed, elements, adjacency, name, state, site, start):
         parts = [(np.linalg.norm(xyz[bi]-xyz[bj], axis=1)-lengths)/.035,
                  (cosine-cosines)/.075, np.maximum(0, limits-np.linalg.norm(xyz[ci]-xyz[cj], axis=1))/.12,
                  (flat-initial.ravel())*.15]
+        if angle_guard:
+            # A small mean error can hide one failing valence angle. Use a
+            # hinge inside the audit envelope, leaving acceptable angles free.
+            actual = np.degrees(np.arccos(np.clip(cosine, -1, 1)))
+            parts.append(np.maximum(0., np.abs(actual-degrees)-10.) / .25)
         for indices in planes+amides:
             a, b, c, *rest = xyz[indices]
             normal = np.cross(b-a, c-a)

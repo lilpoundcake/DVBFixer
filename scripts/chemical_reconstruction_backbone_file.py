@@ -1,13 +1,16 @@
-"""Rebuild single backbone holes and verified free C-terminal oxygens."""
+"""Rebuild partial backbone masks and verified free C-terminal oxygens."""
 
 import math
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import numpy as np
+from Bio.SVDSuperimposer import SVDSuperimposer
 from openmm.app import PDBFile
 from scripts.chemical_reconstruction_file_controls import inventory
-from scripts.chemical_reconstruction_geometry_comparison import audit, topology
+from scripts.chemical_reconstruction_geometry_comparison import audit, authority, topology
+from scripts.chemical_reconstruction_geometry_rescue import regularize
+from scripts.chemical_reconstruction_single_gap import incoming_peptide_frame, unit
 from scripts.chemical_reconstruction_singleton_lattice import search_singleton
 
 from dvbfixer.chemical_reconstruction.measurement import angle_degrees
@@ -29,7 +32,7 @@ from dvbfixer.terminal_caps import CAP_RESNAMES
 BACKBONE = {"N", "CA", "C", "O"}
 
 
-def insert(lines, atoms, group, name, xyz):
+def insert_atoms(lines, atoms, group, points):
     a = group[0]
     serial = (
         max(
@@ -38,21 +41,24 @@ def insert(lines, atoms, group, name, xyz):
         )
         + 1
     )
-    line = _format_generated_atom(
-        serial=serial,
-        name=name,
-        element=name[0],
-        position=xyz,
-        residue_name=a.residue_name,
-        chain_id=a.chain_id,
-        sequence_number=a.sequence_number,
-        insertion_code=a.insertion_code,
-    )
-    rows = update_master_counts(lines, len(atoms) + 1, sum(l.startswith("CONECT") for l in lines))
+    rows = update_master_counts(
+        lines, len(atoms) + len(points), sum(l.startswith("CONECT") for l in lines)
+    ).copy()
     i = max(x.line_index for x in group) + 1
     while i < len(rows) and rows[i].startswith("ANISOU"):
         i += 1
-    rows.insert(i, a.record + line[6:])
+    for offset, (name, xyz) in enumerate(points.items()):
+        line = _format_generated_atom(
+            serial=serial + offset,
+            name=name,
+            element=name[0],
+            position=xyz,
+            residue_name=a.residue_name,
+            chain_id=a.chain_id,
+            sequence_number=a.sequence_number,
+            insertion_code=a.insertion_code,
+        )
+        rows.insert(i + offset, a.record + line[6:])
     return "".join(rows).encode("ascii")
 
 
@@ -106,7 +112,9 @@ def terminal_oxygen(group, atoms):
         and 1.15 <= np.linalg.norm(c - o) <= 1.35
         and 105 <= angle_degrees(ca, c, o) <= 135
     ):
-        raise ValueError("invalid terminal carboxylate anchors")
+        a = group[0]
+        raise ValueError(f"{a.chain_id}/{a.residue_name}{a.sequence_number}{a.insertion_code}: "
+                         "invalid terminal carboxylate anchors")
     bisector = (c - ca) / np.linalg.norm(c - ca) + (c - o) / np.linalg.norm(c - o)
     point = tuple(np.round(c + 1.25 * bisector / np.linalg.norm(bisector), 3))
     for a in atoms:
@@ -122,18 +130,109 @@ def terminal_oxygen(group, atoms):
     return point
 
 
+def joint_backbone(path, lines, atoms, group, mask, site, residue, state):
+    """Local template fits initialize one bounded solve over just the missing atoms."""
+    graph = authority(residue, state, *site).state.graph
+    ideal = {
+        a.name: np.array(a.ideal_position)
+        for a in graph.atoms
+        if a.name in CANONICAL_HEAVY_ATOMS[residue]
+    }
+    observed = {a.name: np.array(a.position) for a in group if a.name in ideal}
+    # Infer named bonds, never use placeholder coordinates as observations.
+    if "SG" in mask:
+        raise ValueError("joint backbone repair cannot infer a missing disulfide partner")
+    path.write_bytes(insert_atoms(lines, atoms, group, dict.fromkeys(mask, group[0].position)))
+    coords, elements, adj = topology(str(path))
+    mobile = {(*site, n) for n in mask}
+    if not mobile <= coords.keys() or set(elements.values()) - VDW_RADII_ANGSTROM.keys():
+        raise ValueError("unresolved joint-repair atom names or contact radii")
+    fixed = {k: v for k, v in coords.items() if k not in mobile}
+    anchors = observed.copy()
+    right_n = None
+    for atom, partner in (("N", "C"), ("C", "N")):
+        external = [k for k in adj[*site, atom] if k[:3] != site]
+        if len(external) != 1 or external[0][-1] != partner:
+            raise ValueError("joint reconstruction requires two identifiable peptide flanks")
+        flank = external[0][:3]
+        required = ("CA", "C", "O") if atom == "N" else ("N", "CA")
+        flank_atoms = [
+            a
+            for a in atoms
+            if (a.chain_id, a.sequence_number, a.insertion_code) == flank and a.name in required
+        ]
+        if (
+            len(flank_atoms) != len(required)
+            or any(
+                a.alternate_location or float(lines[a.line_index][54:60]) != 1 for a in flank_atoms
+            )
+            or not all((*flank, n) in fixed for n in required)
+        ):
+            raise ValueError("incomplete joint-repair peptide flank")
+        if atom == "N":
+            n, ca = incoming_peptide_frame({k: np.array(fixed[*flank, k]) for k in required})
+            anchors.setdefault("N", n)
+            anchors.setdefault("CA", ca)
+        else:
+            right_n = np.array(fixed[*flank, "N"])
+    starts = {}
+    for name in mask:
+        if name in anchors:
+            starts[name] = anchors[name]
+            continue
+        # Expand by covalent distance so distal rotamers cannot dominate a
+        # backbone fit (and vice versa for a mixed backbone/sidechain mask).
+        shell = {name}
+        while True:
+            names = sorted(shell & anchors.keys())
+            source = np.array([ideal[n] for n in names])
+            target = np.array([anchors[n] for n in names])
+            if len(names) >= 3 and all(
+                np.linalg.matrix_rank(p - p.mean(axis=0)) >= 2 for p in (source, target)
+            ):
+                fit = SVDSuperimposer()
+                fit.set(target, source)
+                fit.run()
+                rot, trans = fit.get_rotran()
+                starts[name] = ideal[name] @ rot + trans
+                break
+            expanded = shell | {
+                k[-1] for n in shell for k in adj[*site, n] if k[:3] == site and k[-1] in ideal
+            }
+            if shell == expanded:
+                raise ValueError("insufficient noncollinear anchors for joint reconstruction")
+            shell = expanded
+    if "O" in mask:
+        placement = observed | starts
+        c = placement["C"]
+        starts["O"] = c + 1.24 * unit(unit(c - placement["CA"]) + unit(c - right_n))
+    attempts = []
+    for angle_guard in (False, True):
+        points = regularize(
+            fixed, elements, adj, residue, state, site, starts, angle_guard=angle_guard
+        )
+        rounded = {n: tuple(np.round(p, 3)) for n, p in points.items()}
+        issues = set()
+        for candidate in (points, rounded):
+            issues.update(audit(str(path), residue, state, site, candidate, fixed_context=fixed))
+        attempts.append(dict(angle_guard=angle_guard, findings=sorted(issues)))
+        if not issues:
+            return rounded, dict(method="joint-template-regularization", attempts=attempts)
+        if issues != {"angle"}:
+            break
+    raise ValueError(f"{site}: joint geometry refused: {sorted(issues)}")
+
+
 def repair_backbone(source, directory, decisions):
     record = DatRecord(description="Backbone and free C-terminal heavy atoms")
     lines, atoms = _parse_source(source)
     cases = []
     for (r, residue), mask in inventory(source).items():
         if BACKBONE.intersection(mask):
-            if len(mask) != 1:
-                raise ValueError(f"{r}: combined backbone and other heavy-atom loss not supported")
-            cases.append((r, residue, mask[0]))
-    cases.extend((r, name, "OXT") for r, name in free_ends(lines, atoms))
+            cases.append((r, residue, mask))
+    cases.extend((r, name, ["OXT"]) for r, name in free_ends(lines, atoms))
     with TemporaryDirectory(dir=directory) as temp:
-        for i, (r, residue, name) in enumerate(cases):
+        for i, (r, residue, mask) in enumerate(cases):
             lines, atoms = _parse_source(source)
             group = [a for a in atoms if _component_ref(a) == r]
             if (
@@ -142,33 +241,39 @@ def repair_backbone(source, directory, decisions):
                 or any(float(lines[a.line_index][54:60]) != 1 for a in group)
             ):
                 raise ValueError("backbone target has ambiguous identity or partial occupancy")
-            if name == "OXT":
-                point = terminal_oxygen(group, atoms)
+            name = mask[0]
+            path = Path(temp) / f"topology-{i}.pdb"
+            site = (r.chain_id, r.sequence_number, r.insertion_code)
+            state = "HIP" if residue == "HIS" else residue
+            if len(mask) > 1:
+                points, details = joint_backbone(
+                    path, lines, atoms, group, mask, site, residue, state
+                )
+            elif name == "OXT":
+                points = {name: terminal_oxygen(group, atoms)}
                 details = {"method": "terminal-planar-carboxylate"}
             else:
                 # The record supplies only a named node to OpenMM for template
                 # bond inference. Its temporary coordinates never enter the search.
-                path = Path(temp) / f"topology-{i}.pdb"
-                path.write_bytes(insert(lines, atoms, group, name, group[0].position))
+                path.write_bytes(insert_atoms(lines, atoms, group, {name: group[0].position}))
                 coords, _, _ = topology(str(path))
-                site = (r.chain_id, r.sequence_number, r.insertion_code)
                 fixed = {k: v for k, v in coords.items() if k != (*site, name)}
-                state = "HIP" if residue == "HIS" else residue
                 result, details = search_singleton(str(path), residue, state, site, name, fixed)
                 if not result:
                     raise ValueError(f"{site}/{name}: {details}")
-                point = result[name]
-            source = insert(lines, atoms, group, name, point)
-            entry = dict(
-                chain=r.chain_id,
-                resid=r.sequence_number,
-                icode=r.insertion_code,
-                resname=residue,
-                atom=name,
-                element=name[0],
-            )
-            decisions.append({**entry, **details})
-            record.added_atoms.append(entry)
+                points = result
+            source = insert_atoms(lines, atoms, group, points)
+            for name in points:
+                entry = dict(
+                    chain=r.chain_id,
+                    resid=r.sequence_number,
+                    icode=r.insertion_code,
+                    resname=residue,
+                    atom=name,
+                    element=name[0],
+                )
+                decisions.append({**entry, **details})
+                record.added_atoms.append(entry)
     return source, record
 
 
