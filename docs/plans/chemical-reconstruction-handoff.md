@@ -3987,6 +3987,14 @@ An independent file comparison recovered every input atom record (455 for
 acetate, 1,000 for the biotin fragment); the sets of new identities matched
 the published `.dat` exactly (479 and 1,028, respectively).
 
+Three further 1STP fragment runs (Python seeds 11, 23 and 37) each verified
+one biotin in a 2,028-particle system (`organic-system-BTN-relax-{11,23,37}/`).
+None had a severe ligand contact before local relaxation, so these repeats
+did not exercise the generated-H repair branch. The final protein replay
+(`all20-file-parity-final/results.json`) reproduced 186/186 geometry passes
+with exact ownership and unchanged observations. The broader non-slow
+reconstruction/nonprotein regression run passed 1,293 tests.
+
 With explicit sulfate parameters, 1CTF O1/O2/O4 deletions passed geometry
 and system creation; O3 was refused against retained context: **3/4 accepted,
 one refusal** (`parity-sulfate-deletions-01/results.json`). Results do not
