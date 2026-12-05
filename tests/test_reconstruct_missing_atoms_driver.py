@@ -61,8 +61,15 @@ def test_1tim_terminal_observation_warning_is_separate_from_candidate_clash():
     group = terminal("A")
     terminal_oxygen(group, atoms, details)
     assert "1.378" in details["anchor_warning"]
-    with pytest.raises(ValueError, match=r"B/HIS248/CD2: 2.278 Å < 2.320 Å"):
-        terminal_oxygen(terminal("B"), atoms)
+    group_b = terminal("B")
+    search = {}
+    point = terminal_oxygen(group_b, atoms, search)
+    assert search["method"] == "terminal-planar-angle-search"
+    cd2 = next(a for a in group_b if a.name == "CD2")
+    assert np.linalg.norm(np.array(point) - cd2.position) >= 2.32
+    blocker = replace(cd2, name="TEST", position=point)
+    with pytest.raises(ValueError, match=r"search exhausted; best limiting contact B/HIS248/TEST:"):
+        terminal_oxygen(group_b, [*atoms, blocker])
     c, o = (np.array(next(a.position for a in group if a.name == n)) for n in ("C", "O"))
     stretched = tuple(c + 1.50 * (o - c) / np.linalg.norm(o - c))
     with pytest.raises(ValueError, match="invalid terminal carboxylate anchors"):

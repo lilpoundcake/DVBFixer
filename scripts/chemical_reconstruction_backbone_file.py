@@ -8,7 +8,12 @@ import numpy as np
 from Bio.SVDSuperimposer import SVDSuperimposer
 from openmm.app import PDBFile
 from scripts.chemical_reconstruction_file_controls import inventory
-from scripts.chemical_reconstruction_geometry_comparison import audit, authority, topology
+from scripts.chemical_reconstruction_geometry_comparison import (
+    HEAVY_POLICY,
+    audit,
+    authority,
+    topology,
+)
 from scripts.chemical_reconstruction_geometry_rescue import regularize
 from scripts.chemical_reconstruction_single_gap import incoming_peptide_frame, unit
 from scripts.chemical_reconstruction_singleton_lattice import search_singleton
@@ -151,18 +156,48 @@ def terminal_oxygen(group, atoms, details=None):
             f"observed terminal C–O {co:.3f} Å exceeds 1.350 Å; kept fixed for OXT placement"
         )
     bisector = (c - ca) / np.linalg.norm(c - ca) + (c - o) / np.linalg.norm(c - o)
-    point = tuple(np.round(c + 1.25 * bisector / np.linalg.norm(bisector), 3))
+    direction = bisector / np.linalg.norm(bisector)
+    normal = np.cross(ca - c, o - c)
+    tangent = np.cross(normal / np.linalg.norm(normal), direction)
+    contacts = []
     for a in atoms:
         if a in group and a.name in {"CA", "C", "O", "N", "CB", "HA", "HA2", "HA3"}:
             continue
-        distance = math.dist(point, a.position)
         minimum = 1.52 + VDW_RADII_ANGSTROM.get(a.element.upper(), 1.7) - 0.9
-        if distance < minimum:
-            raise ValueError(
-                f"OXT clashes with {a.chain_id}/{a.residue_name}{a.sequence_number}{a.insertion_code}/{a.name}: "
-                f"{distance:.3f} Å < {minimum:.3f} Å"
+        # Triangle inequality, including rounding of all three coordinates.
+        if math.dist(c, a.position) <= 1.251 + minimum:
+            contacts.append((a, minimum))
+
+    best_margin = -math.inf
+    # Keep the bisector first; then try nearest angular displacements first.
+    # At the admitted CA-C-O angles, ±30° covers the allowed planar interval.
+    offsets = [0.] + [sign * step / 4 for step in range(1, 121) for sign in (-1, 1)]
+    for offset in offsets:
+        theta = math.radians(offset)
+        point = tuple(np.round(c + 1.25 * (math.cos(theta) * direction + math.sin(theta) * tangent), 3))
+        # ff19SB ffbonded.itp: CX/CT-C-O2 117°, O2-C-O2 126°, C-O2 1.25 Å.
+        if offset and any(
+            abs(angle_degrees(anchor, c, point) - ideal) > HEAVY_POLICY.angle_tolerance_degrees
+            for anchor, ideal in ((ca, 117.), (o, 126.))
+        ):
+            continue
+        margin = math.inf
+        for atom, minimum in contacts:
+            separation = math.dist(point, atom.position)
+            if separation - minimum < margin:
+                margin = separation - minimum
+                blocker, distance, cutoff = atom, separation, minimum
+        if margin >= 0:
+            if offset and details is not None:
+                details.update(method="terminal-planar-angle-search", offset_degrees=offset)
+            return point
+        if margin > best_margin:
+            best_margin = margin
+            limiting_contact = (
+                f"{blocker.chain_id}/{blocker.residue_name}{blocker.sequence_number}"
+                f"{blocker.insertion_code}/{blocker.name}: {distance:.3f} Å < {cutoff:.3f} Å"
             )
-    return point
+    raise ValueError(f"OXT planar search exhausted; best limiting contact {limiting_contact}")
 
 
 def joint_backbone(path, lines, atoms, group, mask, site, residue, state):

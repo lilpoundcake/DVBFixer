@@ -4059,3 +4059,19 @@ invariance, not empirical qualification of all long carbonyl geometries.
 On the original 1TIM C/O damage, A/HIS248 now passed with a warning and the
 observations fixed. The complete file still refused: the generated B/HIS248
 OXT lay 2.278 Å from its observed CD2, below the unchanged 2.320 Å cutoff.
+
+**Planar OXT fallback.** On a bisector clash, search the same 1.25 Å radius
+in the CA/C/O plane in ascending 0.25° angular displacements. Apply the
+existing heavy-angle tolerance (12°) to the ff19SB CA–C–O2 and O2–C–O2
+references (117° and 126°); evaluate contacts at PDB precision. On exhaustion
+report the best limiting atom, distance and cutoff. All 11 admitted terminal
+holdouts kept the original bisector coordinates exactly. On 1TIM B/HIS248
+the first passing offset was −3°: OXT–CD2 2.3214 Å, C–OXT 1.2501 Å,
+CA–C–OXT 121.90°, O–C–OXT 115.85°. Independent heavy-checkpoint readback
+found zero GLN53 findings, all 3,738 input atom records unchanged, and exactly
+GLN53 C/O plus both terminal OXT atoms in the sidecar.
+`terminal-planar-search-01/` retains the public run and three additional
+unseeded repeats. All four passed heavy repair and built the 7,517-particle
+system, but none published a complete file: rounded protein sibling-H
+contacts failed at A154, A86, B130, and A48/A86 respectively. These failures
+were outside the terminal sites and remain open.
