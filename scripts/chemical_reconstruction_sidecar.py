@@ -41,7 +41,8 @@ def read_upstream(path, atoms, missing):
         if key in seen or source.get(key) != [(entry["resname"], entry["element"])]:
             raise ValueError(f"duplicate, absent or mismatched upstream .dat atom: {key}")
         seen.add(key)
-    states = {(r.chain_id, r.sequence_number, r.insertion_code): name for r, name in missing}
+    states = {(r.chain_id, r.sequence_number, r.insertion_code): ("HIP" if name == "HIS" else name)
+              for r, name in missing}
     overrides = set()
     for label, variant in (record.variant_overrides or {}).items():
         parts = label.split(":")

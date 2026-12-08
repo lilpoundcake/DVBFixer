@@ -236,12 +236,19 @@ def test_sulfate_added_bonds_and_fixed_water_refusal():
         raw = b"".join(rows)
         group = [a for a in _parse_source(raw)[1] if a.residue_name=="SO4"]
         identity = _component_ref(group[0])
+        output,entry = repair_sulfate_oxygen(raw,identity)
+        assert entry["atom"]==oxygen and sum(l.startswith(b"CONECT") for l in output.splitlines())==4
         if oxygen=="O3":
-            with pytest.raises(ValueError,match=r"O3 clashes.*A/HOH131/O at 1.863 Å .*2.140 Å"):
-                repair_sulfate_oxygen(raw,identity)
-        else:
-            output,entry = repair_sulfate_oxygen(raw,identity)
-            assert entry["atom"]==oxygen and sum(l.startswith(b"CONECT") for l in output.splitlines())==4
+            import math
+
+            atoms = _parse_source(output)[1]
+            o = next(a for a in atoms if a.residue_name=="SO4" and a.name=="O3")
+            water = next(a for a in atoms if a.sequence_number=="131" and a.residue_name=="HOH")
+            assert math.dist(o.position,water.position)>2.14
+            blocked = _format_generated_atom(serial=9876,name="O",element="O",position=o.position,
+                                             residue_name="HOH",chain_id="X",sequence_number="3",insertion_code="")
+            with pytest.raises(ValueError,match="clashes with retained context"):
+                repair_sulfate_oxygen(blocked.encode()+raw,identity)
 
 
 def test_disulfide_site_and_partner_survive_readback(tmp_path):
@@ -361,6 +368,30 @@ def test_observed_chloride_rejects_partial_and_external_links():
         else:
             with pytest.raises(ValueError, match=error):
                 retained_chloride(lines, atoms, atoms[:1], component)
+            if error == "full-occupancy":
+                retained_chloride(lines, atoms, atoms[:1], component, occupied=True)
+
+
+def test_internal_methylene_uses_both_unchanged_flanks():
+    import math
+
+    from scripts.chemical_reconstruction_ligand_file import repair_ligands
+
+    from dvbfixer.ccd import load_ccd_component
+    from dvbfixer.chemical_reconstruction.observed_peptide import _parse_source
+
+    fixtures = PGB.parents[2]
+    ccd = load_ccd_component(fixtures/"chemical_reconstruction/ccd_local_tip/PLM.cif","PLM")
+    raw = (fixtures/"lipid/7x35_r_u.pdb").read_bytes()
+    masked = b"".join(l for l in raw.splitlines(True) if not (
+        l.startswith(b"HETATM") and l[6:11]==b" 5931" or l.startswith(b"CONECT") and b" 5931" in l))
+    decisions = []
+    out, dat = repair_ligands(masked, {"PLM":ccd}, decisions, local=True)
+    assert dat.added_keys() == {("A","301","","CF")}
+    assert decisions[0]["findings"]==["local-alkyl-bridge"]
+    coords = {a.name:a.position for a in _parse_source(out)[1] if a.residue_name=="PLM"}
+    for flank in ("CE","CG"):
+        assert 1.50 < math.dist(coords["CF"],coords[flank]) < 1.56
 
 
 def test_two_instances_share_ccd_and_preserve_distinct_sidecar_keys(tmp_path):

@@ -36,6 +36,8 @@ def _arguments(args):
         flags.extend(["--mutate", spec])
     for end in args.free_c_end:
         flags.extend(["--free-c-end", end])
+    for site in args.occupied_component:
+        flags.extend(["--occupied-component", site])
     if args.sulfate_prmtop:
         flags.extend(["--sulfate-prmtop", str(Path(args.sulfate_prmtop).resolve(strict=True))])
     if args.ccd:

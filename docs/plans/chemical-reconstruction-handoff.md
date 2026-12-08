@@ -14,8 +14,13 @@ future reconstruction work**, not a claim that a universal tool has shipped.
 
 For the matched real-complex error queue and subsequent fixes, see the
 [7X35 terminal PLM and legacy water results](../research/matched-prepare-real-complexes.md#terminal-plm-carbon-and-legacy-water-2026-12-08).
-7X35 passed full saved-system readback; the 1E7H transfer is local-only,
-and internal alkyl deletions remain unsupported by the terminal fallback.
+7X35 passed full saved-system readback. The subsequent
+[coordination and linked-component readback](../research/matched-prepare-real-complexes.md#coordination-occupied-states-and-linked-component-readback-2026-12-08)
+includes the 1E7H **internal** methylene controls, the 28-run comparison,
+explicit occupied-state controls, and a separate GLYCAM source-identity bundle.
+Do not count linked local proposals or the GLYCAM hybrid as public ff19SB
+successes. Deoxy His–Fe parameters, linked TPO/ATP/Mn chemistry and
+conflicting observed geometry remain outstanding.
 
 [Independent TRP selector and ring sampling results](chemical-reconstruction-trp-four-source-test.md):
 0/4 in the first new series; 5/5 enrolled in the separately screened series.

@@ -12,15 +12,27 @@ from tempfile import TemporaryDirectory
 from scripts.chemical_reconstruction_aromatic_inputs import pinned
 from scripts.chemical_reconstruction_distal_planes import load
 from scripts.chemical_reconstruction_natural_lys import (
-    FFBONDED, FFBONDED_SHA256, PATH, PIN, SITES, authority_for, load_amide_authority, run_sites,
+    FFBONDED,
+    FFBONDED_SHA256,
+    PATH,
+    PIN,
+    SITES,
+    authority_for,
+    load_amide_authority,
+    run_sites,
 )
+
 from dvbfixer.chemical_reconstruction.observed_peptide import _parse_source, select_interior_target
 from dvbfixer.chemical_reconstruction.research_decode import decode_research_record
 from dvbfixer.chemical_reconstruction.staged_contracts import FIXED_POLICY, StagedResult
 from dvbfixer.domain.structure_identity import ExactAtomRef
 from dvbfixer.ffutils.dat import DatRecord
 from dvbfixer.model.diffusion.protein_atoms import CANONICAL_HEAVY_ATOMS
-from dvbfixer.pdb_component_reconstruction import _component_ref, _format_generated_atom, update_master_counts
+from dvbfixer.pdb_component_reconstruction import (
+    _component_ref,
+    _format_generated_atom,
+    update_master_counts,
+)
 from dvbfixer.protein_completion.source import _global_ca
 
 PANELS = {
@@ -117,7 +129,10 @@ def compose(directory, source, generated, *, description="Private paired LYS hea
     cross = [math.dist(a.position, b.position) for a, b in combinations(generated, 2)
              if a.identity.component != b.identity.component]
     if cross and min(cross) < .7:
-        raise ValueError("composed generated sites clashing")
+        for a,b in combinations(generated, 2):
+            if a.identity.component != b.identity.component and math.dist(a.position,b.position) < .7:
+                raise ValueError(f"composed generated sites clashing: {a.identity} and {b.identity} "
+                                 f"at {math.dist(a.position,b.position):.3f} Å")
     serial = max([a.serial for a in atoms]+[int(l[6:11]) for l in lines
                                              if l.startswith("TER") and l[6:11].strip()])
     after = defaultdict(list)

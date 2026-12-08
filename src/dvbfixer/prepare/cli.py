@@ -96,6 +96,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                                 help="Treat this TER-terminated observed fragment end as a free carboxylate.")
     reconstruction.add_argument("--damaged-his-hip", action="store_true",
                                 help="Declare HIP chemistry for damaged histidine sidechains.")
+    reconstruction.add_argument("--occupied-component", action="append", default=[], metavar="CHAIN:RESID:ICODE:CCD",
+                                help="Model the selected component as present with its partial-occupancy atoms; preserve deposited occupancies.")
     ff.add_argument("--ph", type=float, default=DEFAULT_PH,
                     help=f"pH for adding hydrogens (default: {DEFAULT_PH})")
     ff.add_argument("--ff", nargs="+", default=["auto"],
@@ -160,7 +162,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     add_runtime_help(p, batch=True)
     args = p.parse_args(argv)
     if args.backend != "chemical-reconstruction" and (
-        args.sulfate_prmtop or args.single_gaps or args.free_c_end or args.damaged_his_hip or args.clean_conect
+        args.sulfate_prmtop or args.single_gaps or args.free_c_end or args.damaged_his_hip or args.clean_conect or args.occupied_component
     ):
         p.error("reconstruction options require --backend chemical-reconstruction")
     if args.ccd and (args.backend == "tleap-reduce" or not args.keep_heterogens):

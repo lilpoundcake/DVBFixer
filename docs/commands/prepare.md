@@ -151,16 +151,37 @@ carboxylate; it does not restore the missing sequence.
 For each retained isolated organic ligand type, pass `--ccd ID CIF SHA256`
 with a local CCD file and its SHA-256 digest. The CCD defines the microspecies;
 the engine adds its hydrogens and computes GAFF2/PySCF RESP parameters. Sulfate
-instead takes `--sulfate-prmtop PATH`. General covalent ligands and metal
-coordination are unsupported. No automatic fallback to `legacy` is performed.
+instead takes `--sulfate-prmtop PATH`. General covalent ligands and bonded
+metal models are unsupported. No automatic fallback to `legacy` is performed.
 An observed isolated full-occupancy chloride can use `--ccd CL CIF SHA256`:
 the backend retains its coordinates and verifies its charge and lack of
 bonds with the loaded Amber ion template. It does not generate an ion position.
+`--ccd ZN ...` and `--ccd CA ...` support **observed, nonbonded** Zn(II)
+and Ca(II) sites: Zn with three histidines and one water in a tetrahedral
+shell; Ca with six to eight oxygens. Keep coordinating waters. Named LINK
+partners must agree with the entire close heavy-atom shell, reported distances,
+occupancies and any CONECT records. On readback the PDB retains the LINKs;
+Amber represents these contacts by nonbonded interactions, without a covalent
+topology edge or a restraint holding those distances during dynamics.
+
+To model a specific partially occupied component as present, supply its
+dictionary and `--occupied-component CHAIN:RESID:ICODE:CCD` (for example
+`--occupied-component A:178::CL`). The partially occupied atoms must have
+one common fraction strictly between zero and one; other atoms may be fully
+occupied. The decision records the fraction and atom names, and the deposited
+records remain unchanged. Resolve alternate conformers separately with `altlocs`.
+This choice neither resolves contradictory chemistry nor repairs observed
+coordinates. A complete isolated `PO4` can be modeled as the trianion
+specified by its CCD; this is a microspecies choice, not a pH prediction.
 For an isolated CCD ligand with one missing terminal methyl on a linear
 saturated chain, the backend can use three neighboring carbons if the
 whole-ligand rigid fit fails. The CCD trans pose must also pass the contact
 checks against the retained environment and its staggered alternatives.
-This does not reconstruct arbitrary missing segments of a flexible ligand.
+A single missing methylene between two observed alkyl carbons can instead
+be fitted on the circle defined by the two CCD bond lengths. The rounded
+position must satisfy the local angles and contact tests; comparable fits
+at separated positions are rejected. This does not reconstruct arbitrary
+missing segments of a flexible ligand.
 
 On `legacy`, the same `--ccd ID CIF SHA256` option is **diagnostic only**.
 It compares named heavy atoms and elements in each matching saved residue

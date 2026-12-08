@@ -14,10 +14,11 @@ usage: dvbfixer prepare [-h] [-o OUTPUT] [--dat DAT]
                         [--ccd ID CIF SHA256]
                         [--sulfate-prmtop SULFATE_PRMTOP] [--single-gaps]
                         [--clean-conect] [--free-c-end CHAIN:RESID[:ICODE]]
-                        [--damaged-his-hip] [--ph PH] [--ff FF [FF ...]]
-                        [--keep-water] [--strip-heterogens] [--no-heterogen-h]
-                        [--smiles RESNAME=SMILES] [--rename]
-                        [--no-infer-conect] [--cap-termini]
+                        [--damaged-his-hip]
+                        [--occupied-component CHAIN:RESID:ICODE:CCD] [--ph PH]
+                        [--ff FF [FF ...]] [--keep-water] [--strip-heterogens]
+                        [--no-heterogen-h] [--smiles RESNAME=SMILES]
+                        [--rename] [--no-infer-conect] [--cap-termini]
                         [--cap-chain CHAIN] [--mutate CHAIN:RESNUM:NEW_AA]
                         [-v] [--log-file PATH] [--input-dir DIR]
                         [--output-dir DIR] [--recursive] [--fail-fast]
@@ -103,6 +104,10 @@ Chemical reconstruction backend only:
                         free carboxylate.
   --damaged-his-hip     Declare HIP chemistry for damaged histidine
                         sidechains.
+  --occupied-component CHAIN:RESID:ICODE:CCD
+                        Model the selected component as present with its
+                        partial-occupancy atoms; preserve deposited
+                        occupancies.
 
 Content selection:
   --keep-water          Keep crystallographic waters

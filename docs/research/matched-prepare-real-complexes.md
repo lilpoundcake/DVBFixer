@@ -228,3 +228,73 @@ whole-H HIE) and 1BPI alternate conformers. After a separate `altlocs
 the next refusal is A:59 phosphate P at occupancy 0.50. No occupancy was
 rewritten. Logs, selection report, controls, atom and system readbacks:
 `identity-termini-jmpo_lv1/`.
+
+### Coordination, occupied states and linked-component readback (2026-12-08)
+
+Evidence root: `tmp/chemical-reconstruction-cycle-solver-v1/complex-closure-to57vj__/`.
+`control-readback.json` independently compares input and output atom records,
+exact `.dat` ownership, saved-system construction, chirality and H geometry.
+Each row uses the command in the corresponding `execution.json`.
+
+The [frozen-input paired readback](matched-prepare-complex-readback-2026-12-08.csv)
+contains 28 public runs: the same 13 damaged complexes for each backend plus
+the separately flagged biotin control for each. On the 13 original conditions,
+legacy wrote 13 pairs, restored 0 targets and built 0 direct systems under the
+comparison protocol. Chemical reconstruction wrote 4 pairs (1CTF, 2GBP, 3PTB,
+7X35); all four restored the target, passed the local and CCD checks and built
+direct systems with zero `.dat` differences. The other nine refused. The
+explicit biotin fragment is the fifth accepted row in the CSV, not a 14th
+independent damage. Prior stochastic H failures are retained in `paired-final`,
+`paired-release` and `rounded-repeat`; the final separate 2GBP repeat passed
+5/5 after accounting for new water-H contacts on the PDB grid.
+
+| Input and change of conditions | Result on saved files |
+|---|---|
+| 1CA2, explicit `--free-c-end A:260` | 4,535 particles; all three His–Zn and one water–Zn LINKs at the deposited distances. The Zn is +2 and the coordinating N atoms are unprotonated. Legacy also retains all four LINK records. Neither parser treats them as covalent OpenMM bonds, including on the input. |
+| 3PTB BEN/N2; 2GBP BGC/O6 | 3,425 and 5,366 particles, with six and seven Ca–O LINKs, respectively. All observed records and the exact generated inventories passed. The two oxygens of GLU205 in 2GBP bind the same calcium: the carbon behind this bidentate pair is a secondary contact, not an eighth donor. |
+| 1CTF SO4/O3 | 1,196 particles. Bounded angle search at the mean observed S–O length passed the original tetrahedral and contact cutoffs after rounding with HOH131 fixed. This supersedes the earlier failed 12° search. |
+| 181L BNZ/C1; 182L BZF/O1 | 3,044 and 3,023 particles with both `--occupied-component A:178::CL` and `--free-c-end A:162`. Deposited occupancy remains 0.50. These are explicit state controls, not original-flag successes. |
+| 1BPI, after the previous altloc projection | 1,398 particles with the pinned PO4 trianion and `--occupied-component A:59::PO4`. The occupied phosphate and all other selected input records are unchanged. |
+| 1UBQ damaged HIS | 1,406 particles with an explicit site-specific `--mutate A:68:HIP` in addition to the heavy-state declaration. Without this whole-H choice the HIP/HIE conflict still refuses. |
+
+On the three previously frozen **internal** PLM CF masks in 1E7H, single
+methylene bridge placement passed 3/3 local cases (held-out distances
+0.745, 0.079 and 0.571 Å at A1002, A1004 and A1006). These are heavy-only
+checks; the earlier terminal CG failures remain recorded. In the previous
+30-protein replay, directional contact annotation marks 2CI2 and 1CSP as
+hydrogen-bond candidates. The ASP OD1 contact has a donor–acceptor distance
+of only 2.468 Å and remains flagged. This annotation does not rescore the
+original local audit.
+
+**Linked structures.** `linked-local/results.json` separates local position
+estimates from parameterization. The held-out errors on 3RY6 NAG/O7 and
+1JST TPO/O1P and ATP/N6 were 0.033, 0.130 and 0.092 Å with unchanged
+surroundings. On **3RY6**, an explicitly separate local-heavy → legacy
+GLYCAM → source-name readback control rebuilt a 10,107-particle system. Use
+`linked-local/3RY6-NAG-O7/verified-source-names/accepted/`: `prepared.pdb`,
+`prepared.dat`, `templates.json` and `readback.json`. The templates map is
+necessary because multiple GLYCAM stereoisomers have the same bond graph.
+The control verifies 5,120 original atom lines, 4,987 additions, 10,274 bonds,
+33 declared links, identical per-atom nonbonded parameters to the GLYCAM
+reference, global chirality and rounded H geometry. It reports 24 discarded
+dangling CONECT records. This is not a public chemical-backend success or
+validation of dynamics. `scripts/chemical_reconstruction_glycam_readback.py`
+repeats the reconciliation from the masked source, heavy checkpoint and
+prepared GLYCAM parent-name view.
+
+**Outstanding physical states.** 1A3N's CCD explicitly marks HEM ambiguous.
+Independent local transfer from the other three hemes gives distances of
+0.049–0.074 Å to held-out O1A but does not choose Fe parameters. The installed
+Amber `contrib/heme` all-atom file is for a ligated state, its deoxy file is
+united-atom, and the Shahrokh set uses a proximal cysteine, unlike this
+deoxy His–Fe complex. No such file was substituted. On 1JST, legacy changes
+both TPO to THR and its saved topology has ATP–Mn template mismatches.
+The two Mn sites have only two and three **declared** donor atoms; a complete
+site model and linked TPO/ATP parameter assignment remain unverified. For
+1AKE, selecting altlocs and explicitly modeling A:215 AP5 as occupied exposes
+an observed PD–O3D length of 2.132 Å (CCD 1.610 Å) and phosphate stereochemistry
+conflicts. The local B:215 N6B estimate is within 0.117 Å; it does not fix
+the other molecule. Legacy now writes unique PDB-width ligand H names but
+still does not restore N6B. The 1ABE terminal anchor finding also remains;
+the observed CA–C is 1.728 Å, C–O 1.416 Å and CA–C–O 99.66°.
+These measurements were not edited to pass the terminal geometry gate.

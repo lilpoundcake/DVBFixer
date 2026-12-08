@@ -1,6 +1,7 @@
 """CCD-bound ligand stage for the private whole-file reconstruction driver."""
 import math
 from collections import Counter
+from itertools import combinations
 
 from scripts.chemical_reconstruction_carbonyl import local_terminal_atom
 
@@ -16,7 +17,31 @@ from dvbfixer.pdb_component_reconstruction import (
 )
 
 
-def retained_chloride(lines, atoms, group, component):
+def occupied_label(r, name):
+    return f"{r.chain_id}:{r.sequence_number}:{r.insertion_code}:{name}"
+
+
+def retained_phosphate(lines, atoms, group, component):
+    """A complete, isolated orthophosphate with the declared PO4(3-) graph."""
+    from dvbfixer.chemical_reconstruction.measurement import angle_degrees
+
+    oxygen = {"O1", "O2", "O3", "O4"}
+    expected = {"P": "P", **dict.fromkeys(oxygen, "O")}
+    if (component.ambiguous or component.formal_charge != -3 or component.component_id != "PO4"
+            or {a.name: a.element for a in component.atoms} != expected
+            or len(component.bonds) != 4 or {frozenset((b.atom1,b.atom2)) for b in component.bonds}
+            != {frozenset(("P", o)) for o in oxygen}):
+        raise ValueError("phosphate requires an explicit orthophosphate trianion CCD")
+    if (len(group) != 5 or {a.name:a.element for a in group} != expected
+            or any(a.alternate_location for a in group) or _external_links(lines, atoms, group)):
+        raise ValueError("orthophosphate retention requires all five isolated heavy atoms")
+    xyz = {a.name: a.position for a in group}
+    if (any(not 1.4 <= math.dist(xyz["P"],xyz[o]) <= 1.7 for o in oxygen)
+            or any(abs(angle_degrees(xyz[a],xyz["P"],xyz[b])-109.47)>12 for a,b in combinations(oxygen,2))):
+        raise ValueError("observed orthophosphate outside tetrahedral geometry")
+
+
+def retained_chloride(lines, atoms, group, component, *, occupied=False):
     """Admit only an observed isolated Cl-; never generate an ion position."""
     if (component.component_id != "CL" or component.formal_charge != -1 or component.bonds
         or component.ambiguous or [(a.name, a.element, a.formal_charge) for a in component.atoms]
@@ -24,8 +49,10 @@ def retained_chloride(lines, atoms, group, component):
         raise ValueError("chloride context requires a pinned single-atom Cl- dictionary")
     atom = group[0]
     label = f"{atom.chain_id}/CL{atom.sequence_number}{atom.insertion_code}"
+    occupancy = float(lines[atom.line_index][54:60])
+    occupancy_ok = 0 < occupancy < 1 if occupied else occupancy == 1
     if (len(group) != 1 or atom.name != "CL" or atom.element != "CL" or atom.alternate_location
-        or float(lines[atom.line_index][54:60]) != 1
+        or not occupancy_ok
         or lines[atom.line_index][78:80].strip() not in ("", "1-")):
         raise ValueError(f"{label}: chloride retention requires one full-occupancy unambiguous Cl-")
     if _external_links(lines, atoms, group):
@@ -58,7 +85,7 @@ def complete_isolated_bonds(lines, count, ids, edges):
     return "".join(rows).encode("ascii")
 
 
-def repair_ligands(source, authorities, decisions, *, local=False, retain_sulfate=False):
+def repair_ligands(source, authorities, decisions, *, local=False, retain_sulfate=False, occupied=()):
     _, atoms = _parse_source(source)
     targets = dict.fromkeys((_component_ref(a), a.residue_name) for a in atoms
                             if a.residue_name not in CANONICAL_HEAVY_ATOMS and a.residue_name != "HOH")
@@ -75,6 +102,9 @@ def repair_ligands(source, authorities, decisions, *, local=False, retain_sulfat
                 decisions.append(dict(method="sulfate-tetrahedron",**added))
             del targets[r, "SO4"]
     names = {name for _, name in targets}
+    unused = set(occupied) - {occupied_label(r, name) for r, name in targets}
+    if unused or len(set(occupied)) != len(occupied):
+        raise ValueError(f"unmatched or duplicate occupied-component declaration: {sorted(unused)}")
     if names != authorities.keys():
         raise ValueError(f"CCD declarations differ from input: missing {sorted(names-authorities.keys())}, "
                          f"unused {sorted(authorities.keys()-names)}")
@@ -82,8 +112,26 @@ def repair_ligands(source, authorities, decisions, *, local=False, retain_sulfat
         component = authorities[name]
         old_lines, old_atoms = _parse_source(source)
         selected = {a.serial: a for a in old_atoms if _component_ref(a) == r}
+        label = occupied_label(r, name)
+        present = label in occupied
+        if present:
+            partial = {a.name:float(old_lines[a.line_index][54:60]) for a in selected.values()
+                       if float(old_lines[a.line_index][54:60]) != 1}
+            values = set(partial.values())
+            if (len(values) != 1 or not 0 < next(iter(values)) < 1
+                    or any(a.alternate_location for a in selected.values())):
+                raise ValueError(f"{label}: occupied state requires one partial occupancy and no altlocs")
+            decisions.append(dict(method="declared-occupied-component", site=label, occupancy=values.pop(),
+                                  partially_occupied_atoms=sorted(partial)))
+        if name in {"CA", "ZN"}:
+            from scripts.chemical_reconstruction_metal import coordination
+
+            contacts = coordination(old_lines, old_atoms, list(selected.values()), component)
+            decisions.append(dict(method="nonbonded-coordination", site=label,
+                                  contacts=sorted(sorted(edge) for edge in contacts), ccd_sha256=component.provenance.sha256))
+            continue
         if name == "CL":
-            retained_chloride(old_lines, old_atoms, list(selected.values()), component)
+            retained_chloride(old_lines, old_atoms, list(selected.values()), component, occupied=present)
             decisions.append(dict(method="retain-isolated-chloride", chain=r.chain_id,
                                   number=r.sequence_number, icode=r.insertion_code,
                                   residue=name, ccd_sha256=component.provenance.sha256))
@@ -95,8 +143,12 @@ def repair_ligands(source, authorities, decisions, *, local=False, retain_sulfat
             if atom.element in {"H", "D"}:
                 raise ValueError(f"{site}: explicit ligand H/D")
             occupancy = float(old_lines[atom.line_index][54:60])
-            if occupancy != 1:
+            if occupancy != 1 and not present:
                 raise ValueError(f"{site}: partial occupancy {occupancy:.2f} (expected 1.00)")
+        if name == "PO4":
+            retained_phosphate(old_lines, old_atoms, list(selected.values()), component)
+            decisions.append(dict(method="retain-isolated-phosphate", site=label, ccd_sha256=component.provenance.sha256))
+            continue
         allowed = {frozenset((b.atom1, b.atom2)) for b in component.bonds}
         for line in old_lines:
             if line.startswith("CONECT"):

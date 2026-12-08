@@ -39,13 +39,14 @@ class FileOptions:
     clean_conect: bool = False
     free_c_ends: tuple = ()
     drop_water: bool = False
+    occupied: tuple = ()
 
 
 def reconstruct(path, directory, states, ccd=(), *, local_carbonyl=False, whole_protein_ph=None,
                 sulfate_prmtop=None, parametrize_sulfate=False, sidechain_only=False, mutations=(),
                 standardize=False, strip_heterogens=False, keep_water=False, single_gaps=False,
-                parametrize_ligands=False, clean_conect=False, free_c_ends=(), drop_water=False):
-    edits = FileOptions(tuple(mutations), standardize, strip_heterogens, keep_water, clean_conect, tuple(free_c_ends), drop_water)
+                parametrize_ligands=False, clean_conect=False, free_c_ends=(), drop_water=False, occupied=()):
+    edits = FileOptions(tuple(mutations), standardize, strip_heterogens, keep_water, clean_conect, tuple(free_c_ends), drop_water, tuple(occupied))
     if parametrize_ligands and (whole_protein_ph is None or not ccd):
         raise ValueError("ligand parameterization needs --ccd and --whole-protein-ph")
     if sulfate_prmtop and parametrize_sulfate:
@@ -103,7 +104,7 @@ def _whole_file(path, directory, states, ccd, local_carbonyl, ph, sulfate_prmtop
             from scripts.chemical_reconstruction_ligand_system import prepare_ligand_system
 
             source, upstream, templates, ligands = prepare_ligand_system(
-                source, upstream, ccd, directory/"ligand-parameterization")
+                source, upstream, ccd, directory/"ligand-parameterization", occupied=edits.occupied)
         report["pair"] = protonate(source, upstream, directory, ph, declared, report["whole_protein"], sulfate_prmtop,
                                    ligand_templates=templates, ligands=ligands,
                                    requested_variants=heavy.get("edits",{}).get("requested_variants"))
@@ -144,7 +145,7 @@ def _repair_file(path, directory, states, ccd, local_carbonyl, *, retain_sulfate
             report["edits"] = edits_report
             states = set(states) | {heavy_state(n) for n in mutation_states}
             if upstream:
-                damaged = {(r.chain_id, r.sequence_number, r.insertion_code): name for r, name in inventory(source)}
+                damaged = {(r.chain_id, r.sequence_number, r.insertion_code): heavy_state(name) for r, name in inventory(source)}
                 for label, variant in (upstream.variant_overrides or {}).items():
                     chain, number, ic = (label.split(":")+[""])[:3]
                     if damaged.get((chain, number, ic.strip()), variant) != variant:
@@ -187,7 +188,7 @@ def _repair_file(path, directory, states, ccd, local_carbonyl, *, retain_sulfate
             authorities[component_id] = load_ccd_component(Path(cif_path), component_id, expected_sha256=digest)
         report["ligands"] = []
         source, ligand_record = repair_ligands(source, authorities, report["ligands"], local=local_carbonyl,
-                                             retain_sulfate=retain_sulfate)
+                                             retain_sulfate=retain_sulfate, occupied=edits.occupied)
         if ligand_record.merge(backbone_record) != len(backbone_record.added_atoms):
             raise ValueError("overlapping backbone and ligand ownership")
         if not missing and not ligand_record.added_atoms and not report.get("edits") and not report.get("removed_conect"):
@@ -288,7 +289,7 @@ def main():
     parser.add_argument("--ccd", nargs=3, action="append", default=[], metavar=("ID", "CIF", "SHA256"),
                         help="local CCD authority for every instance of a ligand (repeatable)")
     parser.add_argument("--local-terminal", "--local-carbonyl", dest="local_carbonyl", action="store_true",
-                        help="try local CCD geometry for one carbonyl O or terminal alkyl methyl on rigid-fit refusal")
+                        help="try local CCD geometry for one carbonyl O, terminal methyl or bridging methylene on rigid-fit refusal")
     parser.add_argument("--sidechain-only", action="store_true",
                         help="build sidechain heavy atoms without assigning H at peptide boundaries")
     parser.add_argument("--whole-protein-ph", type=float, metavar="PH",
@@ -306,6 +307,7 @@ def main():
     parser.add_argument("--keep-water", action="store_true", help="retain waters when stripping heterogens")
     parser.add_argument("--drop-water", action="store_true", help="remove water without removing other heterogens")
     parser.add_argument("--clean-conect", action="store_true", help="drop and report whole dangling/empty CONECT records on the working copy")
+    parser.add_argument("--occupied-component", action="append", default=[], metavar="CHAIN:RESID:ICODE:CCD")
     parser.add_argument("--free-c-end", action="append", default=[], metavar="CHAIN:RESID[:ICODE]",
                         help="model an explicitly TER-terminated observed fragment with a free carboxylate even if SEQRES continues")
     args = parser.parse_args()
@@ -332,7 +334,8 @@ def main():
                          parametrize_sulfate=args.parametrize_sulfate, sidechain_only=args.sidechain_only,
                          mutations=args.mutate, standardize=args.standardize, strip_heterogens=args.strip_heterogens,
                          keep_water=args.keep_water, single_gaps=args.single_gaps,parametrize_ligands=args.parametrize_ligands,
-                         clean_conect=args.clean_conect, free_c_ends=args.free_c_end, drop_water=args.drop_water)
+                         clean_conect=args.clean_conect, free_c_ends=args.free_c_end, drop_water=args.drop_water,
+                         occupied=args.occupied_component)
     for entry in result.get("heavy_stage", result).get("backbone", []):
         if "anchor_warning" in entry:
             print("WARNING: " + entry["anchor_warning"], file=sys.stderr)

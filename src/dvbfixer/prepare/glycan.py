@@ -27,6 +27,7 @@ from __future__ import annotations
 from openmm.app import Modeller
 
 from dvbfixer.prepare.cli import GLYCOSYLATED_RESIDUES, SUGAR_RESNAMES
+from dvbfixer.prepare.hydrogen_names import allocate_h_name
 
 
 def find_glycosylated_atoms(input_path):
@@ -624,6 +625,7 @@ def add_heterogen_h_via_rdkit(topology, positions, output_pdb_path,
     for chain in topology.chains():
         new_chain = new_top.addChain(chain.id)
         for res in chain.residues():
+            used = {a.name for a in res.atoms()}
             new_res = new_top.addResidue(res.name, new_chain, res.id,
                                           res.insertionCode)
             for atom in res.atoms():
@@ -632,7 +634,7 @@ def add_heterogen_h_via_rdkit(topology, positions, output_pdb_path,
                 p = positions[atom.index]
                 new_pos_list.append(Vec3(p.x, p.y, p.z))
                 for (h_name, h_pos) in h_by_parent.get(atom.index, []):
-                    h_atom = new_top.addAtom(h_name, element.hydrogen, new_res)
+                    h_atom = new_top.addAtom(allocate_h_name(h_name, used), element.hydrogen, new_res)
                     # Bond new H to its parent — without this, the H has no
                     # CONECT record in output PDB; OpenBabel's proximityBonding
                     # may miss the bond if RDKit placed H >1.9 Å away, and the
@@ -998,6 +1000,7 @@ def add_heterogen_h_via_openbabel(topology, positions, verbose=False,
     for chain in topology.chains():
         new_chain = new_top.addChain(chain.id)
         for res in chain.residues():
+            used = {a.name for a in res.atoms()}
             new_res = new_top.addResidue(res.name, new_chain, res.id,
                                           res.insertionCode)
             for atom in res.atoms():
@@ -1006,7 +1009,7 @@ def add_heterogen_h_via_openbabel(topology, positions, verbose=False,
                 p = positions[atom.index]
                 new_pos_list.append(Vec3(p.x, p.y, p.z))
                 for (h_res, h_name, h_pos) in h_by_parent.get(atom.index, []):
-                    h_atom = new_top.addAtom(h_name, element.hydrogen, new_res)
+                    h_atom = new_top.addAtom(allocate_h_name(h_name, used), element.hydrogen, new_res)
                     # Bond new H to its parent — without this, downstream tools
                     # (such as OpenBabel proximity bonding) may
                     # miss the bond if RDKit placed H >1.9 Å from parent, and

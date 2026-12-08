@@ -38,7 +38,7 @@ def authority(name, state, chain, number, ic):
                          parent=carboxylate_parent(name) if name in SOURCES else None)
 
 
-def audit(path, name, state, site, generated, *, fixed_context=None):
+def audit(path, name, state, site, generated, *, fixed_context=None, contact_details=None):
     if not generated or any(len(p) != 3 or not all(math.isfinite(x) for x in p) for p in generated.values()):
         return ["empty-or-nonfinite-proposal"]
     fixed, elements, adj = topology(path)
@@ -81,6 +81,18 @@ def audit(path, name, state, site, generated, *, fixed_context=None):
             threshold = VDW_RADII_ANGSTROM[elements[atom]]+VDW_RADII_ANGSTROM[elements[other]]-.9
             if math.dist(xyz[atom], xyz[other]) <= threshold:
                 issues.add("severe-clash")
+                if contact_details is not None:
+                    row = dict(target=atom, partner=other, distance_A=math.dist(xyz[atom],xyz[other]),
+                               cutoff_A=threshold, directional_hbond_candidate=False)
+                    if elements[other] == "H" and elements[atom] == "O" and len(adj[other]) == 1:
+                        donor, = adj[other]
+                        if elements[donor] in {"N","O"}:
+                            angle = angle_degrees(xyz[donor],xyz[other],xyz[atom])
+                            distance = math.dist(xyz[donor],xyz[atom])
+                            row.update(donor=donor, dha_degrees=angle, da_distance_A=distance,
+                                       directional_hbond_candidate=(1.4<=row["distance_A"]<=2.6
+                                                                    and 2.5<=distance<=3.4 and angle>=120))
+                    contact_details.append(row)
     for n in ("N", "C", "SG"):
         k = (*site, n)
         for other in adj.get(k, ()):

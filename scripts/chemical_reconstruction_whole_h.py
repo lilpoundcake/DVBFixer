@@ -7,7 +7,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import numpy as np
-from openmm import unit
+from openmm import Vec3, unit
 from openmm.app import ForceField, Modeller, PDBFile
 from scripts.chemical_reconstruction_file_controls import atom_key, compose, inventory
 
@@ -94,6 +94,109 @@ def fit_generated_water(model, ff, fixed):
     return count
 
 
+def reorient_generated_water(model, affected, fixed):
+    """Try rigid rotations at fixed O for a clashing, fully generated water-H pair."""
+    from scipy.spatial.transform import Rotation
+
+    from dvbfixer.diagnose.geometry import VDW_RADII_ANGSTROM
+
+    atoms = list(model.topology.atoms())
+    xyz = np.array(model.positions.value_in_unit(unit.angstrom))
+
+    def clearance(points, neighbors, radii):
+        return np.min(np.linalg.norm(points[:, None, :] - neighbors, axis=2) - radii)
+
+    changed = 0
+    for r in model.topology.residues():
+        if r.name != "HOH":
+            continue
+        h = [a for a in r.atoms() if a.element.symbol == "H"]
+        if (
+            len(h) != 2
+            or not affected.intersection(key(a) for a in h)
+            or any(key(a) in fixed for a in h)
+        ):
+            continue
+        center = xyz[next(a.index for a in r.atoms() if a.name == "O")]
+        near = [a for a in atoms if a.residue != r and math.dist(center, xyz[a.index]) < 5.0]
+        neighbors = xyz[[a.index for a in near]]
+        radii = [VDW_RADII_ANGSTROM.get(a.element.symbol.upper(), 1.7) for a in near]
+        indices = [a.index for a in h]
+        offsets = xyz[indices] - center
+
+        best, score = xyz[indices], clearance(xyz[indices], neighbors, radii)
+        for rotation in Rotation.create_group("I"):
+            candidate = np.round(center + rotation.apply(offsets), 3)
+            value = clearance(candidate, neighbors, radii)
+            if value > score + 0.001:
+                best, score = candidate, value
+        if not np.array_equal(best, xyz[indices]):
+            for i, point in zip(indices, best, strict=True):
+                model.positions[i] = Vec3(*point) * unit.angstrom
+                xyz[i] = point
+            changed += 1
+    return changed
+
+
+def reorient_generated_hydroxyl(model, findings, fixed):
+    """Scan only the C–O rotor at a clashing new alcohol hydrogen."""
+    from collections import defaultdict
+
+    from scipy.spatial.transform import Rotation
+
+    from dvbfixer.diagnose.geometry import VDW_RADII_ANGSTROM
+
+    affected = {(a.chain, a.resid, a.icode, a.atom) for m in findings for a in m.atoms}
+    adjacent = defaultdict(set)
+    for a, b in model.topology.bonds():
+        adjacent[a].add(b)
+        adjacent[b].add(a)
+    xyz = np.array(model.positions.value_in_unit(unit.angstrom))
+    changed = 0
+    for h in model.topology.atoms():
+        if (
+            h.element.symbol != "H"
+            or key(h) not in affected
+            or key(h) in fixed
+            or len(adjacent[h]) != 1
+        ):
+            continue
+        (o,) = adjacent[h]
+        if (
+            o.element.symbol != "O"
+            or len(adjacent[o]) != 2
+            or o.residue.name not in {"SER", "THR", "TYR"}
+        ):
+            continue
+        (c,) = adjacent[o] - {h}
+        axis = xyz[o.index] - xyz[c.index]
+        axis /= np.linalg.norm(axis)
+        exempt = {h, o, c} | adjacent[c]
+        neighbors = [
+            a
+            for a in model.topology.atoms()
+            if a not in exempt and math.dist(xyz[a.index], xyz[o.index]) < 5.0
+        ]
+        if not neighbors:
+            continue
+        pts = xyz[[a.index for a in neighbors]]
+        radii = [VDW_RADII_ANGSTROM.get(a.element.symbol.upper(), 1.7) for a in neighbors]
+        candidates = np.round(
+            xyz[o.index]
+            + Rotation.from_rotvec(np.radians(np.arange(360))[:, None] * axis).apply(
+                xyz[h.index] - xyz[o.index]
+            ),
+            3,
+        )
+        scores = np.min(np.linalg.norm(candidates[:, None, :] - pts, axis=2) - radii, axis=1)
+        i = int(np.argmax(scores))
+        if scores[i] > scores[0] + 0.001:
+            xyz[h.index] = candidates[i]
+            model.positions[h.index] = Vec3(*candidates[i]) * unit.angstrom
+            changed += 1
+    return changed
+
+
 def protonate(source, upstream, directory, ph, declared, report, sulfate_prmtop=None, *, ligand_templates=None,
               ligands=None, requested_variants=None):
     if not math.isfinite(ph) or not 0 <= ph <= 14:
@@ -137,10 +240,17 @@ def protonate(source, upstream, directory, ph, declared, report, sulfate_prmtop=
         if broken:
             report["invalid_peptide_bonds"] = sorted(broken)
             raise ValueError(f"{len(broken)} OpenMM peptide bonds incompatible with observed coordinates")
+        coordination = set()
+        metal_sites = {site for site, (name, _, _) in ligands.items() if name in {"ZN", "CA"}}
         for link in parse_declared_links(lines, atoms):
             edge = frozenset((a.component.chain_id, a.component.sequence_number, a.component.insertion_code, a.name)
                              for a in (link.left, link.right))
             edge = frozenset(aliases.get(k, k) for k in edge)
+            if any(k[:3] in metal_sites for k in edge):
+                if edge in base_bonds:
+                    raise ValueError("nonbonded ion has a covalent topology edge")
+                coordination.add(edge)
+                continue
             if edge not in base_bonds:
                 raise ValueError(f"{link.record} absent from OpenMM topology: {edge}")
         ss = [b for b in base_bonds if all(n[-1] == "SG" for n in b)]
@@ -175,34 +285,85 @@ def protonate(source, upstream, directory, ph, declared, report, sulfate_prmtop=
     ff = ForceField(*XML, *(StringIO(xml) for xml in supplements.values()))
     model = Modeller(pdb.topology, pdb.positions)
     model.addHydrogens(ff, pH=min(ph, 9.99), variants=build_variants_list(model.topology, variants))
+    fit_generated_water(model, ff, fixed)
     repair_misplaced_hydrogens(model.topology, model.positions)
     fix_lyn_hz_naming(model.topology, variants)
     report["waters_fit_to_tip3p"] = fit_generated_water(model, ff, fixed)
     if ligands:
         from openmm import Context, LocalEnergyMinimizer, Platform, VerletIntegrator
         from scripts.chemical_reconstruction_ligand_system import ligand_clashes
+        from scripts.chemical_reconstruction_metal import chelate_contacts
 
-        clashes = ligand_clashes(model.topology,model.positions,ligands)
-        report["ligand_contacts_before_relax"] = [dict(overlap=m.value,atoms=[a.to_dict() for a in m.atoms]) for m in clashes]
+        chelates = (
+            chelate_contacts(model.topology, coordination, model.positions)
+            if coordination
+            else set()
+        )
+        report["bidentate_carboxylate_contacts"] = sorted(sorted(pair) for pair in chelates)
+        clashes = ligand_clashes(model.topology, model.positions, ligands, coordination | chelates)
+        report["ligand_contacts_before_relax"] = [
+            dict(overlap=m.value, atoms=[a.to_dict() for a in m.atoms]) for m in clashes
+        ]
         if clashes:
-            # Relax only new protein H at offending contacts. Observed atoms,
-            # CCD ligand geometry and fitted rigid-water triangles stay fixed.
-            affected = {(a.chain,a.resid,a.icode,a.atom) for m in clashes for a in m.atoms}-fixed.keys()
-            local = ff.createSystem(model.topology,rigidWater=False,constraints=None)
+            affected = {(a.chain, a.resid, a.icode, a.atom) for m in clashes for a in m.atoms}
+            report["reoriented_generated_waters"] = reorient_generated_water(model, affected, fixed)
+            clashes = ligand_clashes(
+                model.topology, model.positions, ligands, coordination | chelates
+            )
+        from scipy.spatial import cKDTree
+
+        model_atoms = list(model.topology.atoms())
+        xyz = np.round(model.positions.value_in_unit(unit.angstrom), 3)
+        affected = {(a.chain, a.resid, a.icode, a.atom) for m in clashes for a in m.atoms}
+        for i, j in cKDTree(xyz).query_pairs(0.70):
+            if model_atoms[i].residue != model_atoms[j].residue:
+                affected.update((key(model_atoms[i]), key(model_atoms[j])))
+        affected.update(
+            key(f.h_atom) for f in detect_misplaced_hydrogens(model.topology, model.positions)
+        )
+        affected -= fixed.keys()
+        if affected:
+            local = ff.createSystem(model.topology, rigidWater=False, constraints=None)
             mobile = []
             for a in model.topology.atoms():
-                if key(a) in affected and a.element.symbol=="H" and a.residue.name!="HOH":
+                if key(a) in affected and a.element.symbol == "H" and a.residue.name != "HOH":
                     mobile.append(a.index)
                 else:
-                    local.setParticleMass(a.index,0)
+                    local.setParticleMass(a.index, 0)
             if mobile:
-                context = Context(local,VerletIntegrator(.001),Platform.getPlatformByName("Reference"))
+                context = Context(
+                    local, VerletIntegrator(0.001), Platform.getPlatformByName("Reference")
+                )
                 context.setPositions(model.positions)
-                LocalEnergyMinimizer.minimize(context,maxIterations=200)
+                LocalEnergyMinimizer.minimize(context, maxIterations=200)
                 relaxed = context.getState(getPositions=True).getPositions()
                 for i in mobile:
                     model.positions[i] = relaxed[i]
                 report["relaxed_generated_hydrogens"] = len(mobile)
+        remaining = ligand_clashes(
+            model.topology, model.positions, ligands, coordination | chelates
+        )
+        if remaining:
+            report["reoriented_generated_hydroxyls"] = reorient_generated_hydroxyl(
+                model, remaining, fixed
+            )
+    # Test the actual PDB grid after the local H relaxation. A marginal
+    # sibling separation can cross the cutoff on serialization.
+    for atom in model.topology.atoms():
+        if key(atom) not in fixed:
+            p = model.positions[atom.index].value_in_unit(unit.angstrom)
+            model.positions[atom.index] = Vec3(*(round(v, 3) for v in p)) * unit.angstrom
+    report["rounded_h_repairs"] = repair_misplaced_hydrogens(model.topology, model.positions)
+    if ligands:
+        final_xyz = np.round(model.positions.value_in_unit(unit.angstrom), 3)
+        affected = {
+            key(model_atoms[k])
+            for i, j in cKDTree(final_xyz).query_pairs(0.70)
+            if model_atoms[i].residue != model_atoms[j].residue
+            for k in (i, j)
+        }
+        if affected:
+            report["rounded_water_rotations"] = reorient_generated_water(model, affected, fixed)
     positions = model.positions.value_in_unit(unit.angstrom)
     generated = []
     seen = set()
@@ -250,7 +411,42 @@ def protonate(source, upstream, directory, ph, declared, report, sulfate_prmtop=
         if ligands:
             from scripts.chemical_reconstruction_ligand_system import verify_ligands
 
-            report["verified_ligands"] = verify_ligands(system,final.topology,final.positions,ligands)
+            report["verified_ligands"] = verify_ligands(
+                system, final.topology, final.positions, ligands, coordination | chelates
+            )
+            if coordination:
+                saved_lines, saved_atoms = _parse_source(path.read_bytes())
+                links = parse_declared_links(saved_lines, saved_atoms)
+                saved = {
+                    frozenset(
+                        (
+                            r.component.chain_id,
+                            r.component.sequence_number,
+                            r.component.insertion_code,
+                            r.name,
+                        )
+                        for r in (link.left, link.right)
+                    )
+                    for link in links
+                }
+                if not coordination <= saved:
+                    raise ValueError("saved ion coordination LINK missing")
+                indices = {key(a): a for a in final.topology.atoms()}
+                xyz = final.positions.value_in_unit(unit.angstrom)
+                for edge in coordination:
+                    (donor,) = (indices[k] for k in edge if k[:3] not in metal_sites)
+                    if donor.element.symbol == "N" and any(
+                        donor in pair and any(a.element.symbol == "H" for a in pair)
+                        for pair in final.topology.bonds()
+                    ):
+                        raise ValueError("metal-coordinating nitrogen is protonated")
+                report["nonbonded_coordination"] = [
+                    dict(
+                        atoms=sorted(edge),
+                        distance_A=math.dist(*(xyz[indices[k].index] for k in edge)),
+                    )
+                    for edge in sorted(coordination, key=sorted)
+                ]
             report["supplemental_forcefields"] = list(supplements)
         report["direct_system_particles"] = system.getNumParticles()
         findings = detect_misplaced_hydrogens(final.topology, final.positions)

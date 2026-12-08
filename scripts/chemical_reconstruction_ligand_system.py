@@ -8,7 +8,11 @@ from xml.etree import ElementTree as ET
 import numpy as np
 from openmm import NonbondedForce, unit
 from rdkit import Chem
-from scripts.chemical_reconstruction_ligand_file import complete_isolated_bonds, retained_chloride
+from scripts.chemical_reconstruction_ligand_file import (
+    complete_isolated_bonds,
+    occupied_label,
+    retained_chloride,
+)
 
 from dvbfixer.ccd import ccd_to_all_atom_graph, load_ccd_component
 from dvbfixer.chemical_reconstruction.ccd_authority import _molecule, verify_cip
@@ -119,6 +123,11 @@ def parameterize(graph, points, directory):
 
     directory.mkdir()
     mol = _molecule(graph, points)
+    reference = _molecule(graph, {atom.name: atom.ideal_position for atom in graph.atoms})
+    for model in (mol, reference):
+        Chem.AssignStereochemistryFrom3D(model)
+    if any(b.GetStereo() != r.GetStereo() for b, r in zip(mol.GetBonds(), reference.GetBonds(), strict=True)):
+        raise ValueError("observed ligand double-bond geometry conflicts with the CCD")
     path = directory / "ligand.sdf"
     Chem.MolToMolFile(mol, str(path))
     molecule = Molecule.from_rdkit(mol, hydrogens_are_explicit=True)
@@ -134,6 +143,11 @@ def parameterize(graph, points, directory):
         or abs(charges.sum() - graph.net_charge) > 1e-4
     ):
         raise ValueError("RESP charge inventory mismatch")
+    # OpenMM matches residues by graph isomorphism, not atom names. Give
+    # symmetry-equivalent atoms the same RESP charge before template export.
+    ranks = np.array(Chem.CanonicalRankAtoms(mol, breakTies=False, includeChirality=True))
+    for rank in set(ranks):
+        charges[ranks == rank] = charges[ranks == rank].mean()
     molecule.partial_charges = charges * offunit.elementary_charge
     gen = GAFFTemplateGenerator(forcefield="gaff-2.11")
     root = ET.fromstring(gen.generate_residue_template(molecule))
@@ -153,7 +167,7 @@ def parameterize(graph, points, directory):
     return ET.tostring(root, encoding="unicode"), Path(gen.gaff_xml_filename).read_text(), by_name
 
 
-def prepare_ligand_system(source, prior, declarations, directory):
+def prepare_ligand_system(source, prior, declarations, directory, *, occupied=()):
     directory.mkdir()
     templates, expected = {}, {}
     record = prior or DatRecord()
@@ -165,12 +179,25 @@ def prepare_ligand_system(source, prior, declarations, directory):
         )
         if not groups:
             raise ValueError("declared ligand absent from heavy checkpoint")
+        if name in {"ZN", "CA"}:
+            from scripts.chemical_reconstruction_metal import coordination
+
+            for k in groups:
+                coordination(lines, atoms, [a for a in atoms if _component_ref(a) == k], component)
+                expected[k.chain_id, k.sequence_number, k.insertion_code] = (name, {name: 2.}, set())
+            continue
         if name == "CL":
             for k in groups:
-                retained_chloride(lines, atoms, [a for a in atoms if _component_ref(a) == k], component)
+                retained_chloride(lines, atoms, [a for a in atoms if _component_ref(a) == k], component,
+                                  occupied=occupied_label(k, name) in occupied)
                 expected[k.chain_id, k.sequence_number, k.insertion_code] = (name, {"CL": -1.}, set())
             continue  # The loaded Amber water/ion XML already contains Cl-.
-        if component.provisional_class != "A":
+        if name == "PO4":
+            from scripts.chemical_reconstruction_ligand_file import retained_phosphate
+
+            for k in groups:
+                retained_phosphate(lines, atoms, [a for a in atoms if _component_ref(a) == k], component)
+        elif component.provisional_class != "A":
             raise ValueError("generic ligand parameters require isolated CCD Class A")
         graph = ccd_to_all_atom_graph(component)
         for i, k in enumerate(groups):
@@ -192,13 +219,14 @@ def prepare_ligand_system(source, prior, declarations, directory):
     return source, record, templates, expected
 
 
-def ligand_clashes(topology, positions, expected):
+def ligand_clashes(topology, positions, expected, coordination=()):
     from dvbfixer.diagnose.steric import steric_overlap_measurements_python
     return [m for m in steric_overlap_measurements_python(topology,positions,include_water=True)
-            if m.value>=.9 and any((a.chain,a.resid,a.icode) in expected for a in m.atoms)]
+            if m.value>=.9 and any((a.chain,a.resid,a.icode) in expected for a in m.atoms)
+            and frozenset((a.chain,a.resid,a.icode,a.atom) for a in m.atoms) not in coordination]
 
 
-def verify_ligands(system, topology, positions, expected):
+def verify_ligands(system, topology, positions, expected, coordination=()):
     force = next(f for f in system.getForces() if isinstance(f, NonbondedForce))
     seen = set()
     for r in topology.residues():
@@ -214,12 +242,16 @@ def verify_ligands(system, topology, positions, expected):
         ):
             raise ValueError(f"{key}: on-disk ligand graph mismatch")
         for a in r.atoms():
-            q = force.getParticleParameters(a.index)[0].value_in_unit(unit.elementary_charge)
+            charge, sigma, epsilon = force.getParticleParameters(a.index)
+            q = charge.value_in_unit(unit.elementary_charge)
             if not math.isclose(q, charges[a.name], abs_tol=1e-6):
                 raise ValueError(f"{key}/{a.name}: on-disk ligand charge mismatch")
+            if name in {"ZN", "CA", "CL"} and not (sigma.value_in_unit(unit.nanometer) > 0
+                                                   and epsilon.value_in_unit(unit.kilojoule_per_mole) > 0):
+                raise ValueError(f"{key}: ion lacks nonbonded size or well depth")
         seen.add(key)
     if seen != expected.keys():
         raise ValueError("missing parameterized ligand")
-    for measurement in ligand_clashes(topology,positions,expected):
+    for measurement in ligand_clashes(topology,positions,expected,coordination):
         raise ValueError(f"on-disk ligand severe clash: {measurement.atoms}, overlap {measurement.value:.3f} Å")
     return len(seen)

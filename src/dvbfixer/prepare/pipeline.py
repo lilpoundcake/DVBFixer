@@ -1157,7 +1157,9 @@ def main(argv=None):
         return _main_tleap_reduce_backend(args, input_path, output_path,
                                            dat_path)
 
+    from dvbfixer.prepare.coordination import metal_links, restore_metal_links
     from dvbfixer.prepare.ligand_inventory import load_inventory_authorities, report_inventory
+    coordination = metal_links(input_path) if args.keep_heterogens else []
     inventory = None
     if args.keep_heterogens:
         try:
@@ -1574,6 +1576,7 @@ def main(argv=None):
     # Clean up the deletion-cleaned temp file (if one was created)
     if inventory is not None:
         report_inventory(output_path, *inventory)
+    restore_metal_links(output_path, coordination)
 
     if deletion_path != Path(args.input).resolve() and deletion_path != Path(args.input):
         try:

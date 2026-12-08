@@ -5,6 +5,8 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Any
 
+from dvbfixer.prepare.hydrogen_names import allocate_h_name
+
 
 class SmilesPreparationError(ValueError):
     """A supplied ligand SMILES cannot be applied safely to the PDB graph."""
@@ -330,11 +332,7 @@ def add_hydrogens_from_smiles(topology: Any, positions: Any,
                     base = "H"
                 for ordinal, h_pos in enumerate(h_positions, 1):
                     candidate = base if ordinal == 1 else f"{base}{ordinal}"
-                    suffix = ordinal
-                    while candidate in used_names:
-                        suffix += 1
-                        candidate = f"{base}{suffix}"
-                    used_names.add(candidate)
+                    candidate = allocate_h_name(candidate, used_names)
                     h_atom = new_top.addAtom(candidate, element.hydrogen, new_residue)
                     new_positions.append(Vec3(*h_pos))
                     new_h_bonds.append((new_atom, h_atom))

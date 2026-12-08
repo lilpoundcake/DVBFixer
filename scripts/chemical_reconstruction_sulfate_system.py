@@ -53,20 +53,57 @@ def repair_sulfate_oxygen(source, identity):
     if any(abs(angle_degrees(points[a],points["S"],points[b])-109.47)>12
            for a,b in combinations(sorted(points.keys()-{"S"}),2)):
         raise ValueError("invalid sulfate tetrahedral angles")
+    shell = []
     for atom in atoms:
         if atom in group:
             continue
         cutoff = 1.52 + VDW_RADII_ANGSTROM.get(atom.element, 1.7) - .9
-        distance = math.dist(atom.position, p)
-        if distance <= cutoff:
-            raise ValueError(f"rebuilt sulfate {oxygen} clashes with retained context: "
-                             f"{atom.chain_id}/{atom.residue_name}{atom.sequence_number}"
-                             f"{atom.insertion_code}/{atom.name} at {distance:.3f} Å "
-                             f"(minimum {cutoff:.3f} Å)")
-    result = insert_atoms(lines,atoms,group,{oxygen:p})
+        if math.dist(atom.position, points["S"]) <= max(lengths) + cutoff + .01:
+            shell.append((atom,cutoff))
+    blockers = [(a,cut) for a,cut in shell if math.dist(a.position,p) <= cut]
+    if blockers:
+        # Search the permitted tetrahedral angles at the observed mean S–O
+        # length. Rank by geometry, never by the deleted atom's position.
+        axial = direction / np.linalg.norm(direction)
+        first = np.cross(axial, offsets[0])
+        first /= np.linalg.norm(first)
+        second = np.cross(axial, first)
+        phi = np.radians(np.arange(360))
+        plane = np.cos(phi)[:, None] * first + np.sin(phi)[:, None] * second
+        unit_offsets = offsets / lengths[:, None]
+        best = None
+        for tilt in np.radians(np.arange(0.25, 25.25, 0.25)):
+            candidates = np.round(
+                points["S"] + lengths.mean() * (np.cos(tilt) * axial + np.sin(tilt) * plane), 3
+            )
+            unit = candidates - points["S"]
+            unit /= np.linalg.norm(unit, axis=1)[:, None]
+            deviations = np.max(
+                np.abs(np.degrees(np.arccos(np.clip(unit @ unit_offsets.T, -1, 1))) - 109.47),
+                axis=1,
+            )
+            feasible = deviations <= 12
+            for a, cut in shell:
+                feasible &= np.linalg.norm(candidates - a.position, axis=1) > cut
+            for i in np.flatnonzero(feasible):
+                rank = (deviations[i], tilt, tuple(candidates[i]))
+                if best is None or rank < best:
+                    best = rank
+        if best is None:
+            atom, cutoff = blockers[0]
+            raise ValueError(
+                f"rebuilt sulfate {oxygen} clashes with retained context: "
+                f"{atom.chain_id}/{atom.residue_name}{atom.sequence_number}"
+                f"{atom.insertion_code}/{atom.name} at {math.dist(atom.position, p):.3f} Å "
+                f"(minimum {cutoff:.3f} Å)"
+            )
+        p = best[-1]
+    result = insert_atoms(lines, atoms, group, {oxygen: p})
     rows, completed = _parse_source(result)
-    ids = {a.name:a.serial for a in completed if _component_ref(a)==identity}
-    result = complete_isolated_bonds(rows,len(completed),ids,[("S",n) for n in points if n!="S"])
+    ids = {a.name: a.serial for a in completed if _component_ref(a) == identity}
+    result = complete_isolated_bonds(
+        rows, len(completed), ids, [("S", n) for n in points if n != "S"]
+    )
     return result,dict(chain=identity.chain_id,resid=identity.sequence_number,
         icode=identity.insertion_code,resname="SO4",atom=oxygen,element="O")
 
