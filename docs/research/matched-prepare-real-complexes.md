@@ -327,3 +327,43 @@ Its printed deoxy PREPI jumps from dummy atom 3 to Fe 19, which references
 16, 14 and 12; it is not an immediately loadable residue definition. No
 unverified reconstruction of those rows or production parameter files
 were included.
+
+### 1JST: deposited ATP, explicit charged-state whole-system control
+
+[Russo et al.](https://doi.org/10.1038/nsb0896-696) describe ATPγS. The
+[deposition](https://doi.org/10.2210/pdb1JST/pdb) and both enrolled ATP
+instances contain oxygen, not sulfur, at the terminal phosphate. This
+control models the deposited coordinates with ATP⁴⁻, peptide TPO²⁻ and
+nonbonded Mn²⁺. It neither identifies the experimental sulfur position nor
+uses the neutral isolated ATP/TPO microspecies in the pinned CCDs.
+
+| Input | Unchanged source atom lines | Added atoms | Target geometry after PDB rounding |
+|---|---:|---:|---|
+| Native | 9,134 | 9,338 H | No heavy atoms added |
+| A:160 TPO/O1P | 9,133 | O1P + 9,338 H | P–O1P 1.480 Å; maximum local CCD angle error 4.39° |
+| A:300 ATP/N6 | 9,133 | N6 + 9,338 H | C6–N6 1.383 Å; maximum local CCD angle error 0.09° |
+
+The private builds used ff19SB, phosaa19SB, TIP3P with Li/Merz 12–6 Mn²⁺,
+and the all-atom GAFF2/AM1-BCC ATP files from AmberTools' `dat/SIRAH/AAparams`
+(designed for backmapping). LEaP assigned standard protein protonation by
+its templates; these are not PROPKA/Reduce public `prepare` runs. The ATP
+template charges actually sum to −3.999 e, TPO to −2 and Mn to +2. No
+ion-specific bonded term, donor restraint, added water or minimization was
+used. Each saved PDB with its PRMTOP and particle-index-to-PDB-serial map
+gave the **same serialized OpenMM System** with 18,472 particles. Each `.dat`
+matched the newly present atoms exactly. The four peptide links across TPO
+are covalent, the five declared Mn contacts retain their source distances,
+and all three candidates passed D-Cα, misplaced-H, inter-residue <0.70 Å
+and finite initial CPU energy checks.
+
+The PDB alone is not the parameter topology: its retained CONECT records
+cause OpenMM's PDB reader to add three Mn–ATP edges absent from the PRMTOP.
+The [per-case readback](1jst-deposited-atp-readback.json) includes these
+edges, charges, distances, source/parameter hashes and independent output
+digests. Within 3 Å of Mn, A has Asn132 OD1, ATP O2A and an undeclared
+Asp145 OD2 at 2.879 Å; C has Asn132 OD1 and ATP O2G/O5′. Even with crystal
+symmetry, the closest modeled waters are 6.666 and 6.985 Å away. No complete
+solvation shell or Mn–ATP dynamics was validated. These are three
+whole-system **explicit-state controls**; the original 4/13 public count
+is unchanged. Local files, LEaP input, validation script and full logs:
+`tmp/chemical-reconstruction-cycle-solver-v1/jst-native-state-01/`.

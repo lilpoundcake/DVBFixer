@@ -1,0 +1,747 @@
+{
+  "purpose": "Private deposited-ATP model, not experimental ATP-gamma-S or public prepare",
+  "deposition_sha256": "b5d4edeec75fa2d180b6161bcc819607226492535b00c715de12d2e4485d14a1",
+  "inputs": {
+    "SIRAH/AAparams/ATP.lib": "5da96bd9277aac3b7e8cd4d9f2b0cb6e206e7b0c06a0fe9627c53e4d84fca367",
+    "SIRAH/AAparams/ATP.frcmod": "ed31e49aa3f72cec6fd4b67d56499d843ae63e9ee2daf5ad220768572b4247b2",
+    "leap/lib/phosaa19SB.lib": "f9d005804d916465197349d4e1ba1860da24707d1530f171adfd2ffdd6efe108",
+    "leap/parm/frcmod.phosaa19SB": "4402307fa22ad50a8c3ee42245db1d90beb8d989666f713f825a2d1a07e91d4d",
+    "leap/parm/frcmod.ions234lm_126_tip3p": "4252f496d5462dc84ddfae7ef8e941bf8c927584201284be3ccae178ebab08d3",
+    "leap/parm/gaff2.dat": "2244b58627a85693776d12a0155a292f72b65b4398a03b87958136ad7460c67f"
+  },
+  "coordination": {
+    "A": {
+      "near": [
+        [
+          "A 132",
+          "ASN",
+          "OD1",
+          2.277,
+          "x,y,z"
+        ],
+        [
+          "A 145",
+          "ASP",
+          "OD2",
+          2.879,
+          "x,y,z"
+        ],
+        [
+          "A 300",
+          "ATP",
+          "O2A",
+          2.481,
+          "x,y,z"
+        ]
+      ],
+      "nearest_water": [
+        "A 329",
+        "HOH",
+        "O",
+        6.666,
+        "x,y,z"
+      ]
+    },
+    "C": {
+      "near": [
+        [
+          "C 132",
+          "ASN",
+          "OD1",
+          2.229,
+          "x,y,z"
+        ],
+        [
+          "C 300",
+          "ATP",
+          "O2G",
+          2.434,
+          "x,y,z"
+        ],
+        [
+          "C 300",
+          "ATP",
+          "O5'",
+          2.517,
+          "x,y,z"
+        ]
+      ],
+      "nearest_water": [
+        "C 315",
+        "HOH",
+        "O",
+        6.985,
+        "x,y,z"
+      ]
+    }
+  },
+  "cases": {
+    "native": {
+      "input_sha256": "dd1c655f65e82ebfbe73d25c4b2023d5bf168d3c868389d756386082ad8fcde4",
+      "particles": 18472,
+      "observations": 9134,
+      "additions": 9338,
+      "chemistry": {
+        "('A', '160', '')": {
+          "name": "TPO",
+          "charge": -1.9999999958841637
+        },
+        "('C', '160', '')": {
+          "name": "TPO",
+          "charge": -1.9999999958841637
+        },
+        "('A', '299', '')": {
+          "name": "MN",
+          "charge": 2.0,
+          "sigma_nm": 0.2506988992528195,
+          "epsilon_kJ_mol": 0.07057194657130075
+        },
+        "('A', '300', '')": {
+          "name": "ATP",
+          "charge": -3.998999993963441
+        },
+        "('C', '299', '')": {
+          "name": "MN",
+          "charge": 2.0,
+          "sigma_nm": 0.2506988992528195,
+          "epsilon_kJ_mol": 0.07057194657130075
+        },
+        "('C', '300', '')": {
+          "name": "ATP",
+          "charge": -3.998999993963441
+        }
+      },
+      "links": [
+        {
+          "left": [
+            "A",
+            "159",
+            "",
+            "C"
+          ],
+          "right": [
+            "A",
+            "160",
+            "",
+            "N"
+          ],
+          "bonded": true,
+          "distance": 1.3185878810303109
+        },
+        {
+          "left": [
+            "A",
+            "160",
+            "",
+            "C"
+          ],
+          "right": [
+            "A",
+            "161",
+            "",
+            "N"
+          ],
+          "bonded": true,
+          "distance": 1.3290184347856064
+        },
+        {
+          "left": [
+            "C",
+            "159",
+            "",
+            "C"
+          ],
+          "right": [
+            "C",
+            "160",
+            "",
+            "N"
+          ],
+          "bonded": true,
+          "distance": 1.3240502256334452
+        },
+        {
+          "left": [
+            "C",
+            "160",
+            "",
+            "C"
+          ],
+          "right": [
+            "C",
+            "161",
+            "",
+            "N"
+          ],
+          "bonded": true,
+          "distance": 1.3355976190454975
+        },
+        {
+          "left": [
+            "A",
+            "132",
+            "",
+            "OD1"
+          ],
+          "right": [
+            "A",
+            "299",
+            "",
+            "MN"
+          ],
+          "bonded": false,
+          "distance": 2.2770566527866483
+        },
+        {
+          "left": [
+            "A",
+            "299",
+            "",
+            "MN"
+          ],
+          "right": [
+            "A",
+            "300",
+            "",
+            "O2A"
+          ],
+          "bonded": false,
+          "distance": 2.480880085776021
+        },
+        {
+          "left": [
+            "C",
+            "132",
+            "",
+            "OD1"
+          ],
+          "right": [
+            "C",
+            "299",
+            "",
+            "MN"
+          ],
+          "bonded": false,
+          "distance": 2.2294640611590912
+        },
+        {
+          "left": [
+            "C",
+            "299",
+            "",
+            "MN"
+          ],
+          "right": [
+            "C",
+            "300",
+            "",
+            "O2G"
+          ],
+          "bonded": false,
+          "distance": 2.4344334043058256
+        },
+        {
+          "left": [
+            "C",
+            "299",
+            "",
+            "MN"
+          ],
+          "right": [
+            "C",
+            "300",
+            "",
+            "O5'"
+          ],
+          "bonded": false,
+          "distance": 2.516543264082698
+        }
+      ],
+      "D": 0,
+      "misplaced_H": 0,
+      "energy_kJ_mol": -46923.102360699675,
+      "removed_metadata": 0,
+      "inter_residue_under_0_70": [],
+      "system_sha256": "7147717236d6f60e9eb8f6698320591539b7dfcc5c25d31c568b2aa1fb883f82",
+      "pdb_extra": [
+        [
+          8977,
+          8988
+        ],
+        [
+          9009,
+          9012
+        ],
+        [
+          9009,
+          9022
+        ]
+      ],
+      "pdb_missing": 0,
+      "files": {
+        "candidate.pdb": "8f010220e6650615867a335f90f534621decb6d807f5b19e5bf70e585d5c6ece",
+        "candidate.dat": "ad4aa447d710c7ccb1e7f91e408cacadb8e5b3050ddbb8c58c51272426ee5cb1",
+        "index-to-serial.json": "7b8ae025e638c3630a28c55ce9b2c863c3abe30d94cd6d5d2a20f028391cf2e0",
+        "system.prmtop": "1f20208f60735740dc7bfd40b31c93b2ea5074d1fec50c2c87bb1d78d567f3e9"
+      },
+      "bond_differences_gt_0_15A_vs_neutral_CCD": [
+        {
+          "chain": "C",
+          "name": "ATP",
+          "bond": [
+            "PA",
+            "O2A"
+          ],
+          "observed_A": 1.45,
+          "neutral_CCD_A": 1.61
+        }
+      ]
+    },
+    "1JST-TPO-O1P": {
+      "input_sha256": "8d2181b185cb813f0ae1dfadb4f144dc44403d6b75df885998e4154532dc385f",
+      "particles": 18472,
+      "observations": 9133,
+      "additions": 9339,
+      "chemistry": {
+        "('A', '160', '')": {
+          "name": "TPO",
+          "charge": -1.9999999958841637
+        },
+        "('C', '160', '')": {
+          "name": "TPO",
+          "charge": -1.9999999958841637
+        },
+        "('A', '299', '')": {
+          "name": "MN",
+          "charge": 2.0,
+          "sigma_nm": 0.2506988992528195,
+          "epsilon_kJ_mol": 0.07057194657130075
+        },
+        "('A', '300', '')": {
+          "name": "ATP",
+          "charge": -3.998999993963441
+        },
+        "('C', '299', '')": {
+          "name": "MN",
+          "charge": 2.0,
+          "sigma_nm": 0.2506988992528195,
+          "epsilon_kJ_mol": 0.07057194657130075
+        },
+        "('C', '300', '')": {
+          "name": "ATP",
+          "charge": -3.998999993963441
+        }
+      },
+      "links": [
+        {
+          "left": [
+            "A",
+            "159",
+            "",
+            "C"
+          ],
+          "right": [
+            "A",
+            "160",
+            "",
+            "N"
+          ],
+          "bonded": true,
+          "distance": 1.3185878810303109
+        },
+        {
+          "left": [
+            "A",
+            "160",
+            "",
+            "C"
+          ],
+          "right": [
+            "A",
+            "161",
+            "",
+            "N"
+          ],
+          "bonded": true,
+          "distance": 1.3290184347856064
+        },
+        {
+          "left": [
+            "C",
+            "159",
+            "",
+            "C"
+          ],
+          "right": [
+            "C",
+            "160",
+            "",
+            "N"
+          ],
+          "bonded": true,
+          "distance": 1.3240502256334452
+        },
+        {
+          "left": [
+            "C",
+            "160",
+            "",
+            "C"
+          ],
+          "right": [
+            "C",
+            "161",
+            "",
+            "N"
+          ],
+          "bonded": true,
+          "distance": 1.3355976190454975
+        },
+        {
+          "left": [
+            "A",
+            "132",
+            "",
+            "OD1"
+          ],
+          "right": [
+            "A",
+            "299",
+            "",
+            "MN"
+          ],
+          "bonded": false,
+          "distance": 2.2770566527866483
+        },
+        {
+          "left": [
+            "A",
+            "299",
+            "",
+            "MN"
+          ],
+          "right": [
+            "A",
+            "300",
+            "",
+            "O2A"
+          ],
+          "bonded": false,
+          "distance": 2.480880085776021
+        },
+        {
+          "left": [
+            "C",
+            "132",
+            "",
+            "OD1"
+          ],
+          "right": [
+            "C",
+            "299",
+            "",
+            "MN"
+          ],
+          "bonded": false,
+          "distance": 2.2294640611590912
+        },
+        {
+          "left": [
+            "C",
+            "299",
+            "",
+            "MN"
+          ],
+          "right": [
+            "C",
+            "300",
+            "",
+            "O2G"
+          ],
+          "bonded": false,
+          "distance": 2.4344334043058256
+        },
+        {
+          "left": [
+            "C",
+            "299",
+            "",
+            "MN"
+          ],
+          "right": [
+            "C",
+            "300",
+            "",
+            "O5'"
+          ],
+          "bonded": false,
+          "distance": 2.516543264082698
+        }
+      ],
+      "D": 0,
+      "misplaced_H": 0,
+      "energy_kJ_mol": -46924.181319138646,
+      "removed_metadata": 0,
+      "inter_residue_under_0_70": [],
+      "heldout_A": 0.129849913361534,
+      "bond_A": 1.4796225870133255,
+      "system_sha256": "7147717236d6f60e9eb8f6698320591539b7dfcc5c25d31c568b2aa1fb883f82",
+      "pdb_extra": [
+        [
+          8977,
+          8988
+        ],
+        [
+          9009,
+          9012
+        ],
+        [
+          9009,
+          9022
+        ]
+      ],
+      "pdb_missing": 0,
+      "files": {
+        "candidate.pdb": "436b9d3e0391f1750a382dd98485ccfa819621eb0d5e13c6d04ce05f7d0a8f56",
+        "candidate.dat": "00681fc519a46ccdbc5f30422429b4bbb47f880f33a23bde6faa6942fd6f7082",
+        "index-to-serial.json": "43fece00ee93a214e73c292657af785fe4bb7212e78831715ec2dcc13e001503",
+        "system.prmtop": "0079f350e2206879f7a84a872eb647f7f97fab7acaccd103d232f435a6916b8d"
+      },
+      "bond_differences_gt_0_15A_vs_neutral_CCD": [
+        {
+          "chain": "C",
+          "name": "ATP",
+          "bond": [
+            "PA",
+            "O2A"
+          ],
+          "observed_A": 1.45,
+          "neutral_CCD_A": 1.61
+        }
+      ]
+    },
+    "1JST-ATP-N6": {
+      "input_sha256": "cd125443f65e1fc060764dd5a100145b611b79a3d401f2ef1350e499c4eb8564",
+      "particles": 18472,
+      "observations": 9133,
+      "additions": 9339,
+      "chemistry": {
+        "('A', '160', '')": {
+          "name": "TPO",
+          "charge": -1.9999999958841637
+        },
+        "('C', '160', '')": {
+          "name": "TPO",
+          "charge": -1.9999999958841637
+        },
+        "('A', '299', '')": {
+          "name": "MN",
+          "charge": 2.0,
+          "sigma_nm": 0.2506988992528195,
+          "epsilon_kJ_mol": 0.07057194657130075
+        },
+        "('A', '300', '')": {
+          "name": "ATP",
+          "charge": -3.998999993963441
+        },
+        "('C', '299', '')": {
+          "name": "MN",
+          "charge": 2.0,
+          "sigma_nm": 0.2506988992528195,
+          "epsilon_kJ_mol": 0.07057194657130075
+        },
+        "('C', '300', '')": {
+          "name": "ATP",
+          "charge": -3.998999993963441
+        }
+      },
+      "links": [
+        {
+          "left": [
+            "A",
+            "159",
+            "",
+            "C"
+          ],
+          "right": [
+            "A",
+            "160",
+            "",
+            "N"
+          ],
+          "bonded": true,
+          "distance": 1.3185878810303109
+        },
+        {
+          "left": [
+            "A",
+            "160",
+            "",
+            "C"
+          ],
+          "right": [
+            "A",
+            "161",
+            "",
+            "N"
+          ],
+          "bonded": true,
+          "distance": 1.3290184347856064
+        },
+        {
+          "left": [
+            "C",
+            "159",
+            "",
+            "C"
+          ],
+          "right": [
+            "C",
+            "160",
+            "",
+            "N"
+          ],
+          "bonded": true,
+          "distance": 1.3240502256334452
+        },
+        {
+          "left": [
+            "C",
+            "160",
+            "",
+            "C"
+          ],
+          "right": [
+            "C",
+            "161",
+            "",
+            "N"
+          ],
+          "bonded": true,
+          "distance": 1.3355976190454975
+        },
+        {
+          "left": [
+            "A",
+            "132",
+            "",
+            "OD1"
+          ],
+          "right": [
+            "A",
+            "299",
+            "",
+            "MN"
+          ],
+          "bonded": false,
+          "distance": 2.2770566527866483
+        },
+        {
+          "left": [
+            "A",
+            "299",
+            "",
+            "MN"
+          ],
+          "right": [
+            "A",
+            "300",
+            "",
+            "O2A"
+          ],
+          "bonded": false,
+          "distance": 2.480880085776021
+        },
+        {
+          "left": [
+            "C",
+            "132",
+            "",
+            "OD1"
+          ],
+          "right": [
+            "C",
+            "299",
+            "",
+            "MN"
+          ],
+          "bonded": false,
+          "distance": 2.2294640611590912
+        },
+        {
+          "left": [
+            "C",
+            "299",
+            "",
+            "MN"
+          ],
+          "right": [
+            "C",
+            "300",
+            "",
+            "O2G"
+          ],
+          "bonded": false,
+          "distance": 2.4344334043058256
+        },
+        {
+          "left": [
+            "C",
+            "299",
+            "",
+            "MN"
+          ],
+          "right": [
+            "C",
+            "300",
+            "",
+            "O5'"
+          ],
+          "bonded": false,
+          "distance": 2.516543264082698
+        }
+      ],
+      "D": 0,
+      "misplaced_H": 0,
+      "energy_kJ_mol": -46921.98325726956,
+      "removed_metadata": 0,
+      "inter_residue_under_0_70": [],
+      "heldout_A": 0.09231467922275464,
+      "bond_A": 1.383416423207416,
+      "system_sha256": "7147717236d6f60e9eb8f6698320591539b7dfcc5c25d31c568b2aa1fb883f82",
+      "pdb_extra": [
+        [
+          8977,
+          8988
+        ],
+        [
+          9009,
+          9012
+        ],
+        [
+          9009,
+          9022
+        ]
+      ],
+      "pdb_missing": 0,
+      "files": {
+        "candidate.pdb": "9d87d15316e073f758e7430dda58cf0314c90c6919ccc4b2b9e449da0fe334a4",
+        "candidate.dat": "b9ae3975f2768056b91f89001a13c983ee05026d969b2fb83720ef7f52a8a702",
+        "index-to-serial.json": "f4919bd26fe01eb4172bee192292f01f2df2682eedb23812bc7df6bfe3916bec",
+        "system.prmtop": "a009d14f0c322f747cba7a91cd69b793fee6c8340da9264b4882f7310443c6e5"
+      },
+      "bond_differences_gt_0_15A_vs_neutral_CCD": [
+        {
+          "chain": "C",
+          "name": "ATP",
+          "bond": [
+            "PA",
+            "O2A"
+          ],
+          "observed_A": 1.45,
+          "neutral_CCD_A": 1.61
+        }
+      ]
+    }
+  }
+}
