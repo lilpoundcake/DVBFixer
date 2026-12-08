@@ -21,6 +21,24 @@ def test_backend_defaults_and_ccd_routing():
         parse_args(["input.pdb", "--single-gaps"])
 
 
+def test_glycam_requires_pins_and_preserves_existing_template_map(tmp_path):
+    from dvbfixer.prepare.reconstruction import run
+
+    source = tmp_path / "input.pdb"
+    source.touch()
+    pdb = tmp_path / "output.pdb"
+    dat = pdb.with_suffix(".dat")
+    flags = [str(source), "--backend", "chemical-reconstruction", "--ff", "amber+glycam"]
+    with pytest.raises(SystemExit, match="pinned sugar CCDs"):
+        run(parse_args(flags), source, pdb, dat)
+    manifest = pdb.with_suffix(".templates.json")
+    manifest.write_text("existing")
+    with pytest.raises(SystemExit, match="distinct, new"):
+        run(parse_args([*flags, "--ccd", "NAG", str(source), "pin"]), source, pdb, dat)
+    assert manifest.read_text() == "existing"
+    assert not pdb.exists() and not dat.exists()
+
+
 @pytest.mark.slow
 def test_public_reconstruction_pair_and_refusal(tmp_path):
     from openmm.app import ForceField, PDBFile

@@ -14,11 +14,24 @@ from dvbfixer.model.diffusion.protein_atoms import CANONICAL_HEAVY_ATOMS
 def _arguments(args):
     if (args.atom_naming != "standard" or not args.propka or not args.protassign
             or args.his_default != "HIE" or args.cys_ss_pka != 99.99
-            or args.ff != ["auto"] or args.cap_termini or not args.heterogen_h):
-        raise ValueError("chemical-reconstruction requires standard atom names, ff19SB (auto), "
+            or args.ff not in (["auto"], ["amber+glycam"]) or args.cap_termini or not args.heterogen_h):
+        raise ValueError("chemical-reconstruction requires standard atom names, auto or amber+glycam, "
                          "the default PROPKA/Reduce settings, heterogen H and uncapped termini")
     if not args.keep_heterogens and (args.ccd or args.sulfate_prmtop):
         raise ValueError("cannot parameterize a ligand while stripping heterogens")
+    if args.ff == ["amber+glycam"]:
+        if (not args.ccd or args.sulfate_prmtop or args.single_gaps or args.occupied_component
+                or args.free_c_end or args.damaged_his_hip or args.mutate or args.rename or args.smiles
+                or args.no_infer_conect):
+            raise ValueError("amber+glycam requires pinned sugar CCDs and unmodified linked chemistry")
+        flags = ["--ph", str(args.ph)]
+        if args.keep_water:
+            flags.append("--keep-water")
+        if args.clean_conect:
+            flags.append("--clean-conect")
+        for name, cif, digest in args.ccd:
+            flags.extend(["--ccd", name, str(Path(cif).resolve(strict=True)), digest])
+        return flags
     states = sorted(CANONICAL_HEAVY_ATOMS.keys() - {"HIS"})
     if args.damaged_his_hip:
         states.append("HIP")
@@ -68,19 +81,25 @@ def run(args, input_path, output_path, dat_path):
         if not root.is_absolute() or not (root / "scripts/reconstruct_missing_atoms.py").is_file():
             raise ValueError("set DVBFIXER_RECONSTRUCTION_ROOT to the absolute path of a matching "
                              "trusted dvbfixer source checkout (including its CCD fixtures and FF)")
-        if output_path.resolve() == dat_path.resolve() or any(
-            os.path.lexists(p) for p in (output_path, dat_path)
+        glycam = args.ff == ["amber+glycam"]
+        outputs = [(dat_path, "output.dat")]
+        if glycam:
+            outputs.append((output_path.with_suffix(".templates.json"), "templates.json"))
+        outputs.append((output_path, "output.pdb"))
+        if len({p.resolve() for p, _ in outputs}) != len(outputs) or any(
+            os.path.lexists(p) for p, _ in outputs
         ):
-            raise ValueError("chemical-reconstruction needs two distinct, new PDB and .dat output paths")
+            raise ValueError("chemical-reconstruction needs distinct, new output paths")
         # Reserve one run per output. A failed/interrupted run is evidence, never reused.
         work = Path(tempfile.mkdtemp(prefix=output_path.name + ".reconstruction-", dir=output_path.parent))
         stage = work.resolve() / "run"
         print(f"Chemical reconstruction evidence: {stage}", flush=True)
         # Only the operator-selected checkout is importable as the runner. Do not
         # discover Python code from the input directory or the caller's PYTHONPATH.
+        runner = "chemical_reconstruction_glycam" if glycam else "reconstruct_missing_atoms"
         bootstrap = ("import runpy,sys; root=sys.argv.pop(1); "
                      "sys.path[:0]=[root,root+'/src']; "
-                     "runpy.run_module('scripts.reconstruct_missing_atoms',run_name='__main__')")
+                     f"runpy.run_module('scripts.{runner}',run_name='__main__')")
         result = subprocess.run([sys.executable, "-I", "-c", bootstrap, str(root),
                                  str(input_path.resolve()), str(stage), *flags], cwd=root)
         decision = json.loads((stage / "decision.json").read_text())
@@ -88,11 +107,14 @@ def run(args, input_path, output_path, dat_path):
             raise ValueError(decision.get("reason", "runner failed whole-system validation"))
         bundle = stage / "accepted"
         # The PDB is the completion signal; publish its associated ownership first.
-        _publish(bundle / "output.dat", dat_path)
+        published = []
         try:
-            _publish(bundle / "output.pdb", output_path)
+            for path, name in outputs:
+                _publish(bundle / name, path)
+                published.append(path)
         except BaseException:
-            dat_path.unlink()
+            for path in reversed(published):
+                path.unlink()
             raise
         print(f"Saved prepared structure: {output_path}\nSaved restraint data: {dat_path}")
     except (OSError, ValueError) as exc:

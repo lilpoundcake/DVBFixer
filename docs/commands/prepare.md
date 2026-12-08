@@ -137,7 +137,7 @@ Use the scientific environment and the matching `feature/chemical-reconstruction
 source checkout. An editable installation finds the engine there. For a wheel,
 set `DVBFIXER_RECONSTRUCTION_ROOT` to the absolute path of that trusted checkout:
 the wheel does not contain the experimental runner and its pinned CCD fixtures.
-This route uses standard atom names, PROPKA, Reduce and ff19SB. It uses explicit
+By default this route uses standard atom names, PROPKA, Reduce and ff19SB. It uses explicit
 link evidence; it does not run legacy CONECT inference. Water is dropped unless
 `--keep-water` is selected. `--single-gaps` enables singleton internal closure;
 longer gaps are not modeled. A damaged histidine sidechain needs an explicit
@@ -147,6 +147,29 @@ SEQRES placement has a missing C-terminal suffix, the backend reports the
 site and number of absent residues before whole-system protonation. Use
 `--free-c-end` only to represent the observed fragment itself as a free
 carboxylate; it does not restore the missing sequence.
+
+For linked glycoproteins, explicitly select `--ff amber+glycam` and pass
+`--ccd ID CIF SHA256` for **each** retained sugar type. This separate,
+3RY6-tested path uses Amber14 protein, GLYCAM_06j-1 and TIP3P-FB water.
+It requires a full-occupancy heavy-only input, `--keep-water` if waters
+are present, and complete protein heavy atoms. It can place one missing
+peripheral sugar oxygen using its local CCD frame. Inferred Asn–sugar
+attachments are recorded in the decision report. Output includes a required
+`<output-stem>.templates.json` alongside the PDB and `.dat`. To rebuild:
+
+```python
+import json
+from pathlib import Path
+from openmm.app import ForceField, PDBFile
+
+pdb = PDBFile("repaired.pdb")
+spec = json.loads(Path("repaired.templates.json").read_text())
+templates = {
+    r: spec["templates"][f"{r.chain.id}:{r.id}:{r.insertionCode.strip()}"]
+    for r in pdb.topology.residues()
+}
+system = ForceField(*spec["forcefield"]).createSystem(pdb.topology, residueTemplates=templates)
+```
 
 For each retained isolated organic ligand type, pass `--ccd ID CIF SHA256`
 with a local CCD file and its SHA-256 digest. The CCD defines the microspecies;

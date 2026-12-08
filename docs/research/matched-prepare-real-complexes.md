@@ -298,3 +298,32 @@ the other molecule. Legacy now writes unique PDB-width ligand H names but
 still does not restore N6B. The 1ABE terminal anchor finding also remains;
 the observed CA–C is 1.728 Å, C–O 1.416 Å and CA–C–O 99.66°.
 These measurements were not edited to pass the terminal geometry gate.
+
+### Direct 3RY6 GLYCAM workflow and native-state controls
+
+The public chemical backend now also ran from both enrolled 3RY6 inputs
+with explicit `--ff amber+glycam`, without a legacy/prepared structure.
+Independent readback from each public PDB and its template map gave 10,107
+particles and finite CPU potential energy. Native: 4,986 new H. Masked:
+5,120 original atom lines unchanged, 4,986 H plus D:2/O7 in `.dat`, local
+angle error 1.51°, no H findings or D-Cα. All 33 declared links and all
+sugar intra-residue heavy CCD bonds passed. Two additional ASN ND2–C1
+attachments (A:297–D:1 and C:145–F:1) were inferred. This explicit change
+of FF does not change the original 4/13 score. Logs and commands:
+`tmp/chemical-reconstruction-cycle-solver-v1/public-glycam-59_vwfuh/verification/`.
+
+On **native 1JST**, public auto still refused linked TPO. Each observed
+TYR159–TPO160–HIS161 tripeptide separately built 58 particles and both
+peptide bonds with Amber `leaprc.phosaa19SB`. This is a dianionic TPO
+control, not the neutral deposited dictionary microspecies. ATP's pinned
+CCD also has net charge zero. Neither the local TPO controls nor a choice
+of isolated Mn ion parameters establishes the full Mn–ATP site.
+
+For **1A3N**, [Bringas et al., Supplementary Table S1](https://doi.org/10.1038/s41598-017-11259-0)
+specifically supplies deoxy ferrous, proximal-His all-atom parameters
+(Fe–His equilibrium distance 2.171 Å). The downloaded PDF SHA-256 is
+`64082e75b844480b6138e4aee066c5f37a81f8f48fe6e633b6fd35a253b78054`.
+Its printed deoxy PREPI jumps from dummy atom 3 to Fe 19, which references
+16, 14 and 12; it is not an immediately loadable residue definition. No
+unverified reconstruction of those rows or production parameter files
+were included.

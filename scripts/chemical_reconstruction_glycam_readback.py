@@ -131,6 +131,9 @@ def _publish(source, checkpoint, reference, destination):
         if edge not in wanted:
             raise ValueError(f"{link.record} absent from final GLYCAM graph")
     actual = _atoms(path.read_text().splitlines(True))
+    identities = [(l[21:27], l[12:16].strip()) for l in actual]
+    if len(set(identities)) != len(identities):
+        raise ValueError("duplicate final atom identity after restoring original names")
     added = Counter(actual) - Counter(observed)
     keys = {(l[21], l[22:26].strip(), l[26].strip(), l[12:16].strip()) for l in added}
     if (
