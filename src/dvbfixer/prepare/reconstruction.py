@@ -39,7 +39,7 @@ def _arguments(args):
     if args.sulfate_prmtop:
         flags.extend(["--sulfate-prmtop", str(Path(args.sulfate_prmtop).resolve(strict=True))])
     if args.ccd:
-        flags.extend(["--parametrize-ligands", "--local-carbonyl"])
+        flags.extend(["--parametrize-ligands", "--local-terminal"])
     for name, cif, digest in args.ccd:
         flags.extend(["--ccd", name, str(Path(cif).resolve(strict=True)), digest])
     return flags

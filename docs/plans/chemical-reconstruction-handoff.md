@@ -12,6 +12,11 @@ reconstruction and scientific acceptance remain
 incomplete. This document is the **starting point for
 future reconstruction work**, not a claim that a universal tool has shipped.
 
+For the matched real-complex error queue and subsequent fixes, see the
+[7X35 terminal PLM and legacy water results](../research/matched-prepare-real-complexes.md#terminal-plm-carbon-and-legacy-water-2026-12-08).
+7X35 passed full saved-system readback; the 1E7H transfer is local-only,
+and internal alkyl deletions remain unsupported by the terminal fallback.
+
 [Independent TRP selector and ring sampling results](chemical-reconstruction-trp-four-source-test.md):
 0/4 in the first new series; 5/5 enrolled in the separately screened series.
 Prioritizing the χ1 family worsened two selections. Expanded rigid indole

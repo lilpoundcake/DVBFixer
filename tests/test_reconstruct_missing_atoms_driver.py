@@ -15,6 +15,37 @@ ACT = ("ACT", Path(__file__).parent/"fixtures/chemical_reconstruction/ccd/ACT.ci
 PGB = Path(__file__).parent/"fixtures/protein_context/ncac_followup/1PGB.pdb"
 
 
+def test_palmitate_local_tip_requires_context_support():
+    from scripts.chemical_reconstruction_ligand_file import repair_ligands
+
+    from dvbfixer.ccd import load_ccd_component
+
+    fixtures = PGB.parents[2]
+    component = load_ccd_component(fixtures / "chemical_reconstruction/ccd_local_tip/PLM.cif", "PLM",
+                                   expected_sha256="bec89dd47ade310efa953668fc7263ce50f8af133544a39f4abc824d113a720e")
+    original = (fixtures / "lipid/7x35_r_u.pdb").read_bytes()
+    # Hold out the methyl and its incident edges; do not supply its position.
+    masked = b"".join(l for l in original.splitlines(True) if not (
+        l.startswith(b"HETATM") and l[12:16].strip() == b"CG" and l[17:20] == b"PLM"
+        or l.startswith(b"CONECT") and b" 5932" in l
+    ))
+    decisions = []
+    out, dat = repair_ligands(masked, {"PLM": component}, decisions, local=True)
+    assert dat.added_keys() == {("A", "301", "", "CG")}
+    assert decisions[0]["findings"] == ["local-alkyl-tip"]
+    added, = [l for l in out.splitlines() if l.startswith(b"HETATM") and l[12:16].strip() == b"CG"]
+    import math
+
+    point = tuple(float(added[i:i+8]) for i in (30, 38, 46))
+    truth, = [l for l in original.splitlines() if l.startswith(b"HETATM") and l[12:16].strip() == b"CG"]
+    assert math.dist(point, [float(truth[i:i+8]) for i in (30, 38, 46)]) < .3
+    # A fixed water at the proposed site rules it out; do not choose a
+    # different methyl conformer just to publish.
+    blocker = b"HETATM 9999  O   HOH X   1    " + added[30:54] + b"  1.00 20.00           O\n"
+    with pytest.raises(ValueError, match="does not independently favor"):
+        repair_ligands(blocker + masked, {"PLM": component}, [], local=True)
+
+
 @pytest.mark.parametrize("number,mask", [(15,{a}) for a in ("N","CA","C","O")] +
                          [(15,{"C","O"}), (15,{"O","OE1"}), (15,{"N","CA","C","O"}),
                           (56,{"OXT"}), (15,None)])

@@ -147,3 +147,45 @@ passed this stage, but the second (A178) has occupancy 0.50. It was neither
 removed nor silently turned into a full site. Evidence, including the first
 malformed synthetic control with misplaced MASTER, is in
 `inventory-chloride-g9z8_cyp/`. No real-complex completion is claimed here.
+
+### Terminal PLM carbon and legacy water (2026-12-08)
+
+The original 7X35 CG-deletion input now passes public `prepare` with its
+unchanged pinned PLM CCD. After whole-component rigid fit refuses, a local
+proposal is available for a single saturated neutral CH3–CH2–CH2–C tip.
+It preserves the CCD terminal bond length, angle and near-trans torsion in
+the observed three-carbon frame. It accepts that proposal only when its
+rounded clearance from the environment passes the contact limit and is
+better than both ±120° staggered alternatives. This models a plausible
+pose; three anchors do not determine the terminal torsion by themselves.
+The existing geometry, chirality, whole-H and parameter verification still
+apply. Internal chain deletions are not covered by this fallback.
+
+Independent readback (`local-plm-9cmwa1mx/readback.json`): CF–CG 1.529 Å,
+CE–CF–CG 109.57°, held-out displacement 0.251 Å; all 5,928 observed atom
+records unchanged and exact `.dat` ownership of 5,781 additions. The saved
+PDB plus the emitted GAFF2/RESP XML rebuilt a 11,709-particle system. PLM
+has the **neutral acid** state specified by this CCD (net charge zero).
+This changes one specific formerly refused case; the other 12 damaged
+complexes were not rerun as an updated cohort.
+
+As a separate local transfer check, on downloaded RCSB 1E7H four of seven
+PLM instances already lacked heavy atoms and were excluded. All three
+initially complete PLMs were tested with independent single CG and CF masks,
+retaining the surrounding complex. CG at A1002/A1004 passed local heavy
+repair (0.245/0.595 Å from held-out coordinates); A1006 refused conflicting
+rotamer/contact evidence. All three internal CF deletions refused. These
+are local readbacks, not six full `prepare` runs (`transfer.json`).
+
+Legacy now fits newly added H1/H2 of three-site HOH to the selected stock
+force field's rigid-water constraints, before the existing general H repair.
+The fit does not change O or refit sites with an existing water H. It does
+not infer rigid geometry for arbitrary custom XML. On the frozen 30 protein
+cases plus native 2GBP, 31/31 runs wrote output; independent rounded
+readback found zero water-H findings. Across 1,669 waters the largest error
+over both O–H distances and H–H separation was 0.00128 Å. Two nonwater H
+findings remained in each of all20-TRP and 2GBP. Of the 30 protein cases,
+6 passed local heavy geometry and 28 built direct systems; 2GBP still lacked
+a complete terminal template. Water fitting is not a heavy-atom or
+whole-complex fix. Logs and separate local, system and water checks:
+`water-projection-39pns_r5/`.

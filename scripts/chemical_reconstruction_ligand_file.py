@@ -2,7 +2,7 @@
 import math
 from collections import Counter
 
-from scripts.chemical_reconstruction_carbonyl import local_carbonyl
+from scripts.chemical_reconstruction_carbonyl import local_terminal_atom
 
 from dvbfixer.chemical_reconstruction.observed_peptide import _parse_source
 from dvbfixer.domain.structure_identity import ExactAtomRef
@@ -110,7 +110,7 @@ def repair_ligands(source, authorities, decisions, *, local=False, retain_sulfat
             insertion_code=r.insertion_code, occurrence=r.occurrence)
         rigid_findings = [f.code for f in bundle.result.findings]
         if local and output is None:
-            bundle, output = local_carbonyl(source, component, r, bundle)
+            bundle, output = local_terminal_atom(source, component, r, bundle)
         decisions.append(dict(residue=name, chain=r.chain_id, number=r.sequence_number, icode=r.insertion_code,
                               ccd_sha256=component.provenance.sha256, input_sha256=bundle.input_sha256,
                               output_sha256=bundle.output_sha256, added=list(bundle.added_atom_names),

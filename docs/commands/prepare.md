@@ -151,6 +151,11 @@ coordination are unsupported. No automatic fallback to `legacy` is performed.
 An observed isolated full-occupancy chloride can use `--ccd CL CIF SHA256`:
 the backend retains its coordinates and verifies its charge and lack of
 bonds with the loaded Amber ion template. It does not generate an ion position.
+For an isolated CCD ligand with one missing terminal methyl on a linear
+saturated chain, the backend can use three neighboring carbons if the
+whole-ligand rigid fit fails. The CCD trans pose must also pass the contact
+checks against the retained environment and its staggered alternatives.
+This does not reconstruct arbitrary missing segments of a flexible ligand.
 
 On `legacy`, the same `--ccd ID CIF SHA256` option is **diagnostic only**.
 It compares named heavy atoms and elements in each matching saved residue

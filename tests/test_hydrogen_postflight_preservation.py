@@ -4,6 +4,33 @@ import math
 import pytest
 
 
+@pytest.mark.parametrize("xml", ["amber19/tip3p.xml", "amber14/tip3pfb.xml"])
+def test_generated_water_projection_preserves_observations(xml):
+    from openmm import Vec3, unit
+    from openmm.app import Modeller, Topology, element
+
+    from dvbfixer.prepare.water import _water_lengths, fit_legacy_waters
+
+    top = Topology()
+    coords = []
+    for chain in ("a", "A"):
+        r = top.addResidue("HOH", top.addChain(chain), "42", insertionCode="B")
+        o = top.addAtom("O", element.oxygen, r)
+        for n in ("H1", "H2"):
+            top.addBond(o, top.addAtom(n, element.hydrogen, r))
+        coords.extend((Vec3(1, 0, 0), Vec3(1.12, .02, 0), Vec3(1.05, .08, 0)))
+    model = Modeller(top, coords.copy() * unit.nanometer)
+    from dvbfixer.ffutils import FF_ALIASES
+    xmls = next(files for files in FF_ALIASES.values() if xml in files)
+    assert fit_legacy_waters(model, {("a", "42", "B")}, xmls) == 1
+    result = model.positions.value_in_unit(unit.nanometer)
+    assert result[:4] == coords[:4]
+    oh, hh = _water_lengths(xml)
+    assert math.dist(result[3], result[4]) == pytest.approx(oh)
+    assert math.dist(result[3], result[5]) == pytest.approx(oh)
+    assert math.dist(result[4], result[5]) == pytest.approx(hh)
+
+
 @pytest.mark.parametrize('symbol,target,moderate,gross', [
     ('C', 1.09, 1.2458133889150464, 1.9),
     ('N', 1.01, 1.2458133889150464, 1.8),

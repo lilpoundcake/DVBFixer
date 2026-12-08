@@ -839,6 +839,11 @@ def run_pdbfixer(input_path, ph, keep_water, keep_heterogens, verbose,
             print(f"  Renamed HZ1→HZ3 on {renamed} LYN residue(s) to match "
                   f"AMBER ff14SB/ff19SB LYN template (HZ2 + HZ3)")
 
+    fixed_water_sites = {
+        (a.residue.chain.id, a.residue.id, a.residue.insertionCode)
+        for a in modeller.topology.atoms()
+        if a.residue.name == "HOH" and a.element is not None and a.element.symbol == "H"
+    }
     if heterogen_h:
         # BioLuminate-style: add H to protein AND heterogens (sugars, ligands).
         # ff_xmls comes from the caller (resolved via ffutils.resolve_ff).
@@ -859,8 +864,6 @@ def run_pdbfixer(input_path, ph, keep_water, keep_heterogens, verbose,
             _saved = _rename_variants_to_parent(modeller.topology)
             try:
                 modeller.addHydrogens(ff, pH=ph, variants=variants)
-                from dvbfixer.ffutils.geometry import repair_misplaced_hydrogens
-                repair_misplaced_hydrogens(modeller.topology, modeller.positions, verbose=verbose)
             finally:
                 _fix_lyn_hz_naming(modeller.topology, _saved)
                 _restore_variants_post_addhydrogens(modeller.topology, _saved)
@@ -913,8 +916,6 @@ def run_pdbfixer(input_path, ph, keep_water, keep_heterogens, verbose,
             _saved = _rename_variants_to_parent(modeller.topology)
             try:
                 modeller.addHydrogens(pH=ph, variants=variants)
-                from dvbfixer.ffutils.geometry import repair_misplaced_hydrogens
-                repair_misplaced_hydrogens(modeller.topology, modeller.positions, verbose=verbose)
             finally:
                 _fix_lyn_hz_naming(modeller.topology, _saved)
                 _restore_variants_post_addhydrogens(modeller.topology, _saved)
@@ -923,11 +924,14 @@ def run_pdbfixer(input_path, ph, keep_water, keep_heterogens, verbose,
         _saved = _rename_variants_to_parent(modeller.topology)
         try:
             modeller.addHydrogens(pH=ph, variants=variants)
-            from dvbfixer.ffutils.geometry import repair_misplaced_hydrogens
-            repair_misplaced_hydrogens(modeller.topology, modeller.positions, verbose=verbose)
         finally:
             _fix_lyn_hz_naming(modeller.topology, _saved)
             _restore_variants_post_addhydrogens(modeller.topology, _saved)
+    from dvbfixer.ffutils import FF_ALIASES
+    from dvbfixer.ffutils.geometry import repair_misplaced_hydrogens
+    from dvbfixer.prepare.water import fit_legacy_waters
+    fit_legacy_waters(modeller, fixed_water_sites, ff_xmls or FF_ALIASES["amber+glycam"])
+    repair_misplaced_hydrogens(modeller.topology, modeller.positions, verbose=verbose)
     fixer.topology = modeller.topology
     fixer.positions = modeller.positions
 

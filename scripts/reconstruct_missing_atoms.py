@@ -279,8 +279,8 @@ def main():
                              "use --whole-protein-ph for a complete protonated system")
     parser.add_argument("--ccd", nargs=3, action="append", default=[], metavar=("ID", "CIF", "SHA256"),
                         help="local CCD authority for every instance of a ligand (repeatable)")
-    parser.add_argument("--local-carbonyl", action="store_true",
-                        help="try a local CCD planar construction for one missing carbonyl O on rigid-fit refusal")
+    parser.add_argument("--local-terminal", "--local-carbonyl", dest="local_carbonyl", action="store_true",
+                        help="try local CCD geometry for one carbonyl O or terminal alkyl methyl on rigid-fit refusal")
     parser.add_argument("--sidechain-only", action="store_true",
                         help="build sidechain heavy atoms without assigning H at peptide boundaries")
     parser.add_argument("--whole-protein-ph", type=float, metavar="PH",

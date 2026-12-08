@@ -11,6 +11,11 @@ verify that none of the source fixtures changed accidentally.
 
 ## Fixture inventory
 
+`chemical_reconstruction/ccd_local_tip/PLM.cif` is the unmodified
+[wwPDB CCD palmitic acid record](https://files.rcsb.org/ligands/download/PLM.cif)
+from the real-complex comparison (CC0-1.0; checksum in `MANIFEST.sha256`).
+The local-terminal holdout test removes CG from `lipid/7x35_r_u.pdb`.
+
 WP2H adds eight unmodified RCSB CCD sources under
 `chemical_reconstruction/ccd_h_groups_v1/` (ASN, GLN, ARG, CYS, TRP, GLY, PRO,
 HIS). Retrieved 2026-11-20 after protocol commit `c6c13b0`; exact source URLs,

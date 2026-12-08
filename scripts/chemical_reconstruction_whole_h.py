@@ -7,7 +7,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import numpy as np
-from openmm import Vec3, unit
+from openmm import unit
 from openmm.app import ForceField, Modeller, PDBFile
 from scripts.chemical_reconstruction_file_controls import atom_key, compose, inventory
 
@@ -23,6 +23,7 @@ from dvbfixer.ffutils.geometry import (
 from dvbfixer.ffutils.variants import build_variants_list, fix_lyn_hz_naming
 from dvbfixer.model.diffusion.protein_atoms import CANONICAL_HEAVY_ATOMS
 from dvbfixer.prepare.pipeline import _run_propka_reduce_variants
+from dvbfixer.prepare.water import fit_triangle
 from dvbfixer.protein_completion.links import parse_declared_links
 
 XML = ("amber19/protein.ff19SB.xml", "amber19/tip3p.xml")
@@ -59,17 +60,7 @@ def fit_generated_water(model, ff, fixed):
         oh, ok, hh = [lengths[frozenset(pair)] for pair in ((o, h), (o, k), (h, k))]
         if oh != ok or not 0 < hh < 2*oh:
             raise ValueError("invalid symmetric rigid-water constraints")
-        u, v = xyz[h]-xyz[o], xyz[k]-xyz[o]
-        if min(np.linalg.norm(u), np.linalg.norm(v)) < 1e-10:
-            raise ValueError("degenerate proposed water bond")
-        u, v = u/np.linalg.norm(u), v/np.linalg.norm(v)
-        axis, lateral = u+v, u-v
-        if min(np.linalg.norm(axis), np.linalg.norm(lateral)) < 1e-10:
-            raise ValueError("degenerate proposed water orientation")
-        mid = xyz[o]+math.sqrt(oh**2-(hh/2)**2)*axis/np.linalg.norm(axis)
-        offset = (hh/2)*lateral/np.linalg.norm(lateral)
-        model.positions[h] = Vec3(*(mid+offset))*unit.nanometer
-        model.positions[k] = Vec3(*(mid-offset))*unit.nanometer
+        fit_triangle(model.positions, xyz, o, h, k, oh, hh)
         count += 1
     return count
 
