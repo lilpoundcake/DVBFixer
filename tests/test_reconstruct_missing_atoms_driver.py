@@ -193,6 +193,36 @@ def test_inspect_distinguishes_terminal_overhang_from_internal_gap():
     assert not result["missing_terminals"]
 
 
+def test_fragment_end_refusal_names_missing_suffix_without_assuming_free_chemistry():
+    from scripts.chemical_reconstruction_inspect import inspect
+
+    path = PGB.parents[1] / "independent_followup/1R69.pdb"
+    report = inspect(path.read_bytes())
+    assert report["fragment_ends"] == [{"site": "A:63", "residue": "THR", "missing_suffix": 6}]
+    assert not report["missing_terminals"]
+
+
+def test_terminal_h1_reader_alias_must_match_observed_position():
+    from dataclasses import replace
+
+    from openmm.app import PDBFile
+    from scripts.chemical_reconstruction_whole_h import _bind_input_names
+
+    from dvbfixer.chemical_reconstruction.observed_peptide import _parse_source
+
+    path = PGB.parents[1] / "scoring_followup/1BTA.pdb"
+    pdb = PDBFile(str(path))
+    atoms = _parse_source(path.read_bytes())[1]
+    original = {(a.chain_id, a.sequence_number, a.insertion_code, a.name): a for a in atoms}
+    fixed, aliases = _bind_input_names(pdb, original)
+    source, canonical = ("A", "1", "", "H1"), ("A", "1", "", "H")
+    assert aliases == {source: canonical}
+    assert fixed[canonical] is original[source]
+    original[source] = replace(original[source], position=(0., 0., 0.))
+    with pytest.raises(ValueError, match="OpenMM input naming"):
+        _bind_input_names(pdb, original)
+
+
 def test_sulfate_added_bonds_and_fixed_water_refusal():
     from scripts.chemical_reconstruction_sulfate_system import repair_sulfate_oxygen
 

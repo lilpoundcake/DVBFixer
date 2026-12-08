@@ -142,6 +142,11 @@ link evidence; it does not run legacy CONECT inference. Water is dropped unless
 `--keep-water` is selected. `--single-gaps` enables singleton internal closure;
 longer gaps are not modeled. A damaged histidine sidechain needs an explicit
 `--damaged-his-hip` declaration compatible with whole-file protonation.
+If an unlinked, TER-terminated protein chain lacks `OXT` and its unambiguous
+SEQRES placement has a missing C-terminal suffix, the backend reports the
+site and number of absent residues before whole-system protonation. Use
+`--free-c-end` only to represent the observed fragment itself as a free
+carboxylate; it does not restore the missing sequence.
 
 For each retained isolated organic ligand type, pass `--ccd ID CIF SHA256`
 with a local CCD file and its SHA-256 digest. The CCD defines the microspecies;

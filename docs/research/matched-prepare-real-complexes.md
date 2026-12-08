@@ -189,3 +189,42 @@ findings remained in each of all20-TRP and 2GBP. Of the 30 protein cases,
 a complete terminal template. Water fitting is not a heavy-atom or
 whole-complex fix. Logs and separate local, system and water checks:
 `water-projection-39pns_r5/`.
+
+### Input names and fragment termini (2026-12-08)
+
+In the frozen 1BTA transfer case, the only missing input name after OpenMM
+readback was A:1 H1; the only new name was H on that same residue. The
+working topology may now use this alias only for a canonical first residue
+with matching site, residue name, atom serial, hydrogen element, N bond and
+PDB-precision coordinates and an otherwise bijective atom inventory. The
+deposited H1 record stays in the output and is not owned as a new H. The
+default run now passes: 1,432 original atom records, two heavy additions,
+clean local audit and a direct 1,434-particle system.
+
+A fresh public replay of the same 30 protein masks with their original flags
+published 24/30; 21/30 passed the unchanged local target audit. All 24 pairs
+rebuilt a system with their emitted parameters, preserved the input atom
+records, matched `.dat` ownership, and passed global L and H checks. Previous
+counts were 23/30 published and 19/30 locally clean; do not attribute both
+extra local passes to the alias fix (H placements vary across runs).
+The three contact flags were ASP OD1···H, 2CI2 O···H and 1CSP O···water H:
+1.582/1.764/1.735 Å, with donor–H–acceptor angles 144/170/158°. The screen
+is unchanged; these measurements alone do not classify a physical clash.
+
+Four default refusals are truncated C-ends: 1R69 A:63 lacks six residues,
+and the three 1FR2 masks (CYS, MET, TRP) each lack one after A:85 and two
+after B:132. Read-only inspection and whole-file preparation report these
+sites. Heavy repair can complete independently; whole-system preparation
+refuses before protonation unless the fragment chemistry is declared.
+Four separate controls with those free ends explicitly declared passed
+local audits, direct builds, H/L geometry and identity/ownership readbacks
+(1,099 particles for 1R69, 3,342 for each 1FR2 mask). Do not count these
+as four new default successes. Biotin 1STP likewise reports a 26-residue
+suffix after A:133 and builds a 2,028-particle system with the declaration.
+
+The remaining two protein default refusals are 1UBQ A:68 (declared HIP vs
+whole-H HIE) and 1BPI alternate conformers. After a separate `altlocs
+--policy occupancy` projection of 1BPI and adding the pinned PO4 dictionary,
+the next refusal is A:59 phosphate P at occupancy 0.50. No occupancy was
+rewritten. Logs, selection report, controls, atom and system readbacks:
+`identity-termini-jmpo_lv1/`.

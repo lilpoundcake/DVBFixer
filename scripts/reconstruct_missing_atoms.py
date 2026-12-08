@@ -82,6 +82,12 @@ def _whole_file(path, directory, states, ccd, local_carbonyl, ph, sulfate_prmtop
         pin = hashlib.sha256(source).hexdigest()
         if checkpoint == path and pin != heavy["source_sha256"]:
             raise ValueError("input changed after heavy-stage admission")
+        if heavy.get("fragment_ends"):
+            ends = heavy["fragment_ends"]
+            detail = ", ".join(f"{e['site']} {e['residue']} ({e['missing_suffix']} missing)" for e in ends)
+            flags = " ".join("--free-c-end "+e["site"] for e in ends)
+            raise ValueError(f"SEQRES continues beyond the observed TER: {detail}. "
+                             f"Model the missing suffix or, only for an intended free fragment, declare {flags}")
         _, atoms = _parse_source(source)
         upstream, dat_pin = read_upstream(checkpoint.with_suffix(".dat"), atoms, {})
         if checkpoint == path and dat_pin != heavy.get("upstream_dat", {}).get("sha256"):
@@ -153,7 +159,9 @@ def _repair_file(path, directory, states, ccd, local_carbonyl, *, retain_sulfate
         report["backbone"] = []
         if edits.free_c_ends:
             report["declared_free_c_ends"] = edits.free_c_ends
-        source, backbone_record = repair_backbone(source, directory, report["backbone"], edits.free_c_ends)
+        report["fragment_ends"] = []
+        source, backbone_record = repair_backbone(source, directory, report["backbone"], edits.free_c_ends,
+                                                 fragments=report["fragment_ends"])
         if single_gaps:
             from scripts.chemical_reconstruction_single_gap import fill_single_gaps
 

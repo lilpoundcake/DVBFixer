@@ -38,6 +38,35 @@ def bonds(topology):
     return {frozenset((key(a), key(b))) for a, b in topology.bonds()}
 
 
+def _bind_input_names(pdb, fixed):
+    """Map only a proven N-terminal H1 -> OpenMM H, in the working view."""
+    parsed = {key(a): a for a in pdb.topology.atoms()}
+    if len(parsed) != pdb.topology.getNumAtoms():
+        raise ValueError("duplicate OpenMM input atom identity")
+    missing, extra = fixed.keys() - parsed.keys(), parsed.keys() - fixed.keys()
+    aliases = {}
+    if missing or extra:
+        edges = bonds(pdb.topology)
+        xyz = pdb.positions.value_in_unit(unit.angstrom)
+        for original in sorted(missing):
+            canonical = (*original[:3], "H")
+            if original[3] != "H1" or canonical not in extra:
+                continue
+            atom, observed = parsed[canonical], fixed[original]
+            res = atom.residue
+            if (res.name not in CANONICAL_HEAVY_ATOMS or res.name != observed.residue_name
+                or res != next(res.chain.residues()) or observed.element != "H" or atom.element.symbol != "H"
+                or atom.id != str(observed.serial)
+                or frozenset((canonical, (*original[:3], "N"))) not in edges
+                or tuple(round(v, 3) for v in xyz[atom.index]) != observed.position):
+                continue
+            aliases[original] = canonical
+        if missing != aliases.keys() or extra != set(aliases.values()):
+            raise ValueError("OpenMM input naming does not preserve exact source atoms: "
+                             f"missing={sorted(missing)[:8]}, unexpected={sorted(extra)[:8]}")
+    return {aliases.get(k, k): atom for k, atom in fixed.items()}, aliases
+
+
 def fit_generated_water(model, ff, fixed):
     """Keep the proposed orientation; impose the loaded rigid-water triangle at fixed O."""
     water = [r for r in model.topology.residues() if r.name == "HOH"]
@@ -96,8 +125,8 @@ def protonate(source, upstream, directory, ph, declared, report, sulfate_prmtop=
         path.write_bytes(source)
         pdb = PDBFile(str(path))
         base_bonds = bonds(pdb.topology)
-        if set(map(key, pdb.topology.atoms())) != fixed.keys():
-            raise ValueError("OpenMM input naming does not preserve exact source atoms")
+        fixed, aliases = _bind_input_names(pdb, fixed)
+        report["input_name_aliases"] = [{"source": old, "openmm": new} for old, new in aliases.items()]
         broken = []
         for edge in base_bonds:
             a, b = sorted(edge)
@@ -111,6 +140,7 @@ def protonate(source, upstream, directory, ph, declared, report, sulfate_prmtop=
         for link in parse_declared_links(lines, atoms):
             edge = frozenset((a.component.chain_id, a.component.sequence_number, a.component.insertion_code, a.name)
                              for a in (link.left, link.right))
+            edge = frozenset(aliases.get(k, k) for k in edge)
             if edge not in base_bonds:
                 raise ValueError(f"{link.record} absent from OpenMM topology: {edge}")
         ss = [b for b in base_bonds if all(n[-1] == "SG" for n in b)]
@@ -138,8 +168,10 @@ def protonate(source, upstream, directory, ph, declared, report, sulfate_prmtop=
         required[parts[0], parts[1], parts[2].strip() if len(parts) == 3 else ""] = v
     for k, name in required.items():
         residue = fixed.get((*k, "CA"))
-        if residue is None or variants.get(k, residue.residue_name) != name:
-            raise ValueError(f"whole-H prediction conflicts with bound state: {k}={name}")
+        predicted = variants.get(k, residue.residue_name) if residue else None
+        if predicted != name:
+            raise ValueError(f"whole-H prediction conflicts with bound state: {k} requires {name}, "
+                             f"whole-H selected {predicted}")
     ff = ForceField(*XML, *(StringIO(xml) for xml in supplements.values()))
     model = Modeller(pdb.topology, pdb.positions)
     model.addHydrogens(ff, pH=min(ph, 9.99), variants=build_variants_list(model.topology, variants))

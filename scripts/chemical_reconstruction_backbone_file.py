@@ -70,7 +70,7 @@ def insert_atoms(lines, atoms, group, points):
     return "".join(rows).encode("ascii")
 
 
-def free_ends(lines, atoms, declared=()):
+def free_ends(lines, atoms, declared=(), *, fragments=None):
     """Only add a carboxylate to the final observed protein residue of a chain."""
     chains = {}
     for a in atoms:
@@ -91,13 +91,13 @@ def free_ends(lines, atoms, declared=()):
             f":{last.insertion_code}" if last.insertion_code else ""
         )
         explicit = label in remaining
+        i = group[-1].line_index + 1
+        while i < len(lines) and lines[i].startswith("ANISOU"):
+            i += 1
+        terminated = i < len(lines) and lines[i].startswith("TER")
         if explicit:
-            i = group[-1].line_index + 1
-            while i < len(lines) and lines[i].startswith("ANISOU"):
-                i += 1
             if (
-                i >= len(lines)
-                or not lines[i].startswith("TER")
+                not terminated
                 or any(
                     link.component_atom.name == "C" for link in _external_links(lines, atoms, group)
                 )
@@ -110,6 +110,11 @@ def free_ends(lines, atoms, declared=()):
             observed = [(int(r.sequence_number), r.insertion_code, n) for r, n in residues.items()]
             continuity = observed_peptide_continuity(lines, chain, [(n, i) for n, i, _ in observed])
             _, placement = _align_residues_to_reference(observed, seqres[chain], continuity)
+            if (fragments is not None and terminated and placement and not placement.ambiguous
+                    and not placement.substitutions and placement.end < len(seqres[chain])
+                    and not any(link.component_atom.name == "C" for link in _external_links(lines, atoms, group))):
+                fragments.append(dict(site=label, residue=residues[last],
+                                      missing_suffix=len(seqres[chain]) - placement.end))
             if (
                 not placement
                 or placement.ambiguous
@@ -117,12 +122,8 @@ def free_ends(lines, atoms, declared=()):
                 or placement.substitutions
             ):
                 continue
-        else:
-            idx = group[-1].line_index + 1
-            while idx < len(lines) and lines[idx].startswith("ANISOU"):
-                idx += 1
-            if idx >= len(lines) or not lines[idx].startswith("TER"):
-                continue
+        elif not terminated:
+            continue
         if any(link.component_atom.name == "C" for link in _external_links(lines, atoms, group)):
             continue
         yield last, residues[last]
@@ -433,14 +434,14 @@ def repair_sidechain(source, directory, preparation, identity, residue, state, m
     return additions, additions
 
 
-def repair_backbone(source, directory, decisions, free_c_ends=()):
+def repair_backbone(source, directory, decisions, free_c_ends=(), *, fragments=None):
     record = DatRecord(description="Backbone and free C-terminal heavy atoms")
     lines, atoms = _parse_source(source)
     cases = []
     for (r, residue), mask in inventory(source).items():
         if BACKBONE.intersection(mask):
             cases.append((r, residue, mask))
-    cases.extend((r, name, ["OXT"]) for r, name in free_ends(lines, atoms, free_c_ends))
+    cases.extend((r, name, ["OXT"]) for r, name in free_ends(lines, atoms, free_c_ends, fragments=fragments))
     with TemporaryDirectory(dir=directory) as temp:
         for i, (r, residue, mask) in enumerate(cases):
             lines, atoms = _parse_source(source)

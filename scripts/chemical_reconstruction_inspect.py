@@ -20,6 +20,7 @@ def inspect(source):
         missing_atoms=[],
         missing_residues=[],
         missing_terminals=[],
+        fragment_ends=[],
         alignment_warnings=[],
     )
     for (r, name), mask in inventory(source).items():
@@ -56,7 +57,7 @@ def inspect(source):
                 report["missing_residues"].append(
                     dict(chain=chain, kind=kind, seqres_from=a + 1, seqres_to=b, residues=seq[a:b])
                 )
-    for r, name in free_ends(lines, atoms):
+    for r, name in free_ends(lines, atoms, fragments=report["fragment_ends"]):
         row = dict(site=(r.chain_id, r.sequence_number, r.insertion_code), residue=name, atom="OXT")
         try:
             terminal_oxygen([a for a in atoms if _component_ref(a) == r], atoms, row)
