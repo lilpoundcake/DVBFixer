@@ -169,6 +169,12 @@ def repair_ligands(source, authorities, decisions, *, local=False, retain_sulfat
                               rigid_findings=rigid_findings, findings=[f.code for f in bundle.result.findings]))
         if output is None:
             reasons = "; ".join(f"{f.code}: {f.message}" for f in bundle.result.findings)
+            if "class-b-unsupported" in {f.code for f in bundle.result.findings}:
+                from dvbfixer.glycam import PDB_TO_GLYCAM
+
+                if names <= PDB_TO_GLYCAM.keys():
+                    reasons += ("; for a retained heavy-only glycoprotein, try --ff amber+glycam "
+                                "with pinned --ccd for: " + ", ".join(sorted(names)))
             raise ValueError(f"{r.chain_id}/{name}{r.sequence_number}{r.insertion_code}: "
                              f"{bundle.result.status.value}: {reasons}")
         new_lines, new_atoms = _parse_source(output)

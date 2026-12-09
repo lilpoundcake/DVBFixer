@@ -19,8 +19,11 @@ For the matched real-complex error queue and subsequent fixes, see the
 includes the 1E7H **internal** methylene controls, the 28-run comparison,
 explicit occupied-state controls, and a separate GLYCAM source-identity bundle.
 Do not count linked local proposals or the GLYCAM hybrid as public ff19SB
-successes. Deoxy His–Fe parameters, linked TPO/ATP/Mn chemistry and
-conflicting observed geometry remain outstanding.
+successes. Explicit GLYCAM and the 1JST deposited-ATP model now have public
+routes. For fragment/occupancy decisions, the held-out readbacks and the
+remaining limits see [public explicit states](../research/matched-prepare-real-complexes.md#public-explicit-state-replay).
+Deoxy His–Fe parameters, the experimental ATPγS state and conflicting
+observed geometry remain outstanding.
 
 [Independent TRP selector and ring sampling results](chemical-reconstruction-trp-four-source-test.md):
 0/4 in the first new series; 5/5 enrolled in the separately screened series.

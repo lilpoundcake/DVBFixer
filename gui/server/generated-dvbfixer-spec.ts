@@ -1009,7 +1009,7 @@ export const GENERATED_COMMANDS = [
         "label": "FF",
         "type": "text",
         "group": "Force field / pH",
-        "help": "Force field selection for heterogen-H addition. Accepts a short name (auto, amber, amber+glycam, charmm, ...) or an explicit list of OpenMM XML paths. Default: 'auto' — detect from residue names in the input. See docs/force-fields.md. Only consulted when heterogen-H addition runs; the protein-only PDBFixer path is unaffected.",
+        "help": "Force field selection for heterogen-H addition. Accepts a short name (auto, amber, amber+glycam, charmm, ...) or an explicit list of OpenMM XML paths. Chemical reconstruction also accepts 1jst-deposited-atp for the fixed, charged deposited-ATP model. Default: 'auto' — detect from residue names in the input. See docs/force-fields.md. Only consulted when heterogen-H addition runs; the protein-only PDBFixer path is unaffected.",
         "required": false,
         "repeatable": false,
         "multi": true,

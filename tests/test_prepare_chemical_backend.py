@@ -39,6 +39,25 @@ def test_glycam_requires_pins_and_preserves_existing_template_map(tmp_path):
     assert not pdb.exists() and not dat.exists()
 
 
+def test_jst_requires_explicit_fixed_state_and_new_auxiliary_paths(tmp_path):
+    from dvbfixer.prepare.reconstruction import run
+
+    source = tmp_path / "input.pdb"
+    source.touch()
+    output = tmp_path / "out.pdb"
+    flags = [str(source), "--backend", "chemical-reconstruction", "--ff", "1jst-deposited-atp"]
+    with pytest.raises(SystemExit, match="fixed LEaP template states"):
+        run(parse_args(flags), source, output, output.with_suffix(".dat"))
+    flags.extend(["--no-propka", "--no-protassign", "--keep-water"])
+    for name in ("MN", "ATP", "TPO"):
+        flags.extend(["--ccd", name, str(source), "pin"])
+    output.with_suffix(".prmtop").write_text("existing")
+    with pytest.raises(SystemExit, match="distinct, new"):
+        run(parse_args(flags), source, output, output.with_suffix(".dat"))
+    assert output.with_suffix(".prmtop").read_text() == "existing"
+    assert not output.exists()
+
+
 @pytest.mark.slow
 def test_public_reconstruction_pair_and_refusal(tmp_path):
     from openmm.app import ForceField, PDBFile

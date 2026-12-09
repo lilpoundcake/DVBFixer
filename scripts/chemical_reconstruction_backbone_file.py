@@ -70,7 +70,7 @@ def insert_atoms(lines, atoms, group, points):
     return "".join(rows).encode("ascii")
 
 
-def free_ends(lines, atoms, declared=(), *, fragments=None):
+def free_ends(lines, atoms, declared=(), *, fragments=None, observed_fragments=False):
     """Only add a carboxylate to the final observed protein residue of a chain."""
     chains = {}
     for a in atoms:
@@ -115,6 +115,9 @@ def free_ends(lines, atoms, declared=(), *, fragments=None):
                     and not any(link.component_atom.name == "C" for link in _external_links(lines, atoms, group))):
                 fragments.append(dict(site=label, residue=residues[last],
                                       missing_suffix=len(seqres[chain]) - placement.end))
+                if observed_fragments:
+                    yield last, residues[last]
+                    continue
             if (
                 not placement
                 or placement.ambiguous
@@ -434,14 +437,15 @@ def repair_sidechain(source, directory, preparation, identity, residue, state, m
     return additions, additions
 
 
-def repair_backbone(source, directory, decisions, free_c_ends=(), *, fragments=None):
+def repair_backbone(source, directory, decisions, free_c_ends=(), *, fragments=None, observed_fragments=False):
     record = DatRecord(description="Backbone and free C-terminal heavy atoms")
     lines, atoms = _parse_source(source)
     cases = []
     for (r, residue), mask in inventory(source).items():
         if BACKBONE.intersection(mask):
             cases.append((r, residue, mask))
-    cases.extend((r, name, ["OXT"]) for r, name in free_ends(lines, atoms, free_c_ends, fragments=fragments))
+    cases.extend((r, name, ["OXT"]) for r, name in free_ends(
+        lines, atoms, free_c_ends, fragments=fragments, observed_fragments=observed_fragments))
     with TemporaryDirectory(dir=directory) as temp:
         for i, (r, residue, mask) in enumerate(cases):
             lines, atoms = _parse_source(source)

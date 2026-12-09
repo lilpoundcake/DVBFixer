@@ -1,0 +1,14 @@
+case,input_sha256,original_options_exit,original_options_restored_and_built,additional_options,exit_code,target_in_dat,unchanged_source_atom_lines,particles,max_target_bond_error_A,max_target_angle_error_deg,refusal
+181L-BNZ-C1,675426e61e6a46e709bcf22971fc628d9abec97133b61fde714012031d73d7fb,1,False,--observed-fragments --occupied-component A:178::CL,0,True,1440,3044,0.0103,1.66,
+182L-BZF-O1,cde15fa2ea1fb57deb655496b5367de2b48397e9ff105bf290d4afab6fe603be,1,False,--observed-fragments --occupied-component A:178::CL,0,True,1435,3023,0.0387,2.49,
+1A3N-HEM-O1A,a7e7a15a0ac424fd32b9a27447ae84b62b494a8616def96e93c4ec0dabe40444,1,False,--altloc-policy occupancy,1,,,,,,ERROR: chemical-reconstruction: A/HEM142: unsupported: class-c-unsupported: component chemistry is outside the isolated organic Class A reconstruction contract
+1ABE-ARA-O3,98975acf9f1daa49e566c47a01e31c002e401eab02e5fc69f93c7af94a228b45,1,False,--altloc-policy occupancy,1,,,,,,ERROR: chemical-reconstruction: A/LYS306: invalid terminal carboxylate anchors (observed C–O 1.416 Å)
+1AKE-AP5-N6B,c25a801cede229da8b0960faa9a69411b37db7f06d8a5f3a6ede1e52c2ff445f,1,False,--altloc-policy occupancy --occupied-component A:215::AP5,1,,,,,,ERROR: chemical-reconstruction: A/AP5215: failed: bond-geometry: bond PD-O3D length 2.132 A differs from authority ideal 1.610 A; stereochemistry: stereocentre PD is degenerate or inverted relative to authority state S; stereochemistry: stereocentre PE is degenerate or inverted relative to authority state S
+1CTF-SO4-O3,0d42f7cecb9ebeb2b8d4e7d17aef5aa0c7374536f3447880b60ab77577e4d66d,0,True,,0,True,553,1196,0.0388,11.52,
+1JST-TPO-O1P,8d2181b185cb813f0ae1dfadb4f144dc44403d6b75df885998e4154532dc385f,1,False,--ff 1jst-deposited-atp --no-propka --no-protassign,0,True,9133,18472,0.0002,4.39,
+1JST-ATP-N6,cd125443f65e1fc060764dd5a100145b611b79a3d401f2ef1350e499c4eb8564,1,False,--ff 1jst-deposited-atp --no-propka --no-protassign,0,True,9133,18472,0.0002,0.09,
+1STP-BTN-O3,b78cdb27d8df67be327bc5f20f7910a502abc0306ea0bfe189cf4630b7f0066d,1,False,--observed-fragments,0,True,1000,2028,0.0001,2.67,
+2GBP-BGC-O6,44a8d28c41ce2759ccc6d10995d26651e81c994dd5f5a795b92c8f1dfe7cc519,0,True,,0,True,2574,5366,0.0382,4.22,
+3PTB-BEN-N2,6119cc007898617905a0d3520c57985b8fffa3eaf3634c65e7a72e07b4ff74ea,0,True,,0,True,1700,3425,0.037,4.24,
+3RY6-NAG-O7,1e72ccd2154833b5c70930cb302ad18ab9651a767a23b889039e7b5548d3529f,1,False,--ff amber+glycam,0,True,5120,10107,0.0002,1.51,
+7X35-PLM-CG,08f4e8d4708f75eec5dbfd043b43354d578dd151aec1c98dbeb7e394967fbd6c,0,True,,0,True,5928,11709,0.0003,0.02,

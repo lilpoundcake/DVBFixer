@@ -14,6 +14,8 @@ usage: dvbfixer prepare [-h] [-o OUTPUT] [--dat DAT]
                         [--ccd ID CIF SHA256]
                         [--sulfate-prmtop SULFATE_PRMTOP] [--single-gaps]
                         [--clean-conect] [--free-c-end CHAIN:RESID[:ICODE]]
+                        [--observed-fragments]
+                        [--altloc-policy {occupancy,first}]
                         [--damaged-his-hip]
                         [--occupied-component CHAIN:RESID:ICODE:CCD] [--ph PH]
                         [--ff FF [FF ...]] [--keep-water] [--strip-heterogens]
@@ -87,6 +89,8 @@ Force field / pH:
   --ff FF [FF ...]      Force field selection for heterogen-H addition.
                         Accepts a short name (auto, amber, amber+glycam,
                         charmm, ...) or an explicit list of OpenMM XML paths.
+                        Chemical reconstruction also accepts 1jst-deposited-
+                        atp for the fixed, charged deposited-ATP model.
                         Default: 'auto' — detect from residue names in the
                         input. See docs/force-fields.md. Only consulted when
                         heterogen-H addition runs; the protein-only PDBFixer
@@ -102,8 +106,13 @@ Chemical reconstruction backend only:
   --free-c-end CHAIN:RESID[:ICODE]
                         Treat this TER-terminated observed fragment end as a
                         free carboxylate.
-  --damaged-his-hip     Declare HIP chemistry for damaged histidine
-                        sidechains.
+  --observed-fragments  Treat all unambiguously truncated, unlinked TER/SEQRES
+                        C-ends as free carboxylates.
+  --altloc-policy {occupancy,first}
+                        Explicitly select one conformer per residue before
+                        reconstruction; save the selection report.
+  --damaged-his-hip     Declare HIP for damaged histidine sidechains in both
+                        heavy repair and hydrogen placement.
   --occupied-component CHAIN:RESID:ICODE:CCD
                         Model the selected component as present with its
                         partial-occupancy atoms; preserve deposited

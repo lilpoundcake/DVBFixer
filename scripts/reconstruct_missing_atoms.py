@@ -40,13 +40,14 @@ class FileOptions:
     free_c_ends: tuple = ()
     drop_water: bool = False
     occupied: tuple = ()
+    observed_fragments: bool = False
 
 
 def reconstruct(path, directory, states, ccd=(), *, local_carbonyl=False, whole_protein_ph=None,
                 sulfate_prmtop=None, parametrize_sulfate=False, sidechain_only=False, mutations=(),
                 standardize=False, strip_heterogens=False, keep_water=False, single_gaps=False,
-                parametrize_ligands=False, clean_conect=False, free_c_ends=(), drop_water=False, occupied=()):
-    edits = FileOptions(tuple(mutations), standardize, strip_heterogens, keep_water, clean_conect, tuple(free_c_ends), drop_water, tuple(occupied))
+                parametrize_ligands=False, clean_conect=False, free_c_ends=(), drop_water=False, occupied=(), observed_fragments=False):
+    edits = FileOptions(tuple(mutations), standardize, strip_heterogens, keep_water, clean_conect, tuple(free_c_ends), drop_water, tuple(occupied), observed_fragments)
     if parametrize_ligands and (whole_protein_ph is None or not ccd):
         raise ValueError("ligand parameterization needs --ccd and --whole-protein-ph")
     if sulfate_prmtop and parametrize_sulfate:
@@ -83,7 +84,7 @@ def _whole_file(path, directory, states, ccd, local_carbonyl, ph, sulfate_prmtop
         pin = hashlib.sha256(source).hexdigest()
         if checkpoint == path and pin != heavy["source_sha256"]:
             raise ValueError("input changed after heavy-stage admission")
-        if heavy.get("fragment_ends"):
+        if heavy.get("fragment_ends") and not edits.observed_fragments:
             ends = heavy["fragment_ends"]
             detail = ", ".join(f"{e['site']} {e['residue']} ({e['missing_suffix']} missing)" for e in ends)
             flags = " ".join("--free-c-end "+e["site"] for e in ends)
@@ -123,6 +124,17 @@ def _repair_file(path, directory, states, ccd, local_carbonyl, *, retain_sulfate
     pin = hashlib.sha256(source).hexdigest()
     report = dict(source_sha256=pin, declared_states=sorted(states))
     try:
+        if sidechain_only and not (edits.mutations or edits.strip or edits.standardize):
+            from scripts.chemical_reconstruction_inspect import state_choices
+
+            try:
+                choices = state_choices(source)
+            except ValueError as exc:
+                report["state_inventory_error"] = str(exc)
+            else:
+                if any(choices.values()):
+                    report["input_state_choices"] = choices
+                    print("Input state choices (before repair): " + json.dumps(choices), flush=True)
         _, atoms = _parse_source(source)
         if len({atom_key(a) for a in atoms}) != len(atoms):
             raise ValueError("ambiguous source atom identity")
@@ -162,7 +174,9 @@ def _repair_file(path, directory, states, ccd, local_carbonyl, *, retain_sulfate
             report["declared_free_c_ends"] = edits.free_c_ends
         report["fragment_ends"] = []
         source, backbone_record = repair_backbone(source, directory, report["backbone"], edits.free_c_ends,
-                                                 fragments=report["fragment_ends"])
+                                                 fragments=report["fragment_ends"], observed_fragments=edits.observed_fragments)
+        if edits.observed_fragments:
+            report["modeled_free_fragments"] = report["fragment_ends"]
         if single_gaps:
             from scripts.chemical_reconstruction_single_gap import fill_single_gaps
 
@@ -308,6 +322,7 @@ def main():
     parser.add_argument("--drop-water", action="store_true", help="remove water without removing other heterogens")
     parser.add_argument("--clean-conect", action="store_true", help="drop and report whole dangling/empty CONECT records on the working copy")
     parser.add_argument("--occupied-component", action="append", default=[], metavar="CHAIN:RESID:ICODE:CCD")
+    parser.add_argument("--observed-fragments", action="store_true")
     parser.add_argument("--free-c-end", action="append", default=[], metavar="CHAIN:RESID[:ICODE]",
                         help="model an explicitly TER-terminated observed fragment with a free carboxylate even if SEQRES continues")
     args = parser.parse_args()
@@ -335,7 +350,9 @@ def main():
                          mutations=args.mutate, standardize=args.standardize, strip_heterogens=args.strip_heterogens,
                          keep_water=args.keep_water, single_gaps=args.single_gaps,parametrize_ligands=args.parametrize_ligands,
                          clean_conect=args.clean_conect, free_c_ends=args.free_c_end, drop_water=args.drop_water,
-                         occupied=args.occupied_component)
+                         occupied=args.occupied_component, observed_fragments=args.observed_fragments)
+    for end in result.get("heavy_stage", result).get("modeled_free_fragments", []):
+        print(f"Free fragment C-end {end['site']} {end['residue']}: {end['missing_suffix']} missing SEQRES residue(s)")
     for entry in result.get("heavy_stage", result).get("backbone", []):
         if "anchor_warning" in entry:
             print("WARNING: " + entry["anchor_warning"], file=sys.stderr)

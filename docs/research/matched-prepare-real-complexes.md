@@ -367,3 +367,40 @@ solvation shell or Mn–ATP dynamics was validated. These are three
 whole-system **explicit-state controls**; the original 4/13 public count
 is unchanged. Local files, LEaP input, validation script and full logs:
 `tmp/chemical-reconstruction-cycle-solver-v1/jst-native-state-01/`.
+
+### Public explicit-state replay
+
+The [13-case explicit-state table](matched-prepare-explicit-states-2026-12-09.csv)
+uses the original deletion files, with extra options listed separately per
+case. **10/13** returned the missing named atom and a rebuildable system.
+A separate fresh replay with only the original options (`public-default-panel-e7gp74sv/`)
+passed **4/13**: 1CTF, 2GBP, 3PTB and 7X35. Both columns use the public CLI.
+All ten retained every source atom line, had exact `.dat` ownership, and
+passed an independent saved-PDB check of target CCD heavy adjacency, bond
+lengths (≤0.10 Å error) and angles (≤12° error). These are not thirteen
+default or interchangeable chemical models. Three refused after explicit
+conformer selection: 1A3N unsupported deoxy heme, 1ABE's observed terminal
+C–O geometry, and 1AKE's observed chain-A AP5 geometry/stereochemistry.
+Commands and artifacts: `public-states-panel-j2x_v8vq/`.
+
+On the frozen 1FR2 CYS/MET/TRP and 1R69 masks, `--observed-fragments`
+replaced the manual end lists. All four public PDBs passed the original
+target geometry audit; each saved `.dat` matched the additions in its manual
+control, and all four systems rebuilt (3,342 particles for each 1FR2 mask;
+1,099 for 1R69). On 1UBQ, `--damaged-his-hip` alone produced a locally
+clean target, +1 charge at A:68, an explicit HIP `.dat` entry and a
+1,406-particle build. Evidence: `public-fragment-sx058_mf/` under the cycle
+solver evidence root. Raw alternate 1BPI with `--altloc-policy occupancy`,
+the PO4 CCD and `--occupied-component A:59::PO4` built 1,398 particles in
+one public call. Separate occupancy-only 181L/182L controls still refused
+at the truncated C-end as expected.
+
+The explicit `--ff 1jst-deposited-atp` profile ran on the native and both
+masked files. Each produced the public PDB, `.dat`, PRMTOP and particle
+map; both named targets are in the exact generated inventory. Independent
+readback reproduced the private control's identical serialized System.
+Dropping a required Mn LINK refused without publishing any member of the
+four-file set. Evidence: `release-explicit-states-g46k06j2/`. This
+fingerprint gate is specific to the tested assignment and OpenMM
+serialization; an unverified version or a different TPO/ATP/Mn assembly
+must not be treated as qualified. No broader cofactor support is implied.

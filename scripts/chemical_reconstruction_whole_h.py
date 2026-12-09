@@ -273,9 +273,18 @@ def protonate(source, upstream, directory, ph, declared, report, sulfate_prmtop=
         raise ValueError("predicted disulfide state without a topology bond")
     prior = upstream or DatRecord()
     required = dict(declared)
+    for k, state in declared.items():
+        if state == "HIP":
+            label = ":".join(k)
+            if (requested_variants or {}).get(label, state) != state:
+                raise ValueError(f"{label}: requested variant conflicts with declared HIP")
+            variants[k] = state
     for label, v in (prior.variant_overrides or {}).items():
         parts = label.split(":")
-        required[parts[0], parts[1], parts[2].strip() if len(parts) == 3 else ""] = v
+        site = (parts[0], parts[1], parts[2].strip() if len(parts) == 3 else "")
+        if site in declared and v != declared[site]:
+            raise ValueError(f"{label}: upstream variant conflicts with bound state {declared[site]}")
+        required[site] = v
     for k, name in required.items():
         residue = fixed.get((*k, "CA"))
         predicted = variants.get(k, residue.residue_name) if residue else None

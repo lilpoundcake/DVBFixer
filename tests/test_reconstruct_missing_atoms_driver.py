@@ -201,6 +201,25 @@ def test_fragment_end_refusal_names_missing_suffix_without_assuming_free_chemist
     assert report["fragment_ends"] == [{"site": "A:63", "residue": "THR", "missing_suffix": 6}]
     assert not report["missing_terminals"]
 
+    from scripts.chemical_reconstruction_backbone_file import free_ends
+
+    from dvbfixer.chemical_reconstruction.observed_peptide import _parse_source
+
+    lines, atoms = _parse_source(path.read_bytes())
+    decisions = []
+    selected = list(free_ends(lines, atoms, fragments=decisions, observed_fragments=True))
+    assert [(r.chain_id, r.sequence_number, name) for r, name in selected] == [("A", "63", "THR")]
+    assert decisions == report["fragment_ends"]
+
+
+def test_state_inventory_reports_occupancy_behind_alternate_conformers():
+    from scripts.chemical_reconstruction_inspect import state_choices
+
+    choices = state_choices(PGB.with_name("1BPI.pdb").read_bytes())
+    assert choices["conditional_projection"] == "occupancy"
+    assert len(choices["alternate_sites"]) == 3
+    assert choices["partial_components"] == ["A:59::PO4"]
+
 
 def test_terminal_h1_reader_alias_must_match_observed_position():
     from dataclasses import replace

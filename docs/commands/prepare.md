@@ -147,6 +147,51 @@ SEQRES placement has a missing C-terminal suffix, the backend reports the
 site and number of absent residues before whole-system protonation. Use
 `--free-c-end` only to represent the observed fragment itself as a free
 carboxylate; it does not restore the missing sequence.
+With `--observed-fragments`, apply that choice to **all** unambiguously
+placed, TER-terminated protein chains with a missing SEQRES suffix and
+an unlinked carbonyl. Each site and suffix length is reported. Without that
+option the default still requires the site-specific declaration.
+`--damaged-his-hip` binds the same HIP state through H placement.
+
+For alternate conformers, `--altloc-policy occupancy` (or `first`) applies
+the residue-coherent `altlocs` selector in the same run and retains its
+SHA-bound report in the reconstruction evidence directory. A changed
+selection with pre-existing `.dat` ownership refuses. Combine the policy
+with explicit occupied-component and fragment choices as needed. For
+unmodified retained input the ff19SB driver reports alternate sites,
+partial nonwater components and truncated C-ends before repair; if altlocs
+remain unresolved the downstream choices shown are conditional on the
+occupancy projection. They are not applied by this inventory.
+
+**Deposited 1JST ATP control.** The explicit `--ff 1jst-deposited-atp`
+profile uses ff19SB/phosaa19SB, the installed SIRAH all-atom GAFF2 ATP
+template, TIP3P, and nonbonded Mn²⁺. It models ATP⁴⁻ and linked TPO²⁻,
+not the ATPγS reported in the paper. It accepts the verified system
+assignment (including stock LEaP protein states) and at most one peripheral
+TPO/O1P or ATP/N6 deletion. Supply the pinned `--ccd` for ATP, MN and TPO
+from the [matched experiment](../research/matched-prepare-real-complexes.md),
+`--keep-water --no-propka --no-protassign --ph 7`, and `--clean-conect`
+for dangling input records. Existing ownership sidecars, alternate or
+partially occupied sites, and other system assignments are not supported.
+
+Read the four outputs together. The PDB retains the measured Mn contacts;
+the PRMTOP is the parameter topology. To place the coordinates in particle
+order (`repaired.dat` separately records exact additions):
+
+```python
+import json
+from pathlib import Path
+from openmm import unit
+from openmm.app import AmberPrmtopFile, PDBFile
+
+pdb = PDBFile("repaired.pdb")
+params = AmberPrmtopFile("repaired.prmtop")
+order = json.loads(Path("repaired.index-to-serial.json").read_text())
+xyz = pdb.positions.value_in_unit(unit.nanometer)
+by_serial = {int(atom.id): xyz[atom.index] for atom in pdb.topology.atoms()}
+positions = [by_serial[n] for n in order] * unit.nanometer
+system = params.createSystem()
+```
 
 For linked glycoproteins, explicitly select `--ff amber+glycam` and pass
 `--ccd ID CIF SHA256` for **each** retained sugar type. This separate,
@@ -192,7 +237,7 @@ dictionary and `--occupied-component CHAIN:RESID:ICODE:CCD` (for example
 `--occupied-component A:178::CL`). The partially occupied atoms must have
 one common fraction strictly between zero and one; other atoms may be fully
 occupied. The decision records the fraction and atom names, and the deposited
-records remain unchanged. Resolve alternate conformers separately with `altlocs`.
+records remain unchanged. Resolve alternate conformers with `--altloc-policy` or separately with `altlocs`.
 This choice neither resolves contradictory chemistry nor repairs observed
 coordinates. A complete isolated `PO4` can be modeled as the trianion
 specified by its CCD; this is a microspecies choice, not a pH prediction.

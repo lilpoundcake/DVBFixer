@@ -94,8 +94,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                                 help="Drop and report whole dangling/empty CONECT records on the working copy.")
     reconstruction.add_argument("--free-c-end", action="append", default=[], metavar="CHAIN:RESID[:ICODE]",
                                 help="Treat this TER-terminated observed fragment end as a free carboxylate.")
+    reconstruction.add_argument("--observed-fragments", action="store_true",
+                                help="Treat all unambiguously truncated, unlinked TER/SEQRES C-ends as free carboxylates.")
+    reconstruction.add_argument("--altloc-policy", choices=["occupancy", "first"],
+                                help="Explicitly select one conformer per residue before reconstruction; save the selection report.")
     reconstruction.add_argument("--damaged-his-hip", action="store_true",
-                                help="Declare HIP chemistry for damaged histidine sidechains.")
+                                help="Declare HIP for damaged histidine sidechains in both heavy repair and hydrogen placement.")
     reconstruction.add_argument("--occupied-component", action="append", default=[], metavar="CHAIN:RESID:ICODE:CCD",
                                 help="Model the selected component as present with its partial-occupancy atoms; preserve deposited occupancies.")
     ff.add_argument("--ph", type=float, default=DEFAULT_PH,
@@ -104,7 +108,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                     help="Force field selection for heterogen-H addition. "
                          "Accepts a short name (auto, amber, amber+glycam, "
                          "charmm, ...) or an explicit list of OpenMM XML "
-                         "paths. Default: 'auto' — detect from residue names "
+                         "paths. Chemical reconstruction also accepts 1jst-deposited-atp "
+                         "for the fixed, charged deposited-ATP model. Default: 'auto' — detect from residue names "
                          "in the input. See docs/force-fields.md. Only "
                          "consulted when heterogen-H addition runs; the "
                          "protein-only PDBFixer path is unaffected.")
@@ -161,8 +166,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     from dvbfixer.batch import add_runtime_help
     add_runtime_help(p, batch=True)
     args = p.parse_args(argv)
+    if "1jst-deposited-atp" in args.ff and (
+        args.backend != "chemical-reconstruction" or args.ff != ["1jst-deposited-atp"]
+    ):
+        p.error("1jst-deposited-atp is a standalone chemical-reconstruction profile")
     if args.backend != "chemical-reconstruction" and (
-        args.sulfate_prmtop or args.single_gaps or args.free_c_end or args.damaged_his_hip or args.clean_conect or args.occupied_component
+        args.sulfate_prmtop or args.single_gaps or args.free_c_end or args.observed_fragments or args.altloc_policy or args.damaged_his_hip or args.clean_conect or args.occupied_component
     ):
         p.error("reconstruction options require --backend chemical-reconstruction")
     if args.ccd and (args.backend == "tleap-reduce" or not args.keep_heterogens):

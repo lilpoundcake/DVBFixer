@@ -13,6 +13,33 @@ from dvbfixer.pdbutils.sequence_evidence import observed_peptide_continuity
 from dvbfixer.renumber import _align_residues_to_reference, parse_seqres
 
 
+def state_choices(source):
+    """Report input-state decisions without selecting them for the actual run."""
+    from dvbfixer.altloc_selection import select_altlocs
+
+    text = source.decode("ascii")
+    alternate = any(l[16:17].strip() for l in text.splitlines() if l.startswith(("ATOM  ", "HETATM")))
+    result = {"alternate_sites": [], "partial_components": [], "fragment_ends": []}
+    if alternate:
+        # Inspect the occupancy projection only to reveal downstream choices.
+        # The caller still receives and processes the original bytes.
+        text, selection = select_altlocs(text, source_sha256=hashlib.sha256(source).hexdigest(),
+                                         policy="occupancy")
+        result["alternate_sites"] = [r["key"] for r in selection["residues"]]
+        result["conditional_projection"] = "occupancy"
+        if text is None:
+            return result
+    lines, atoms = _parse_source(text.encode("ascii"))
+    partial = set()
+    for a in atoms:
+        if a.residue_name not in CANONICAL_HEAVY_ATOMS and a.residue_name != "HOH":
+            if 0 < float(lines[a.line_index][54:60]) < 1:
+                partial.add(f"{a.chain_id}:{a.sequence_number}:{a.insertion_code}:{a.residue_name}")
+    result["partial_components"] = sorted(partial)
+    list(free_ends(lines, atoms, fragments=result["fragment_ends"]))
+    return result
+
+
 def inspect(source):
     lines, atoms = _parse_source(source)
     report = dict(
