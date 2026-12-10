@@ -4,6 +4,7 @@ import csv
 import json
 import math
 import shutil
+import tempfile
 from pathlib import Path
 
 import numpy as np
@@ -16,7 +17,7 @@ from dvbfixer.ffutils.dat import DatRecord
 from dvbfixer.ffutils.geometry import find_d_residues
 from scripts.chemical_reconstruction_geometry_comparison import audit, authority, key, topology
 from scripts.probe_long_rotamer_availability import rotation_pieces, torsion_grid
-from scripts.probe_matched_coverage import evaluate
+from scripts.probe_matched_coverage import LONG, evaluate
 from scripts.probe_public_branch_panel import key as pdb_key
 from scripts.probe_public_branch_panel import records, sha
 from scripts.probe_public_branch_panel import xyz as pdb_xyz
@@ -40,8 +41,14 @@ def baseline_readback(path, source, target):
     actual = {frozenset((k, v)) for k in mask for v in graph[k] if elements[v] not in {"H", "D"}}
     pdb = PDBFile(str(path))
     system = ForceField("amber19/protein.ff19SB.xml", "amber19/tip3p.xml").createSystem(pdb.topology)
-    owned = DatRecord.load(path.with_suffix(".dat")).added_keys()
+    record = DatRecord.load(path.with_suffix(".dat"))
+    owned = record.added_keys()
+    expected_h = {a.name for a in state.atoms if a.element == "H"}
+    actual_h = {k[-1] for k, element in elements.items() if k[:3] == site and element == "H"}
+    resnames = {l[17:20].decode().strip() for l in records(path.read_bytes()) if pdb_key(l)[:3] == site}
     return dict(observed=all(out.get(k) == v for k, v in inp.items()),
+                state=resnames == {name} and actual_h == expected_h
+                and (record.variant_overrides or {}).get(":".join(site), name) == name,
                 composition=new_heavy == old_heavy | mask, ownership=owned == out.keys()-inp.keys() and mask <= owned,
                 bonds=actual == expected, chirality=not find_d_residues(pdb.topology, pdb.positions),
                 system=system.getNumParticles() == pdb.topology.getNumAtoms(),
@@ -143,7 +150,42 @@ def select(path, source, target, folder, *, fallback=False):
     shutil.copyfile(path.with_suffix(".dat"), folder / "prepared.dat")
 
 
-def main(panel, out, *, fallback=False):
+def rescue(path, source, target, folder):
+    """Keep accepted files verbatim; only isolated sidechain geometry can trigger selection."""
+    report = {"decision": "refused"}
+    try:
+        if target["res"] not in LONG or set(target["names"]) != set(LONG[target["res"]][-1].split()):
+            raise ValueError("not a supported after-CB mask")
+        initial = baseline_readback(path, source, target)
+        report["initial"] = initial
+        failures = {name for name, ok in initial.items() if not ok}
+        if not failures:
+            for suffix in (".pdb", ".dat"):
+                shutil.copyfile(path.with_suffix(suffix), folder / ("prepared" + suffix))
+            report["decision"] = "unchanged"
+        elif failures == {"geometry"}:
+            with tempfile.TemporaryDirectory(dir=folder) as tmp:
+                work = Path(tmp)
+                select(path, source, target, work)
+                (work / "selection.json").rename(folder / "selection.json")
+                candidate = work / "prepared.pdb"
+                if not candidate.exists():
+                    raise ValueError("no passing rotamer")
+                final = baseline_readback(candidate, source, target)
+                report["final"] = final
+                if not all(final.values()):
+                    raise ValueError("candidate failed independent readback")
+                candidate.rename(folder / candidate.name)
+                candidate.with_suffix(".dat").rename(folder / "prepared.dat")
+            report["decision"] = "rescued"
+        else:
+            raise ValueError("baseline failed: " + ", ".join(sorted(failures)))
+    except (ValueError, KeyError) as exc:
+        (folder / "run.log").write_text(f"geometry rescue refused: {exc}\n")
+    (folder / "decision.json").write_text(json.dumps(report, indent=2))
+
+
+def main(panel, out, *, fallback=False, geometry_only=False):
     out.mkdir()
     cases = json.loads((panel / "plan.json").read_bytes())
     for case in cases:
@@ -158,6 +200,10 @@ def main(panel, out, *, fallback=False):
         path = panel / case["label"] / "shared-heavy/prepared.pdb"
         if not path.exists():
             (folder / "run.log").write_text("shared prepare did not publish\n")
+        elif geometry_only:
+            if len(case["targets"]) != 1:
+                raise ValueError("geometry-only panel requires one target per mask")
+            rescue(path, source, case["targets"][0], folder)
         else:
             select(path, source, case["targets"][0], folder, fallback=fallback)
     # Reference is opened only after *every* selection has finished.
@@ -176,6 +222,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("panel", type=Path)
     parser.add_argument("out", type=Path)
-    parser.add_argument("--fallback", action="store_true", help="Retain an independently checked original if no candidate passes.")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--fallback", action="store_true", help="Retain an independently checked original if no candidate passes.")
+    modes.add_argument("--geometry-only", action="store_true", help="Search only when the original fails local geometry alone.")
     args = parser.parse_args()
-    main(args.panel.resolve(), args.out.resolve(), fallback=args.fallback)
+    main(args.panel.resolve(), args.out.resolve(), fallback=args.fallback, geometry_only=args.geometry_only)

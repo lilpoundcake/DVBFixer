@@ -1,5 +1,32 @@
 # Chemical reconstruction — active development handoff
 
+**Geometry-only rescue (0.10.2, private).** `python -m scripts.probe_h_ranked_rotamers
+PANEL OUT --geometry-only` checks the saved shared structure before enumeration.
+It preserves a passing PDB and `.dat` verbatim. Only a single after-CB mask with
+an isolated local geometry failure admits a search. The target state, chemical
+bonds, global chirality, force-field assembly, exact ownership and observations
+must pass independently, including on candidate readback. The reference is
+opened only for evaluation. Controls with corrupt variant metadata, an omitted
+`.dat` addition or an altered observation refused *before* enumeration.
+
+| Cohort | Masks | Full passes: legacy / shared / rescue | Full passes ≤1 Å: legacy / shared / rescue |
+|---|---:|---:|---:|
+| Frozen 1ENH/2RN2/1LZ1 | 14 | 2 / 11 / 14 | 0 / 4 / 5 |
+| Frozen 1R69/1TIM negative control | 9 | 2 / 8 / 8 | 0 / 2 / 2 |
+| New 2LZM/1RIS/1SHG | 15 | 1 / 14 / 14 | 0 / 3 / 3 |
+| New follow-up 1STN/1PGA (2HPR parent refused) | 8 | 1 / 7 / 7 | 0 / 1 / 1 |
+
+Frozen rescues: 1ENH A12 0.348 Å, 2RN2 A27 1.553 Å and 1LZ1 A13
+1.551 Å. 1TIM A14 still had no admissible alternative. Five new parents
+qualified before masking; 2HPR required undeclared CSO/SO4 chemistry. No new
+mask had an isolated *post-publication* geometry failure: 21 passed unchanged,
+and 2LZM MET6 and 1STN ARG35 had no shared output to rescue. This establishes
+preservation on new sites, **not** transfer of the rescue or improved pose
+accuracy. Next test an independently declared cohort of published local failures.
+Use `scripts.probe_long_rotamer_transfer --prepare-only` for parent/mask
+preparation without the unrelated heavy-only oracle trial. See
+[paired readbacks and byte comparisons](../research/geometry-only-rescue-2026-12-10.csv).
+
 **Post-H fallback decision (0.10.2): keep private.** `probe_h_ranked_rotamers
 --fallback` copies the shared PDB and `.dat` unchanged only if no trial survives
 and reference-free readback confirms observations, canonical heavy edges, exact

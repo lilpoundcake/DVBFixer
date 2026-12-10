@@ -1,8 +1,8 @@
 """First eligible internal site per long-chain family on three held-out parents."""
+import argparse
 import csv
 import json
 import math
-import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -11,10 +11,11 @@ from scripts.probe_matched_coverage import LONG, declare, evaluate, execute, gro
 from scripts.probe_prepared_branch_grid import baseline
 from scripts.probe_public_branch_panel import ROOT, sha, xyz
 from scripts.probe_shared_heavy_panel import execute as shared_prepare
+from scripts.probe_shared_metal_repairs import check as check_saved_parent
 from scripts.readback_matched_coverage import readback
 
 
-def main(out, sources=None):
+def main(out, sources=None, *, prepare_only=False):
     out.mkdir()
     fixtures = ROOT / "tests/fixtures/protein_context"
     sources = sources or [fixtures / "scoring_followup/1AKI.pdb", fixtures / "scoring_followup/1BTA.pdb",
@@ -30,10 +31,14 @@ def main(out, sources=None):
             parents.append(spec | {"status": "refused", "reason": str(exc)})
             continue
         pre = json.loads(path.with_name("preflight.json").read_bytes())
-        if pre["particles"]["current"] != pre["particles"]["legacy"]:
-            parents.append(spec | {"status": "refused", "reason": "parent particle count mismatch"})
+        shared_prepare(dict(input=str(path), targets=[]))
+        saved = folder / "shared-heavy/prepared.pdb"
+        checks = check_saved_parent(saved, path, False) if saved.exists() else {}
+        if (not checks or not all(checks.values()) or
+                not pre["particles"]["current"] == pre["particles"]["legacy"] == checks["particles"]):
+            parents.append(spec | {"status": "refused", "reason": "parent readback failed", "shared": checks})
             continue
-        parents.append(spec | {"status": "accepted", **pre})
+        parents.append(spec | {"status": "accepted", "shared": checks, **pre})
         rows = list(groups(path.read_bytes()).items())
         used = set()
         for (prev, left), (site, group), (following, right) in zip(rows, rows[1:], rows[2:]):
@@ -67,9 +72,15 @@ def main(out, sources=None):
         writer = csv.DictWriter(stream, fieldnames=dict.fromkeys(k for row in results for k in row))
         writer.writeheader()
         writer.writerows(results)
-    for expand, name in ((False, "coarse"), (True, "expanded")):
-        score_grid(out, out / name, expand=expand)
+    if not prepare_only:
+        for expand, name in ((False, "coarse"), (True, "expanded")):
+            score_grid(out, out / name, expand=expand)
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]).resolve(), [Path(p).resolve() for p in sys.argv[2:]])
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("out", type=Path)
+    parser.add_argument("sources", type=Path, nargs="*")
+    parser.add_argument("--prepare-only", action="store_true", help="Skip the separate heavy-only oracle/packing trial.")
+    args = parser.parse_args()
+    main(args.out.resolve(), [p.resolve() for p in args.sources], prepare_only=args.prepare_only)
