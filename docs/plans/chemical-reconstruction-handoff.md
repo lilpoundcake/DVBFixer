@@ -9,6 +9,14 @@ H moved and no loss; full new prepare: 138/149, eight gains and one lost pass
 or measured water H. The next pose milestone still needs better candidates and
 selection on new sites. The checkout-focused suite passed 109 tests; the wheel
 smoke prepared 2CI2 I21 O and built 1,268 particles on independent readback.
+The fast run passed 4,620 tests (three optional Torch/Biotite skips, 34 slow
+deselections); the final focused run includes the additional >30° ammonium
+regression. See `tmp/shared-h-contacts-fast.log`.
+Private ±30° single-axis offsets now bring a geometry-admissible pose within
+1 Å for 22/25 old masks and 10/12 fresh 1AKI/1BTA/1PGB masks. On the fresh
+panel 12–6 selects one such pose out of 12 on either grid. Keep this selector
+private. A specific new regression is 1AKI MET12 CE against A28 HB2 (1.836 Å):
+legacy passes, shared does not. See the [transfer measurements](../research/legacy-replacement-readiness-2026-12-10.md#длинные-цепи-расширение-набора-поз-на-новых-структурах).
 
 **2026-12-10: shared prepare and pose coverage.** Continue on
 `feature/chemical-reconstruction`, version 0.10.2. See the [replacement audit

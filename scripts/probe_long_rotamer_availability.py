@@ -1,9 +1,9 @@
 """Retrospective heavy-only candidate availability on frozen after-CB masks."""
+import argparse
 import csv
 import itertools
 import json
 import math
-import sys
 from pathlib import Path
 
 import numpy as np
@@ -16,7 +16,16 @@ from scripts.chemical_reconstruction_trp_packing import contact_terms
 from scripts.probe_matched_coverage import SWAP
 
 
-def enumerate_poses(path, target):
+def torsion_grid(count, expand):
+    for base in itertools.product((0, -120, 120), repeat=count):
+        yield base
+        if expand:
+            for axis in range(count):
+                for offset in (-30, 30):
+                    yield (*base[:axis], base[axis] + offset, *base[axis + 1:])
+
+
+def enumerate_poses(path, target, *, expand=False):
     site = tuple(target["site"])
     xyz, _, graph = topology(str(path))
     mobile = {(*site, n) for n in target["names"]}
@@ -37,7 +46,7 @@ def enumerate_poses(path, target):
         if not moved or not moved <= mobile:
             raise ValueError(f"{site}: torsion would move observed atoms")
         pieces.append((a, b, moved))
-    for angles in itertools.product((0, -120, 120), repeat=len(pieces)):
+    for angles in torsion_grid(len(pieces), expand):
         pose = dict(xyz)
         for deg, (a, b, moved) in zip(angles, pieces, strict=True):
             if deg:
@@ -50,7 +59,7 @@ def enumerate_poses(path, target):
         yield points, not audit(str(path), target["res"], target["res"], site, points)
 
 
-def main(folder, output):
+def main(folder, output, *, expand=False):
     output.mkdir()
     rows = []
     for case in json.loads((folder / "plan.json").read_bytes()):
@@ -62,7 +71,7 @@ def main(folder, output):
         path.write_bytes(b"".join(l for l in structure.read_bytes().splitlines(True)
                                   if not (l.startswith((b"ATOM  ", b"HETATM")) and
                                           l[76:78].strip() in {b"H", b"D"})))
-        poses = list(enumerate_poses(path, target))
+        poses = list(enumerate_poses(path, target, expand=expand))
         # A prospective ranking control: inter-residue heavy-atom 12-6 well,
         # identical depths, no reference geometry or learned rotamer tables.
         xyz, elements, _ = topology(str(path))
@@ -114,4 +123,10 @@ def main(folder, output):
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]), Path(sys.argv[2]))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("folder", type=Path)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--single-axis-offsets", action="store_true",
+                        help="Also try +/-30 degrees about one missing-sidechain torsion at a time.")
+    args = parser.parse_args()
+    main(args.folder, args.output, expand=args.single_axis_offsets)
