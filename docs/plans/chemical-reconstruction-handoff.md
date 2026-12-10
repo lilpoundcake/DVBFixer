@@ -18,6 +18,11 @@ checks the actual reread covalent bond (coordination remains nonbonded).
 An exact insertion-code substitution with upstream restraint ownership and
 the 1CRN whole-phenyl regression have executable tests in
 `tests/test_prepare_chemical_backend.py`.
+At the declared-link follow-up, all 105 focused tests passed; the slow lane
+passed 33/34, with optional PSI4 unconfigured. A separate attempt using
+`~/micromamba/envs/psi4` failed import preflight (its interpreter lacks
+`psi4`), so the remaining slow test is not a pass. CLI/GUI schema checks,
+ruff and the strict mypy targets passed.
 
 Date: 2026-12-01. Status: WP0–WP2E, bounded WP2F complete-selected-H, WP2G
 joint-sp3-H, WP2H planar-N/thiol and WP2I declared PRO/HIP controls checked;
