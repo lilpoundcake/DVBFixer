@@ -47,7 +47,7 @@ def rotation_pieces(target, graph, mobile):
     return pieces
 
 
-def enumerate_poses(path, target, *, expand=False):
+def rotated_points(path, target, *, expand=False):
     site = tuple(target["site"])
     xyz, _, graph = topology(str(path))
     mobile = {(*site, n) for n in target["names"]}
@@ -61,7 +61,13 @@ def enumerate_poses(path, target, *, expand=False):
                 rotation = Rotation.from_rotvec(math.radians(deg) * axis / np.linalg.norm(axis))
                 for k in moved:
                     pose[k] = origin + rotation.apply(pose[k] - origin)
-        points = {k[-1]: tuple(np.round(pose[k], 3)) for k in mobile}
+        yield angles, {k[-1]: tuple(pose[k]) for k in mobile}
+
+
+def enumerate_poses(path, target, *, expand=False):
+    site = tuple(target["site"])
+    for _, raw in rotated_points(path, target, expand=expand):
+        points = {n: tuple(np.round(p, 3)) for n, p in raw.items()}
         yield points, not audit(str(path), target["res"], target["res"], site, points)
 
 

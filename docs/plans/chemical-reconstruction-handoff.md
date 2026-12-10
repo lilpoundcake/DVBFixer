@@ -1,5 +1,31 @@
 # Chemical reconstruction — active development handoff
 
+**Private pre-grid rescue: full shared prepare on the two known refusals.**
+`python -m scripts.probe_pregrid_rescue MASKED_INPUT.pdb NEW_OUTPUT.pdb`
+uses the ordinary shared prepare pipeline with a research-only heavy worker.
+The ordinary builder must first refuse the joint fit. For a canonical long
+after-CB mask, both raw and rounded baseline audits must report *only*
+`generated-context-minimum-separation`. The expanded torsion grid may then use
+that start. Every trial must pass the full local heavy audit and the
+request-bound addition measurements before **and** after PDB rounding.
+Rank by smallest sum of squared angular offsets, using frozen grid order
+for ties. No reference coordinates participate in construction or ranking.
+
+| Mask | Eligible heavy poses | Selected offsets (degrees) | Full prepare/readback | Selected symmetry RMSD | Best eligible heavy pose, retrospective |
+|---|---:|---|---:|---:|---:|
+| 2LZM MET A6 | 11/189 | −90, 0, 0 | 3/3 | 1.101 Å | 0.550 Å (2/11 within 1 Å) |
+| 1STN ARG A35 | 31/729 | 30, −120, 0, −120 | 3/3 | 2.907 Å | 0.594 Å (5/31 within 1 Å) |
+
+These are repeated H placements on **two masks**, with the same heavy pose
+per mask. All six saved PDBs preserved observations, correct heavy composition
+and `.dat` ownership, passed local geometry and stereo, and built 2,998/2,475
+particles respectively. Ordinary shared prepare refused both before publication;
+legacy published both but failed local geometry. There are no mutual passing
+legacy pairs for accuracy comparison. The retrospective best heavy poses have
+not been qualified through H placement. No change to public selection or CLI.
+[Paired readbacks](../research/pregrid-rescue-2026-12-10.csv);
+private trial coordinates, logs and per-angle findings: `tmp/pregrid-rescue-01`.
+
 **Geometry-only rescue: independent transfer and pre-publication diagnosis.**
 Frozen rule: first ≤20 eligible internal after-CB masks per deposited parent,
 file order, repeat families allowed (`probe_long_rotamer_transfer --prepare-only
