@@ -358,7 +358,7 @@ def _canonicalize_conect_records(input_path, verbose=False):
 def run_pdbfixer(input_path, ph, keep_water, keep_heterogens, verbose,
                  mutations=None, heterogen_h=True, removed_residues_meta=None,
                  ff_xmls=None, his_default='HIE', cys_ss_pka=99.99,
-                 use_propka=True, use_reduce=True, chemical_heavy_output=None):
+                 use_propka=True, use_reduce=True, chemical_heavy_output=None, observed_waters=None):
     """Run PDBFixer to add missing atoms/residues. Returns (fixer, new_atom_indices).
 
     PROPKA + MolProbity Reduce (see ``_run_propka_reduce_variants``) run
@@ -710,7 +710,7 @@ def run_pdbfixer(input_path, ph, keep_water, keep_heterogens, verbose,
         _rebuild(fixer, verbose=verbose, log_prefix="[prepare] ")
     else:
         from dvbfixer.prepare.heavy_reconstruction import rebuild
-        rebuild(fixer, input_path, chemical_heavy_output, variant_overrides)
+        rebuild(fixer, input_path, chemical_heavy_output, variant_overrides, observed_waters)
 
     # Belt-and-braces: on branched-Cβ residues (VAL/ILE/THR) template
     # alignment can still occasionally pick the D configuration even in a
@@ -1203,6 +1203,7 @@ def _prepare(args):
     chemical_heavy = getattr(args, "heavy_backend", None) == "chemical-reconstruction"
     if chemical_heavy:
         from dvbfixer.ffutils import PROTEIN_RESIDUES
+        from dvbfixer.prepare.heavy_reconstruction import water_occupancies
         # The shared pipeline normalizes alternate conformers/occupancies and
         # strips protein H. Do not lose that evidence before builder admission.
         with input_path.open() as stream:
@@ -1383,7 +1384,7 @@ def _prepare(args):
         cys_ss_pka=getattr(args, 'cys_ss_pka', 99.99),
         use_propka=getattr(args, 'propka', True),
         use_reduce=getattr(args, 'protassign', True),
-        **({"chemical_heavy_output": output_path} if chemical_heavy else {}),
+        **({"chemical_heavy_output": output_path, "observed_waters": water_occupancies(args.input)} if chemical_heavy else {}),
     )
 
     # Heavy cap atoms were inserted before PDBFixer, so run_pdbfixer's
@@ -1655,7 +1656,12 @@ def _prepare(args):
     # Clean up the deletion-cleaned temp file (if one was created)
     if inventory is not None:
         report_inventory(output_path, *inventory)
-    restore_metal_links(output_path, coordination)
+    if chemical_heavy:
+        from dvbfixer.prepare.coordination import restore_shared_links
+        restore_shared_links(output_path, deletion_path, naming_input, naming_snapshot(output_path),
+                             keep_water=args.keep_water, keep_heterogens=args.keep_heterogens)
+    else:
+        restore_metal_links(output_path, coordination)
 
     if deletion_path != Path(args.input).resolve() and deletion_path != Path(args.input):
         try:

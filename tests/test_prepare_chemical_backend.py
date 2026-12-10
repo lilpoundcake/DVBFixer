@@ -103,6 +103,8 @@ def test_shared_complete_phenyl_pose_and_published_names(tmp_path, monkeypatch):
     output = tmp_path / "fixed.pdb"
     main([str(source), "-o", str(output), "--heavy-backend", "chemical-reconstruction", "--keep-water"])
     heldout, result = positions(lines), positions(output.read_text().splitlines())
+    assert ([l for l in output.read_text().splitlines(True) if l.startswith("SSBOND")]
+            == [l for l in lines if l.startswith("SSBOND")] != [])
     flip = {"CD1": "CD2", "CD2": "CD1", "CE1": "CE2", "CE2": "CE1"}
     assert min(math.sqrt(sum(math.dist(result[n], heldout[mapping.get(n, n)])**2
                              for n in names) / len(names)) for mapping in ({}, flip)) < 0.4
@@ -133,6 +135,28 @@ def test_shared_substitution_at_insertion_code_carries_upstream_ownership(tmp_pa
     assert {("A", "10", "", "CA"), ("A", "10", "A", "OG")} <= keys
     names = {l[17:27] for l in output.read_text().splitlines() if l.startswith("ATOM  ")}
     assert {"LYS A  10 ", "SER A  10A"} <= names
+
+
+def test_shared_repair_does_not_fill_a_seqres_gap(tmp_path, monkeypatch):
+    from dvbfixer.ffutils.dat import DatRecord
+    from dvbfixer.prepare.pipeline import main
+
+    monkeypatch.setenv("DVBFIXER_RECONSTRUCTION_ROOT", str(ROOT))
+    monkeypatch.setenv("OPENMM_CPU_THREADS", "1")
+    original = ROOT / "tests/fixtures/protein_context/ncac_followup/1PGB.pdb"
+    source = tmp_path / "input.pdb"
+    lines = original.read_text().splitlines(True)
+    assert any(l.startswith("SEQRES") and "MET THR" in l for l in lines)
+    source.write_text("".join(l for l in lines if not (l.startswith("ATOM  ") and
+                              (l[21:27] == "A   1 " or
+                               (l[21:27] == "A  11 " and l[12:16].strip() == "OG1")))))
+    output = tmp_path / "fixed.pdb"
+    main([str(source), "-o", str(output), "--heavy-backend", "chemical-reconstruction",
+          "--atom-naming", "standard", "--keep-water"])
+    assert not any(l.startswith("ATOM  ") and l[21:27] == "A   1 "
+                   for l in output.read_text().splitlines())
+    heavy = [r for r in DatRecord.load(output.with_suffix(".dat")).added_atoms if r["element"] != "H"]
+    assert [(r["resid"], r["atom"]) for r in heavy] == [("11", "OG1")]
 
 
 def test_glycam_requires_pins_and_preserves_existing_template_map(tmp_path):

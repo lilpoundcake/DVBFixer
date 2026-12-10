@@ -9,6 +9,16 @@ For long-sidechain pose work, distinguish candidate availability from ranking
 error on fresh sites before changing the selector. Preserve the immutable-ring
 refusals and the earlier comparison as independent evidence.
 
+Verification at the first shared-heavy checkpoint: 4,615 fast tests passed,
+three optional Torch/Biotite skips and 34 slow deselections. The installed
+0.10.2 wheel ran `zbs --heavy-backend chemical-reconstruction --no-solvent`
+with GROMACS naming (`tmp/shared-final-wheel-O0ODXr`). The follow-up
+preserves declared LINK/SSBOND metadata after the final naming rewrite and
+checks the actual reread covalent bond (coordination remains nonbonded).
+An exact insertion-code substitution with upstream restraint ownership and
+the 1CRN whole-phenyl regression have executable tests in
+`tests/test_prepare_chemical_backend.py`.
+
 Date: 2026-12-01. Status: WP0–WP2E, bounded WP2F complete-selected-H, WP2G
 joint-sp3-H, WP2H planar-N/thiol and WP2I declared PRO/HIP controls checked;
 WP2J all20 source coverage and WP2K fragment-grid/steric ranking are case-tested,

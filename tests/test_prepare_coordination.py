@@ -7,6 +7,29 @@ from dvbfixer.prepare.coordination import metal_links, restore_metal_links
 from dvbfixer.prepare.hydrogen_names import allocate_h_name
 
 
+def test_shared_link_checks_actual_published_bond(tmp_path):
+    import pytest
+
+    from dvbfixer.prepare.coordination import restore_shared_links
+    from dvbfixer.prepare.heavy_reconstruction import naming_snapshot
+
+    rows = ("ATOM      1  N   GLY a   1A      0.000   0.000   0.000  1.00  0.00           N  \n"
+            "ATOM      2  CA  GLY a   1A      1.460   0.000   0.000  1.00  0.00           C  \n"
+            "HETATM    3  O   HOH a   2       3.000   1.000   0.000  1.00  0.00           O  \n")
+    link = "LINK         N   GLY a   1A               CA   GLY a   1A    1555   1555  1.46  \n"
+    source, out = tmp_path / "source.pdb", tmp_path / "out.pdb"
+    source.write_text(link + rows)
+    out.write_text(rows)
+    names = naming_snapshot(out)
+    restore_shared_links(out, source, names, names, keep_water=True, keep_heterogens=True)
+    assert out.read_text() == source.read_text()
+    source.write_text(link[:42] + " O   HOH a   2 " + link[57:] + rows)
+    out.write_text(rows)
+    with pytest.raises(ValueError, match="lacks the declared bond"):
+        restore_shared_links(out, source, names, names, keep_water=True, keep_heterogens=True)
+    assert out.read_text() == rows
+
+
 def test_link_requires_both_observed_endpoints(tmp_path: Path):
     link = "LINK         NE2 HIS A  94                ZN    ZN A 262     1555   1555  2.00  \n"
     donor = "ATOM    732  NE2 HIS A  94      -7.528  -0.707  13.770  1.00  7.15           N  \n"

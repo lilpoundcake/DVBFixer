@@ -78,7 +78,20 @@ def test_diagnostics_only_discovers_without_building(scanner):
 def test_retained_source_inventory_is_current(scanner):
     # New pure metadata adapter factoring is a separately retained amendment;
     # no old production/scientific source inventory is overwritten.
-    retained = json.loads((ROOT/'docs/research/pdbfixer-usage-inventory-shared-heavy.json').read_text())
+    retained_path = ROOT/'docs/research/pdbfixer-usage-inventory-shared-heavy.json'
+    retained = json.loads(retained_path.read_bytes())
+    amendment = json.loads(retained_path.with_name('pdbfixer-usage-inventory-shared-links.json').read_bytes())
+    assert amendment['parent_sha256'] == hashlib.sha256(retained_path.read_bytes()).hexdigest()
+    changes = amendment['changed_sources']
+    assert set(changes) == {'src/dvbfixer/prepare/pipeline.py', 'src/dvbfixer/prepare/heavy_reconstruction.py'}
+    for row in retained['files']:
+        if row['path'] in changes:
+            change = changes[row['path']]
+            row['source_sha256'] = change['source_sha256']
+            for field in ('imports', 'uses'):
+                if field in change:
+                    for entry, line in zip(row[field], change[field], strict=True):
+                        entry['line'] = line
     historical = ROOT/retained['historical_inventory']['path']
     assert hashlib.sha256(historical.read_bytes()).hexdigest() == retained['historical_inventory']['sha256']
     assert scanner.inventory(ROOT)['files'] == retained['files']

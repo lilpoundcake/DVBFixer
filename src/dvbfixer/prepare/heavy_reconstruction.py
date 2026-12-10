@@ -85,7 +85,7 @@ def _edges(topology):
     return {frozenset((_key(a), _key(b))) for a, b in topology.bonds()}
 
 
-def rebuild(fixer, source, output, variants):
+def rebuild(fixer, source, output, variants, observed_waters):
     targets = {}
     for table in (fixer.missingAtoms, fixer.missingTerminals):
         for residue, entries in table.items():
@@ -114,7 +114,7 @@ def rebuild(fixer, source, output, variants):
         with Path(source).open() as original:
             stream.writelines(l for l in original if l.startswith(("LINK  ", "SSBOND")))
         PDBFile.writeFile(fixer.topology, fixer.positions, stream, keepIds=True)
-    restore_water_occupancies(snapshot, water_occupancies(source), required=False)
+    restore_water_occupancies(snapshot, observed_waters, required=False)
     (work / "mask.json").write_text(json.dumps(rows, indent=2))
     result = run_checkout("chemical_reconstruction_shared_heavy", work)
     decision_path = work / "decision.json"
@@ -130,8 +130,13 @@ def rebuild(fixer, source, output, variants):
     after = {_key(a): a for a in candidate.topology.atoms()}
     sites = [(r.chain.id, r.id, r.insertionCode.strip()) for r in fixer.topology.residues()]
     if (len(old) != fixer.topology.getNumAtoms() or len(after) != candidate.topology.getNumAtoms()
-            or len(sites) != len(set(sites)) or old.keys() & expected or after.keys() != old.keys() | expected):
+            or old.keys() & expected or after.keys() != old.keys() | expected):
         raise ValueError("chemical transfer changed atom identities")
+    # GLYCAM can split a retained free sugar into 0GB/ROH at one site.
+    # Their atom keys and stored topology stay distinct. Only a *target*
+    # must identify one residue for the assignment of newly generated atoms.
+    if any(sites.count(k) != 1 for k in {a[:3] for a in expected}):
+        raise ValueError("chemical target site does not identify a unique residue")
     for k, a in old.items():
         b = after[k]
         if (a.residue.name != b.residue.name or a.element != b.element or

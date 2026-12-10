@@ -9,12 +9,11 @@ from pathlib import Path
 import numpy as np
 from scipy.spatial.transform import Rotation
 
+from dvbfixer.diagnose.geometry import VDW_RADII_ANGSTROM
+from dvbfixer.ffutils.dat import DatRecord
 from scripts.chemical_reconstruction_geometry_comparison import audit, topology
 from scripts.chemical_reconstruction_trp_packing import contact_terms
 from scripts.probe_matched_coverage import SWAP
-
-from dvbfixer.diagnose.geometry import VDW_RADII_ANGSTROM
-from dvbfixer.ffutils.dat import DatRecord
 
 
 def enumerate_poses(path, target):
@@ -82,8 +81,8 @@ def main(folder, output):
                 ranks.append((energy, i))
         best = min(ranks)[1] if ranks else None
         if best is not None:
-            from scripts.chemical_reconstruction_backbone_file import insert_atoms
             from dvbfixer.chemical_reconstruction.observed_peptide import _parse_source
+            from scripts.chemical_reconstruction_backbone_file import insert_atoms
 
             folder_out = output / case["label"]
             folder_out.mkdir()

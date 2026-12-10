@@ -144,8 +144,11 @@ For the standalone `--backend chemical-reconstruction`:
 By default this route uses standard atom names, PROPKA, Reduce and ff19SB. It uses explicit
 link evidence; it does not run legacy CONECT inference. Water is dropped unless
 `--keep-water` is selected. `--single-gaps` enables singleton internal closure;
-longer gaps are not modeled. A damaged histidine sidechain needs an explicit
-`--damaged-his-hip` declaration compatible with whole-file protonation.
+longer gaps are not modeled. An ordinary damaged histidine sidechain needs an
+explicit `--damaged-his-hip` declaration compatible with whole-file protonation.
+For a single missing coordinating ring nitrogen at a supported three-His/water
+Zn site, the measured LINK and opposite nitrogen instead specify neutral HID or
+HIE. The standalone backend rejects a conflicting HIP declaration.
 If an unlinked, TER-terminated protein chain lacks `OXT` and its unambiguous
 SEQRES placement has a missing C-terminal suffix, the backend reports the
 site and number of absent residues before whole-system protonation. Use
