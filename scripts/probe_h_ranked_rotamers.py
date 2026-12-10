@@ -55,7 +55,7 @@ def baseline_readback(path, source, target):
                 geometry=not audit(str(path), name, name, site, {k[-1]: coords[k] for k in mask}))
 
 
-def select(path, source, target, folder, *, fallback=False):
+def select(path, source, target, folder, *, fallback=False, retain_eligible=False):
     pdb = PDBFile(str(path))
     atoms = list(pdb.topology.atoms())
     keys = [key(a) for a in atoms]
@@ -99,6 +99,16 @@ def select(path, source, target, folder, *, fallback=False):
     trials = []
     best = None
     best_pose = None
+
+    def save_pose(dest, coords):
+        rendered = lines.copy()
+        for i in moving:
+            n = indices[i]
+            field = "".join(f"{v:8.3f}" for v in coords[i]).encode()
+            rendered[n] = lines[n][:30] + field + lines[n][54:]
+        (dest / "prepared.pdb").write_bytes(b"".join(rendered))
+        shutil.copyfile(path.with_suffix(".dat"), dest / "prepared.dat")
+
     for angles in torsion_grid(len(pieces), expand=True):
         coords = start.copy()
         for angle, (a, b, ids) in zip(angles, pieces, strict=True):
@@ -129,6 +139,10 @@ def select(path, source, target, folder, *, fallback=False):
         if not math.isfinite(energy):
             raise ValueError("nonfinite candidate energy")
         trial["energy_kj_mol"] = energy
+        if retain_eligible:
+            dest = folder / f"pose-{len(trials)-1}-run-1"
+            dest.mkdir()
+            save_pose(dest, coords)
         if best is None or energy < best["energy_kj_mol"]:
             best, best_pose = trial, coords
     report = dict(trials=trials, best=best)
@@ -142,12 +156,7 @@ def select(path, source, target, folder, *, fallback=False):
             return
         (folder / "run.log").write_text("no candidate passes post-H contacts and heavy geometry\n")
         return
-    for i in moving:
-        n = indices[i]
-        field = "".join(f"{v:8.3f}" for v in best_pose[i]).encode()
-        lines[n] = lines[n][:30] + field + lines[n][54:]
-    (folder / "prepared.pdb").write_bytes(b"".join(lines))
-    shutil.copyfile(path.with_suffix(".dat"), folder / "prepared.dat")
+    save_pose(folder, best_pose)
 
 
 def rescue(path, source, target, folder):

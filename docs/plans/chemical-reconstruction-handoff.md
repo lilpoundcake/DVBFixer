@@ -1,5 +1,42 @@
 # Chemical reconstruction — active development handoff
 
+**Private solvent-screened pose ranking (0.10.2).** `scripts/probe_solvated_pose_rank.py`
+admits saved outputs without parent coordinates, then ranks using ff19SB +
+OBC2 implicit solvent (1.6 nm nonperiodic cutoff; retained crystal waters).
+Every score for a mask uses one common surrounding H arrangement. Only generated
+H bound to masked heavy atoms or their directly bonded boundary atoms (CB)
+can relax (up to 100 minimizer iterations);
+heavy coordinates stay fixed. These are bounded scoring energies, not binding
+free energies or proof of convergence. The winner's original PDB and `.dat`
+are copied unchanged and independently reread. No public selector change.
+
+On the frozen pre-grid sets, MET6 improves from 1.101 to **0.634 Å** (11
+eligible); ARG35 from 2.907 to **1.813 Å** (30 eligible; one original geometry
+failure excluded). Among ARG35's 30 options the best-ranked sub-1 Å pose is
+only ninth. Switching background H from the first to the last eligible file
+retains both winners. An earlier diagnostic omitted the generated CB hydrogens
+from the mobile set, spuriously holding the CB–H orientation fixed when CG
+rotates. Its ARG winner changed with background (2.202/1.813 Å). Those initial
+scores are superseded; retain the boundary-H regression.
+
+On two separate retrospective **binary-choice** panels (ordinary shared vs
+previous vacuum post-H choice), all 26 outputs pass, nine within 1 Å. Relative
+to keeping the original whenever it passes and otherwise taking the passing
+alternative: ten lower RMSDs, 16 ties, zero losses, one extra 1 Å hit (1LZ1
+A5 2.710→0.267 Å). Four of the ties had only one admissible choice. Do not
+equate these two-choice counts with searches over full independent grids.
+
+On the retained 3SSI masked sources, re-enumerating the post-H grid reproduced
+both historical vacuum winners byte-for-byte before OBC2 scoring. GLN87
+improved 2.585→0.201 Å (37 admitted poses, three within 1 Å); ARG29 regressed
+1.602→2.618 Å (116 admitted poses, zero within 1 Å, best available 1.027 Å).
+Both chosen outputs passed independent readback. The reference-free score
+helps two specific full-grid cases reach 1 Å but is not qualified to replace
+the public selector. For arginine, distinguish ranking failure (ARG35 has
+five passing sub-1 Å alternatives) from inadequate candidate coverage (ARG29).
+[Candidate scores and retrospective RMSDs](../research/solvated-rank-candidates-2026-12-10.csv);
+[selected structures and readbacks](../research/solvated-rank-selected-2026-12-10.csv).
+
 **All eligible poses through saved H placement (private, 0.10.2).** Before
 looking at reference RMSD, `scripts/probe_pregrid_all_poses.py` freezes every
 eligible rounded heavy pose from the retained grid, then runs each independently
