@@ -86,5 +86,49 @@
     "reason": "ERROR: chemical-reconstruction: explicit-altloc-selection-required",
     "pdb": "1RN3",
     "cohort": "02"
+  },
+  {
+    "original_sha": "a305932376e1e45428c956164117bd3ab1bbc59cdab6b2ae38b7974c0e83ce6f",
+    "status": "accepted",
+    "shared": {
+      "particles": 2998,
+      "fixed": true,
+      "dat_exact": true,
+      "links": true
+    },
+    "deposited_sha": "a305932376e1e45428c956164117bd3ab1bbc59cdab6b2ae38b7974c0e83ce6f",
+    "parent_sha": "88b67355f546dbc322448fc7f78a360bb27de405595738a2a9f5268a6b13088b",
+    "removed_h": 0,
+    "completed_background": {},
+    "particles": {
+      "legacy": 2998,
+      "current": 2998
+    },
+    "cohort": "03",
+    "pdb": "2LZM"
+  },
+  {
+    "original_sha": "ef725bf74ca724b4698a4acd4bea5cbe3a6729c25235bc452f5dbf51ea1fa9e5",
+    "status": "accepted",
+    "shared": {
+      "particles": 2475,
+      "fixed": true,
+      "dat_exact": true,
+      "links": true
+    },
+    "deposited_sha": "ef725bf74ca724b4698a4acd4bea5cbe3a6729c25235bc452f5dbf51ea1fa9e5",
+    "parent_sha": "dba5e1301abb674cc293ac8d96dba9737cec4b4a84f3a9a2a5ee755cece01fbe",
+    "removed_h": 0,
+    "completed_background": {
+      "('A', '141', '')": [
+        "OXT"
+      ]
+    },
+    "particles": {
+      "legacy": 2475,
+      "current": 2475
+    },
+    "cohort": "03",
+    "pdb": "1STN"
   }
 ]

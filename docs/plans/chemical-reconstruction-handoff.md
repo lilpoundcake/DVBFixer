@@ -33,6 +33,14 @@ had five full passes and none within 1 Å. No pose was retried on these new
 parents: the six published geometry failures are downstream of this intervention.
 See the [paired transfer rows](../research/pregrid-pose-transfer-2026-12-10.csv)
 and [parent readbacks and source hashes](../research/pregrid-pose-transfer-parents-2026-12-10.json).
+The separately declared within-parent control then ran 20 sites each on 2LZM
+and 1STN. Ten input hashes repeated prior masks, including the two known
+pre-grid failures. Both again passed private readback at 1.101/2.907 Å;
+among the other 30 masks (new sites, same structures), all shared runs
+published and 26 passed, seven within 1 Å. No new site triggered this grid.
+The four post-publication failures are not pre-grid repair failures. Across
+the 36 new-structure masks and 30 new sites on prior parents, there is still
+no independent qualifying failure on which to estimate transfer.
 
 **Private pre-grid rescue: full shared prepare on the two known refusals.**
 `python -m scripts.probe_pregrid_rescue MASKED_INPUT.pdb NEW_OUTPUT.pdb`
