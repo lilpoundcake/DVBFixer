@@ -1,5 +1,39 @@
 # Chemical reconstruction — active development handoff
 
+**All eligible poses through saved H placement (private, 0.10.2).** Before
+looking at reference RMSD, `scripts/probe_pregrid_all_poses.py` freezes every
+eligible rounded heavy pose from the retained grid, then runs each independently
+through shared prepare. The private worker rebuilds the exact angle assignment,
+compares it to the frozen points, and reapplies raw/rounded geometry and ownership
+checks. A 0.001 Å change to the requested MET CE coordinate refused publication.
+Final readback confirms all frozen heavy coordinates for every published pose.
+
+| Mask | Published | Full passes on first H placement | Full passes within 1 Å | Best passing symmetry RMSD |
+|---|---:|---:|---:|---:|
+| 2LZM MET6 | 11/11 | 11/11 | 2 | 0.550 Å |
+| 1STN ARG35 | 31/31 | 30/31 | 5 | 0.594 Å |
+
+All seven near-native heavy poses passed with H present. All 42 outputs preserved
+observations and exact `.dat` ownership and built with the force field. Thus for
+both masks the minimal-rotation ranking, not loss of the close poses during H
+placement, explains the selected misses. These are attainable *retrospective*
+scores, not a reference-free selection result. The sole first-run failure,
+1STN pose 647 (1.603 Å), had CG–HH21 at 1.857 Å (limit 2.0 Å). Two additional
+exploratory H placements on that same heavy pose failed once (CG–HH22, 1.912 Å)
+and passed once. These repeats are not separate poses or first-run successes.
+[Per-pose results and repeat labels](../research/pregrid-all-poses-2026-12-10.csv).
+
+**Transfer panels for pre-grid refusal.** On panel 1, 1PHT and 1SRL qualified
+(two SH3 domains, eight masks each). 7RSA parent preparation would alter an
+explicit bond; 1RHD lacked the CSS CCD. On the separately declared follow-up,
+2LYZ qualified (20 masks); 1L63 required BME/Cl CCDs, and 1RN3 needed altloc
+selection. Preserve these four parent refusals. All 36 admitted masks already
+published in ordinary shared mode (30 full passes, three within 1 Å); legacy
+had five full passes and none within 1 Å. No pose was retried on these new
+parents: the six published geometry failures are downstream of this intervention.
+See the [paired transfer rows](../research/pregrid-pose-transfer-2026-12-10.csv)
+and [parent readbacks and source hashes](../research/pregrid-pose-transfer-parents-2026-12-10.json).
+
 **Private pre-grid rescue: full shared prepare on the two known refusals.**
 `python -m scripts.probe_pregrid_rescue MASKED_INPUT.pdb NEW_OUTPUT.pdb`
 uses the ordinary shared prepare pipeline with a research-only heavy worker.

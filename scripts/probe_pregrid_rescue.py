@@ -2,6 +2,7 @@
 import json
 import sys
 from dataclasses import replace
+from functools import partial
 from pathlib import Path
 from unittest.mock import patch
 
@@ -24,7 +25,7 @@ def separation_only(base):
                     for a in (base.raw_audit, base.rounded_audit)))
 
 
-def repair(source, directory, preparation, identity, residue, state, mask, evidence):
+def repair(source, directory, preparation, identity, residue, state, mask, evidence, *, frozen=None):
     captured = []
     search = sidechain.search_conformers
 
@@ -36,12 +37,16 @@ def repair(source, directory, preparation, identity, residue, state, mask, evide
 
     with patch.object(sidechain, "search_conformers", observe):
         try:
-            return repair_sidechain(source, directory, preparation, identity, residue, state, mask, evidence)
+            original = repair_sidechain(source, directory, preparation, identity, residue, state, mask, evidence)
         except ValueError as exc:
             if (len(captured) != 1 or "joint geometry refused:" not in str(exc) or residue not in LONG
                     or state != residue or set(mask) != set(LONG[residue][-1].split())):
                 raise
             evidence["original_refusal"] = str(exc)
+        else:
+            if frozen is not None:
+                raise ValueError("frozen-pose run requires a reproduced pregrid refusal")
+            return original
     request, plan, start = captured[0]
     lines, atoms = _parse_source(source)
     group = [a for a in atoms if _component_ref(a) == identity]
@@ -53,7 +58,12 @@ def repair(source, directory, preparation, identity, residue, state, mask, evide
     selected = None
     trials = []
     for angles, raw in rotated_points(path, target, expand=True):
+        if frozen is not None and list(angles) != frozen["angles"]:
+            continue
         rounded = {n: tuple(round(x, 3) for x in p) for n, p in raw.items()}
+        if frozen is not None and ({n: list(p) for n, p in rounded.items()} != frozen["points"]
+                                   or list(site) != frozen["site"]):
+            raise ValueError("trial does not reproduce the frozen heavy coordinates")
         trial = dict(angles=angles, issues=[])
         trials.append(trial)
         accepted = []
@@ -80,23 +90,27 @@ def repair(source, directory, preparation, identity, residue, state, mask, evide
     return selected
 
 
-def launch(runner, *args):
+def launch(runner, *args, pose=None):
     if runner != "chemical_reconstruction_shared_heavy" or len(args) != 1:
         raise ValueError("unexpected worker in protein-only experiment")
-    return run_checkout("probe_pregrid_rescue", args[0])
+    return run_checkout("probe_pregrid_rescue", "worker", args[0], *([pose] if pose else []))
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 2:
-        work = Path(sys.argv[1])
+    if len(sys.argv) not in (3, 4):
+        sys.exit("usage: probe_pregrid_rescue INPUT OUTPUT [FROZEN_POSE.json] or worker WORK [FROZEN_POSE.json]")
+    if sys.argv[1] == "worker":
+        work = Path(sys.argv[2])
+        frozen = json.loads(Path(sys.argv[3]).read_bytes()) if len(sys.argv) == 4 else None
         try:
-            with patch.object(worker, "repair_sidechain", repair):
+            with patch.object(worker, "repair_sidechain", partial(repair, frozen=frozen)):
                 result = dict(status="accepted", sites=worker.build(work))
         except ValueError as exc:
             result = dict(status="refused", reason=str(exc))
         (work / "decision.json").write_text(json.dumps(result, indent=2))
         sys.exit(int(result["status"] != "accepted"))
-    source, output = sys.argv[1:]
-    with patch.object(heavy_reconstruction, "run_checkout", launch):
+    source, output = sys.argv[1:3]
+    pose = Path(sys.argv[3]).resolve() if len(sys.argv) == 4 else None
+    with patch.object(heavy_reconstruction, "run_checkout", partial(launch, pose=pose)):
         pipeline.main([source, "-o", output, "--heavy-backend", "chemical-reconstruction",
                        "--atom-naming", "standard", "--keep-water"])

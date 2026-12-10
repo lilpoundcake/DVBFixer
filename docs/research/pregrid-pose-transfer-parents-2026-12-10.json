@@ -1,0 +1,90 @@
+[
+  {
+    "original_sha": "d8d8a22d3260fb1c72a805d9f8a6affcc496ec65c8aadcb4d7ea8dccf6c63b5f",
+    "status": "refused",
+    "reason": "removal would affect an explicit bond",
+    "pdb": "7RSA",
+    "cohort": "01"
+  },
+  {
+    "original_sha": "0f119d386ad5f665a92753832f0640d7b26033b8558ba9c7dfb9db704fb79558",
+    "status": "refused",
+    "reason": "ERROR: chemical-reconstruction: CCD declarations differ from input: missing ['CSS'], unused []",
+    "pdb": "1RHD",
+    "cohort": "01"
+  },
+  {
+    "original_sha": "7e386cf715fb800218ae3598c037dc50d83d521cfe3efd456d17b2fd37fbd3d2",
+    "status": "accepted",
+    "shared": {
+      "particles": 1475,
+      "fixed": true,
+      "dat_exact": true,
+      "links": true
+    },
+    "deposited_sha": "7e386cf715fb800218ae3598c037dc50d83d521cfe3efd456d17b2fd37fbd3d2",
+    "parent_sha": "a38d01066f1c5cee4fa1abc5901806cead22de68f6dfe3ee63d590a325015af4",
+    "removed_h": 263,
+    "completed_background": {},
+    "particles": {
+      "legacy": 1475,
+      "current": 1475
+    },
+    "pdb": "1PHT",
+    "cohort": "01"
+  },
+  {
+    "original_sha": "fc5038b7b93a9934b87c5650f90c0f3753da1eb7e256af9be0be97b2765f638c",
+    "status": "accepted",
+    "shared": {
+      "particles": 877,
+      "fixed": true,
+      "dat_exact": true,
+      "links": true
+    },
+    "deposited_sha": "fc5038b7b93a9934b87c5650f90c0f3753da1eb7e256af9be0be97b2765f638c",
+    "parent_sha": "e5147e2197ac88debc8847851bac6ec9942036607664e949fe51ca3ba605ca36",
+    "removed_h": 421,
+    "completed_background": {},
+    "particles": {
+      "legacy": 877,
+      "current": 877
+    },
+    "pdb": "1SRL",
+    "cohort": "01"
+  },
+  {
+    "original_sha": "dbc42255d5f5670725b4f93c00bc58b9996d32437172949081aa0a493caf0825",
+    "status": "refused",
+    "reason": "ERROR: chemical-reconstruction: CCD declarations differ from input: missing ['BME', 'CL'], unused []",
+    "pdb": "1L63",
+    "cohort": "02"
+  },
+  {
+    "original_sha": "722b8b6fb7d465ee577ad5af676f94c5a857360f1bee50559ce9c67af6399965",
+    "status": "accepted",
+    "shared": {
+      "particles": 2263,
+      "fixed": true,
+      "dat_exact": true,
+      "links": true
+    },
+    "deposited_sha": "722b8b6fb7d465ee577ad5af676f94c5a857360f1bee50559ce9c67af6399965",
+    "parent_sha": "d0bebbe63085fdf0f4e30b2283174ff00570d05ae645fe6a2bb19b23bb00b54f",
+    "removed_h": 0,
+    "completed_background": {},
+    "particles": {
+      "legacy": 2263,
+      "current": 2263
+    },
+    "pdb": "2LYZ",
+    "cohort": "02"
+  },
+  {
+    "original_sha": "10085609f7f39809ce5244f184c4ce9df02e9860f5f62a62d1c90ef283602138",
+    "status": "refused",
+    "reason": "ERROR: chemical-reconstruction: explicit-altloc-selection-required",
+    "pdb": "1RN3",
+    "cohort": "02"
+  }
+]
