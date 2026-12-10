@@ -139,6 +139,10 @@ and pinned CCD sources. To replace only the heavy-coordinate generator, use
 `dvbfixer prepare damaged.pdb --heavy-backend chemical-reconstruction --keep-water -o repaired.pdb`.
 This mode uses PDBFixer to inventory missing atoms, does not fill missing residues,
 and does not retry rejected repairs with PDBFixer. Use fresh output and sidecar paths.
+For protein/water inputs, after ordinary H placement it can rotate a newly
+generated water-H pair, hydroxyl H or ammonium-H group to clear a short contact
+with a reconstructed heavy atom. The heavy atoms stay fixed. A water with an
+observed H is excluded from this correction.
 
 For the standalone `--backend chemical-reconstruction`:
 By default this route uses standard atom names, PROPKA, Reduce and ff19SB. It uses explicit

@@ -946,6 +946,11 @@ def run_pdbfixer(input_path, ph, keep_water, keep_heterogens, verbose,
     from dvbfixer.prepare.water import fit_legacy_waters
     fit_legacy_waters(modeller, fixed_water_sites, ff_xmls or FF_ALIASES["amber+glycam"])
     repair_misplaced_hydrogens(modeller.topology, modeller.positions, verbose=verbose)
+    if chemical_heavy_output is not None:
+        from dvbfixer.prepare.hydrogen_contacts import clear_shared_protein_contacts
+        rotations = clear_shared_protein_contacts(modeller, original_atoms, fixed_water_sites)
+        if rotations:
+            print(f"  [prepare] Reoriented generated H groups near heavy repairs: {rotations}")
     fixer.topology = modeller.topology
     fixer.positions = modeller.positions
 

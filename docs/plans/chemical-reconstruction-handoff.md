@@ -1,5 +1,15 @@
 # Chemical reconstruction — active development handoff
 
+**Latest shared H-contact checkpoint (0.10.2).** The [frozen replay and fresh
+paired results](../research/legacy-replacement-readiness-2026-12-10.md#общий-prepare-контакты-новых-водородов-после-химической-достройки)
+supersede the shared-mode pass count below. Frozen H: 139/149, with 17 generated
+H moved and no loss; full new prepare: 138/149, eight gains and one lost pass
+(2CI2 I62 after Cβ). Heavy pose RMSD is unchanged. The separate 12 masks pass
+12/12, only 2/12 within 1 Å. Do not apply these rotations to retained ligands
+or measured water H. The next pose milestone still needs better candidates and
+selection on new sites. The checkout-focused suite passed 109 tests; the wheel
+smoke prepared 2CI2 I21 O and built 1,268 particles on independent readback.
+
 **2026-12-10: shared prepare and pose coverage.** Continue on
 `feature/chemical-reconstruction`, version 0.10.2. See the [replacement audit
 and evidence](../research/legacy-replacement-readiness-2026-12-10.md#общий-prepare-и-повторная-проверка-standalone).
