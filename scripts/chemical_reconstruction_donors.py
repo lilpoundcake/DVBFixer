@@ -4,6 +4,7 @@ from pathlib import Path
 
 import numpy as np
 from Bio.SVDSuperimposer import SVDSuperimposer
+from openmm.app import PDBFile
 from scipy.optimize import least_squares
 
 from dvbfixer.chemical_reconstruction.observed_peptide import _parse_source
@@ -12,7 +13,53 @@ from dvbfixer.model.diffusion.protein_atoms import CANONICAL_HEAVY_ATOMS
 from dvbfixer.protein_completion.links import parse_declared_links
 from scripts.chemical_reconstruction_backbone_file import insert_atoms
 from scripts.chemical_reconstruction_geometry_comparison import audit, authority
-from scripts.chemical_reconstruction_metal import coordination, key
+from scripts.chemical_reconstruction_metal import chelate_contacts, coordination, key
+
+
+def repair_chelate_center(source, row, calcium, directory):
+    """Superpose the three retained neighbors of one missing carboxylate carbon."""
+    residue = row["residue"]
+    if residue not in {"GLU", "ASP"} or row["state"] != residue:
+        return None
+    center, anchors = (("CD", ("CG", "OE1", "OE2")) if residue == "GLU" else
+                       ("CG", ("CB", "OD1", "OD2")))
+    if row["atoms"] != [center]:
+        return None
+    site = tuple(row["site"])
+    lines, atoms = _parse_source(source)
+    declared = parse_declared_links(lines, atoms)
+    oxygens = {(*site, n) for n in anchors[1:]}
+    partners = {}
+    for link in declared:
+        ends = [(a.component.chain_id, a.component.sequence_number, a.component.insertion_code, a.name)
+                for a in (link.left, link.right)]
+        for donor, ion in (ends, ends[::-1]):
+            if donor in oxygens and ion[-1] == "CA":
+                partners.setdefault(ion, set()).add(donor)
+    ions = [a for a in atoms if a.residue_name == "CA" and partners.get(key(a)) == oxygens]
+    if not ions:
+        return None
+    if len(ions) != 1:
+        raise ValueError(f"{site}: ambiguous bidentate calcium site")
+    ion, = ions
+    shell = coordination(lines, atoms, [a for a in atoms if key(a)[:3] == key(ion)[:3]], calcium)
+    group = [a for a in atoms if key(a)[:3] == site]
+    observed = {a.name: a.position for a in group}
+    ideal = {a.name: a.ideal_position for a in authority(residue, residue, *site).state.graph.atoms}
+    fit = SVDSuperimposer()
+    fit.set(np.array([observed[n] for n in anchors]), np.array([ideal[n] for n in anchors]))
+    fit.run()
+    rot, trans = fit.get_rotran()
+    point = tuple(np.round(ideal[center] @ rot + trans, 3))
+    result = insert_atoms(lines, atoms, group, {center: point})
+    path = directory / f"chelate-{ion.serial}-{group[0].serial}.pdb"
+    path.write_bytes(result)
+    pdb = PDBFile(str(path))
+    edge = frozenset(((*site, center), key(ion)))
+    if edge not in chelate_contacts(pdb.topology, shell, pdb.positions):
+        raise ValueError(f"{site}: proposed carbon does not satisfy bidentate geometry")
+    return result, dict(site=site, atom=center, state=residue, residue=residue,
+                        partner=key(ion), role="chelate-center")
 
 
 def repair_donors(source, authorities, states, directory, decisions):

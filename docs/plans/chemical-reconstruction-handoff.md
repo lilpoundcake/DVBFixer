@@ -1,5 +1,25 @@
 # Chemical reconstruction — active development handoff
 
+**Shared Zn/Ca repair and post-H pose selection (0.10.2).** With a pinned ion CCD,
+the shared heavy backend now handles a single missing coordinating His nitrogen
+or carboxylate/amide oxygen in the supported declared shells, and the missing
+central carbon in a retained bidentate calcium carboxylate. Both complete parents
+passed first. On 1CA2 and 2GBP the [five matched repairs](../research/shared-pinned-metals-2026-12-10.csv)
+passed saved-coordinate, ownership, local geometry, shell and system readback
+(0.027–0.089 Å). Explicit incompatible HIP refused at both Zn sites. No support
+for rebuilding the ion or inferring unreported metal links is established.
+
+The [private post-H selection trial](../research/post-h-rank-2026-12-10.csv)
+rotates generated sidechain atoms and attached generated H together, screens
+short contacts and ranks surviving poses by single-point Amber energy. It does
+not regenerate or minimize H separately per candidate. On the first 12 masks,
+shared → private full passes were 11 → 12 (2 → 3 within 1 Å); 1AKI MET12 now
+passes at 0.274 Å. On nine new 1R69/1TIM masks, full passes fell 8 → 7 while
+full passes within 1 Å rose 2 → 5. On seven mutual passes four improved, two
+worsened and one tied in symmetry-aware RMSD. 1R69 A5 lost its publication;
+1TIM A14 had no passing private candidate either. 1BPI was refused at parent
+admission (alternate conformers), before masking. Keep ranking private.
+
 **Latest shared H-contact checkpoint (0.10.2).** The [frozen replay and fresh
 paired results](../research/legacy-replacement-readiness-2026-12-10.md#общий-prepare-контакты-новых-водородов-после-химической-достройки)
 supersede the shared-mode pass count below. Frozen H: 139/149, with 17 generated

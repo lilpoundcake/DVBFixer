@@ -77,6 +77,19 @@ def test_shared_heavy_keeps_water_occupancy_and_uses_no_pdbfixer_coordinates(tmp
     assert output.read_bytes() == before
 
 
+def test_shared_rejects_wrong_pinned_ion_charge_before_normalization(tmp_path):
+    from dvbfixer.prepare.pipeline import main
+
+    source = tmp_path / "ion.pdb"
+    source.write_text("HETATM    1 ZN    ZN A 262      -6.788  -1.621  15.381  1.00 14.98          ZN1+\nEND\n")
+    output = tmp_path / "prepared.pdb"
+    with pytest.raises(SystemExit, match="divalent ion"):
+        main([str(source), "-o", str(output), "--heavy-backend", "chemical-reconstruction",
+              "--ccd", "ZN", str(tmp_path / "unused.cif"), "0" * 64])
+    assert not output.exists()
+    assert not output.with_suffix(".dat").exists()
+
+
 def test_shared_complete_phenyl_pose_and_published_names(tmp_path, monkeypatch):
     import math
 

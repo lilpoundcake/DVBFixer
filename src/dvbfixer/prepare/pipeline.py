@@ -358,7 +358,7 @@ def _canonicalize_conect_records(input_path, verbose=False):
 def run_pdbfixer(input_path, ph, keep_water, keep_heterogens, verbose,
                  mutations=None, heterogen_h=True, removed_residues_meta=None,
                  ff_xmls=None, his_default='HIE', cys_ss_pka=99.99,
-                 use_propka=True, use_reduce=True, chemical_heavy_output=None, observed_waters=None):
+                 use_propka=True, use_reduce=True, chemical_heavy_output=None, observed_waters=None, ion_ccds=()):
     """Run PDBFixer to add missing atoms/residues. Returns (fixer, new_atom_indices).
 
     PROPKA + MolProbity Reduce (see ``_run_propka_reduce_variants``) run
@@ -710,7 +710,7 @@ def run_pdbfixer(input_path, ph, keep_water, keep_heterogens, verbose,
         _rebuild(fixer, verbose=verbose, log_prefix="[prepare] ")
     else:
         from dvbfixer.prepare.heavy_reconstruction import rebuild
-        rebuild(fixer, input_path, chemical_heavy_output, variant_overrides, observed_waters)
+        rebuild(fixer, input_path, chemical_heavy_output, variant_overrides, observed_waters, ion_ccds, ff_xmls)
 
     # Belt-and-braces: on branched-Cβ residues (VAL/ILE/THR) template
     # alignment can still occasionally pick the D configuration even in a
@@ -1158,6 +1158,12 @@ def main(argv=None):
         try:
             _prepare(args)
             restore_water_occupancies(Path(args.output), water_occupancies(source), required=args.keep_water)
+            proof = work / "metal-proof.json"
+            if proof.exists():
+                from dvbfixer.prepare.reconstruction import run_checkout
+                result = run_checkout("chemical_reconstruction_shared_heavy", work, args.output)
+                if result.returncode:
+                    raise ValueError(f"saved metal shell failed independent readback: {work / 'decision.json'}")
             _publish(Path(args.dat), sidecar)
             try:
                 _publish(Path(args.output), output)
@@ -1209,6 +1215,7 @@ def _prepare(args):
     if chemical_heavy:
         from dvbfixer.ffutils import PROTEIN_RESIDUES
         from dvbfixer.prepare.heavy_reconstruction import water_occupancies
+        pinned_ions = {n for n, _, _ in args.ccd if n in {"CA", "ZN"}}
         # The shared pipeline normalizes alternate conformers/occupancies and
         # strips protein H. Do not lose that evidence before builder admission.
         with input_path.open() as stream:
@@ -1217,6 +1224,10 @@ def _prepare(args):
                 if line.startswith("MODEL "):
                     models += 1
                 if line.startswith(("ATOM  ", "HETATM")):
+                    name = line[17:20].strip()
+                    if name in pinned_ions and (line[76:78].strip() != name or
+                            line[12:16].strip() != name or line[78:80].strip() not in ("", "2+")):
+                        raise ValueError(f"{name}: expected an unambiguous divalent ion")
                     partial_water = line[17:20] == "HOH" and line[12:16].strip() == "O"
                     if line[16].strip() or (float(line[54:60]) != 1 and not partial_water) or models > 1:
                         raise SystemExit("ERROR: select a single full-occupancy conformer before shared heavy repair")
@@ -1233,7 +1244,7 @@ def _prepare(args):
 
     from dvbfixer.prepare.coordination import metal_links, restore_metal_links
     from dvbfixer.prepare.ligand_inventory import load_inventory_authorities, report_inventory
-    coordination = metal_links(input_path) if args.keep_heterogens else []
+    coordination = metal_links(input_path) if args.keep_heterogens and not chemical_heavy else []
     inventory = None
     if args.keep_heterogens:
         try:
@@ -1389,7 +1400,9 @@ def _prepare(args):
         cys_ss_pka=getattr(args, 'cys_ss_pka', 99.99),
         use_propka=getattr(args, 'propka', True),
         use_reduce=getattr(args, 'protassign', True),
-        **({"chemical_heavy_output": output_path, "observed_waters": water_occupancies(args.input)} if chemical_heavy else {}),
+        **({"chemical_heavy_output": output_path, "observed_waters": water_occupancies(args.input),
+            "ion_ccds": [(n, str(Path(p).resolve()), h) for n, p, h in args.ccd if n in {"CA", "ZN"}]}
+           if chemical_heavy else {}),
     )
 
     # Heavy cap atoms were inserted before PDBFixer, so run_pdbfixer's

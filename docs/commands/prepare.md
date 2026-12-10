@@ -144,6 +144,14 @@ generated water-H pair, hydroxyl H or ammonium-H group to clear a short contact
 with a reconstructed heavy atom. The heavy atoms stay fixed. A water with an
 observed H is excluded from this correction.
 
+For a supported declared Zn/Ca site, pass `--ccd RESNAME FILE SHA256` for the
+ion when rebuilding a missing coordinating histidine N (Zn), carboxylate or
+amide O (Ca), or the central carbon of a bidentate calcium carboxylate. Keep
+the ion, its original `LINK` records with measured distances, and its other
+partners. The saved model must retain the coordination geometry and donor
+protonation and build with the selected force field. An explicit HIP state
+is incompatible with a coordinating neutral histidine.
+
 For the standalone `--backend chemical-reconstruction`:
 By default this route uses standard atom names, PROPKA, Reduce and ff19SB. It uses explicit
 link evidence; it does not run legacy CONECT inference. Water is dropped unless

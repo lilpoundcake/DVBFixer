@@ -25,10 +25,8 @@ def torsion_grid(count, expand):
                     yield (*base[:axis], base[axis] + offset, *base[axis + 1:])
 
 
-def enumerate_poses(path, target, *, expand=False):
+def rotation_pieces(target, graph, mobile):
     site = tuple(target["site"])
-    xyz, _, graph = topology(str(path))
-    mobile = {(*site, n) for n in target["names"]}
     tail = {
         "ARG": ("CG", "CD", "NE"), "LYS": ("CG", "CD", "CE"),
         "MET": ("CG", "SD"), "GLU": ("CG", "CD"), "GLN": ("CG", "CD"),
@@ -46,6 +44,14 @@ def enumerate_poses(path, target, *, expand=False):
         if not moved or not moved <= mobile:
             raise ValueError(f"{site}: torsion would move observed atoms")
         pieces.append((a, b, moved))
+    return pieces
+
+
+def enumerate_poses(path, target, *, expand=False):
+    site = tuple(target["site"])
+    xyz, _, graph = topology(str(path))
+    mobile = {(*site, n) for n in target["names"]}
+    pieces = rotation_pieces(target, graph, mobile)
     for angles in torsion_grid(len(pieces), expand):
         pose = dict(xyz)
         for deg, (a, b, moved) in zip(angles, pieces, strict=True):

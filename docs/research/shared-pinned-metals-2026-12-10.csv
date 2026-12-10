@@ -1,0 +1,10 @@
+case,admitted,particles,fixed,dat_exact,links,published,rmsd,shell_size,state,local
+parent-ZN,True,4535,True,True,True,,,,,
+context-1CA2-metal-A119-ZN,,4535,True,True,True,True,0.048959166659573866,4,HIE,[]
+context-1CA2-metal-A119-ZN-HIP,,,,,,False,,,,
+context-1CA2-metal-A94-ZN,,4535,True,True,True,True,0.028284271247461752,4,HID,[]
+context-1CA2-metal-A94-ZN-HIP,,,,,,False,,,,
+parent-CA,True,5366,True,True,True,,,,,
+context-2GBP-donor-A138-CA,,5366,True,True,True,True,0.08900000000000004,7,ASP,[]
+context-2GBP-donor-A142-CA,,5366,True,True,True,True,0.05481788029465901,7,GLN,[]
+context-2GBP-metal-neighbor-A205-CA,,5366,True,True,True,True,0.02692582403567152,7,GLU,[]

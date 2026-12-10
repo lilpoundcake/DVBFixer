@@ -83,7 +83,8 @@ def test_retained_source_inventory_is_current(scanner):
     parent = retained_path
     pipeline = 'src/dvbfixer/prepare/pipeline.py'
     for suffix, paths in [('shared-links', {pipeline, 'src/dvbfixer/prepare/heavy_reconstruction.py'}),
-                          ('shared-h-contacts', {pipeline})]:
+                          ('shared-h-contacts', {pipeline}),
+                          ('shared-metals', {pipeline, 'src/dvbfixer/prepare/heavy_reconstruction.py'})]:
         path = parent.with_name(f'pdbfixer-usage-inventory-{suffix}.json')
         amendment = json.loads(path.read_bytes())
         assert amendment['parent_sha256'] == hashlib.sha256(parent.read_bytes()).hexdigest()

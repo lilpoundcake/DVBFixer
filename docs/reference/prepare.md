@@ -89,9 +89,10 @@ Force field / pH:
                         observed canonical residues only, with legacy naming,
                         ligand and cap handling.
   --ccd ID CIF SHA256   Legacy: report saved ligand heavy atoms against a
-                        pinned CCD (diagnostic only). Chemical reconstruction:
-                        use the CCD microspecies and compute GAFF2/RESP
-                        parameters.
+                        pinned CCD. Shared chemical heavy repair: CA/ZN CCD
+                        admits supported measured coordination repairs.
+                        Chemical reconstruction: use the CCD microspecies and
+                        compute GAFF2/RESP parameters.
   --ph PH               pH for adding hydrogens (default: 7.0)
   --ff FF [FF ...]      Force field selection for heterogen-H addition.
                         Accepts a short name (auto, amber, amber+glycam,

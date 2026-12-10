@@ -7,16 +7,6 @@ from tempfile import TemporaryDirectory
 import numpy as np
 from Bio.SVDSuperimposer import SVDSuperimposer
 from openmm.app import PDBFile
-from scripts.chemical_reconstruction_file_controls import inventory
-from scripts.chemical_reconstruction_geometry_comparison import (
-    HEAVY_POLICY,
-    audit,
-    authority,
-    topology,
-)
-from scripts.chemical_reconstruction_geometry_rescue import regularize
-from scripts.chemical_reconstruction_single_gap import incoming_peptide_frame, unit
-from scripts.chemical_reconstruction_singleton_lattice import search_singleton
 
 from dvbfixer.chemical_reconstruction.contracts import Observation, Unit
 from dvbfixer.chemical_reconstruction.measurement import angle_degrees
@@ -36,6 +26,16 @@ from dvbfixer.pdb_component_reconstruction import (
 from dvbfixer.pdbutils.sequence_evidence import observed_peptide_continuity
 from dvbfixer.renumber import _align_residues_to_reference, parse_seqres
 from dvbfixer.terminal_caps import CAP_RESNAMES
+from scripts.chemical_reconstruction_file_controls import inventory
+from scripts.chemical_reconstruction_geometry_comparison import (
+    HEAVY_POLICY,
+    audit,
+    authority,
+    topology,
+)
+from scripts.chemical_reconstruction_geometry_rescue import regularize
+from scripts.chemical_reconstruction_single_gap import incoming_peptide_frame, unit
+from scripts.chemical_reconstruction_singleton_lattice import search_singleton
 
 BACKBONE = {"N", "CA", "C", "O"}
 
@@ -588,7 +588,7 @@ def repair_backbone(source, directory, decisions, free_c_ends=(), *, fragments=N
     return source, record
 
 
-def verify_backbone(path, record):
+def verify_backbone(path, record, *, coordination=()):
     """Audit the final coordinates, including additions from neighbouring sites."""
     groups = {}
     for row in record.added_atoms:
@@ -614,6 +614,7 @@ def verify_backbone(path, record):
                 raise ValueError(f"{site}: rounded OXT no longer matches terminal geometry")
         generated = {n: coords[*site, n] for n in names - {"OXT"}}
         if generated:
-            findings = audit(str(path), name, "HIP" if name == "HIS" else name, site, generated)
+            findings = audit(str(path), name, "HIP" if name == "HIS" else name, site, generated,
+                             coordination=coordination)
             if findings:
                 raise ValueError(f"{site}: composed backbone geometry failed: {findings}")

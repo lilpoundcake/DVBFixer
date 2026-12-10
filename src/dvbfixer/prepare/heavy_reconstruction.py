@@ -85,7 +85,7 @@ def _edges(topology):
     return {frozenset((_key(a), _key(b))) for a, b in topology.bonds()}
 
 
-def rebuild(fixer, source, output, variants, observed_waters):
+def rebuild(fixer, source, output, variants, observed_waters, ion_ccds=(), ff_xmls=()):
     targets = {}
     for table in (fixer.missingAtoms, fixer.missingTerminals):
         for residue, entries in table.items():
@@ -102,7 +102,9 @@ def rebuild(fixer, source, output, variants, observed_waters):
         state = variants.get(site, r.name)
         if r.name not in CANONICAL_HEAVY_ATOMS or not names <= set(CANONICAL_HEAVY_ATOMS[r.name]) | {"OXT"}:
             raise ValueError(f"{site}: no chemical heavy-atom authority for {r.name} {sorted(names)}")
-        if (r.name == "HIS" and state != "HIP") or state not in (r.name, "HIP"):
+        zinc_n = (r.name == "HIS" and names in ({"ND1"}, {"NE2"})
+                  and any(n == "ZN" for n, _, _ in ion_ccds))
+        if not zinc_n and ((r.name == "HIS" and state != "HIP") or state not in (r.name, "HIP")):
             raise ValueError(f"{site}: unqualified damaged residue state {state}")
         rows.append(dict(site=site, residue=r.name, state=state, atoms=sorted(names)))
         expected.update((*site, n) for n in names)
@@ -116,6 +118,8 @@ def rebuild(fixer, source, output, variants, observed_waters):
         PDBFile.writeFile(fixer.topology, fixer.positions, stream, keepIds=True)
     restore_water_occupancies(snapshot, observed_waters, required=False)
     (work / "mask.json").write_text(json.dumps(rows, indent=2))
+    if ion_ccds:
+        (work / "ions.json").write_text(json.dumps(ion_ccds))
     result = run_checkout("chemical_reconstruction_shared_heavy", work)
     decision_path = work / "decision.json"
     if not decision_path.exists():
@@ -123,8 +127,19 @@ def rebuild(fixer, source, output, variants, observed_waters):
     decision = json.loads(decision_path.read_text())
     if result.returncode or decision["status"] != "accepted":
         raise ValueError(decision.get("reason", "chemical heavy repair refused"))
-    if DatRecord.load(work / "candidate.dat").added_keys() != expected:
+    record = DatRecord.load(work / "candidate.dat")
+    if record.added_keys() != expected:
         raise ValueError("chemical heavy ownership differs from the requested mask")
+    for label, state in (record.variant_overrides or {}).items():
+        site = tuple(label.split(":"))
+        if variants.get(site, state) != state:
+            raise ValueError(f"{site}: variant conflicts with neutral coordination state {state}")
+        variants[site] = state
+    proof = work / "metal-proof.json"
+    if proof.exists():
+        data = json.loads(proof.read_bytes())
+        data["ff_xmls"] = list(ff_xmls)
+        (output.parent / proof.name).write_text(json.dumps(data))
     candidate = PDBFile(str(work / "candidate.pdb"))
     old = {_key(a): a for a in fixer.topology.atoms()}
     after = {_key(a): a for a in candidate.topology.atoms()}

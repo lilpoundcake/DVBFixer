@@ -14,10 +14,10 @@ from scripts.probe_shared_heavy_panel import execute as shared_prepare
 from scripts.readback_matched_coverage import readback
 
 
-def main(out):
+def main(out, sources=None):
     out.mkdir()
     fixtures = ROOT / "tests/fixtures/protein_context"
-    sources = [fixtures / "scoring_followup/1AKI.pdb", fixtures / "scoring_followup/1BTA.pdb",
+    sources = sources or [fixtures / "scoring_followup/1AKI.pdb", fixtures / "scoring_followup/1BTA.pdb",
                fixtures / "ncac_followup/1PGB.pdb"]
     cases = []
     parents = []
@@ -72,4 +72,4 @@ def main(out):
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]).resolve())
+    main(Path(sys.argv[1]).resolve(), [Path(p).resolve() for p in sys.argv[2:]])

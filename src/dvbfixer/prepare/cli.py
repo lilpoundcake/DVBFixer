@@ -91,7 +91,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                          "legacy naming, ligand and cap handling.")
     ff.add_argument("--ccd", nargs=3, action="append", default=[],
                                 metavar=("ID", "CIF", "SHA256"),
-                                help="Legacy: report saved ligand heavy atoms against a pinned CCD (diagnostic only). "
+                                help="Legacy: report saved ligand heavy atoms against a pinned CCD. "
+                                     "Shared chemical heavy repair: CA/ZN CCD admits supported measured coordination repairs. "
                                      "Chemical reconstruction: use the CCD microspecies and compute GAFF2/RESP parameters.")
     reconstruction.add_argument("--sulfate-prmtop", help="Use verified sulfate dianion parameters from this prmtop.")
     reconstruction.add_argument("--single-gaps", action="store_true", help="Close unambiguous single internal SEQRES gaps.")
