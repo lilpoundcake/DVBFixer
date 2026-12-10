@@ -1,0 +1,5 @@
+case,grid,eligible,eligible_within_1,best_rmsd,shortlist
+long-3SSI-after-CB-A29,1044,953,2,0.9373173599871789,8
+long-1PHT-after-CB-A9,729,22,0,1.2129668860552885,9
+long-1SRL-after-CB-A19,729,236,0,1.1251061431408742,9
+long-2LYZ-after-CB-A5,729,48,0,1.5338218605822516,8

@@ -55,7 +55,7 @@ def baseline_readback(path, source, target):
                 geometry=not audit(str(path), name, name, site, {k[-1]: coords[k] for k in mask}))
 
 
-def select(path, source, target, folder, *, fallback=False, retain_eligible=False):
+def select(path, source, target, folder, *, fallback=False, retain_eligible=False, angle_grid=None):
     pdb = PDBFile(str(path))
     atoms = list(pdb.topology.atoms())
     keys = [key(a) for a in atoms]
@@ -109,7 +109,9 @@ def select(path, source, target, folder, *, fallback=False, retain_eligible=Fals
         (dest / "prepared.pdb").write_bytes(b"".join(rendered))
         shutil.copyfile(path.with_suffix(".dat"), dest / "prepared.dat")
 
-    for angles in torsion_grid(len(pieces), expand=True):
+    if angle_grid is None:
+        angle_grid = torsion_grid(len(pieces), expand=True)
+    for angles in angle_grid:
         coords = start.copy()
         for angle, (a, b, ids) in zip(angles, pieces, strict=True):
             if angle:

@@ -1,5 +1,49 @@
 # Chemical reconstruction — active development handoff
 
+**ARG ranking and coverage checkpoint (0.10.2, private).** Frozen comparison:
+ordinary OBC2 score; tighter relaxation of the same generated H; tighter
+relaxation including generated H on surrounding protein/water heavy atoms
+within 4.5 Å of a guanidinium N/C in *any* admitted candidate. The mobile
+environment and initial surrounding H are the same across each ranked pool.
+All heavy atoms and observed H stay fixed. For the tight modes the OpenMM
+tolerance is `5*sqrt(mobile_fraction)` with at most 500 iterations; final
+mobile force RMS is recorded, not assumed converged. These are diagnostic
+scoring arrangements: selected structures are the original saved candidates.
+
+- **1STN ARG35:** all three choices are pose 726, RMSD **1.813 Å**.
+  Tightening the original minimization reduces its mobile force RMS from
+  72.1 to 2.1 kJ/mol/nm, without rescuing the rank. Across 30 passing poses,
+  shell relaxation adds 47 generated H. The highest-ranked sub-1 Å pose
+  moves from rank 9 (pose 634, +74.5 kJ/mol vs winner) to rank 5 (635,
+  +27.3 kJ/mol). In the original protocol 634 minus 726 costs +26.8 kJ/mol
+  for direct guanidinium–water interactions, +3.9 for guanidinium–nonwater
+  environment (+40.4 LJ, −36.5 Coulomb), +20.0 for whole-system implicit
+  solvation. Net bonded terms +3.3 and intra-ARG direct nonbonded −0.7 do
+  not explain the gap by themselves. These are differences between scoring
+  states, not measured binding energies; partial terms are not additive to
+  the total without the remaining nonbonded interactions.
+- **3SSI ARG29:** perturb every one of the 116 admitted coarse angle tuples
+  by ±10° on one axis, also retaining each original. Of 1,044 unique tuples
+  953 passed the grid screen. Two (0.937 and 0.963 Å) independently passed
+  all saved-output checks; both reached the eight-pose vacuum-energy shortlist.
+  All three solvent protocols still chose 1.965 Å (full pass). Shell ranked
+  the near-native alternatives fourth and sixth. This improves the *set* over
+  the prior best 1.027 Å. Do not attribute the selected improvement vs coarse
+  OBC2 (2.618 Å) solely to finer sampling: the shortlist changed too.
+- **Transfer:** first eligible ARG on the previously qualified 1PHT, 1SRL and
+  2LYZ panels (A9/A19/A5); no replacement. Top eight vacuum energies plus the
+  initial pose if eligible, for matched shortlists of 9/9/8. All three solvent
+  protocols chose the same passing poses, at 1.827/2.477/2.078 Å. The full
+  coarse pools (22/236/48 eligible) contained zero poses ≤1 Å: no evidence
+  of increased near-native selection. Keep the public selector unchanged.
+
+[Per-candidate ranking, forces and energy terms](../research/arg-shell-scoring-2026-12-10.csv),
+[selected PDB readbacks](../research/arg-shell-selected-2026-12-10.csv),
+[grid coverage](../research/arg-shell-coverage-2026-12-10.csv). Private artifacts:
+`tmp/arg35-rule-{original,tight,shell}`, `tmp/arg-rule-{arg29,transfer}-01`
+and sibling scoring directories. The two retrospective close-pose readbacks
+are in `tmp/arg-rule-arg29-01/near-readback.csv`.
+
 **Private solvent-screened pose ranking (0.10.2).** `scripts/probe_solvated_pose_rank.py`
 admits saved outputs without parent coordinates, then ranks using ff19SB +
 OBC2 implicit solvent (1.6 nm nonperiodic cutoff; retained crystal waters).
