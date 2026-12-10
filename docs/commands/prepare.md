@@ -119,7 +119,8 @@ requested chains warn while the selected existing chains are still processed.
 |---|---|
 | `--backend legacy` | Default; supports the broadest input classes |
 | `--backend tleap-reduce` | Opt-in AMBER pure-protein path; requires tleap and Reduce; rejects non-canonical residues and mutations |
-| `--backend chemical-reconstruction` | Experimental, checkout-backed canonical heavy repair and validated ff19SB protein/water protonation; optional CCD-defined isolated ligands |
+| `--backend chemical-reconstruction` | Experimental canonical heavy repair and validated ff19SB protein/water protonation; optional CCD-defined isolated ligands |
+| `--heavy-backend chemical-reconstruction` | Within `--backend legacy`, change the generator of missing heavy atoms in observed protein residues; retain shared hydrogen, ligand, cap and naming handling |
 | `--atom-naming gromacs` | Default output naming except for chemical reconstruction |
 | `--atom-naming standard` | Native output atom naming rather than GROMACS aliases |
 
@@ -133,10 +134,13 @@ merely because a PDB-named sugar is present. See the [glycoprotein recipe](../pi
 dvbfixer prepare damaged.pdb --backend chemical-reconstruction --keep-water -o repaired.pdb
 ```
 
-Use the scientific environment and the matching `feature/chemical-reconstruction`
-source checkout. An editable installation finds the engine there. For a wheel,
-set `DVBFIXER_RECONSTRUCTION_ROOT` to the absolute path of that trusted checkout:
-the wheel does not contain the experimental runner and its pinned CCD fixtures.
+Both chemical routes need the scientific environment. The wheel includes their workers
+and pinned CCD sources. To replace only the heavy-coordinate generator, use
+`dvbfixer prepare damaged.pdb --heavy-backend chemical-reconstruction --keep-water -o repaired.pdb`.
+This mode uses PDBFixer to inventory missing atoms, does not fill missing residues,
+and does not retry rejected repairs with PDBFixer. Use fresh output and sidecar paths.
+
+For the standalone `--backend chemical-reconstruction`:
 By default this route uses standard atom names, PROPKA, Reduce and ff19SB. It uses explicit
 link evidence; it does not run legacy CONECT inference. Water is dropped unless
 `--keep-water` is selected. `--single-gaps` enables singleton internal closure;

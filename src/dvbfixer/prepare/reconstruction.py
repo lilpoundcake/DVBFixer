@@ -1,4 +1,4 @@
-"""Adapter for the opt-in, checkout-backed chemical reconstruction engine."""
+"""Adapter for the opt-in chemical reconstruction engine."""
 
 import hashlib
 import json
@@ -28,17 +28,17 @@ def _arguments(args):
         for name, cif, digest in args.ccd:
             flags.extend(["--ccd", name, str(Path(cif).resolve(strict=True)), digest])
         return flags
-    if (args.atom_naming != "standard" or not args.propka or not args.protassign
-            or args.his_default != "HIE" or args.cys_ss_pka != 99.99
-            or args.ff not in (["auto"], ["amber+glycam"]) or args.cap_termini or not args.heterogen_h):
-        raise ValueError("chemical-reconstruction requires standard atom names, auto or amber+glycam, "
-                         "the default PROPKA/Reduce settings, heterogen H and uncapped termini")
+    if (args.atom_naming != "standard" or args.ff not in (["auto"], ["amber"], ["amber19"], ["amber+glycam"])
+            or args.cap_termini or not args.heterogen_h):
+        raise ValueError("chemical-reconstruction requires standard atom names, auto/amber/amber19 or "
+                         "amber+glycam, heterogen H and uncapped termini")
     if not args.keep_heterogens and (args.ccd or args.sulfate_prmtop):
         raise ValueError("cannot parameterize a ligand while stripping heterogens")
     if args.ff == ["amber+glycam"]:
         if (not args.ccd or args.sulfate_prmtop or args.single_gaps or args.occupied_component
                 or args.free_c_end or args.observed_fragments or args.damaged_his_hip or args.mutate or args.rename or args.smiles
-                or args.no_infer_conect):
+                or args.no_infer_conect or not args.propka or not args.protassign
+                or args.his_default != "HIE" or args.cys_ss_pka != 99.99):
             raise ValueError("amber+glycam requires pinned sugar CCDs and unmodified linked chemistry")
         flags = ["--ph", str(args.ph)]
         if args.keep_water:
@@ -52,6 +52,11 @@ def _arguments(args):
     if args.damaged_his_hip:
         states.append("HIP")
     flags = ["--sidechain-only", "--whole-protein-ph", str(args.ph), "--states", *states]
+    if not args.propka:
+        flags.append("--no-propka")
+    if not args.protassign:
+        flags.append("--no-protassign")
+    flags.extend(["--his-default", args.his_default, "--cys-ss-pka", str(args.cys_ss_pka)])
     flags.append("--keep-water" if args.keep_water else "--drop-water")
     if not args.keep_heterogens:
         flags.append("--strip-heterogens")
@@ -87,18 +92,32 @@ def _publish(source, target):
         os.link(staged.name, target)
 
 
+def run_checkout(runner, *argv):
+    configured = os.environ.get("DVBFIXER_RECONSTRUCTION_ROOT")
+    module = Path(__file__).resolve()
+    root = Path(configured) if configured else module.parents[3]
+    if not configured and root / "src/dvbfixer/prepare/reconstruction.py" != module:
+        from importlib.metadata import distribution
+
+        dist = distribution("dvbfixer")
+        workers = [f for f in dist.files or ()
+                   if f.parts[-4:] == ("share", "dvbfixer", "scripts", "reconstruct_missing_atoms.py")]
+        if len(workers) != 1:
+            raise ValueError("installed wheel does not contain its chemical reconstruction workers")
+        root = Path(dist.locate_file(workers[0])).resolve().parents[1]
+    if not root.is_absolute() or not (root / "scripts/reconstruct_missing_atoms.py").is_file():
+        raise ValueError("set DVBFIXER_RECONSTRUCTION_ROOT to the absolute path of a matching "
+                         "trusted dvbfixer source checkout (including its CCD fixtures and FF)")
+    # The input directory and caller's PYTHONPATH are not trusted imports.
+    bootstrap = ("import runpy,sys; root=sys.argv.pop(1); "
+                 "sys.path[:0]=[root,root+'/src']; "
+                 f"runpy.run_module('scripts.{runner}',run_name='__main__')")
+    return subprocess.run([sys.executable, "-I", "-c", bootstrap, str(root), *map(str, argv)], cwd=root)
+
+
 def run(args, input_path, output_path, dat_path):
     try:
         flags = _arguments(args)
-        configured = os.environ.get("DVBFIXER_RECONSTRUCTION_ROOT")
-        module = Path(__file__).resolve()
-        root = Path(configured) if configured else module.parents[3]
-        if not configured and root / "src/dvbfixer/prepare/reconstruction.py" != module:
-            raise ValueError("wheel installation: set DVBFIXER_RECONSTRUCTION_ROOT to the "
-                             "absolute path of a matching trusted dvbfixer source checkout")
-        if not root.is_absolute() or not (root / "scripts/reconstruct_missing_atoms.py").is_file():
-            raise ValueError("set DVBFIXER_RECONSTRUCTION_ROOT to the absolute path of a matching "
-                             "trusted dvbfixer source checkout (including its CCD fixtures and FF)")
         outputs = [(dat_path, "output.dat")]
         runner = "reconstruct_missing_atoms"
         if args.ff == ["amber+glycam"]:
@@ -134,13 +153,7 @@ def run(args, input_path, output_path, dat_path):
                     raise ValueError("alternate selection changes a structure with pre-existing .dat ownership")
                 input_path = work / "selected.pdb"
                 input_path.write_bytes(selected.encode("ascii"))
-        # Only the operator-selected checkout is importable as the runner. Do not
-        # discover Python code from the input directory or the caller's PYTHONPATH.
-        bootstrap = ("import runpy,sys; root=sys.argv.pop(1); "
-                     "sys.path[:0]=[root,root+'/src']; "
-                     f"runpy.run_module('scripts.{runner}',run_name='__main__')")
-        result = subprocess.run([sys.executable, "-I", "-c", bootstrap, str(root),
-                                 str(input_path.resolve()), str(stage), *flags], cwd=root)
+        result = run_checkout(runner, input_path.resolve(), stage, *flags)
         decision = json.loads((stage / "decision.json").read_text())
         if result.returncode or decision["status"] != "accepted":
             raise ValueError(decision.get("reason", "runner failed whole-system validation"))

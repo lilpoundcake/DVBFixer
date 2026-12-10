@@ -46,6 +46,35 @@ def load_dat(path):
     return load_added_keys(path)
 
 
+def _resolve_pdb_name_aliases(path, pdb, added_keys):
+    """Resolve on-disk names OpenMM canonicalized; retain older canonical sidecars."""
+    parsed = {}
+    for atom in pdb.topology.atoms():
+        res = atom.residue
+        site = res.chain.id, res.id, res.insertionCode.strip()
+        marker = (*site, atom.id)
+        parsed[marker] = atom if marker not in parsed else None
+    from openmm.unit import angstrom
+
+    coordinates = pdb.positions.value_in_unit(angstrom)
+    aliases = {}
+    with Path(path).open() as stream:
+        for line in stream:
+            if not line.startswith(("ATOM  ", "HETATM")):
+                continue
+            site = line[21], line[22:26].strip(), line[26].strip()
+            name = (*site, line[12:16].strip())
+            if name not in added_keys:
+                continue
+            atom = parsed.get((*site, line[6:11].strip()))
+            if atom is None or atom.element.symbol.upper() != line[76:78].strip().upper():
+                continue
+            xyz = tuple(float(line[i:i+8]) for i in (30, 38, 46))
+            if tuple(round(v, 3) for v in coordinates[atom.index]) == xyz:
+                aliases[name] = (*site, atom.name)
+    return {aliases.get(k, k) for k in added_keys}
+
+
 def resolve_new_atom_indices(topology, added_keys, verbose=False):
     """Match (chain, resid, icode, atom_name) keys from .dat against a topology.
     Returns set of atom indices that are 'new' (added by PDBFixer).
@@ -1352,14 +1381,14 @@ def main(argv=None):
         sys.exit(1)
 
     if dat_path.exists():
-        added_keys = load_dat(dat_path)
-        new_atom_indices = resolve_new_atom_indices(topology, added_keys, args.verbose)
-
-        # Also load variant overrides from .dat (saved by prepare) — use the
-        # shared DatRecord to avoid re-parsing.
         from dvbfixer.ffutils.dat import DatRecord
 
         _dat = DatRecord.load(dat_path)
+        added_keys = _dat.added_keys()
+        print(f"Loaded restraint data: {dat_path} ({len(added_keys)} added atoms)")
+        if _dat.published_atom_names:
+            added_keys = _resolve_pdb_name_aliases(input_path, pdb, added_keys)
+        new_atom_indices = resolve_new_atom_indices(topology, added_keys, args.verbose)
         for key_str, var_name in (_dat.variant_overrides or {}).items():
             # New format: "chain:resid:icode" (3 fields, icode may be
             # empty). Older .dat files on disk from before this fix used

@@ -294,6 +294,25 @@ def joint_backbone(path, lines, atoms, group, mask, site, residue, state):
             return rounded, dict(method="joint-template-regularization", attempts=attempts)
         if issues != {"angle"}:
             break
+    # When the complete phenyl group is missing, its first fitted orientation
+    # can point into an occupied pocket. Try the other two staggered families
+    # before refusing. Never rotate an observed ring atom or the fixed CB.
+    if residue == "PHE" and set(mask) == {"CG", "CD1", "CD2", "CE1", "CE2", "CZ"}:
+        from scipy.spatial.transform import Rotation
+
+        cb = observed["CB"]
+        axis = unit(cb - observed["CA"])
+        for angle in (120, -120):
+            rotation = Rotation.from_rotvec(math.radians(angle) * axis)
+            rotated = {n: cb + rotation.apply(pos - cb) for n, pos in starts.items()}
+            points = regularize(fixed, elements, adj, residue, state, site, rotated, angle_guard=True)
+            rounded = {n: tuple(np.round(p, 3)) for n, p in points.items()}
+            issues = set()
+            for candidate in (points, rounded):
+                issues.update(audit(str(path), residue, state, site, candidate, fixed_context=fixed))
+            attempts.append(dict(cb_rotation=angle, findings=sorted(issues)))
+            if not issues:
+                return rounded, dict(method="joint-phenyl-torsion", attempts=attempts)
     raise ValueError(f"{site}: joint geometry refused: {sorted(issues)}")
 
 
@@ -393,8 +412,52 @@ def repair_sidechain(source, directory, preparation, identity, residue, state, m
     if any(a.alternate_location or float(lines[a.line_index][54:60]) != 1 for a in group):
         raise ValueError("ambiguous or partial occupancy at sidechain target")
     expected_names = set(CANONICAL_HEAVY_ATOMS[residue]) | {"OXT"}
-    if any(a.name not in expected_names or a.element != a.name[0] for a in group):
+    # For a plane defined by three retained atoms, an out-of-plane fourth
+    # retained atom is a lower bound no position of a missing atom can fix.
+    # Avoid an unproductive lattice search while keeping the original limit.
+    if residue in {"PHE", "TYR", "TRP", "HIS"}:
+        from dvbfixer.chemical_reconstruction.contracts import ConstraintKind
+
+        observed = {a.name: np.array(a.position) for a in group}
+        for constraint in authority(residue, state, *site).constraints(
+                minimum_volume=.05, planar_tolerance_angstrom=.05):
+            names = [ref.name for ref in constraint.atoms]
+            if (constraint.kind != ConstraintKind.PLANARITY or not set(mask).intersection(names)
+                    or not set(names[:3]) <= observed.keys()):
+                continue
+            a, b, c = (observed[n] for n in names[:3])
+            normal = unit(np.cross(b-a, c-a))
+            for n in names[3:]:
+                if n in observed:
+                    deviation = abs(float(np.dot(observed[n]-a, normal)))
+                    if deviation > constraint.upper:
+                        raise ValueError(f"{site}: fixed {n} is {deviation:.4f} Å outside the plane "
+                                         f"of fixed {names[:3]} (limit {constraint.upper:.4f} Å)")
+    observed_h = [a for a in group if a.element == "H"]
+    fixed_hydroxyl = None
+    if any(a.name not in expected_names or a.element != a.name[0] for a in group if a.element != "H"):
         raise ValueError("heavy sidechain repair requires canonical observed heavy atoms at the target")
+    if observed_h:
+        # Inspect the incomplete source, before any candidate has been inserted.
+        # An orphan H cannot establish its own parent from a guessed coordinate.
+        with TemporaryDirectory(dir=directory) as tmp:
+            path = Path(tmp) / "observations.pdb"
+            path.write_bytes(source)
+            coords, _, neighbors = topology(str(path))
+            for hydrogen in observed_h:
+                marker = (*site, hydrogen.name)
+                bonded = neighbors.get(marker, set())
+                hydroxyl = {"THR": ("OG1", "HG1"), "SER": ("OG", "HG")}.get(residue)
+                if (not bonded and hydroxyl and hydrogen.name == hydroxyl[1]
+                        and hydroxyl[0] in mask and "CB" not in mask):
+                    fixed_hydroxyl = hydroxyl
+                    continue
+                if len(bonded) != 1:
+                    raise ValueError(f"{marker}: observed H needs one surviving heavy parent")
+                parent = next(iter(bonded))
+                if (parent[:3] != site or parent[-1] not in expected_names
+                        or not 0.7 <= math.dist(coords[parent], hydrogen.position) <= 1.5):
+                    raise ValueError(f"{marker}: incompatible observed H parent")
     linked = disulfide_sulfur(lines, atoms, group, mask, site, directory)
     if linked is not None:
         point, partner = linked
@@ -414,7 +477,7 @@ def repair_sidechain(source, directory, preparation, identity, residue, state, m
         path.write_bytes(
             insert_atoms(lines, atoms, group, start or dict.fromkeys(mask, group[0].position))
         )
-        coords, _, adj = topology(str(path))
+        coords, elements, adj = topology(str(path))
         mobile = {(*site, n) for n in mask}
         if "SG" in mask and any(k[:3] != site for k in adj[*site, "SG"]):
             raise ValueError("cannot infer an unobserved SG partner from proposal coordinates")
@@ -427,6 +490,39 @@ def repair_sidechain(source, directory, preparation, identity, residue, state, m
                 Path(tmp) / "joint.pdb", lines, atoms, group, mask, site, residue, state
             )
             evidence["joint"] = details
+        if fixed_hydroxyl:
+            from scipy.spatial.transform import Rotation
+
+            oxygen, h = fixed_hydroxyl
+            ref = {a.name: a.ideal_position for a in authority(residue, state, *site).state.graph.atoms}
+            cb = np.array(fixed[(*site, "CB")])
+            axis = unit(cb - fixed[(*site, "CA")])
+            hpos = fixed[(*site, h)]
+            reference_length = math.dist(ref[oxygen], ref[h])
+            if math.dist(cb, hpos) > (math.dist(ref["CB"], ref[oxygen]) + reference_length
+                                     + 2 * HEAVY_POLICY.bond_tolerance_angstrom):
+                raise ValueError(f"{site}: observed hydroxyl H is unreachable from fixed CB")
+            reference_angle = angle_degrees(ref["CB"], ref[oxygen], ref[h])
+            # With only O missing in THR, the observed methyl fixes the CB
+            # stereochemistry. Never rotate it to fit the measured hydroxyl.
+            angles = (0, 120, -120) if residue == "SER" or "CG2" in mask else (0,)
+            starts = [{n: cb + Rotation.from_rotvec(math.radians(a) * axis).apply(p - cb)
+                       for n, p in points.items()} for a in angles]
+            for trial in sorted(starts, key=lambda p: abs(math.dist(p[oxygen], hpos) - reference_length)):
+                proposal = regularize(fixed, elements, adj, residue, state, site, trial,
+                                      fixed_hydroxyl=fixed_hydroxyl, angle_guard=True)
+                rounded = {n: tuple(np.round(p, 3)) for n, p in proposal.items()}
+                if all(
+                    abs(math.dist(p[oxygen], hpos) - reference_length) <= HEAVY_POLICY.bond_tolerance_angstrom
+                    and abs(angle_degrees(cb, p[oxygen], hpos) - reference_angle) <= HEAVY_POLICY.angle_tolerance_degrees
+                    and not audit(str(path), residue, state, site, p, fixed_context=fixed)
+                    for p in (proposal, rounded)
+                ):
+                    points = rounded
+                    evidence["fixed_hydroxyl"] = dict(oxygen=oxygen, hydrogen=h)
+                    break
+            else:
+                raise ValueError(f"{site}: no heavy proposal satisfies the observed hydroxyl H")
         if "SG" in mask and any(
             k[-1] == "SG" and math.dist(v, points["SG"]) < 2.3 for k, v in fixed.items()
         ):

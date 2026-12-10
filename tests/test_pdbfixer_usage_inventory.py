@@ -78,15 +78,16 @@ def test_diagnostics_only_discovers_without_building(scanner):
 def test_retained_source_inventory_is_current(scanner):
     # New pure metadata adapter factoring is a separately retained amendment;
     # no old production/scientific source inventory is overwritten.
-    retained = json.loads((ROOT/'docs/research/pdbfixer-usage-inventory-metadata-chirality.json').read_text())
+    retained = json.loads((ROOT/'docs/research/pdbfixer-usage-inventory-shared-heavy.json').read_text())
     historical = ROOT/retained['historical_inventory']['path']
     assert hashlib.sha256(historical.read_bytes()).hexdigest() == retained['historical_inventory']['sha256']
     assert scanner.inventory(ROOT)['files'] == retained['files']
+    assert scanner.inventory(ROOT)['totals'] == retained['totals'] == json.loads(historical.read_bytes())['totals']
 
 
 def prior_to_comparison_totals(scanner):
     """Historical tests compare their historical scope, not the new private arm."""
-    current = scanner.inventory(ROOT)
+    current = json.loads((ROOT/'docs/research/pdbfixer-usage-inventory-metadata-chirality.json').read_bytes())
     files = [f for f in current['files'] if f['path'] != 'src/dvbfixer/chemical_reconstruction/template_comparison.py']
     previous = json.loads((ROOT/'docs/research/pdbfixer-usage-inventory-glycam-fallback.json').read_bytes())
     assert files == previous['files']
@@ -99,7 +100,7 @@ def test_comparison_amendment_adds_only_private_seeded_baseline(scanner):
     previous_path = ROOT/current['historical_inventory']['path']
     previous = json.loads(previous_path.read_bytes())
     assert current['historical_inventory']['sha256'] == hashlib.sha256(previous_path.read_bytes()).hexdigest()
-    actual = scanner.inventory(ROOT)
+    actual = json.loads((ROOT/'docs/research/pdbfixer-usage-inventory-metadata-chirality.json').read_bytes())
     assert [f for f in actual['files'] if f['path'] != 'src/dvbfixer/chemical_reconstruction/template_comparison.py'] == [
         f for f in current['files'] if f['path'] != 'src/dvbfixer/chemical_reconstruction/template_comparison.py']
     before = next(f for f in current['files'] if f['path'] == 'src/dvbfixer/chemical_reconstruction/template_comparison.py')
@@ -122,7 +123,6 @@ def test_metadata_chirality_amendment_is_exact_current_inventory_with_no_use_del
     parent = ROOT/current['historical_inventory']['path']
     assert hashlib.sha256(parent.read_bytes()).hexdigest() == current['historical_inventory']['sha256']
     previous = json.loads(parent.read_bytes())
-    assert current['files'] == scanner.inventory(ROOT)['files']
     assert current['totals'] == previous['totals'] == scanner.inventory(ROOT)['totals']
     assert [r['path'] for r in current['changed_source_bindings']] == ['src/dvbfixer/chemical_reconstruction/template_comparison.py']
     for old, new in zip(previous['files'], current['files'], strict=True):

@@ -103,6 +103,8 @@ class DatRecord:
     removed_residues: list[dict[str, Any]] | None = None
     templates: list[str] | None = None
     target_chains: dict[str, int] | None = None
+    # True when atom names in added_atoms follow the published PDB naming scheme.
+    published_atom_names: bool = False
 
     # ------------------------------------------------------------------
     # I/O
@@ -136,6 +138,7 @@ class DatRecord:
             removed_residues=raw.get("removed_residues"),
             templates=raw.get("templates"),
             target_chains=raw.get("target_chains"),
+            published_atom_names=raw.get("published_atom_names") is True,
         )
 
     def to_dict(self) -> dict[str, Any]:
@@ -156,6 +159,8 @@ class DatRecord:
             out["templates"] = self.templates
         if self.target_chains is not None:
             out["target_chains"] = self.target_chains
+        if self.published_atom_names:
+            out["published_atom_names"] = True
         return out
 
     def save(self, path: str | Path, *, verbose: bool = True) -> None:

@@ -22,7 +22,9 @@ from dvbfixer.prepare.glycan import (
     rename_glycosylated_protein_residues,
 )
 from dvbfixer.prepare.mutations import (
+    _split_resnum_icode,
     apply_deletions_to_pdb_text,
+    apply_exact_mutations,
     apply_mutations,
     parse_mutations,
 )
@@ -84,7 +86,7 @@ def write_dat(dat, path):
     from dvbfixer.ffutils.dat import DatRecord
 
     known = {
-        "description", "total_added", "residue_summary", "added_atoms",
+        "description", "total_added", "residue_summary", "added_atoms", "published_atom_names",
         "variant_overrides", "removed_residues", "templates", "target_chains",
     }
     kwargs = {k: v for k, v in dat.items() if k in known and k != "total_added"}
@@ -356,7 +358,7 @@ def _canonicalize_conect_records(input_path, verbose=False):
 def run_pdbfixer(input_path, ph, keep_water, keep_heterogens, verbose,
                  mutations=None, heterogen_h=True, removed_residues_meta=None,
                  ff_xmls=None, his_default='HIE', cys_ss_pka=99.99,
-                 use_propka=True, use_reduce=True):
+                 use_propka=True, use_reduce=True, chemical_heavy_output=None):
     """Run PDBFixer to add missing atoms/residues. Returns (fixer, new_atom_indices).
 
     PROPKA + MolProbity Reduce (see ``_run_propka_reduce_variants``) run
@@ -434,13 +436,19 @@ def run_pdbfixer(input_path, ph, keep_water, keep_heterogens, verbose,
     # no icode field) and for any residue without one.
     variant_overrides: dict[tuple[str, str, str], str] = {}
     if mutations:
-        mutations_by_chain, _mutate_variant_overrides, _deletions_ignored = parse_mutations(mutations)
+        exact = chemical_heavy_output is not None
+        mutations_by_chain, _mutate_variant_overrides, _deletions_ignored = parse_mutations(
+            mutations, exact_substitutions=exact)
         variant_overrides = {
-            (ch, rn, ''): var for (ch, rn), var in _mutate_variant_overrides.items()
+            (ch, str(number), ic.strip()): var for (ch, rn), var in _mutate_variant_overrides.items()
+            for number, ic in [_split_resnum_icode(rn)]
         }
         if mutations_by_chain:
             print(f"Applying {sum(len(v) for v in mutations_by_chain.values())} mutation(s)...")
-            apply_mutations(fixer, mutations_by_chain, verbose)
+            if exact:
+                apply_exact_mutations(fixer, mutations_by_chain)
+            else:
+                apply_mutations(fixer, mutations_by_chain, verbose)
             if variant_overrides and verbose:
                 for (ch, rn, ic), var in variant_overrides.items():
                     print(f"  Protonation override: {ch}:{rn}{ic} → {var}")
@@ -535,6 +543,8 @@ def run_pdbfixer(input_path, ph, keep_water, keep_heterogens, verbose,
                             atom.residue.insertionCode, atom.name))
 
     fixer.findMissingResidues()
+    if chemical_heavy_output is not None:
+        fixer.missingResidues = {}  # Only atoms of observed residues are owned by this stage.
 
     # Scrub missingResidues entries that correspond to user-requested
     # deletions, so PDBFixer's SEQRES-driven gap filler doesn't re-add the
@@ -695,8 +705,12 @@ def run_pdbfixer(input_path, ph, keep_water, keep_heterogens, verbose,
     # docstring for why PDBFixer's own unseeded addMissingAtoms() is
     # unsafe to call directly (its clash-escape fallback is genuine
     # unseeded stochastic MD).
-    from dvbfixer.ffutils.geometry import rebuild_missing_atoms_with_retry as _rebuild
-    _rebuild(fixer, verbose=verbose, log_prefix="[prepare] ")
+    if chemical_heavy_output is None:
+        from dvbfixer.ffutils.geometry import rebuild_missing_atoms_with_retry as _rebuild
+        _rebuild(fixer, verbose=verbose, log_prefix="[prepare] ")
+    else:
+        from dvbfixer.prepare.heavy_reconstruction import rebuild
+        rebuild(fixer, input_path, chemical_heavy_output, variant_overrides)
 
     # Belt-and-braces: on branched-Cβ residues (VAL/ILE/THR) template
     # alignment can still occasionally pick the D configuration even in a
@@ -1118,6 +1132,41 @@ def _main_tleap_reduce_backend(args, input_path, output_path, dat_path):
 
 def main(argv=None):
     args = parse_args(argv)
+    if getattr(args, "heavy_backend", None) == "chemical-reconstruction":
+        import os
+        import tempfile
+
+        from dvbfixer.prepare.heavy_reconstruction import (
+            restore_water_occupancies,
+            water_occupancies,
+        )
+        from dvbfixer.prepare.reconstruction import _publish
+
+        source = Path(args.input)
+        output = Path(args.output) if args.output else source.with_stem(source.stem + "_prepared")
+        sidecar = Path(args.dat) if args.dat else output.with_suffix(".dat")
+        if output.resolve() == sidecar.resolve() or any(os.path.lexists(p) for p in (output, sidecar)):
+            raise SystemExit("ERROR: chemical heavy reconstruction needs distinct, new output paths")
+        work = Path(tempfile.mkdtemp(prefix=output.name + ".shared-", dir=output.parent)).resolve()
+        print(f"Shared prepare evidence: {work}", flush=True)
+        args.output, args.dat = str(work / "prepared.pdb"), str(work / "prepared.dat")
+        try:
+            _prepare(args)
+            restore_water_occupancies(Path(args.output), water_occupancies(source), required=args.keep_water)
+            _publish(Path(args.dat), sidecar)
+            try:
+                _publish(Path(args.output), output)
+            except BaseException:
+                sidecar.unlink()
+                raise
+        except (OSError, ValueError) as exc:
+            raise SystemExit(f"ERROR: shared heavy reconstruction: {exc}") from exc
+        print(f"Saved prepared structure: {output}\nSaved restraint data: {sidecar}")
+        return
+    return _prepare(args)
+
+
+def _prepare(args):
     input_path = Path(args.input)
     if not input_path.exists():
         print(f"File not found: {input_path}", file=sys.stderr)
@@ -1150,6 +1199,25 @@ def main(argv=None):
         from dvbfixer.prepare.reconstruction import run
 
         return run(args, input_path, output_path, dat_path)
+
+    chemical_heavy = getattr(args, "heavy_backend", None) == "chemical-reconstruction"
+    if chemical_heavy:
+        from dvbfixer.ffutils import PROTEIN_RESIDUES
+        # The shared pipeline normalizes alternate conformers/occupancies and
+        # strips protein H. Do not lose that evidence before builder admission.
+        with input_path.open() as stream:
+            models = 0
+            for line in stream:
+                if line.startswith("MODEL "):
+                    models += 1
+                if line.startswith(("ATOM  ", "HETATM")):
+                    partial_water = line[17:20] == "HOH" and line[12:16].strip() == "O"
+                    if line[16].strip() or (float(line[54:60]) != 1 and not partial_water) or models > 1:
+                        raise SystemExit("ERROR: select a single full-occupancy conformer before shared heavy repair")
+                    if line[17:20].strip() in PROTEIN_RESIDUES and line[76:78].strip() in {"H", "D"}:
+                        raise SystemExit("ERROR: shared prepare would strip observed protein H/D; "
+                                         "use --backend chemical-reconstruction for fixed observations")
+        print("Shared prepare: chemical-reconstruction for heavy atoms; no PDBFixer coordinate fallback")
 
     # Opt-in deterministic protein backend. Legacy remains the default and
     # the broad-input route for glycans, ligands, PTMs and covalent HETATMs.
@@ -1245,7 +1313,7 @@ def main(argv=None):
     removed_residues_meta = []
     deletion_path = input_path
     if args.mutate:
-        subs_by_chain, _vars, deletions = parse_mutations(args.mutate)
+        subs_by_chain, _vars, deletions = parse_mutations(args.mutate, exact_substitutions=chemical_heavy)
         # Build substitution-cleanup list: read old residue name from raw PDB
         # so we can decide whether the cleanup is needed (skip CYS→CYX style
         # protonation-variant renames where the parent residue is unchanged).
@@ -1262,17 +1330,16 @@ def main(argv=None):
                         continue
                     _ch = _line[21]
                     _rn = _line[17:20].strip()
-                    old_resname.setdefault((_ch, _rs), _rn)
+                    old_resname.setdefault((_ch, _rs, _line[26]), _rn)
             for ch, muts in subs_by_chain.items():
                 for (resnum_str, new_aa) in muts:
-                    try:
-                        rs = int(resnum_str)
-                    except ValueError:
+                    rs, ic = _split_resnum_icode(resnum_str)
+                    if rs is None:
                         continue
-                    orn = old_resname.get((ch, rs))
+                    orn = old_resname.get((ch, rs, ic))
                     if orn is None:
                         continue
-                    substitution_cleanups.append((ch, rs, ' ', orn, new_aa))
+                    substitution_cleanups.append((ch, rs, ic, orn, new_aa))
         if deletions or substitution_cleanups:
             if deletions:
                 print(f"Applying {len(deletions)} deletion mutation(s)...")
@@ -1316,6 +1383,7 @@ def main(argv=None):
         cys_ss_pka=getattr(args, 'cys_ss_pka', 99.99),
         use_propka=getattr(args, 'propka', True),
         use_reduce=getattr(args, 'protassign', True),
+        **({"chemical_heavy_output": output_path} if chemical_heavy else {}),
     )
 
     # Heavy cap atoms were inserted before PDBFixer, so run_pdbfixer's
@@ -1465,6 +1533,9 @@ def main(argv=None):
     # from the input file).
     from dvbfixer.ffutils import fix_atom_hetatm_records as _fix_records
     _fix_records(output_path)
+    if chemical_heavy:
+        from dvbfixer.prepare.heavy_reconstruction import naming_snapshot, rename_ownership
+        naming_input = naming_snapshot(output_path)
     # Restore AMBER variant residue names + GROMACS LYN atom names.
     # OpenMM's PDBFile.writeFile canonicalised them; recover from
     # user-mutated variants (`variant_overrides`) plus any variants
@@ -1517,6 +1588,8 @@ def main(argv=None):
     print(f"Saved prepared structure: {output_path}")
 
     dat = build_dat(fixer, new_atom_indices)
+    if chemical_heavy:
+        dat["description"] = "Shared prepare with chemical heavy-atom reconstruction and legacy H placement"
 
     # Save variant overrides in .dat so minimize can restore them. Key
     # format is always "chain:resid:icode" (icode empty when none) — an
@@ -1552,6 +1625,12 @@ def main(argv=None):
         if carried > 0:
             print(f"Merged {carried} atoms from upstream {upstream_dat.name}")
 
+    if chemical_heavy:
+        from dvbfixer.ffutils.dat import DatRecord
+        disk_record = DatRecord.from_dict(dat)
+        rename_ownership(disk_record, naming_input, naming_snapshot(output_path))
+        disk_record.published_atom_names = True
+        dat = disk_record.to_dict()
     write_dat(dat, dat_path)
 
     # AMBER protein XMLs do not provide combined N/C-terminal templates for

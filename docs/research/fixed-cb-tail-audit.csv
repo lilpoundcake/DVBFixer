@@ -1,0 +1,12 @@
+site,current_rmsd,best_audited_grid_rmsd,grid_count,best_grid_index,selected_grid_index,current_symmetric,pdbfixer_rmsd,pdbfixer_symmetric,pdbfixer_local,diagnosis
+1IGD-THR-A16,1.2216001800916696,1.222,3,1,1,,1.185585509358139,,[],grid coverage
+1SHG-THR-A24,2.3184005262249228,0.179,3,1,2,,0.7659370078537796,,"['angle', 'stereo-center-frame']",selection
+1SHG-THR-A37,2.309507848005717,0.195,3,0,1,,2.296103220676283,,['angle'],selection
+2RN2-THR-A34,2.4366778613513933,0.1,3,1,0,,0.8549669584258796,,"['angle', 'bond', 'stereo-center-frame']",selection
+2RN2-THR-A40,2.330335169026121,0.173,3,0,1,,2.3285755302330218,,[],selection
+2RN2-VAL-A54,2.438389735050572,0.147,3,1,2,1.7359699018128167,0.35152382565055185,0.35152382565055185,[],selection
+1KTE-THR-A50,2.0184255002352685,0.631,3,1,0,,1.151125536160151,,"['angle', 'bond', 'stereo-center-frame']",selection
+1KTE-VAL-A5,1.0319445237027052,,0,,,1.0319445237027052,2.794098602411877,1.2533443261929254,['bond'],baseline geometry refusal; joint-template fallback
+1KTE-VAL-A15,2.6048099738752537,0.328,3,2,1,1.6575626684985398,2.2746703057805986,1.206868261244781,"['angle', 'bond']",selection
+1ACF-THR-A13,2.5642066024406063,0.303,3,0,1,,2.517379490660874,,"['angle', 'bond']",selection
+1ACF-THR-A28,2.3152950135997785,0.238,3,1,2,,0.7590095519820553,,"['angle', 'bond', 'severe-clash', 'stereo-center-frame']",selection

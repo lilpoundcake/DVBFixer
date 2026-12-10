@@ -63,7 +63,8 @@ def fit_singleton(request, authority, plan):
     return (raw,), (rounded,)
 
 
-def sidechain_site(preparation, identity, name, state, mask, evidence):
+def sidechain_site(preparation, identity, name, state, mask, evidence, *, research_selector=None, research_axis_site=None,
+                   fixed_cb_axis=True):
     if set(mask) & {"N", "CA", "C", "O", "OXT"}:
         raise ValueError("sidechain-only mask required")
     parent = carboxylate_parent(name) if name in SOURCES else None
@@ -74,12 +75,29 @@ def sidechain_site(preparation, identity, name, state, mask, evidence):
         raise ValueError("source binding or sidechain mask mismatch")
     plan = compile_peptide_request_plan(request, HEAVY_POLICY)
     roots = tuple(sorted(o.identity for o in request.observations if o.identity.component == identity))
+    site = identity.chain_id, identity.sequence_number, identity.insertion_code
+    branch_axis = fixed_cb_axis and (research_axis_site is None or site == research_axis_site) and (name, frozenset(mask)) in {
+        ("VAL", frozenset(("CG1", "CG2"))), ("THR", frozenset(("OG1", "CG2"))),
+    }
+    if branch_axis:
+        # CB remains observed and on the rotation axis (never in the moving set).
+        roots = tuple(a for a in roots if a.name != "CB")
     result = search_conformers(request, plan, authority, roots)
     if result.plan and audit_search_result(request, authority, result):
         raise RuntimeError("grid integrity failure")
     evidence.update(peptide_neighbours=len(probe.real_peptide_partners), primary=result.reason)
+    if branch_axis:
+        evidence["fixed_cb_grid"] = dict(
+            attempted=len(result.attempts), feasible=sum(a.selectable for a in result.attempts),
+            selected=result.selected_index,
+        )
     if result.selected_index is not None:
         attempt = result.attempts[result.selected_index]
+        if research_selector is not None:
+            index = research_selector(request, result, identity, name, mask)
+            attempt = result.attempts[index]
+            if not attempt.selectable:
+                raise ValueError("research selector returned an infeasible candidate")
         evidence["method"] = "primary-grid"
         return attempt.raw.additions, attempt.rounded.additions
     if len(mask) != 1:

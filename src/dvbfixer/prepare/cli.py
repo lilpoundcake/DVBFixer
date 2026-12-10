@@ -57,7 +57,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                     default=True,
                     help="Run MolProbity Reduce for HIS tautomer "
                          "(HID vs HIE) + ASN/GLN flip detection. "
-                         "Default ON. --no-protassign is supported by legacy; "
+                         "Default ON. Legacy and the ff19SB chemical reconstruction route "
+                         "support --no-protassign; "
                          "tleap-reduce requires Reduce for hydrogen placement.")
     ff.add_argument("--his-default", choices=["HIE", "HID"], default="HIE",
                     help="Default HIS tautomer when PROPKA says neutral "
@@ -81,9 +82,13 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                          "for H). Pure-protein only — rejects non-canonical "
                          "residues. Use when you specifically want L-only "
                          "heavy atoms produced by tleap itself. 'chemical-reconstruction': "
-                         "experimental source-checkout backend; validates canonical heavy repairs "
+                         "experimental backend; validates canonical heavy repairs "
                          "and an ff19SB whole system, with standard atom names and explicit links.")
     reconstruction = p.add_argument_group("Chemical reconstruction backend only")
+    ff.add_argument("--heavy-backend", choices=["pdbfixer", "chemical-reconstruction"],
+                    help="Coordinate builder inside the legacy prepare pipeline (default: pdbfixer). "
+                         "Chemical reconstruction repairs observed canonical residues only, with "
+                         "legacy naming, ligand and cap handling.")
     ff.add_argument("--ccd", nargs=3, action="append", default=[],
                                 metavar=("ID", "CIF", "SHA256"),
                                 help="Legacy: report saved ligand heavy atoms against a pinned CCD (diagnostic only). "
@@ -166,6 +171,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     from dvbfixer.batch import add_runtime_help
     add_runtime_help(p, batch=True)
     args = p.parse_args(argv)
+    if args.heavy_backend and args.backend != "legacy":
+        p.error("--heavy-backend selects a stage inside --backend legacy")
     if "1jst-deposited-atp" in args.ff and (
         args.backend != "chemical-reconstruction" or args.ff != ["1jst-deposited-atp"]
     ):

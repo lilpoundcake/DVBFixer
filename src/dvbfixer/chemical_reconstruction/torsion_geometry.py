@@ -228,6 +228,14 @@ def rotate_fragments(request: ReconstructionRequest, authority: LocalPeptideAuth
             continue
         before = {a: point(a) for a in target_heavy}
         rdMolTransforms.SetDihedralDeg(conf, *(indices[a] for a in rotor.anchors), goal)
+        # RDKit transforms the downstream endpoint too. It is on the rotation
+        # axis, so retain its exact input bits rather than transporting roundoff.
+        pivot = rotor.anchors[2]
+        if pivot in observed and point(pivot) != before[pivot]:
+            scale = max(1., *(abs(x) for a in rotor.anchors[1:3] for x in before[a]))
+            if math.dist(point(pivot), before[pivot]) > 8 * math.ulp(scale):
+                raise ConformerError("conformer-rotator-moved-observation")
+            conf.SetAtomPosition(indices[pivot], before[pivot])
         for a in target_heavy:
             after = point(a)
             if a in observed and after != before[a]:

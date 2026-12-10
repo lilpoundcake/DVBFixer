@@ -33,10 +33,10 @@ def _split_resnum_icode(resnum_str):
     m = re.fullmatch(r'(-?\d+)([A-Za-z]?)', resnum_str.strip())
     if not m:
         return None, None
-    return int(m.group(1)), (m.group(2).upper() or ' ')
+    return int(m.group(1)), (m.group(2) or ' ')
 
 
-def parse_mutations(mutate_args):
+def parse_mutations(mutate_args, *, exact_substitutions=False):
     """Parse --mutate arguments into PDBFixer mutation format and deletion list.
 
     Input format: ['A:39:ALA', 'B:100:GLY', 'A:83:HIP', 'H:446:del', 'H:100A:del']
@@ -80,13 +80,15 @@ def parse_mutations(mutate_args):
         # Disallow icodes in substitution targets — PDBFixer's applyMutations
         # expects bare integer resnums for the residue id.
         resseq_chk, icode_chk = _split_resnum_icode(resnum)
-        if resseq_chk is not None and icode_chk != ' ':
+        if exact_substitutions and resseq_chk is None:
+            raise ValueError(f"{spec}: invalid residue identifier")
+        if not exact_substitutions and resseq_chk is not None and icode_chk != ' ':
             print(f"Error: substitution mutation '{spec}' uses an insertion "
                   f"code ('{resnum}') — PDBFixer can't address insertion-code "
                   f"residues directly. Renumber the chain first.", file=sys.stderr)
             sys.exit(1)
         if resseq_chk is not None:
-            sub_key = (chain, resseq_chk, ' ')
+            sub_key = (chain, resseq_chk, icode_chk)
             if sub_key in del_keys:
                 print(f"Error: residue {chain}:{resnum} cannot be both "
                       f"substituted and deleted", file=sys.stderr)
@@ -550,6 +552,36 @@ def apply_deletions_to_pdb_text(input_path, deletions, verbose=False,
     if verbose:
         print(f"  Deletion-cleaned PDB: {out_path}")
     return Path(out_path), removed_residues_meta
+
+
+def apply_exact_mutations(fixer, mutations_by_chain):
+    """Keep retained template atoms on the exact residue, including its insertion code."""
+    from openmm.app import Modeller
+
+    from dvbfixer.model.diffusion.protein_atoms import CANONICAL_HEAVY_ATOMS
+
+    residues = {}
+    for r in fixer.topology.residues():
+        key = (r.chain.id, r.id, r.insertionCode.strip())
+        residues.setdefault(key, []).append(r)
+    removed = []
+    selected = set()
+    for chain, requests in mutations_by_chain.items():
+        for token, name in requests:
+            number, ic = _split_resnum_icode(token)
+            key = chain, str(number), ic.strip()
+            if len(residues.get(key, ())) != 1 or key in selected:
+                raise ValueError(f"{key}: substitution requires exactly one target and one request")
+            r, = residues[key]
+            if name not in CANONICAL_HEAVY_ATOMS or r.name not in CANONICAL_HEAVY_ATOMS:
+                raise ValueError(f"{key}: shared substitution requires canonical residue chemistry")
+            selected.add(key)
+            r.name = name
+            keep = set(CANONICAL_HEAVY_ATOMS[name]) | {"OXT"}
+            removed.extend(a for a in r.atoms() if a.name not in keep)
+    model = Modeller(fixer.topology, fixer.positions)
+    model.delete(removed)
+    fixer.topology, fixer.positions = model.topology, model.positions
 
 
 def apply_mutations(fixer, mutations_by_chain, verbose=False):

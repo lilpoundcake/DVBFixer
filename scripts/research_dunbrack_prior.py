@@ -181,7 +181,13 @@ def run(plan_path,output):
                 if a['well']!=b['well'] or any(not math.isclose(a[k],b[k],rel_tol=0.,abs_tol=1e-6) for k in ('probability','mean_degrees','sigma_degrees')):
                     raise ValueError('periodic API control differs')
         candidates=[dict(c,well=int(lib.bin_rotameric_chi(c['chi_degrees'],1))) for c in case['candidates']]
-        selected=select_prior(candidates,{s['well']:s['probability'] for s in samples})
+        weights = {s['well']:s['probability'] for s in samples}
+        if record.get('ordinal_weights_only') is True:
+            total = math.fsum(weights.values())
+            if not total > 0 or any(v < 0 for v in weights.values()):
+                raise ValueError('invalid interpolated family weights')
+            weights = {k:v/total for k,v in weights.items()}
+        selected=select_prior(candidates,weights)
         results[name]=dict(status='queried',group=case['group'],library_type=type(lib).__name__,chi_atoms=atoms,
             phi_degrees=case['phi_degrees'],psi_degrees=case['psi_degrees'],samples=samples,periodic_controls=periodic,
             candidates=candidates,selected_index=selected)

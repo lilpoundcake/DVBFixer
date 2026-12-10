@@ -15,6 +15,60 @@ ACT = ("ACT", Path(__file__).parent/"fixtures/chemical_reconstruction/ccd/ACT.ci
 PGB = Path(__file__).parent/"fixtures/protein_context/ncac_followup/1PGB.pdb"
 
 
+@pytest.mark.parametrize("number,residue,tip", [(11, "THR", "OG1"), (21, "VAL", "CG1")])
+def test_distal_branches_search_fixed_cb_grid(tmp_path, number, residue, tip):
+    rows = PGB.read_text().splitlines(True)
+    tips = {tip, "CG2"}
+    keep = [r for r in rows if not (
+        r.startswith("ATOM  ") and r[17:20] == residue and r[21] == "A"
+        and int(r[22:26]) == number and r[12:16].strip() in tips
+    )]
+    assert len(keep) == len(rows) - 2
+    path = tmp_path / "input.pdb"
+    path.write_text("".join(keep))
+    run = tmp_path / "run"
+    report = reconstruct(path, run, {residue}, sidechain_only=True)
+    assert report["status"] == "accepted", report
+    site, = report["sites"]
+    assert site["fixed_cb_grid"]["attempted"] == 3
+    assert site["fixed_cb_grid"]["selected"] is not None
+    out = run / "accepted/output.pdb"
+    assert {r for r in keep if r.startswith(("ATOM  ", "HETATM"))} <= set(out.read_text().splitlines(True))
+    assert DatRecord.load(out.with_suffix(".dat")).added_keys() == {("A", str(number), "", n) for n in tips}
+
+
+@pytest.mark.parametrize("h_name,x_shift", [("H", 0), ("HG1", 0), ("HG1", 6)])
+def test_observed_h_at_damaged_thr(tmp_path, h_name, x_shift):
+    # Frozen synthetic H positions from Modeller on the complete fixture.
+    x, y, z = {"H": (1.840, 13.527, 5.293), "HG1": (-1.295, 15.744, 3.111)}[h_name]
+    x += x_shift
+    hydrogen = (f"ATOM   9000 {h_name:4s} THR A  11    {x:8.3f}{y:8.3f}{z:8.3f}"
+                "  1.00  0.00           H  \n")
+    rows = []
+    for line in PGB.read_text().splitlines(True):
+        if line.startswith("ATOM") and line[17:26] == "THR A  11":
+            if line[12:16].strip() == "OG1":
+                rows.append(hydrogen)
+                continue
+            if line[12:16].strip() == "CG2":
+                continue
+        rows.append(line)
+    source = tmp_path / "input.pdb"
+    source.write_text("".join(rows))
+    run = tmp_path / "run"
+    result = reconstruct(source, run, {"THR"}, sidechain_only=True)
+    if not x_shift:
+        assert result["status"] == "accepted", result
+        out = run / "accepted/output.pdb"
+        assert hydrogen in out.read_text().splitlines(True)
+        assert DatRecord.load(out.with_suffix(".dat")).added_keys() == {
+            ("A", "11", "", n) for n in ("OG1", "CG2")
+        }
+    else:
+        assert "observed hydroxyl H" in result["reason"]
+        assert not (run / "accepted").exists()
+
+
 def test_palmitate_local_tip_requires_context_support():
     from scripts.chemical_reconstruction_ligand_file import repair_ligands
 

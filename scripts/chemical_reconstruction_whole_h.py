@@ -94,7 +94,7 @@ def fit_generated_water(model, ff, fixed):
     return count
 
 
-def reorient_generated_water(model, affected, fixed):
+def reorient_generated_water(model, affected, fixed, *, require_clearance=False):
     """Try rigid rotations at fixed O for a clashing, fully generated water-H pair."""
     from scipy.spatial.transform import Rotation
 
@@ -130,6 +130,8 @@ def reorient_generated_water(model, affected, fixed):
             value = clearance(candidate, neighbors, radii)
             if value > score + 0.001:
                 best, score = candidate, value
+        if require_clearance and score <= VDW_RADII_ANGSTROM["H"] - .9 + .002:
+            continue
         if not np.array_equal(best, xyz[indices]):
             for i, point in zip(indices, best, strict=True):
                 model.positions[i] = Vec3(*point) * unit.angstrom
@@ -197,8 +199,76 @@ def reorient_generated_hydroxyl(model, findings, fixed):
     return changed
 
 
+def clear_generated_h_contacts(model, fixed, added_heavy):
+    """Resolve short H contacts to repairs by small rigid rotations of new H only."""
+    from scipy.spatial import cKDTree
+    from scipy.spatial.transform import Rotation
+
+    from dvbfixer.diagnose.geometry import VDW_RADII_ANGSTROM
+
+    if not added_heavy:
+        return []
+    atoms = list(model.topology.atoms())
+    xyz = np.round(model.positions.value_in_unit(unit.angstrom), 3)
+    graph = [set() for _ in atoms]
+    for a, b in model.topology.bonds():
+        graph[a.index].add(b.index)
+        graph[b.index].add(a.index)
+    tree = cKDTree(xyz)
+    affected = set()
+    for a in atoms:
+        if key(a) not in added_heavy:
+            continue
+        excluded = {a.index}
+        for _ in range(3):
+            excluded |= {j for i in excluded for j in graph[i]}
+        cutoff = VDW_RADII_ANGSTROM[a.element.symbol.upper()] + VDW_RADII_ANGSTROM["H"] - .9
+        for j in tree.query_ball_point(xyz[a.index], cutoff):
+            if j not in excluded and atoms[j].element.symbol == "H" and len(graph[j]) == 1:
+                affected.update(graph[j])
+    rotations = []
+    water_h = set()
+    for parent in sorted(affected):
+        atom = atoms[parent]
+        hydrogens = sorted(i for i in graph[parent] if atoms[i].element.symbol == "H")
+        if atom.residue.name == "HOH":
+            water_h.update(key(atoms[i]) for i in hydrogens)
+            continue
+        anchors = graph[parent] - set(hydrogens)
+        if (len(anchors) != 1 or any(key(atoms[i]) in fixed for i in hydrogens)
+                or not ((atom.element.symbol == "N" and len(hydrogens) == 3)
+                        or (atom.element.symbol == "O" and atom.residue.name in {"SER", "THR", "TYR"}
+                            and len(hydrogens) == 1))):
+            continue
+        anchor, = anchors
+        # Every H in the rigid group has the same 1–3 bond exclusions.
+        omit = graph[parent] | {parent} | graph[anchor]
+        nearby = [i for i in tree.query_ball_point(xyz[parent], 6.) if i not in omit]
+        if not nearby:
+            continue
+        limits = np.array([VDW_RADII_ANGSTROM.get(atoms[i].element.symbol.upper(), 1.7)
+                           + VDW_RADII_ANGSTROM["H"] - .9 for i in nearby])
+        axis = xyz[parent] - xyz[anchor]
+        axis /= np.linalg.norm(axis)
+        offsets = xyz[hydrogens] - xyz[parent]
+        for angle in (sign * deg for deg in range(2, 31, 2) for sign in (-1, 1)):
+            candidate = np.round(xyz[parent] + Rotation.from_rotvec(math.radians(angle)*axis).apply(offsets), 3)
+            if np.all(np.linalg.norm(candidate[:, None, :] - xyz[nearby], axis=2) > limits + .002):
+                for i, p in zip(hydrogens, candidate, strict=True):
+                    xyz[i] = p
+                    model.positions[i] = Vec3(*p) * unit.angstrom
+                rotations.append(dict(parent=key(atom), degrees=angle, hydrogens=[key(atoms[i]) for i in hydrogens]))
+                break
+    if water_h:
+        changed = reorient_generated_water(model, water_h, fixed, require_clearance=True)
+        if changed:
+            rotations.append(dict(reoriented_waters=changed))
+    return rotations
+
+
 def protonate(source, upstream, directory, ph, declared, report, sulfate_prmtop=None, *, ligand_templates=None,
-              ligands=None, requested_variants=None):
+              ligands=None, requested_variants=None, use_propka=True, use_reduce=True,
+              his_default="HIE", cys_ss_pka=99.99):
     if not math.isfinite(ph) or not 0 <= ph <= 14:
         raise ValueError("pH outside supported range [0,14]")
     lines, atoms = _parse_source(source)
@@ -258,9 +328,12 @@ def protonate(source, upstream, directory, ph, declared, report, sulfate_prmtop=
         if len(endpoints) != 2*len(ss):
             raise ValueError("ambiguous disulfide assignment")
         stages = {}
-        decisions = _run_propka_reduce_variants(path, ph, None, stage_status=stages)
+        decisions = _run_propka_reduce_variants(path, ph, None, stage_status=stages,
+                                                use_propka=use_propka, use_reduce=use_reduce,
+                                                his_default=his_default, cys_ss_pka=cys_ss_pka)
     report.update(ph=ph, engines=stages, forcefield=XML, disulfides=len(ss))
-    if stages != {"propka": "completed", "reduce": "completed"}:
+    if stages != {"propka": "completed" if use_propka else "disabled",
+                  "reduce": "completed" if use_reduce else "disabled"}:
         raise ValueError(f"incomplete protonation engines: {stages}")
     variants = {(c, str(n), i): v for (c, n, i), v in decisions.items()}
     variants.update(dict.fromkeys(endpoints, "CYX"))
@@ -274,10 +347,10 @@ def protonate(source, upstream, directory, ph, declared, report, sulfate_prmtop=
     prior = upstream or DatRecord()
     required = dict(declared)
     for k, state in declared.items():
-        if state == "HIP":
+        if state in {"HIP", "HID", "HIE"}:
             label = ":".join(k)
             if (requested_variants or {}).get(label, state) != state:
-                raise ValueError(f"{label}: requested variant conflicts with declared HIP")
+                raise ValueError(f"{label}: requested variant conflicts with declared {state}")
             variants[k] = state
     for label, v in (prior.variant_overrides or {}).items():
         parts = label.split(":")
@@ -363,6 +436,10 @@ def protonate(source, upstream, directory, ph, declared, report, sulfate_prmtop=
             p = model.positions[atom.index].value_in_unit(unit.angstrom)
             model.positions[atom.index] = Vec3(*(round(v, 3) for v in p)) * unit.angstrom
     report["rounded_h_repairs"] = repair_misplaced_hydrogens(model.topology, model.positions)
+    report["repair_contact_rotations"] = clear_generated_h_contacts(
+        model, fixed, {(a["chain"], a["resid"], a["icode"].strip(), a["atom"]) for a in prior.added_atoms
+                       if a["element"] not in {"H", "D"}}
+    )
     if ligands:
         final_xyz = np.round(model.positions.value_in_unit(unit.angstrom), 3)
         affected = {

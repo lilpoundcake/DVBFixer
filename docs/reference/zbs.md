@@ -20,16 +20,18 @@ usage: dvbfixer zbs [-h] [-o OUTPUT] [--ph PH] [--ff FF [FF ...]]
                     [--num-loops NUM_LOOPS]
                     [--md-level {none,fast,slow,very_slow,slow_large}]
                     [--num-output NUM_OUTPUT] [--pin-input | --no-pin-input]
-                    [--strip-heterogens] [--backend {tleap-reduce,legacy}]
-                    [--no-heterogen-h] [--smiles RESNAME=SMILES]
-                    [--mutate CHAIN:RESNUM:NEW_AA] [--rename] [--cap-termini]
-                    [--cap-chain CHAIN] [--no-solvent] [--rebuild-h]
-                    [--restraint-k RESTRAINT_K] [--max-iter MAX_ITER]
-                    [--refine {none,obminimize}] [--refine-heterogens-only]
-                    [--no-propka] [--no-protassign] [--his-default {HIE,HID}]
-                    [--cys-ss-pka CYS_SS_PKA] [--keep-water]
-                    [--no-infer-conect] [--keep-interim] [--dry-run]
-                    [--number-from-1] [--no-postflight]
+                    [--strip-heterogens]
+                    [--backend {tleap-reduce,legacy,chemical-reconstruction}]
+                    [--no-heterogen-h]
+                    [--heavy-backend {pdbfixer,chemical-reconstruction}]
+                    [--smiles RESNAME=SMILES] [--mutate CHAIN:RESNUM:NEW_AA]
+                    [--rename] [--cap-termini] [--cap-chain CHAIN]
+                    [--no-solvent] [--rebuild-h] [--restraint-k RESTRAINT_K]
+                    [--max-iter MAX_ITER] [--refine {none,obminimize}]
+                    [--refine-heterogens-only] [--no-propka] [--no-protassign]
+                    [--his-default {HIE,HID}] [--cys-ss-pka CYS_SS_PKA]
+                    [--keep-water] [--no-infer-conect] [--keep-interim]
+                    [--dry-run] [--number-from-1] [--no-postflight]
                     [--postflight-report POSTFLIGHT_REPORT]
                     [--strict-postflight]
                     [--align-to-input | --no-align-to-input]
@@ -60,7 +62,8 @@ Force field:
                         Default: 'auto'. See docs/force-fields.md.
   --atom-naming {gromacs,standard}
                         Atom-naming convention for the final output PDB.
-                        'gromacs' (default): rewrite atom names to GROMACS
+                        'gromacs' (default except with chemical-
+                        reconstruction): rewrite atom names to GROMACS
                         amber99sb-ildn conventions (HB3→HB1, HZ3→HZ1 on LYN,
                         O→OC2, OXT→OC1). 'standard': keep IUPAC/AMBER-native
                         names. Propagated to prepare + minimize.
@@ -126,16 +129,20 @@ Prepare step:
   --strip-heterogens    Strip heterogens before processing (protein-only
                         pipeline). Default: keep heterogens through prepare
                         and minimize the whole system.
-  --backend {tleap-reduce,legacy}
+  --backend {tleap-reduce,legacy,chemical-reconstruction}
                         Prep backend, forwarded to prepare. 'legacy'
                         (default): PDBFixer + Modeller.addHydrogens; handles
                         glycans, ligands, heterogens and covalent-HETATM
                         links. 'tleap-reduce': opt-in deterministic AmberTools
                         + MolProbity pipeline (tleap for heavy atoms, reduce
                         for H). Pure-protein only — rejects non-canonical
-                        residues and is incompatible with --mutate.
+                        residues and is incompatible with --mutate. 'chemical-
+                        reconstruction': observed-atom repair with standard
+                        names and whole-system validation.
   --no-heterogen-h      Skip hydrogen addition for heterogens in prepare
                         (default: add H to heterogens BioLuminate-style).
+  --heavy-backend {pdbfixer,chemical-reconstruction}
+                        Heavy-coordinate builder for the legacy prepare step.
   --smiles RESNAME=SMILES
                         Optional SMILES chemistry for an isolated ligand
                         residue; repeatable and forwarded to prepare. Unmapped

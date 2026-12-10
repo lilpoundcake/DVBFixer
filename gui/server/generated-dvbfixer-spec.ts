@@ -940,7 +940,7 @@ export const GENERATED_COMMANDS = [
         "label": "ProtAssign",
         "type": "bool",
         "group": "Force field / pH",
-        "help": "Run MolProbity Reduce for HIS tautomer (HID vs HIE) + ASN/GLN flip detection. Default ON. --no-protassign is supported by legacy; tleap-reduce requires Reduce for hydrogen placement.",
+        "help": "Run MolProbity Reduce for HIS tautomer (HID vs HIE) + ASN/GLN flip detection. Default ON. Legacy and the ff19SB chemical reconstruction route support --no-protassign; tleap-reduce requires Reduce for hydrogen placement.",
         "required": false,
         "repeatable": false,
         "multi": false,
@@ -981,7 +981,7 @@ export const GENERATED_COMMANDS = [
         "label": "Backend",
         "type": "select",
         "group": "Force field / pH",
-        "help": "Prep backend. 'legacy' (default): PDBFixer + Modeller.addHydrogens; handles glycans, ligands, heterogens and covalent-HETATM links. The chirality invariant is enforced by minimize's post-phase-2 unconditional force-reflect (0.7.4+), so legacy prep's D-Cα risk is neutralised downstream. 'tleap-reduce': opt-in deterministic AmberTools + MolProbity pipeline (tleap for heavy atoms, reduce for H). Pure-protein only — rejects non-canonical residues. Use when you specifically want L-only heavy atoms produced by tleap itself. 'chemical-reconstruction': experimental source-checkout backend; validates canonical heavy repairs and an ff19SB whole system, with standard atom names and explicit links.",
+        "help": "Prep backend. 'legacy' (default): PDBFixer + Modeller.addHydrogens; handles glycans, ligands, heterogens and covalent-HETATM links. The chirality invariant is enforced by minimize's post-phase-2 unconditional force-reflect (0.7.4+), so legacy prep's D-Cα risk is neutralised downstream. 'tleap-reduce': opt-in deterministic AmberTools + MolProbity pipeline (tleap for heavy atoms, reduce for H). Pure-protein only — rejects non-canonical residues. Use when you specifically want L-only heavy atoms produced by tleap itself. 'chemical-reconstruction': experimental backend; validates canonical heavy repairs and an ff19SB whole system, with standard atom names and explicit links.",
         "required": false,
         "repeatable": false,
         "multi": false,
@@ -989,6 +989,21 @@ export const GENERATED_COMMANDS = [
         "options": [
           "tleap-reduce",
           "legacy"
+        ]
+      },
+      {
+        "flag": "--heavy-backend",
+        "dest": "heavy_backend",
+        "label": "Heavy Backend",
+        "type": "select",
+        "group": "Force field / pH",
+        "help": "Coordinate builder inside the legacy prepare pipeline (default: pdbfixer). Chemical reconstruction repairs observed canonical residues only, with legacy naming, ligand and cap handling.",
+        "required": false,
+        "repeatable": false,
+        "multi": false,
+        "options": [
+          "pdbfixer",
+          "chemical-reconstruction"
         ]
       },
       {
@@ -1154,6 +1169,7 @@ export const GENERATED_COMMANDS = [
           "--his-default",
           "--cys-ss-pka",
           "--backend",
+          "--heavy-backend",
           "--ph",
           "--ff"
         ]
@@ -4578,11 +4594,10 @@ export const GENERATED_COMMANDS = [
         "label": "Atom Naming",
         "type": "select",
         "group": "Force field",
-        "help": "Atom-naming convention for the final output PDB. 'gromacs' (default): rewrite atom names to GROMACS amber99sb-ildn conventions (HB3→HB1, HZ3→HZ1 on LYN, O→OC2, OXT→OC1). 'standard': keep IUPAC/AMBER-native names. Propagated to prepare + minimize.",
+        "help": "Atom-naming convention for the final output PDB. 'gromacs' (default except with chemical-reconstruction): rewrite atom names to GROMACS amber99sb-ildn conventions (HB3→HB1, HZ3→HZ1 on LYN, O→OC2, OXT→OC1). 'standard': keep IUPAC/AMBER-native names. Propagated to prepare + minimize.",
         "required": false,
         "repeatable": false,
         "multi": false,
-        "default": "gromacs",
         "options": [
           "gromacs",
           "standard"
@@ -4852,14 +4867,15 @@ export const GENERATED_COMMANDS = [
         "label": "Backend",
         "type": "select",
         "group": "Prepare step",
-        "help": "Prep backend, forwarded to prepare. 'legacy' (default): PDBFixer + Modeller.addHydrogens; handles glycans, ligands, heterogens and covalent-HETATM links. 'tleap-reduce': opt-in deterministic AmberTools + MolProbity pipeline (tleap for heavy atoms, reduce for H). Pure-protein only — rejects non-canonical residues and is incompatible with --mutate.",
+        "help": "Prep backend, forwarded to prepare. 'legacy' (default): PDBFixer + Modeller.addHydrogens; handles glycans, ligands, heterogens and covalent-HETATM links. 'tleap-reduce': opt-in deterministic AmberTools + MolProbity pipeline (tleap for heavy atoms, reduce for H). Pure-protein only — rejects non-canonical residues and is incompatible with --mutate. 'chemical-reconstruction': observed-atom repair with standard names and whole-system validation.",
         "required": false,
         "repeatable": false,
         "multi": false,
         "default": "legacy",
         "options": [
           "tleap-reduce",
-          "legacy"
+          "legacy",
+          "chemical-reconstruction"
         ]
       },
       {
@@ -4873,6 +4889,21 @@ export const GENERATED_COMMANDS = [
         "repeatable": false,
         "multi": false,
         "default": false
+      },
+      {
+        "flag": "--heavy-backend",
+        "dest": "heavy_backend",
+        "label": "Heavy Backend",
+        "type": "select",
+        "group": "Prepare step",
+        "help": "Heavy-coordinate builder for the legacy prepare step.",
+        "required": false,
+        "repeatable": false,
+        "multi": false,
+        "options": [
+          "pdbfixer",
+          "chemical-reconstruction"
+        ]
       },
       {
         "flag": "--smiles",
@@ -5244,6 +5275,7 @@ export const GENERATED_COMMANDS = [
           "--strip-heterogens",
           "--backend",
           "--no-heterogen-h",
+          "--heavy-backend",
           "--smiles",
           "--mutate",
           "--rename",

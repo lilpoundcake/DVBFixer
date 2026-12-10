@@ -46,7 +46,8 @@ class FileOptions:
 def reconstruct(path, directory, states, ccd=(), *, local_carbonyl=False, whole_protein_ph=None,
                 sulfate_prmtop=None, parametrize_sulfate=False, sidechain_only=False, mutations=(),
                 standardize=False, strip_heterogens=False, keep_water=False, single_gaps=False,
-                parametrize_ligands=False, clean_conect=False, free_c_ends=(), drop_water=False, occupied=(), observed_fragments=False):
+                parametrize_ligands=False, clean_conect=False, free_c_ends=(), drop_water=False, occupied=(), observed_fragments=False,
+                protonation_options=None):
     edits = FileOptions(tuple(mutations), standardize, strip_heterogens, keep_water, clean_conect, tuple(free_c_ends), drop_water, tuple(occupied), observed_fragments)
     if parametrize_ligands and (whole_protein_ph is None or not ccd):
         raise ValueError("ligand parameterization needs --ccd and --whole-protein-ph")
@@ -54,14 +55,14 @@ def reconstruct(path, directory, states, ccd=(), *, local_carbonyl=False, whole_
         raise ValueError("choose existing sulfate parameters or a new RESP calculation")
     if whole_protein_ph is not None:
         return _whole_file(path, directory, states, ccd, local_carbonyl, whole_protein_ph, sulfate_prmtop,
-                           parametrize_sulfate, sidechain_only, edits, single_gaps,parametrize_ligands)
+                           parametrize_sulfate, sidechain_only, edits, single_gaps,parametrize_ligands, protonation_options)
     if sulfate_prmtop is not None or parametrize_sulfate:
         raise ValueError("sulfate parameters require --whole-protein-ph")
     return _repair_file(path, directory, states, ccd, local_carbonyl, sidechain_only=sidechain_only, edits=edits,
                         single_gaps=single_gaps)
 
 
-def _whole_file(path, directory, states, ccd, local_carbonyl, ph, sulfate_prmtop, calculate_sulfate, sidechain_only, edits, single_gaps, parametrize_ligands):
+def _whole_file(path, directory, states, ccd, local_carbonyl, ph, sulfate_prmtop, calculate_sulfate, sidechain_only, edits, single_gaps, parametrize_ligands, protonation_options=None):
     from openmm import OpenMMException
     from scripts.chemical_reconstruction_whole_h import protonate
 
@@ -97,6 +98,7 @@ def _whole_file(path, directory, states, ccd, local_carbonyl, ph, sulfate_prmtop
         report.update(checkpoint_sha256=pin, checkpoint_dat_sha256=dat_pin)
         declared = {(r["identity"]["chain_id"], r["identity"]["sequence_number"], r["identity"]["insertion_code"]):
                     ("CYX" if r.get("method")=="declared-disulfide-torsion" else heavy_state(r["residue"])) for r in heavy["sites"]}
+        declared.update({tuple(row["site"]): row["state"] for row in heavy.get("repaired_donors", ())})
         if calculate_sulfate:
             from scripts.chemical_reconstruction_sulfate_system import parametrize_sulfate
             sulfate_prmtop = parametrize_sulfate(source, directory/"parameterization")
@@ -108,7 +110,8 @@ def _whole_file(path, directory, states, ccd, local_carbonyl, ph, sulfate_prmtop
                 source, upstream, ccd, directory/"ligand-parameterization", occupied=edits.occupied)
         report["pair"] = protonate(source, upstream, directory, ph, declared, report["whole_protein"], sulfate_prmtop,
                                    ligand_templates=templates, ligands=ligands,
-                                   requested_variants=heavy.get("edits",{}).get("requested_variants"))
+                                   requested_variants=heavy.get("edits",{}).get("requested_variants"),
+                                   **(protonation_options or {}))
         report["status"] = "accepted"
     except (ValueError, OpenMMException, ChiralityError, HydrogenGeometryError) as exc:
         report.update(status="refused", reason=str(exc))
@@ -186,6 +189,15 @@ def _repair_file(path, directory, states, ccd, local_carbonyl, *, retain_sulfate
             source, gap_record = fill_single_gaps(source, directory, report["single_gaps"],intentional_deletions=deleted)
             if backbone_record.merge(gap_record) != len(gap_record.added_atoms):
                 raise ValueError("overlapping backbone and gap ownership")
+        authorities = {}
+        for component_id, cif_path, digest in ccd:
+            if component_id in authorities:
+                raise ValueError("duplicate CCD declaration: "+component_id)
+            authorities[component_id] = load_ccd_component(Path(cif_path), component_id, expected_sha256=digest)
+        from scripts.chemical_reconstruction_donors import repair_donors
+
+        report["repaired_donors"] = []
+        source, donor_record = repair_donors(source, authorities, states, directory, report["repaired_donors"])
         missing = inventory(source)
         declarations = []
         rows = report["sites"] = []
@@ -195,14 +207,11 @@ def _repair_file(path, directory, states, ccd, local_carbonyl, *, retain_sulfate
             declarations.append((key, identity.chain_id, identity.sequence_number, name, identity, mask))
         if any(heavy_state(name) not in states for _, name in missing):
             raise ValueError("not all damaged residues have a supported declared state; see sites")
-        authorities = {}
-        for component_id, cif_path, digest in ccd:
-            if component_id in authorities:
-                raise ValueError("duplicate CCD declaration: "+component_id)
-            authorities[component_id] = load_ccd_component(Path(cif_path), component_id, expected_sha256=digest)
         report["ligands"] = []
         source, ligand_record = repair_ligands(source, authorities, report["ligands"], local=local_carbonyl,
                                              retain_sulfate=retain_sulfate, occupied=edits.occupied)
+        if ligand_record.merge(donor_record) != len(donor_record.added_atoms):
+            raise ValueError("overlapping coordination and ligand ownership")
         if ligand_record.merge(backbone_record) != len(backbone_record.added_atoms):
             raise ValueError("overlapping backbone and ligand ownership")
         if not missing and not ligand_record.added_atoms and not report.get("edits") and not report.get("removed_conect"):
@@ -323,6 +332,10 @@ def main():
     parser.add_argument("--clean-conect", action="store_true", help="drop and report whole dangling/empty CONECT records on the working copy")
     parser.add_argument("--occupied-component", action="append", default=[], metavar="CHAIN:RESID:ICODE:CCD")
     parser.add_argument("--observed-fragments", action="store_true")
+    parser.add_argument("--no-propka", dest="use_propka", action="store_false")
+    parser.add_argument("--no-protassign", dest="use_reduce", action="store_false")
+    parser.add_argument("--his-default", choices=["HID", "HIE"], default="HIE")
+    parser.add_argument("--cys-ss-pka", type=float, default=99.99)
     parser.add_argument("--free-c-end", action="append", default=[], metavar="CHAIN:RESID[:ICODE]",
                         help="model an explicitly TER-terminated observed fragment with a free carboxylate even if SEQRES continues")
     args = parser.parse_args()
@@ -350,7 +363,9 @@ def main():
                          mutations=args.mutate, standardize=args.standardize, strip_heterogens=args.strip_heterogens,
                          keep_water=args.keep_water, single_gaps=args.single_gaps,parametrize_ligands=args.parametrize_ligands,
                          clean_conect=args.clean_conect, free_c_ends=args.free_c_end, drop_water=args.drop_water,
-                         occupied=args.occupied_component, observed_fragments=args.observed_fragments)
+                         occupied=args.occupied_component, observed_fragments=args.observed_fragments,
+                         protonation_options=dict(use_propka=args.use_propka, use_reduce=args.use_reduce,
+                                                  his_default=args.his_default, cys_ss_pka=args.cys_ss_pka))
     for end in result.get("heavy_stage", result).get("modeled_free_fragments", []):
         print(f"Free fragment C-end {end['site']} {end['residue']}: {end['missing_suffix']} missing SEQRES residue(s)")
     for entry in result.get("heavy_stage", result).get("backbone", []):

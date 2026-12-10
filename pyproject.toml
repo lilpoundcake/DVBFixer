@@ -56,6 +56,39 @@ dvbfixer = ["data/*.xml", "data/*.toml"]
 "share/dvbfixer/FF/amber19sb.ff" = ["FF/amber19sb.ff/*"]
 "share/dvbfixer/FF/charmm36_ljpme-jul2022.ff" = ["FF/charmm36_ljpme-jul2022.ff/*"]
 "share/dvbfixer/notices" = ["THIRD_PARTY_NOTICES/*"]
+# Explicit worker import closure. Do not glob research experiments, structures,
+# rotamer libraries, or unreviewed inputs into the binary distribution.
+"share/dvbfixer/scripts" = [
+    "scripts/__init__.py", "scripts/reconstruct_missing_atoms.py",
+    "scripts/chemical_reconstruction_all20_controls.py", "scripts/chemical_reconstruction_amide_controls.py",
+    "scripts/chemical_reconstruction_aromatic_comparison.py", "scripts/chemical_reconstruction_aromatic_diagnosis.py",
+    "scripts/chemical_reconstruction_aromatic_inputs.py", "scripts/chemical_reconstruction_aromatic_ranking.py",
+    "scripts/chemical_reconstruction_backbone_file.py", "scripts/chemical_reconstruction_carbonyl.py",
+    "scripts/chemical_reconstruction_carboxylate_state.py", "scripts/chemical_reconstruction_ccd_controls.py",
+    "scripts/chemical_reconstruction_comparison_controls.py", "scripts/chemical_reconstruction_cycle_contract_controls.py",
+    "scripts/chemical_reconstruction_cycle_runner.py", "scripts/chemical_reconstruction_declared_state_controls.py",
+    "scripts/chemical_reconstruction_distal_planes.py", "scripts/chemical_reconstruction_donors.py",
+    "scripts/chemical_reconstruction_extended_h_controls.py", "scripts/chemical_reconstruction_file_controls.py",
+    "scripts/chemical_reconstruction_file_edits.py", "scripts/chemical_reconstruction_fixed_cg.py",
+    "scripts/chemical_reconstruction_fixed_distal_controls.py", "scripts/chemical_reconstruction_fixed_edge.py",
+    "scripts/chemical_reconstruction_geometry_comparison.py", "scripts/chemical_reconstruction_geometry_rescue.py",
+    "scripts/chemical_reconstruction_glycam.py", "scripts/chemical_reconstruction_glycam_readback.py",
+    "scripts/chemical_reconstruction_hydrogen_controls.py", "scripts/chemical_reconstruction_incoming_type_controls.py",
+    "scripts/chemical_reconstruction_inspect.py", "scripts/chemical_reconstruction_joint_h_controls.py",
+    "scripts/chemical_reconstruction_jst.py", "scripts/chemical_reconstruction_ligand_file.py",
+    "scripts/chemical_reconstruction_ligand_system.py", "scripts/chemical_reconstruction_linked_probe.py",
+    "scripts/chemical_reconstruction_metal.py", "scripts/chemical_reconstruction_naming_controls.py",
+    "scripts/chemical_reconstruction_natural_lys.py", "scripts/chemical_reconstruction_packing_template_control.py",
+    "scripts/chemical_reconstruction_pdbfixer_recheck.py", "scripts/chemical_reconstruction_peptide_controls.py",
+    "scripts/chemical_reconstruction_projection_controls.py", "scripts/chemical_reconstruction_shared_heavy.py",
+    "scripts/chemical_reconstruction_sidecar.py", "scripts/chemical_reconstruction_sidechain_only.py",
+    "scripts/chemical_reconstruction_single_gap.py", "scripts/chemical_reconstruction_singleton_lattice.py",
+    "scripts/chemical_reconstruction_source_controls.py", "scripts/chemical_reconstruction_sulfate_system.py",
+    "scripts/chemical_reconstruction_tyr_seed_control.py", "scripts/chemical_reconstruction_whole_h.py",
+]
+"share/dvbfixer/tests/fixtures/chemical_reconstruction/ccd" = ["tests/fixtures/chemical_reconstruction/ccd/*.cif", "tests/fixtures/chemical_reconstruction/ccd/manifest.json"]
+"share/dvbfixer/tests/fixtures/chemical_reconstruction/ccd_all20_v1" = ["tests/fixtures/chemical_reconstruction/ccd_all20_v1/*.cif", "tests/fixtures/chemical_reconstruction/ccd_all20_v1/manifest.json"]
+"share/dvbfixer/tests/fixtures/chemical_reconstruction/ccd_h_groups_v1" = ["tests/fixtures/chemical_reconstruction/ccd_h_groups_v1/*.cif", "tests/fixtures/chemical_reconstruction/ccd_h_groups_v1/manifest.json"]
 
 [tool.ruff]
 line-length = 100

@@ -17,7 +17,8 @@ from dvbfixer.diagnose.chemistry import _PEPTIDE_ANGLE_RANGES
 from dvbfixer.diagnose.geometry import VDW_RADII_ANGSTROM
 
 
-def regularize(fixed, elements, adjacency, name, state, site, start, *, angle_guard=False):
+def regularize(fixed, elements, adjacency, name, state, site, start, *, angle_guard=False,
+               fixed_hydroxyl=None):
     mobile = [(*site, n) for n in sorted(start)]
     new = set(mobile)
     if not new or fixed.keys() & new:
@@ -46,6 +47,17 @@ def regularize(fixed, elements, adjacency, name, state, site, start, *, angle_gu
             triple = [(*site, n) for n in names]
             if new.intersection(triple):
                 angles.append((*map(index.get, triple), angle_degrees(*(ideal[n] for n in names))))
+    if fixed_hydroxyl:
+        oxygen, hydrogen = fixed_hydroxyl
+        h, o, cb = ((*site, n) for n in (hydrogen, oxygen, "CB"))
+        if h not in fixed or o not in new or h not in adjacency[o]:
+            raise ValueError("fixed hydroxyl H is not bound to the generated oxygen")
+        # CCD hydroxyl geometry includes the named H even on this heavy-only
+        # route. The endpoint stays an observation, never an optimizer variable.
+        reference = {a.name: a.ideal_position for a in graph.atoms}
+        bonds.append((index[h], index[o], math.dist(reference[hydrogen], reference[oxygen])))
+        angles.append((index[cb], index[o], index[h],
+                       angle_degrees(reference["CB"], reference[oxygen], reference[hydrogen])))
     for con in auth.constraints(minimum_volume=.05, planar_tolerance_angstrom=.05):
         indices = [index[(*site, a.name)] for a in con.atoms]
         if min(indices) >= len(mobile):

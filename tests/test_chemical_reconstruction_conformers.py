@@ -78,6 +78,34 @@ def test_proper_whole_branch_motion_preserves_all_internal_distances_and_stereo(
     assert not audit_search_result(request, authority, result)
 
 
+@pytest.mark.parametrize("roundoff", [True, False])
+def test_observed_rotor_endpoint_roundoff_vs_displacement(monkeypatch, roundoff):
+    from rdkit.Chem import rdMolTransforms
+
+    full, authority, _ = synthetic_input("THR", dict(PAIRS)["THR"], {})
+    tips = frozenset(o.identity for o in full.observations if o.identity.component == authority.identity
+                     and o.identity.name in {"OG1", "CG2"})
+    request = replace(full, observations=tuple(o for o in full.observations if o.identity not in tips),
+                      ownership=Ownership(tips))
+    roots = tuple(sorted(o.identity for o in request.observations
+                         if o.identity.component == authority.identity and o.identity.name != "CB"))
+    original = rdMolTransforms.SetDihedralDeg
+
+    def perturb(conf, i, j, k, l, angle):
+        x, y, z = conf.GetAtomPosition(k)
+        original(conf, i, j, k, l, angle)
+        conf.SetAtomPosition(k, (math.nextafter(x, math.inf) if roundoff else x + .01, y, z))
+
+    monkeypatch.setattr(rdMolTransforms, "SetDihedralDeg", perturb)
+    result = search_conformers(request, compile_peptide_request_plan(request, HEAVY_POLICY), authority, roots)
+    assert len(result.attempts) == 3
+    for attempt in result.attempts[1:]:
+        if roundoff:
+            assert attempt.raw is not None and attempt.raw_trace.passed
+        else:
+            assert attempt.raw is None and "moved-observation" in attempt.reason
+
+
 def test_aromatic_ring_is_rigid_with_two_acyclic_axes_not_ring_bond_sampling():
     request, plan, authority, roots = source_case('PHE')
     result = search_conformers(request, plan, authority, roots)

@@ -38,7 +38,8 @@ def authority(name, state, chain, number, ic):
                          parent=carboxylate_parent(name) if name in SOURCES else None)
 
 
-def audit(path, name, state, site, generated, *, fixed_context=None, contact_details=None):
+def audit(path, name, state, site, generated, *, fixed_context=None, contact_details=None,
+          coordination=()):
     if not generated or any(len(p) != 3 or not all(math.isfinite(x) for x in p) for p in generated.values()):
         return ["empty-or-nonfinite-proposal"]
     fixed, elements, adj = topology(path)
@@ -78,6 +79,8 @@ def audit(path, name, state, site, generated, *, fixed_context=None, contact_det
         for _ in range(3):
             excluded |= {b for a in excluded for b in adj[a]}
         for other in xyz.keys()-excluded:
+            if coordination and frozenset((atom, other)) in coordination:
+                continue
             threshold = VDW_RADII_ANGSTROM[elements[atom]]+VDW_RADII_ANGSTROM[elements[other]]-.9
             if math.dist(xyz[atom], xyz[other]) <= threshold:
                 issues.add("severe-clash")

@@ -1,5 +1,14 @@
 # Chemical reconstruction — active development handoff
 
+**2026-12-10: shared prepare and pose coverage.** Continue on
+`feature/chemical-reconstruction`, version 0.10.2. See the [replacement audit
+and evidence](../research/legacy-replacement-readiness-2026-12-10.md#общий-prepare-и-повторная-проверка-standalone).
+Shared heavy repair is opt-in. The main panel now separates the shared
+route, standalone and legacy; repeated H trials are outside that denominator.
+For long-sidechain pose work, distinguish candidate availability from ranking
+error on fresh sites before changing the selector. Preserve the immutable-ring
+refusals and the earlier comparison as independent evidence.
+
 Date: 2026-12-01. Status: WP0–WP2E, bounded WP2F complete-selected-H, WP2G
 joint-sp3-H, WP2H planar-N/thiol and WP2I declared PRO/HIP controls checked;
 WP2J all20 source coverage and WP2K fragment-grid/steric ranking are case-tested,

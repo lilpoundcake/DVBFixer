@@ -50,9 +50,9 @@ def parse_args(argv=None):
                          "list of OpenMM XML paths. Default: 'auto'. "
                          "See docs/force-fields.md.")
     ff.add_argument("--atom-naming", choices=["gromacs", "standard"],
-                    default="gromacs",
+                    default=None,
                     help="Atom-naming convention for the final output PDB. "
-                         "'gromacs' (default): rewrite atom names to "
+                         "'gromacs' (default except with chemical-reconstruction): rewrite atom names to "
                          "GROMACS amber99sb-ildn conventions (HB3→HB1, "
                          "HZ3→HZ1 on LYN, O→OC2, OXT→OC1). 'standard': "
                          "keep IUPAC/AMBER-native names. Propagated to "
@@ -120,7 +120,7 @@ def parse_args(argv=None):
                       action="store_false", default=True,
                       help="Strip heterogens before processing (protein-only pipeline). "
                            "Default: keep heterogens through prepare and minimize the whole system.")
-    prep.add_argument("--backend", choices=["tleap-reduce", "legacy"],
+    prep.add_argument("--backend", choices=["tleap-reduce", "legacy", "chemical-reconstruction"],
                       default="legacy",
                       help="Prep backend, forwarded to prepare. 'legacy' "
                            "(default): PDBFixer + Modeller.addHydrogens; "
@@ -129,11 +129,15 @@ def parse_args(argv=None):
                            "deterministic AmberTools + MolProbity pipeline "
                            "(tleap for heavy atoms, reduce for H). "
                            "Pure-protein only — rejects non-canonical "
-                           "residues and is incompatible with --mutate.")
+                           "residues and is incompatible with --mutate. "
+                           "'chemical-reconstruction': observed-atom repair "
+                           "with standard names and whole-system validation.")
     prep.add_argument("--no-heterogen-h", dest="heterogen_h",
                       action="store_false", default=True,
                       help="Skip hydrogen addition for heterogens in prepare "
                            "(default: add H to heterogens BioLuminate-style).")
+    prep.add_argument("--heavy-backend", choices=["pdbfixer", "chemical-reconstruction"],
+                      help="Heavy-coordinate builder for the legacy prepare step.")
     prep.add_argument(
         "--smiles", action="append", default=[], metavar="RESNAME=SMILES",
         help="Optional SMILES chemistry for an isolated ligand residue; "
@@ -238,6 +242,10 @@ def parse_args(argv=None):
     from dvbfixer.batch import add_runtime_help
     add_runtime_help(p, batch=True)
     args = p.parse_args(argv)
+    if args.heavy_backend and (args.backend != "legacy" or args.skip_prepare):
+        p.error("--heavy-backend requires an enabled legacy prepare step")
+    if args.atom_naming is None:
+        args.atom_naming = "standard" if args.backend == "chemical-reconstruction" else "gromacs"
     provided = {token.split("=", 1)[0] for token in (sys.argv[1:] if argv is None else argv) if token.startswith("-")}
     diffusion_flags = {"--no-relax-anchors", "--no-anchor-bfactor-weighting", "--diffusion-model", "--diffusion-seed", "--diffusion-timeout", "--diffusion-work-parent", "--diffusion-resume", "--diffusion-context"}
     if args.model_backend == "modeller" and provided & diffusion_flags:
@@ -342,9 +350,10 @@ def _print_dry_run(args, input_path, final_output):
         else:
             _line("model", "_model", notes)
     if not args.skip_prepare:
-        notes = (f"backend: {args.backend} (PDBFixer + Modeller.addHydrogens)"
-                  if args.backend == "legacy" else
-                  f"backend: {args.backend} (AmberTools tleap + MolProbity reduce)")
+        engines = {"legacy": "PDBFixer + Modeller.addHydrogens",
+                   "tleap-reduce": "AmberTools tleap + MolProbity reduce",
+                   "chemical-reconstruction": "observed-atom chemical reconstruction"}
+        notes = f"backend: {args.backend} ({engines[args.backend]})"
         if not args.keep_heterogens:
             notes += ", --strip-heterogens"
         if args.mutate:
@@ -510,6 +519,8 @@ def _run_pipeline(args, input_path):
                         "--ff"] + args.ff
         prepare_argv.extend(["--atom-naming", args.atom_naming])
         prepare_argv.extend(["--backend", args.backend])
+        if args.heavy_backend:
+            prepare_argv.extend(["--heavy-backend", args.heavy_backend])
         # Propagate PROPKA + Reduce flags into prepare (0.7.7+: legacy
         # prepare now runs PROPKA + Reduce internally so the pipeline
         # emits pKa-driven ASH/GLH/HIP/LYN/CYM variants and per-residue

@@ -11,6 +11,7 @@ usage: dvbfixer prepare [-h] [-o OUTPUT] [--dat DAT]
                         [--protassign | --no-protassign]
                         [--his-default {HIE,HID}] [--cys-ss-pka CYS_SS_PKA]
                         [--backend {tleap-reduce,legacy,chemical-reconstruction}]
+                        [--heavy-backend {pdbfixer,chemical-reconstruction}]
                         [--ccd ID CIF SHA256]
                         [--sulfate-prmtop SULFATE_PRMTOP] [--single-gaps]
                         [--clean-conect] [--free-c-end CHAIN:RESID[:ICODE]]
@@ -54,9 +55,10 @@ Force field / pH:
                         variants/mutations and disulfide evidence still apply.
   --protassign, --no-protassign
                         Run MolProbity Reduce for HIS tautomer (HID vs HIE) +
-                        ASN/GLN flip detection. Default ON. --no-protassign is
-                        supported by legacy; tleap-reduce requires Reduce for
-                        hydrogen placement.
+                        ASN/GLN flip detection. Default ON. Legacy and the
+                        ff19SB chemical reconstruction route support --no-
+                        protassign; tleap-reduce requires Reduce for hydrogen
+                        placement.
   --his-default {HIE,HID}
                         Default HIS tautomer when PROPKA says neutral AND
                         Reduce didn't place either HD1 or HE2 (rare —
@@ -78,9 +80,14 @@ Force field / pH:
                         only — rejects non-canonical residues. Use when you
                         specifically want L-only heavy atoms produced by tleap
                         itself. 'chemical-reconstruction': experimental
-                        source-checkout backend; validates canonical heavy
-                        repairs and an ff19SB whole system, with standard atom
-                        names and explicit links.
+                        backend; validates canonical heavy repairs and an
+                        ff19SB whole system, with standard atom names and
+                        explicit links.
+  --heavy-backend {pdbfixer,chemical-reconstruction}
+                        Coordinate builder inside the legacy prepare pipeline
+                        (default: pdbfixer). Chemical reconstruction repairs
+                        observed canonical residues only, with legacy naming,
+                        ligand and cap handling.
   --ccd ID CIF SHA256   Legacy: report saved ligand heavy atoms against a
                         pinned CCD (diagnostic only). Chemical reconstruction:
                         use the CCD microspecies and compute GAFF2/RESP

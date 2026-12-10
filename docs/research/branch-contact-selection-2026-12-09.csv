@@ -1,0 +1,173 @@
+panel,case,source_sha256,status,reason,geometry_ok,donors,agree,well_delta,use_well,repulsion_delta,use_repulsion,baseline,candidate
+previous,1CTF-A56-VAL-CG1-CG2,daa3a11032cfd9abf009586af893c059819b77b34a5befa4505e609f54f3e2c5,scored,,True,6,True,0.04668354647692752,False,0.0,False,0.03936368885152842,0.2090765410083099
+previous,1CTF-A56-VAL-CB-CG1-CG2,f2569c3624a241a6d68315191243c4ce85e098d963d18f52caf89863c7a2aa30,scored,,True,6,True,0.05851034121992882,False,0.0,False,0.11403508232118735,0.20520233916795377
+previous,1CTF-A66-VAL-CG1-CG2,054a35a1152e48498df52f1b418091728730320efa32fb411f4660565527bb7a,scored,,True,1,False,0.06707724020769401,False,-0.04668198992930245,True,2.6088725534222625,2.5918552235802044
+previous,1CTF-A66-VAL-CB-CG1-CG2,ac1d24e67a9d876ed0e3e50f33a892eb0f8de42814e9a079aa09498d2b4484b3,scored,,True,1,False,-0.11548632210813548,True,-0.2254044321740607,True,2.1817383741716903,2.16848764503436
+previous,1CTF-A76-THR-OG1-CG2,93f5b4b2fa41cf0fcfa8b008c389321646504a8c856cccd69ac25bb7c0e36ad7,scored,,True,0,False,0.0,False,0.0,False,2.541278713561344,2.541278713561344
+previous,1CTF-A76-THR-CB-OG1-CG2,608bb1e5969bb5ab49795431afcfca98328878470f21516ab52e0d242020add0,scored,,True,0,False,0.0,False,0.0,False,0.4800187496338036,0.4800187496338036
+previous,1R69-A6-VAL-CG1-CG2,6b534299d56413868990e1578515e5a4188ea6a0a96144286cdb0616fef89e64,scored,,True,0,False,0.0,False,0.0,False,2.2801450611748364,2.2801450611748364
+previous,1R69-A6-VAL-CB-CG1-CG2,9df28c9c86f6a3fe0e644bf55a79bd11b8ac021707b25ad4eaf8afe94b7d6058,scored,,True,0,False,0.0,False,0.0,False,1.9105117115579275,1.9105117115579275
+previous,1R69-A24-VAL-CG1-CG2,db15c23a9d5fb18282bc2ece0863eec2751c66e99bbd891552d44dcaaf7ab21c,scored,,True,2,False,-0.08600195087909768,True,-0.07790314146349735,True,0.20197648377967145,0.09904796817703995
+previous,1R69-A24-VAL-CB-CG1-CG2,65a51f6b0e6ce4ea4fc797e3a1d4ec4f953661564565eae5a26eddf874f4c67e,scored,,True,2,False,-0.4500738629254073,True,-0.40220714182160006,True,0.2939370680945162,0.2927740881066267
+previous,1R69-A26-THR-OG1-CG2,8f5d24d291a7f3f188f880cd044dc0c1d185c53b7a1c1e8c8b6f39c5e0db909b,scored,,True,2,False,0.1736967738479187,False,0.3248446608165615,False,2.5361691583961816,2.5181640137211074
+previous,1R69-A26-THR-CB-OG1-CG2,3ffb795f94ab27129ace35c77e99b4a73441bb81b819a7038cd2cbd23e809cc5,scored,,True,2,False,0.06511219017705017,False,0.20040807698977556,False,2.0558676189547485,2.0399650323800484
+previous,1R69-A27-THR-OG1-CG2,da90b4d5be8759c4d3462cd882d027d01719d659183b28957f34364dd316892f,scored,,True,1,False,0.01859265163364654,False,0.010512714328040658,False,0.13589701983487343,0.11512167476196675
+previous,1R69-A27-THR-CB-OG1-CG2,9171fec807711d47510041cd945283f5f6cf90d940c1f9701dcccbdfeb0c5599,scored,,True,1,False,0.04878280400550139,False,0.04023311123267115,False,0.1370559496458765,0.1425388835838596
+previous,2CI2-I28-VAL-CG1-CG2,96cd1fd96a817d4b43a14f1b783c042bd01ed4089989b236e57812825aba49c7,scored,,True,2,False,0.5633602523675645,False,0.0,False,2.43502361384854,2.430377748416901
+previous,2CI2-I28-VAL-CB-CG1-CG2,35ac7875999ce15fa034a4fe8b2a8f3108c23d0feadb3f5f57610574a810d0af,scored,,True,2,False,0.5755758920240588,False,0.0,False,2.093432667494547,2.0897269359097295
+previous,2CI2-I32-VAL-CG1-CG2,15fd4343f3eada960d61fa2a57c1cab1eea6e6c78f3be803ddd53101d2925c4e,scored,,True,7,True,0.3187964298965298,False,-0.02466128863271001,True,0.666961018351148,0.558556174435482
+previous,2CI2-I32-VAL-CB-CG1-CG2,f6e1db0859e2d98b9d6ae309fb48ca7c8e938a9c0ae003d1e5fb42d442831437,scored,,True,7,True,0.20113933358504354,False,-0.09426348101091997,True,0.5680454793999044,0.5028057941856546
+previous,2CI2-I22-THR-OG1-CG2,ad81647b18d2039e92aa1d69c27ac579b261922d8d55edd69ffb2bbaf5800d97,scored,,True,0,False,0.0,False,0.0,False,0.12314016404082051,0.12314016404082051
+previous,2CI2-I22-THR-CB-OG1-CG2,b05624ba2db91518efc4a8727629643bdf6ccd810f50659c45a3454ecd16e954,scored,,True,0,False,0.0,False,0.0,False,0.14659126849850276,0.14659126849850276
+previous,2CI2-I55-THR-OG1-CG2,b06e8496e325c1d02bab863d34b14dededf231ea1e59adf1abf6724ce5102251,scored,,True,1,False,4.577724713454611,False,5.202916327772099,False,0.22907422377910625,0.2867080396500931
+previous,2CI2-I55-THR-CB-OG1-CG2,a8e6065da4e5bba311a64f081f42f89730c2c80186a0f657c967e476248c308b,scored,,False,1,False,11.229929496809227,False,11.834437492895908,False,0.207787551760607,0.3023513408823141
+previous,1BPI-A34-VAL-CG1-CG2,301b956a9227763085294ee286d24047f89e23556ec1171d70b837f1f9d6c9d9,admission refused,altloc/partial occupancy or noncanonical residue number,,,,,,,,,
+previous,1BPI-A34-VAL-CB-CG1-CG2,c26a6686b25bd969eebc87ae6e69f7649861a7739b3c341d5bef3b5d8ad62ca9,admission refused,altloc/partial occupancy or noncanonical residue number,,,,,,,,,
+previous,1BPI-A11-THR-OG1-CG2,c84871ef3e47c1078f1eb8bc1b7a32adcffb0d08a883f8ccc4757018785695c9,admission refused,altloc/partial occupancy or noncanonical residue number,,,,,,,,,
+previous,1BPI-A11-THR-CB-OG1-CG2,ab1fd036d3ac72d934fbebcfea707417ea09c6ec05d1152d6f53ec63a7449e2e,admission refused,altloc/partial occupancy or noncanonical residue number,,,,,,,,,
+previous,1BPI-A32-THR-OG1-CG2,d3db73036521cc9d4ef6e983e5f6ad11c8942dfa85aeb1800c8c1c069e150dbc,admission refused,altloc/partial occupancy or noncanonical residue number,,,,,,,,,
+previous,1BPI-A32-THR-CB-OG1-CG2,9d2c29ec62bb4bf1dfee186ef778f2426e60d22fee38ef47024077740c15a7b0,admission refused,altloc/partial occupancy or noncanonical residue number,,,,,,,,,
+previous,1CSP-A6-VAL-CG1-CG2,a4f8d7335559de192dfcc71cf32baee03a33148b967fe061346e192c9791dbe7,scored,,True,3,True,-0.04784975784997059,True,0.0,False,0.10825663951924629,0.09153687781435509
+previous,1CSP-A6-VAL-CB-CG1-CG2,fb830a0de8f14e817cb3a95bc376a7f3327cbb3881e8051275d1a633d814b8d7,scored,,True,3,True,-0.047675454304886955,True,0.0,False,0.10433280085061215,0.10077698149875335
+previous,1CSP-A20-VAL-CG1-CG2,bfd7c73ffc33c67eafc4491b213bc55011c9e8d3df06da51b401bdbf64794f43,scored,,True,1,False,-0.01554263379563281,True,-0.012319052130506027,True,0.4829772251359256,0.4202784791064128
+previous,1CSP-A20-VAL-CB-CG1-CG2,ab894c1d8a0495546987018ac069773c3055af0b83def8cc58fc76e814744f7f,scored,,True,1,False,-0.2983584353951265,True,-0.3428632625472541,True,0.5965168340737186,0.5542908382188289
+previous,1CSP-A40-THR-OG1-CG2,2da839d7815c9253f60ba17e3c474b004d3df690fa094f27cd77b82deb1f7fb9,scored,,True,0,False,0.0,False,0.0,False,0.2584327765590112,0.2584327765590112
+previous,1CSP-A40-THR-CB-OG1-CG2,947888a16b6aaad3afad90bb5eefc6cee5d8d1716c5bafe129efd45af738c08b,scored,,True,0,False,0.0,False,0.0,False,0.3390491606439005,0.3390491606439005
+previous,1CSP-A64-THR-OG1-CG2,ec7c3e4614f843aa9d3a6c296a8c867696c3860d52d914fc8ced5fdbe02016d5,scored,,True,0,False,0.0,False,0.0,False,1.9219601972985818,1.9219601972985818
+previous,1CSP-A64-THR-CB-OG1-CG2,b02fac8575ed2ea10665fc16de4d2fef688d0193e8f911e903c76ed7c031fb3b,scored,,True,0,False,0.0,False,0.0,False,1.6161492299083449,1.6161492299083449
+previous,1PGB-A21-VAL-CG1-CG2,98fd0bbf639eb2999daf0385bfdfac8134fa83be052f686b841d96a6ecb439f9,scored,,True,0,False,0.0,False,0.0,False,0.369431996448602,0.369431996448602
+previous,1PGB-A21-VAL-CB-CG1-CG2,ebe5486e3c02b22e36b0ab828b1e132fb0e328dc301ff59152700fccee32e62d,scored,,True,0,False,0.0,False,0.0,False,0.3068370903264474,0.3068370903264474
+previous,1PGB-A29-VAL-CG1-CG2,e935e2ed1c9afd1113f3dc5ced48e44d71784efba8c9226f42aa08e0f241a82f,scored,,True,1,False,-0.1576252480596363,True,-0.01162891059379952,True,2.5382676178842924,2.620780704294047
+previous,1PGB-A29-VAL-CB-CG1-CG2,a345140449fabc60c85c316135edfd9ccc7f575e207a5e29b345f64fc624b4a6,scored,,True,1,False,-0.3235558746519942,True,-0.12224607281308059,True,2.1491560359049466,2.21630834196568
+previous,1PGB-A2-THR-OG1-CG2,a69bb34e33afb36071b54b0eb226fb06cf292d6f8d2dd9fbc7fa2de1ea031d7f,scored,,True,5,False,0.11120615326080951,False,0.0,False,2.330386555917279,2.259636253913447
+previous,1PGB-A2-THR-CB-OG1-CG2,3353de12a2b1b7afd137337c70c6a974d3979b8258b99a957d889ffe75ef48c1,scored,,True,5,False,-0.07173456340878737,True,-0.11954417386746946,True,1.8670756992330737,1.8066557502745229
+previous,1PGB-A11-THR-OG1-CG2,86f9fb94e172742aed3078a89a0b10fcb4b0f3095684ed615be75901c8976c28,scored,,True,5,False,0.20278421080359266,False,0.0,False,2.6273506617884106,2.5502987079948105
+previous,1PGB-A11-THR-CB-OG1-CG2,dcda5bdc0dd75738cb9d1609693826c0397ec65e40f8f15588569a21f0a738e7,scored,,True,5,False,0.19489679190532705,False,0.0,False,2.1077240489842746,2.043990786019676
+previous,1AKI-A2-VAL-CG1-CG2,99bf16a750fad53c797d06168b32f3b2b4856e54b857891b829a4d9977897b64,scored,,True,1,False,-0.0444136322902402,True,0.0,False,2.413641232660728,2.3830140578687335
+previous,1AKI-A2-VAL-CB-CG1-CG2,e548c4062625b89eb6ec739b813c151893224ca0d987effac17659580bedaaba,scored,,True,2,False,-0.10798273313698736,True,0.0,False,0.23673261991819913,0.27392578070224455
+previous,1AKI-A29-VAL-CG1-CG2,66fc39fb12d6c82f9350068cad038079087a97370b37182821df6b2f1ea83a2f,scored,,True,2,False,-0.05410296728695485,True,0.0,False,0.06569246532137436,0.0849558708977793
+previous,1AKI-A29-VAL-CB-CG1-CG2,fee9a945abeb19d7ee9aba81f0029956f55840f6b141f6cd94ccfceef4517e56,scored,,True,2,False,-0.09608100018319377,True,0.0,False,0.18157551229906227,0.2144574549881638
+previous,1AKI-A40-THR-OG1-CG2,c8de9805ac40b8464044316fd294edc0772a72f1c182f69fa1db8a79f55c047c,scored,,True,3,True,-0.24338116142356725,True,-0.0905506091028619,True,0.46382863214769077,0.24853872937632748
+previous,1AKI-A40-THR-CB-OG1-CG2,56610836562255151ffff6c30534b7e381e3b21eae11348f11cee5effc92be22,scored,,True,3,True,-1.2603204833450228,True,-0.9617166696780651,True,0.36277587203855405,0.33880574572066113
+previous,1AKI-A43-THR-OG1-CG2,1b59354997d82dc5f7979b89176cad3021f375b386f7a8385dc5c1982f38c924,scored,,True,3,True,0.9077824585326919,False,0.0,False,0.14410065926289017,0.19701649677120914
+previous,1AKI-A43-THR-CB-OG1-CG2,d2298558b13c65e2b5c50b0620e84c22752bca91c7e3cc50e44e4d748d751f5b,scored,,True,3,True,0.7583031508237017,False,-0.009422921489214656,True,0.2477007603271893,0.3192736548271201
+previous,1BTA-A4-VAL-CG1-CG2,2a854f5cb43ccbd11854056ad8a0f47e9c06511486f4fcd872465ead8e7e44da,admission refused,source scope requires canonical heavy-atom names/elements,,,,,,,,,
+previous,1BTA-A4-VAL-CB-CG1-CG2,dcf4ebb4760e707ed09d95d487a396a798d57b5c4f4143d36c2bbfb8fe589604,admission refused,source scope requires canonical heavy-atom names/elements,,,,,,,,,
+previous,1BTA-A45-VAL-CG1-CG2,08006de405e7a70d70a65520b9828e4ffb6c46f33f9ea7e5918796f52ba9e181,admission refused,source scope requires canonical heavy-atom names/elements,,,,,,,,,
+previous,1BTA-A45-VAL-CB-CG1-CG2,c89a468d0cfcce28a63cc5510d7b5b2de08829b64462b20ee12b31df60586118,admission refused,source scope requires canonical heavy-atom names/elements,,,,,,,,,
+previous,1BTA-A19-THR-OG1-CG2,fc9a101fefb78707d3a33a60c47b96fe75448b6d6d0562bb94147f36a173f71c,admission refused,source scope requires canonical heavy-atom names/elements,,,,,,,,,
+previous,1BTA-A19-THR-CB-OG1-CG2,3df4204eaaa868574d6a923daaa535609838c923c27c0d12ae2432ab6634a2be,admission refused,source scope requires canonical heavy-atom names/elements,,,,,,,,,
+previous,1BTA-A42-THR-OG1-CG2,8cf8b97f20a4956553d575f5613426f369c027130b0d19b31305340689f74ff6,admission refused,source scope requires canonical heavy-atom names/elements,,,,,,,,,
+previous,1BTA-A42-THR-CB-OG1-CG2,2651db119c7b6e0a4416a8232edd8882116a851f0afd52d7acb41e69c184e352,admission refused,source scope requires canonical heavy-atom names/elements,,,,,,,,,
+previous,1CRN-A8-VAL-CG1-CG2,35505d59c4381e25eee89d85f90ae1005201c8504db16d75a4a46dd21bfd269e,scored,,True,1,False,-0.059263944674656344,True,0.0,False,0.4417889767751115,0.3286639621254513
+previous,1CRN-A8-VAL-CB-CG1-CG2,2494edb1f7dcf12469c504d379671776a9a9e7ac914d6287454126d90607f015,scored,,True,1,False,-0.061535786531615955,True,0.0,False,0.36369034447819276,0.27358728040608904
+previous,1CRN-A15-VAL-CG1-CG2,8a0455ea317b8d937b624f17df8eba3ea83fa430e3c9a2ffa91a4f957233fd54,scored,,True,1,False,0.33844735708380647,False,0.0,False,0.24719425559668667,0.08448372624357915
+previous,1CRN-A15-VAL-CB-CG1-CG2,a8f2116f70542b18699c6cbbb7f38d0fe76ceaa8689177439235334e7ad6b6f1,scored,,True,1,False,0.32358271032811814,False,0.0,False,0.24829350911102513,0.17878944786163045
+previous,1CRN-A1-THR-OG1-CG2,7b0bfe2415180d0c255eac9c471ff72f3143810243353882cebd4dcb3fae5be6,scored,,True,2,False,2.6428727409375163,False,2.369323594386655,False,0.23094479859914596,0.3212818077638387
+previous,1CRN-A1-THR-CB-OG1-CG2,a95236c7b4d7cb928328daf52a81cc5aba530aae1209b91dcf2e71ff2ddacf66,scored,,True,2,False,0.8662060233607747,False,0.5639765333275291,False,0.2850608122255081,0.3254181924846859
+previous,1CRN-A2-THR-OG1-CG2,580cfb1953e6b9198f2b17f12f55092c96c1aeef1ef2417f9bf127e5cc43c835,scored,,True,2,False,-0.1766802193538659,True,-0.16291962768444518,True,0.11800423721205952,0.11986242113356486
+previous,1CRN-A2-THR-CB-OG1-CG2,38aa231d0b37c5897ac130ee3c4106b34207790aa98c6d44b2c8c5bf4e60c828,scored,,True,2,False,-0.25345828536212167,True,-0.2329235204046412,True,0.11059535855239756,0.11510864433221328
+transfer,1FNA-A10-VAL-CG1-CG2,a93e3e8e7a87e83ff22d5814aa54ec06dc6adcd13f25d9dd6938f02b50dc2966,admission refused,source scope requires canonical heavy-atom names/elements,,,,,,,,,
+transfer,1FNA-A10-VAL-CB-CG1-CG2,ea389d96bd64f8aef0d51cbff69359c71395783507bfd4c21bbebf45b85ec6f7,admission refused,source scope requires canonical heavy-atom names/elements,,,,,,,,,
+transfer,1FNA-A11-VAL-CG1-CG2,689cd9fd596b226566b97511a608a536a173758c3395aa5a58df28bfaf1d3244,admission refused,source scope requires canonical heavy-atom names/elements,,,,,,,,,
+transfer,1FNA-A11-VAL-CB-CG1-CG2,7cc273bd0074f294839ab010831a472b347fb333a20e5a87219e5b627d39955f,admission refused,source scope requires canonical heavy-atom names/elements,,,,,,,,,
+transfer,1FNA-A14-THR-OG1-CG2,e6070aaae9096c87d98f912c7ea0ce65e013ef6d537517821ec9f8a12a896631,admission refused,source scope requires canonical heavy-atom names/elements,,,,,,,,,
+transfer,1FNA-A14-THR-CB-OG1-CG2,6e01a618a87d7a56350aa0e87fd10aa2418f391c5226051fd4f2254e3a181f4a,admission refused,source scope requires canonical heavy-atom names/elements,,,,,,,,,
+transfer,1FNA-A16-THR-OG1-CG2,20ff5cd5fdb2d0158230d2229ee7fbdda36f14bc02fb237c096946da81b004c0,admission refused,source scope requires canonical heavy-atom names/elements,,,,,,,,,
+transfer,1FNA-A16-THR-CB-OG1-CG2,f481baf024fc1e21eb2514fdeec4f221a303668f2da1c19ce1e6af7a8c541379,admission refused,source scope requires canonical heavy-atom names/elements,,,,,,,,,
+transfer,1IGD-A5-VAL-CG1-CG2,a16b8feed2b44e3befcb9e1925958df0c34cf04a6db38e06f791551bc47bed36,scored,,True,1,False,0.053942430260523366,False,-0.0011845828805298587,True,2.135341190536069,2.123087727815315
+transfer,1IGD-A5-VAL-CB-CG1-CG2,787bb851844c4232ec7d9971ded3e3886f52bdffdc49f4f662df5d35df88ae20,scored,,True,2,False,0.4040848417220815,False,0.03254350705380271,False,0.4866734017798803,0.4288344668983596
+transfer,1IGD-A11-VAL-CG1-CG2,375c5cab3bf9f9b90b9c013e6dbe53f34f67270bd03e0052ef2610119deb4125,scored,,True,2,False,0.18298460560430385,False,0.0,False,0.15934239862635488,0.13273846465889294
+transfer,1IGD-A11-VAL-CB-CG1-CG2,c5f7cc5253bb971d27a92f5e01905878488c030fbe22535ffcee636e6313b384,scored,,True,2,False,0.14496814399673852,False,0.0,False,0.150418305623573,0.15850446891702008
+transfer,1IGD-A2-THR-OG1-CG2,8404f499169d04d03e3ff65af00dbf6f3b8ae8ec7d35e450575cd263450e7936,scored,,True,3,True,-0.0105104137370855,True,0.0,False,0.11455784565013404,0.10744998836668171
+transfer,1IGD-A2-THR-CB-OG1-CG2,827e327bbaadcf5a92ec290d69eb24a13224beee561f55dba43ce121e99c6290,scored,,True,3,True,-0.04907006979301709,True,0.0,False,0.2550666579543475,0.3038064076568061
+transfer,1IGD-A6-THR-OG1-CG2,9d9b31da745a5a4d15f5e16acc87713b7dad58b6a404a331e3492d059a95fc4f,scored,,True,4,True,-0.1876485096808551,True,-0.06162464785806172,True,0.24247886505837918,0.2393658288060349
+transfer,1IGD-A6-THR-CB-OG1-CG2,b2198963ef1b44693e7668aef999b6be2d6bd508605cbebb113b041477b3b420,scored,,True,4,True,-0.2169230155772457,True,-0.099835026774733,True,0.21200235847744717,0.20793107832484597
+transfer,1SHG-A9-VAL-CG1-CG2,154c9cb96cbe84dfbb1807050be9ba8cdcf757f434ca738483a919971bb6f099,scored,,True,4,True,0.06196756545817195,False,0.02646353731600569,False,0.25556506020972447,0.30062601351180523
+transfer,1SHG-A9-VAL-CB-CG1-CG2,45eb56b2366b1dd94ff778730b1d9f84b865ccb01fb2436b48529c683486f152,scored,,True,4,True,0.09454794764478791,False,0.05368326207412282,False,0.22021656007969337,0.2555177749850947
+transfer,1SHG-A23-VAL-CG1-CG2,7e4727fa8a98545da55696d76ff575f7f65079d140580a94357375cfe5a0867f,scored,,True,4,True,0.084560375004326,False,-0.03380920172527137,True,0.15543165700718786,0.18221278769614493
+transfer,1SHG-A23-VAL-CB-CG1-CG2,4503b0f8bcd96797f2a406616f147a842325edc56bcee4d91f64ad0ec79bac92,scored,,True,4,True,-0.04457776043235384,True,-0.1537429279084903,True,0.40544091225890433,0.39842272358221054
+transfer,1SHG-A24-THR-OG1-CG2,7a5ed163705d717eb91311ea93af8b4745137d45bd8c9d7c1e89c7b34f23c8ac,scored,,True,0,False,0.0,False,0.0,False,2.2900578595310637,2.2900578595310637
+transfer,1SHG-A24-THR-CB-OG1-CG2,377db54c0cce65a5da7bea9888dc82699b0de643cf78a4b27486f66862268e89,scored,,True,0,False,0.0,False,0.0,False,1.8492220886992812,1.8492220886992812
+transfer,1SHG-A32-THR-OG1-CG2,4701c1beb918a4579f983ffeded5cb79fc4cbdb793026f0cade21391c0d05be6,scored,,True,1,False,-0.032378617919482267,True,0.0,False,0.20990712231841913,0.12070832614198444
+transfer,1SHG-A32-THR-CB-OG1-CG2,c66c362a376e2212f98740d63931a36f15e9bd04fab5f1e4eadcc9a84a465790,scored,,True,1,False,-0.04615085733760971,True,0.0,False,0.20024984394500736,0.15428112867964927
+transfer,1TEN-A811-VAL-CG1-CG2,24f2089d373e4434797b06c3167943cf8319124e2c487aad08d26b8fac1b9ccb,admission refused,source scope requires canonical heavy-atom names/elements,,,,,,,,,
+transfer,1TEN-A811-VAL-CB-CG1-CG2,f06ab5462f9a8fed54a51835c56dab4bb419b04f8120ccbbcd478b117a0cdbe3,admission refused,source scope requires canonical heavy-atom names/elements,,,,,,,,,
+transfer,1TEN-A814-VAL-CG1-CG2,b4a26ed2582526ff674ca7768a981e522ced2ef71aa236b87fc27116195bd354,admission refused,source scope requires canonical heavy-atom names/elements,,,,,,,,,
+transfer,1TEN-A814-VAL-CB-CG1-CG2,b6140af81603fa98f5b7efce39a03b468a3174b5d0b0b019cf9084e45182460b,admission refused,source scope requires canonical heavy-atom names/elements,,,,,,,,,
+transfer,1TEN-A815-THR-OG1-CG2,2454676c8fd854138e5fc0bf369805e084aa65442c07e57ddf04b276042aea15,admission refused,source scope requires canonical heavy-atom names/elements,,,,,,,,,
+transfer,1TEN-A815-THR-CB-OG1-CG2,296f7ae9525932e4277900eb6e6af92b4575e569e513ffacc1ef16506d59a00e,admission refused,source scope requires canonical heavy-atom names/elements,,,,,,,,,
+transfer,1TEN-A817-THR-OG1-CG2,886a958f2b519c8fb00dc200c091ef8df3546fac999f8e437e49a3768ee1e588,admission refused,source scope requires canonical heavy-atom names/elements,,,,,,,,,
+transfer,1TEN-A817-THR-CB-OG1-CG2,b46e37311c91a3752a7ec1f735ce9132a868eaa56297c4a240bdcdcbdb62b9e4,admission refused,source scope requires canonical heavy-atom names/elements,,,,,,,,,
+transfer,2LZM-A57-VAL-CG1-CG2,51630381fa0db7e44eebe5c89041fcd69a166dd4fbfd94d607d5ef69d4fe7514,scored,,True,0,False,0.0,False,0.0,False,0.15300163397820288,0.15300163397820288
+transfer,2LZM-A57-VAL-CB-CG1-CG2,263ea12224161b3f467a42978b5a9ea13b18066d8d01fe04671c443106810398,scored,,True,0,False,0.0,False,0.0,False,0.201177367845723,0.201177367845723
+transfer,2LZM-A71-VAL-CG1-CG2,41d54e8494f0acd4434af0b0588c8f931dadc02f8505b567c07b49c72f9b5c42,scored,,True,0,False,0.0,False,0.0,False,2.5293080081318684,2.5293080081318684
+transfer,2LZM-A71-VAL-CB-CG1-CG2,d5b4293097f79daf375762df6810c393b99baa3c46a9f5b14f872e70cb90abe5,scored,,True,7,False,0.08873999282084455,False,-0.0014896168991745064,True,0.23128481719876504,0.21441470720700762
+transfer,2LZM-A21-THR-OG1-CG2,90ea78ff0b17812a10b935d77f6f72b82a77332a58d87ce430dd92cfac2ed8f3,scored,,True,5,True,-0.006270293522248949,True,0.0,False,0.09579665964948822,0.13572582657696342
+transfer,2LZM-A21-THR-CB-OG1-CG2,5cc7f15bf58963cf1b06b4513c9762c189c877e7d15b92ed660772333c848707,scored,,True,4,False,-0.029194042939844067,True,-0.0015540823197383938,True,1.9101944927153347,1.902355119319208
+transfer,2LZM-A26-THR-OG1-CG2,a0f377031882cfa3b16591c35e378910075e444ccb77018a86068903c0ca2cda,scored,,True,5,True,-1.1191166950331919,True,-1.1802401448511364,True,0.26603665161026496,0.2776904751697487
+transfer,2LZM-A26-THR-CB-OG1-CG2,b5b221c7c1814cd8222089b95f2d2ace320e00b28793ed5a9be19c45e5d31cec,scored,,True,5,True,-0.5035024651952824,True,-0.5081971905000513,True,0.3822281168796116,0.40206591499404654
+transfer,1LZT-A2-VAL-CG1-CG2,8a400f23295b8fe27308f90f50d7e15ab51fbbff945118546d7d1078d6496e97,baseline refused,all_candidates_failed_geometry,,,,,,,,,
+transfer,1LZT-A2-VAL-CB-CG1-CG2,8621ba5f0467c166d9c0e8cd74f0d5db915db431287a4a4aa5b4e18869305bae,scored,,False,2,False,-0.0420814624916801,False,0.04539619610421538,False,1.461808012930106,1.5298186166993788
+transfer,1LZT-A29-VAL-CG1-CG2,437427069f013e7a829331f6e8827564083fe6279b0544ed77f48aaaa98eb4e2,scored,,False,1,False,-0.24006779495514863,False,0.0,False,0.07310950690573738,0.22282616542946732
+transfer,1LZT-A29-VAL-CB-CG1-CG2,c7e0416317fac9e14b714f5ae661f1d03185a1dfacf0864b0fadfc102ff52130,scored,,False,1,False,-0.13912289580820314,False,0.0,False,0.2854464339708355,0.2832137002335869
+transfer,1LZT-A40-THR-OG1-CG2,96557c4b53d47553c305bda571b9c531c941c6de53c41d6fef93f420d2cacf99,scored,,True,3,False,-0.17465907218743482,True,-0.1386326568080589,True,0.218726998790729,0.3324244275019501
+transfer,1LZT-A40-THR-CB-OG1-CG2,d48ed1d77733ebb4ab10f379218d838bf12bd880eb4e6093105a8a41d3d2504d,scored,,True,3,False,-0.38442407985948535,True,-0.4179453614469697,True,0.20350511869074261,0.2756586052831776
+transfer,1LZT-A43-THR-OG1-CG2,0f8965a59551362595578a7201303407fda41daa52c35cc0f53071fdee7cfa66,baseline refused,all_candidates_failed_geometry,,,,,,,,,
+transfer,1LZT-A43-THR-CB-OG1-CG2,2d7328120b87fab7ccaafc542abaab46411e42009cc90224dddf51e9bede7a17,baseline refused,all_candidates_failed_geometry,,,,,,,,,
+transfer,1PHT-A32-VAL-CG1-CG2,03bd7d9db57f72bae539fb19b88dae5108d11447b029e2ceb9e94eef852fccce,admission refused,source scope requires canonical heavy-atom names/elements,,,,,,,,,
+transfer,1PHT-A32-VAL-CB-CG1-CG2,ba5fc19afe06179774c54525e106820c4efdba82b6ed76f5c5de07543e8cbc6e,admission refused,source scope requires canonical heavy-atom names/elements,,,,,,,,,
+transfer,1PHT-A38-VAL-CG1-CG2,33e57ee93793b620836f22f2e009ddc4f11f30e207137342206898c6cd2267ed,admission refused,source scope requires canonical heavy-atom names/elements,,,,,,,,,
+transfer,1PHT-A38-VAL-CB-CG1-CG2,abf2aadff9371a8aa9524c076bb60bab54aaa91c7f197e2054e097932d74a80a,admission refused,source scope requires canonical heavy-atom names/elements,,,,,,,,,
+transfer,1PHT-A31-THR-OG1-CG2,01d28e5612c60a6181d279ce1345a47f25b44e6b5f3e5df013c31eb9cfaea542,admission refused,source scope requires canonical heavy-atom names/elements,,,,,,,,,
+transfer,1PHT-A31-THR-CB-OG1-CG2,a04c4f7b04255e1add318306ad2429c1451704aebbe4519dca746e4f7cac3844,admission refused,source scope requires canonical heavy-atom names/elements,,,,,,,,,
+transfer,1PHT-A62-THR-OG1-CG2,d2b5b36bdf65b3218504130c8cd470d4dd4921624a9d49dc674bf6b9c9b7ad19,admission refused,source scope requires canonical heavy-atom names/elements,,,,,,,,,
+transfer,1PHT-A62-THR-CB-OG1-CG2,fb9b9cfd182fe8d382dae267f0a284375cb8661da137248fe2053bc80c70cab6,admission refused,source scope requires canonical heavy-atom names/elements,,,,,,,,,
+transfer,2CAB-A31-VAL-CG1-CG2,27c2ab629d3d0dfb2a95953a1597b90be08a16ec01d2690770efd015004d25a0,scored,,True,4,False,0.4297573840429827,False,-0.005014186615961337,True,0.22110178651471857,0.0927388807351042
+transfer,2CAB-A31-VAL-CB-CG1-CG2,3f9090c076356cacb46d30c54ddd158fd4076365606c625ba7e67b7a7200275e,scored,,True,10,True,-0.5137898177159066,True,-0.5689791926829204,True,2.021082300814755,1.9880672356168774
+transfer,2CAB-A49-VAL-CG1-CG2,51653a3cd1127435d250a7a06f5397a4a89f7895d37f176ef25f8a90b05794ac,scored,,True,4,False,-0.18869193908219728,True,-0.0033611288553665975,True,0.1364001466274856,0.10663254662625231
+transfer,2CAB-A49-VAL-CB-CG1-CG2,cfa0b7a3f8f423b85ee09ee574d9148e359f2649b516ebcdb585f0ca929d5d6e,scored,,True,4,False,-0.027657383463804308,True,0.013137012181253717,False,0.39096461903007707,0.3904224208042701
+transfer,2CAB-A35-THR-OG1-CG2,883ee9541fe2c39d9ddd01c0add6ad91a166f10972db1de6cd9b497a1dfc4713,scored,,True,2,False,-0.12659286361865973,True,0.0,False,2.4575877400410353,2.4725062183946074
+transfer,2CAB-A35-THR-CB-OG1-CG2,7b46ab5b96e2e23150ba7075dbd2fea790758994a16c283ed38f991a9a5afdf3,scored,,True,10,False,-1.9305887291042385,True,-2.000448627501907,True,0.25548711643968763,0.3072501695144637
+transfer,2CAB-A38-THR-OG1-CG2,fc5449367b382f554910bd247363a6be2a5eb33683a0542c5ac851d990372754,scored,,True,10,True,0.011630858548411283,False,-0.08232967876334056,True,0.16508785539827023,0.20395955481418426
+transfer,2CAB-A38-THR-CB-OG1-CG2,2f88fd6e383fd69bcb1775836bac779a0de4b07602a831b34e5a8a437d9a79cc,scored,,True,10,True,0.03897284172880333,False,-0.025260999636753243,True,0.1821720798219822,0.24428671678992364
+transfer,2PTN-A17-VAL-CG1-CG2,e44af1a59f9dba6a00be3c635f2fc5f6e71fdeb9cdcb700768c874a6f2026c38,admission refused,altloc/partial occupancy or noncanonical residue number,,,,,,,,,
+transfer,2PTN-A17-VAL-CB-CG1-CG2,2c5e1daafebd6a62a5d9689bde43db776c688624eb58ffa223474b5fe1686eb9,admission refused,altloc/partial occupancy or noncanonical residue number,,,,,,,,,
+transfer,2PTN-A27-VAL-CG1-CG2,7f395c4cf6869f58789f8d86ddfb30def5c4eadb85d4b5fbd6d55ef29a2c9d1d,admission refused,altloc/partial occupancy or noncanonical residue number,,,,,,,,,
+transfer,2PTN-A27-VAL-CB-CG1-CG2,7e4e320fc2ccaa82bb3ccdf33ad1f5be96c9cdb3f27f49fb372fe8aa26b1cf7c,admission refused,altloc/partial occupancy or noncanonical residue number,,,,,,,,,
+transfer,2PTN-A21-THR-OG1-CG2,48ffaac79c92f8f7248790e6449f8bc2f118c84284f1a3761856bdac72b089a2,admission refused,altloc/partial occupancy or noncanonical residue number,,,,,,,,,
+transfer,2PTN-A21-THR-CB-OG1-CG2,d2472fad3ea64ef42ffbacd78dd132458461c94c6951eed0ad944ac60c7c800a,admission refused,altloc/partial occupancy or noncanonical residue number,,,,,,,,,
+transfer,2PTN-A26-THR-OG1-CG2,fcebdb14c0cd2361a67bba2a8e752cb1d194126df4e81851f5c0de101ed7563b,admission refused,altloc/partial occupancy or noncanonical residue number,,,,,,,,,
+transfer,2PTN-A26-THR-CB-OG1-CG2,708446f123f6de7ca94201a19c8b0c1a9e983251136923f30747224ed0c2b2e5,admission refused,altloc/partial occupancy or noncanonical residue number,,,,,,,,,
+transfer,1AZU-A5-VAL-CG1-CG2,752dd220edcb96c17b202e561b089ee58742cfa186b50721317a20e96fc3b6c1,admission refused,"undefined global protein CA: ComponentInstanceRef(model=1, chain_id='A', sequence_number='3', insertion_code='', alternate_location='', occurrence=1)",,,,,,,,,
+transfer,1AZU-A5-VAL-CB-CG1-CG2,05bc63a3e9908ee90ab0e46e0b4944d63e4f383670bf78c1c5c895fece9254a0,admission refused,"undefined global protein CA: ComponentInstanceRef(model=1, chain_id='A', sequence_number='3', insertion_code='', alternate_location='', occurrence=1)",,,,,,,,,
+transfer,1AZU-A22-VAL-CG1-CG2,c829b3e89f4dc03a565fe30b15a91af280ce8520339246e3d891eee05c46ce3d,admission refused,"undefined global protein CA: ComponentInstanceRef(model=1, chain_id='A', sequence_number='3', insertion_code='', alternate_location='', occurrence=1)",,,,,,,,,
+transfer,1AZU-A22-VAL-CB-CG1-CG2,3f7b3a5e94070c026bd4a3a6558b413cde377e4ee65cbb0a4538658862f57818,admission refused,"undefined global protein CA: ComponentInstanceRef(model=1, chain_id='A', sequence_number='3', insertion_code='', alternate_location='', occurrence=1)",,,,,,,,,
+transfer,1AZU-A17-THR-OG1-CG2,62d7944f104617be2c2575b95b9b5bd197fa48b57a4c6d10237c2cce6580ed1d,admission refused,"undefined global protein CA: ComponentInstanceRef(model=1, chain_id='A', sequence_number='3', insertion_code='', alternate_location='', occurrence=1)",,,,,,,,,
+transfer,1AZU-A17-THR-CB-OG1-CG2,c3a34803fd2c007864dbf0496a38df86f55f0a206aad81d96a79821173f08729,admission refused,"undefined global protein CA: ComponentInstanceRef(model=1, chain_id='A', sequence_number='3', insertion_code='', alternate_location='', occurrence=1)",,,,,,,,,
+transfer,1AZU-A21-THR-OG1-CG2,23b11ce80d96e00a901fecace403461f2dba419a2c276fca3244e4a4981cca6c,admission refused,"undefined global protein CA: ComponentInstanceRef(model=1, chain_id='A', sequence_number='3', insertion_code='', alternate_location='', occurrence=1)",,,,,,,,,
+transfer,1AZU-A21-THR-CB-OG1-CG2,4c4133276da7932b2fc7506c5d40bc913b108f7709f0c9784188cdccf6fe24aa,admission refused,"undefined global protein CA: ComponentInstanceRef(model=1, chain_id='A', sequence_number='3', insertion_code='', alternate_location='', occurrence=1)",,,,,,,,,
+transfer,1BEB-A15-VAL-CG1-CG2,824a8211a5740dbdb1149c4ab08ecead3d1b08948ca9215437766361be523fc3,admission refused,source scope requires canonical heavy-atom names/elements,,,,,,,,,
+transfer,1BEB-A15-VAL-CB-CG1-CG2,6f7aa1e4a2f9e3a66488e4f4028c59813d95c0a9e900df2254db9715820fd2d7,admission refused,source scope requires canonical heavy-atom names/elements,,,,,,,,,
+transfer,1BEB-A41-VAL-CG1-CG2,549c12e970d21d29c08bd82e633061c34dc18581828c40587548988e66292127,admission refused,source scope requires canonical heavy-atom names/elements,,,,,,,,,
+transfer,1BEB-A41-VAL-CB-CG1-CG2,bb09f5d95642a4edf1353569bf6babf0a83992e4b1593ffd29b7b73db75c68b9,admission refused,source scope requires canonical heavy-atom names/elements,,,,,,,,,
+transfer,1BEB-A6-THR-OG1-CG2,b89b2311647616d9845d8eaf4ec2323c7df6c8014d1f6604d10d32145cf6a583,admission refused,source scope requires canonical heavy-atom names/elements,,,,,,,,,
+transfer,1BEB-A6-THR-CB-OG1-CG2,57bf4bb98918394d8e2f1269be3ee55f561d156426c9146d4881eaca20e3e638,admission refused,source scope requires canonical heavy-atom names/elements,,,,,,,,,
+transfer,1BEB-A18-THR-OG1-CG2,addb78fab78d4ecd11ac429002a182e69ae06eed7482649c87202fe36df13eaa,admission refused,source scope requires canonical heavy-atom names/elements,,,,,,,,,
+transfer,1BEB-A18-THR-CB-OG1-CG2,6ff6a1e0df0cc3e7312bd655d930b7879a430ae5068b922fdb816c42bf78a88d,admission refused,source scope requires canonical heavy-atom names/elements,,,,,,,,,
+transfer,1OVA-A37-VAL-CG1-CG2,3b6fafe4d3f27317c98515d9127308691500814082043db42ed6a25a01b28b7a,admission refused,"undefined global protein CA: ComponentInstanceRef(model=1, chain_id='A', sequence_number='212', insertion_code='', alternate_location='', occurrence=1)",,,,,,,,,
+transfer,1OVA-A37-VAL-CB-CG1-CG2,508519ab560d2b056341bce9ca518cefa19bbef5577151ec62cf4d9216d0ecf9,admission refused,"undefined global protein CA: ComponentInstanceRef(model=1, chain_id='A', sequence_number='212', insertion_code='', alternate_location='', occurrence=1)",,,,,,,,,
+transfer,1OVA-A43-VAL-CG1-CG2,0b935a39fd5764f3dd25166a9d8e729b5e009e5fa96554755a967d7159ce8f75,admission refused,"undefined global protein CA: ComponentInstanceRef(model=1, chain_id='A', sequence_number='212', insertion_code='', alternate_location='', occurrence=1)",,,,,,,,,
+transfer,1OVA-A43-VAL-CB-CG1-CG2,54f45286bb213615afd494fd12f38bdfe9c39b2d85abe941ba4882280d5ca225,admission refused,"undefined global protein CA: ComponentInstanceRef(model=1, chain_id='A', sequence_number='212', insertion_code='', alternate_location='', occurrence=1)",,,,,,,,,
+transfer,1OVA-A72-THR-OG1-CG2,f01ef764d0adc4b7c7ba1437cc105af17450abf354acf1cceb3ff2946e341dfd,admission refused,"undefined global protein CA: ComponentInstanceRef(model=1, chain_id='A', sequence_number='212', insertion_code='', alternate_location='', occurrence=1)",,,,,,,,,
+transfer,1OVA-A72-THR-CB-OG1-CG2,ff218151a11ebc37b40a4a291f7692ca1f0b5e3c6ba6d9f516cbb06793ab10cc,admission refused,"undefined global protein CA: ComponentInstanceRef(model=1, chain_id='A', sequence_number='212', insertion_code='', alternate_location='', occurrence=1)",,,,,,,,,
+transfer,1OVA-A74-THR-OG1-CG2,506b985273e3cb85c949cc755ea953c2c86e4744833ab0a83577c1fe279b0f9a,admission refused,"undefined global protein CA: ComponentInstanceRef(model=1, chain_id='A', sequence_number='212', insertion_code='', alternate_location='', occurrence=1)",,,,,,,,,
+transfer,1OVA-A74-THR-CB-OG1-CG2,d92a56d064626ab1f880651a8b389bafad274b9d2bf8db57e5a139782b421ee0,admission refused,"undefined global protein CA: ComponentInstanceRef(model=1, chain_id='A', sequence_number='212', insertion_code='', alternate_location='', occurrence=1)",,,,,,,,,
+transfer,1PCY-3-VAL-CG1-CG2,20d7e2279beb2d8250e48d34454402a8e9f797e86a945ad5937d73a2cdc9dccb,scored,,True,5,True,0.12294957921161398,False,-4.406716371102994e-05,True,0.10628969846603308,0.03618701424544555
+transfer,1PCY-3-VAL-CB-CG1-CG2,21d3fc306615977ec8aa25a2a2fa2c91e8ac6d1b8c3f3d0b72f6ab0ea28d025c,scored,,True,5,True,0.05246058743903248,False,-0.009464912105885867,True,0.11081816938871822,0.13575836376935801
+transfer,1PCY-15-VAL-CG1-CG2,e1e9902d982bece177a31ab4e204f75b08154bb4fdb563cb48953f4c87a5b960,scored,,True,5,True,-0.12609256078197006,True,-0.03282598191966725,True,0.26826013494367873,0.26690916057715247
+transfer,1PCY-15-VAL-CB-CG1-CG2,453892b6a644a0ca8e2807abf45711a422623ab72249f53f566b6f8c7f4fc683,scored,,True,5,True,-0.03629021153025569,True,-0.0008725304533061871,True,0.33207830401879657,0.32417433581330884
+transfer,1PCY-69-THR-OG1-CG2,bc9f8625397b18cb4c1b1f665aecc45a45f788804e33d89364a112408569f3fe,scored,,True,0,False,0.0,False,0.0,False,0.0861945473913509,0.0861945473913509
+transfer,1PCY-69-THR-CB-OG1-CG2,979b4e1ad240e214843f8771636c39044bb528045f3652a7a48b63ef1f500f72,scored,,True,0,False,0.0,False,0.0,False,0.07212489168102751,0.07212489168102751
+transfer,1PCY-97-THR-OG1-CG2,5c7cb6e4e041d31e4083a902740737496749d605b5f25bf3ba47652fe8a91430,scored,,True,0,False,0.0,False,0.0,False,0.14821605850919264,0.14821605850919264
+transfer,1PCY-97-THR-CB-OG1-CG2,6196ef3d88fc19ada535fef589d08fe857226d73bbb6673c7eacd8e115d1c227,scored,,True,0,False,0.0,False,0.0,False,0.15507095150285155,0.15507095150285155
