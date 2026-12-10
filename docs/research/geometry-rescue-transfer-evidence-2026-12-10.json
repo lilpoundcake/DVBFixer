@@ -1,0 +1,139 @@
+{
+  "sites_per_parent": 20,
+  "max_masks": 120,
+  "parents": [
+    {
+      "original_sha": "0076aae54252706a8c8c02f7b1e71ce2394b0e928b413590b4ac12aade9e8f6c",
+      "status": "refused",
+      "reason": "ERROR: chemical-reconstruction: explicit-altloc-selection-required",
+      "pdb": "1BRS"
+    },
+    {
+      "original_sha": "564c290706b50fb51e0c0a1ac517ff4eb600a5e8bbc056571fe997d4e49984c3",
+      "status": "refused",
+      "reason": "removal would affect an explicit bond",
+      "pdb": "1FKB"
+    },
+    {
+      "original_sha": "23aef82875fde68f32fd062170abaa9ca33929b387befcda8d39e04d0d404d64",
+      "status": "refused",
+      "reason": "ERROR: chemical-reconstruction: CCD declarations differ from input: missing ['MG'], unused []",
+      "pdb": "1IG5"
+    },
+    {
+      "original_sha": "d4a6812d8951cf6594e6a0763f089e35f5a80b62acb3c117b2c5565228a7b161",
+      "status": "refused",
+      "reason": "ERROR: select a single full-occupancy conformer before shared heavy repair",
+      "shared": {},
+      "pdb": "1UBQ"
+    },
+    {
+      "original_sha": "f56503afc7c574490c59a62eecc3fd0ebf722139ffa7590066bde29124ca6278",
+      "status": "refused",
+      "reason": "ERROR: chemical-reconstruction: multi-model PDB reconstruction is unsupported",
+      "pdb": "2PTL"
+    },
+    {
+      "original_sha": "b30ba15057b79b89e0d50f351cc44eb0c0b30b8fe28e355f38ceee16b1655649",
+      "status": "accepted",
+      "shared": {
+        "particles": 1616,
+        "fixed": true,
+        "dat_exact": true,
+        "links": true
+      },
+      "deposited_sha": "b30ba15057b79b89e0d50f351cc44eb0c0b30b8fe28e355f38ceee16b1655649",
+      "parent_sha": "bfcf7f98ac59f714b9c22420c3704fc01f543d92baa5e258808a7649863daa97",
+      "removed_h": 0,
+      "completed_background": {},
+      "particles": {
+        "legacy": 1616,
+        "current": 1616
+      },
+      "pdb": "3SSI"
+    }
+  ],
+  "refusal_replay": {
+    "2LZM": {
+      "snapshot_sha": "91e47bdf6a150c328c67aeb49f31e60f27569d8aabfb0f4f14dd5d7b85ceee3b",
+      "mask": {
+        "site": [
+          "A",
+          "6",
+          ""
+        ],
+        "residue": "MET",
+        "state": "MET",
+        "atoms": [
+          "CE",
+          "CG",
+          "SD"
+        ]
+      },
+      "replay_refusal": "('A', '6', ''): joint geometry refused: ['severe-clash']",
+      "production_stages": {
+        "primary_baseline": {
+          "status": "rejected",
+          "reason": "raw-or-rounded-geometry-failed",
+          "raw_findings": [
+            "generated-context-minimum-separation"
+          ],
+          "rounded_findings": [
+            "generated-context-minimum-separation"
+          ]
+        },
+        "private_heavy_only_grid": {
+          "attempted": 189,
+          "passed": 11
+        },
+        "peptide_neighbours": 2,
+        "primary": "baseline-raw-rounded-geometry-not-passed",
+        "initial_refusal": "baseline-raw-rounded-geometry-not-passed",
+        "geometry_attempts": []
+      },
+      "primary_grid": []
+    },
+    "1STN": {
+      "snapshot_sha": "1649843c9ff20e175a0a89dcd715f9e83456bdbe6a399ca6a1ff6b882d167216",
+      "mask": {
+        "site": [
+          "A",
+          "35",
+          ""
+        ],
+        "residue": "ARG",
+        "state": "ARG",
+        "atoms": [
+          "CD",
+          "CG",
+          "CZ",
+          "NE",
+          "NH1",
+          "NH2"
+        ]
+      },
+      "replay_refusal": "('A', '35', ''): joint geometry refused: ['angle', 'severe-clash']",
+      "production_stages": {
+        "primary_baseline": {
+          "status": "rejected",
+          "reason": "raw-or-rounded-geometry-failed",
+          "raw_findings": [
+            "generated-context-minimum-separation"
+          ],
+          "rounded_findings": [
+            "generated-context-minimum-separation"
+          ]
+        },
+        "private_heavy_only_grid": {
+          "attempted": 729,
+          "passed": 31
+        },
+        "peptide_neighbours": 2,
+        "primary": "baseline-raw-rounded-geometry-not-passed",
+        "initial_refusal": "baseline-raw-rounded-geometry-not-passed",
+        "geometry_attempts": []
+      },
+      "primary_grid": []
+    }
+  }
+}

@@ -15,7 +15,9 @@ from scripts.probe_shared_metal_repairs import check as check_saved_parent
 from scripts.readback_matched_coverage import readback
 
 
-def main(out, sources=None, *, prepare_only=False):
+def main(out, sources=None, *, prepare_only=False, sites_per_parent=None):
+    if sites_per_parent is not None and sites_per_parent < 1:
+        raise ValueError("sites_per_parent must be positive")
     out.mkdir()
     fixtures = ROOT / "tests/fixtures/protein_context"
     sources = sources or [fixtures / "scoring_followup/1AKI.pdb", fixtures / "scoring_followup/1BTA.pdb",
@@ -41,9 +43,10 @@ def main(out, sources=None, *, prepare_only=False):
         parents.append(spec | {"status": "accepted", "shared": checks, **pre})
         rows = list(groups(path.read_bytes()).items())
         used = set()
+        start = len(cases)
         for (prev, left), (site, group), (following, right) in zip(rows, rows[1:], rows[2:]):
             name = group["CA"][17:20].decode()
-            if name not in LONG or name in used or str(site) in pre["completed_background"]:
+            if name not in LONG or (sites_per_parent is None and name in used) or str(site) in pre["completed_background"]:
                 continue
             mask = LONG[name][-1].split()
             if (not set(mask) <= group.keys() or not prev[0] == site[0] == following[0]
@@ -53,6 +56,8 @@ def main(out, sources=None, *, prepare_only=False):
                 continue
             cases.append(declare(out, path, "long", "after-CB", {site: mask}))
             used.add(name)
+            if len(cases) - start == sites_per_parent:
+                break
     (out / "parents.json").write_text(json.dumps(parents, indent=2))
     (out / "plan.json").write_text(json.dumps(cases, indent=2))
 
@@ -82,5 +87,7 @@ if __name__ == "__main__":
     parser.add_argument("out", type=Path)
     parser.add_argument("sources", type=Path, nargs="*")
     parser.add_argument("--prepare-only", action="store_true", help="Skip the separate heavy-only oracle/packing trial.")
+    parser.add_argument("--sites-per-parent", type=int, help="First N eligible sites in file order, allowing repeated families.")
     args = parser.parse_args()
-    main(args.out.resolve(), [p.resolve() for p in args.sources], prepare_only=args.prepare_only)
+    main(args.out.resolve(), [p.resolve() for p in args.sources], prepare_only=args.prepare_only,
+         sites_per_parent=args.sites_per_parent)

@@ -1,5 +1,32 @@
 # Chemical reconstruction — active development handoff
 
+**Geometry-only rescue: independent transfer and pre-publication diagnosis.**
+Frozen rule: first ≤20 eligible internal after-CB masks per deposited parent,
+file order, repeat families allowed (`probe_long_rotamer_transfer --prepare-only
+--sites-per-parent 20`). Of six declared parents, only 3SSI passed preflight
+(1,616 particles). 1BRS required altloc selection; 1FKB preprocessing would
+affect an explicit bond; 1IG5 lacked an Mg CCD; previously studied 1UBQ had
+partial occupancy; 2PTL was multi-model. None was substituted or counted as a
+failed mask. All 15 eligible 3SSI masks ran on all arms. Legacy/shared/rescue
+published 15/15 each; full passes 0/13/15, and full passes ≤1 Å 0/1/1.
+All 13 prior passes preserved PDB and `.dat` bytes. Both published isolated
+geometry failures were rescued, with unchanged `.dat`: ARG29 1.602 Å and
+GLN87 2.585 Å symmetry-aware RMSD. This is transfer of geometry repair on
+one new structure, not increased near-native pose accuracy. [Per-mask results](../research/geometry-rescue-transfer-2026-12-10.csv).
+
+Separate replays from the retained masked snapshots reproduced the exact
+pre-publication refusals on 2LZM MET6 and 1STN ARG35. In both, raw and rounded
+initial proposals failed only `generated-context-minimum-separation`; **zero**
+torsion candidates were enumerated. The final joint fit failed a severe clash
+(MET6) or angle and clash (ARG35). A diagnostic expanded grid applied to the
+same rounded starting coordinates had 11/189 and 31/729 poses passing local
+heavy geometry respectively. No hidden target coordinates or complete parent
+are used by `scripts/probe_refused_long_sidechains.py`. These are not published
+repairs or evidence for a particular rotamer rank. Next experiment: use that
+specific initial separation failure as a private torsion-search starting point,
+retaining full candidate validation, observed coordinates and ownership.
+[Source hashes, parent decisions and replay evidence](../research/geometry-rescue-transfer-evidence-2026-12-10.json).
+
 **Geometry-only rescue (0.10.2, private).** `python -m scripts.probe_h_ranked_rotamers
 PANEL OUT --geometry-only` checks the saved shared structure before enumeration.
 It preserves a passing PDB and `.dat` verbatim. Only a single after-CB mask with
