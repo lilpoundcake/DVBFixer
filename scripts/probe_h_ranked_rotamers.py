@@ -1,9 +1,9 @@
 """Private post-H rotamer trial; only generated atoms move, no reference in selection."""
+import argparse
 import csv
 import json
 import math
 import shutil
-import sys
 from pathlib import Path
 
 import numpy as np
@@ -13,15 +13,42 @@ from scipy.spatial.transform import Rotation
 
 from dvbfixer.diagnose.geometry import VDW_RADII_ANGSTROM
 from dvbfixer.ffutils.dat import DatRecord
-from scripts.chemical_reconstruction_geometry_comparison import audit, key, topology
+from dvbfixer.ffutils.geometry import find_d_residues
+from scripts.chemical_reconstruction_geometry_comparison import audit, authority, key, topology
 from scripts.probe_long_rotamer_availability import rotation_pieces, torsion_grid
 from scripts.probe_matched_coverage import evaluate
 from scripts.probe_public_branch_panel import key as pdb_key
 from scripts.probe_public_branch_panel import records, sha
+from scripts.probe_public_branch_panel import xyz as pdb_xyz
 from scripts.readback_matched_coverage import readback
 
 
-def select(path, source, target, folder):
+def baseline_readback(path, source, target):
+    """Reference-free admission for a single internal long sidechain after CB."""
+    site = tuple(target["site"])
+    mask = {(*site, n) for n in target["names"]}
+    name = target["res"]
+    coords, elements, graph = topology(str(path))
+    inp = {pdb_key(l): pdb_xyz(l) for l in records(source)}
+    out = {pdb_key(l): pdb_xyz(l) for l in records(path.read_bytes())}
+    old_heavy = {pdb_key(l) for l in records(source) if l[76:78].strip() not in (b"H", b"D")}
+    new_heavy = {pdb_key(l) for l in records(path.read_bytes()) if l[76:78].strip() not in (b"H", b"D")}
+    state = authority(name, name, *site).state.graph
+    heavy = {a.name for a in state.atoms if a.element not in {"H", "D"}}
+    expected = {frozenset(((*site, b.atom1), (*site, b.atom2))) for b in state.bonds
+                if {b.atom1, b.atom2} <= heavy and {b.atom1, b.atom2}.intersection(target["names"])}
+    actual = {frozenset((k, v)) for k in mask for v in graph[k] if elements[v] not in {"H", "D"}}
+    pdb = PDBFile(str(path))
+    system = ForceField("amber19/protein.ff19SB.xml", "amber19/tip3p.xml").createSystem(pdb.topology)
+    owned = DatRecord.load(path.with_suffix(".dat")).added_keys()
+    return dict(observed=all(out.get(k) == v for k, v in inp.items()),
+                composition=new_heavy == old_heavy | mask, ownership=owned == out.keys()-inp.keys() and mask <= owned,
+                bonds=actual == expected, chirality=not find_d_residues(pdb.topology, pdb.positions),
+                system=system.getNumParticles() == pdb.topology.getNumAtoms(),
+                geometry=not audit(str(path), name, name, site, {k[-1]: coords[k] for k in mask}))
+
+
+def select(path, source, target, folder, *, fallback=False):
     pdb = PDBFile(str(path))
     atoms = list(pdb.topology.atoms())
     keys = [key(a) for a in atoms]
@@ -74,8 +101,14 @@ def select(path, source, target, folder):
                 coords[ids] = coords[b] + rot.apply(coords[ids] - coords[b])
         coords[moving] = np.round(coords[moving], 3)
         delta = coords[left] - coords[right]
-        clashes = int(np.count_nonzero(np.einsum("ij,ij->i", delta, delta) <= cutoffs))
+        squared = np.einsum("ij,ij->i", delta, delta)
+        collisions = squared <= cutoffs
+        clashes = int(np.count_nonzero(collisions))
         trial = dict(angles=angles, contacts=clashes)
+        if not any(angles):
+            trial["pairs"] = [dict(left=keys[left[k]], right=keys[right[k]],
+                                   distance=math.sqrt(squared[k]), cutoff=math.sqrt(cutoffs[k]))
+                              for k in np.flatnonzero(collisions)]
         trials.append(trial)
         if clashes:
             continue
@@ -91,8 +124,15 @@ def select(path, source, target, folder):
         trial["energy_kj_mol"] = energy
         if best is None or energy < best["energy_kj_mol"]:
             best, best_pose = trial, coords
-    (folder / "selection.json").write_text(json.dumps(dict(trials=trials, best=best), indent=2))
+    report = dict(trials=trials, best=best)
+    if fallback and best is None:
+        report["baseline_readback"] = baseline_readback(path, source, target)
+    (folder / "selection.json").write_text(json.dumps(report, indent=2))
     if best is None:
+        if fallback and all(report["baseline_readback"].values()):
+            shutil.copyfile(path, folder / "prepared.pdb")
+            shutil.copyfile(path.with_suffix(".dat"), folder / "prepared.dat")
+            return
         (folder / "run.log").write_text("no candidate passes post-H contacts and heavy geometry\n")
         return
     for i in moving:
@@ -103,7 +143,7 @@ def select(path, source, target, folder):
     shutil.copyfile(path.with_suffix(".dat"), folder / "prepared.dat")
 
 
-def main(panel, out):
+def main(panel, out, *, fallback=False):
     out.mkdir()
     cases = json.loads((panel / "plan.json").read_bytes())
     for case in cases:
@@ -119,7 +159,7 @@ def main(panel, out):
         if not path.exists():
             (folder / "run.log").write_text("shared prepare did not publish\n")
         else:
-            select(path, source, case["targets"][0], folder)
+            select(path, source, case["targets"][0], folder, fallback=fallback)
     # Reference is opened only after *every* selection has finished.
     rows = []
     for case in cases:
@@ -133,4 +173,9 @@ def main(panel, out):
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve())
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("panel", type=Path)
+    parser.add_argument("out", type=Path)
+    parser.add_argument("--fallback", action="store_true", help="Retain an independently checked original if no candidate passes.")
+    args = parser.parse_args()
+    main(args.panel.resolve(), args.out.resolve(), fallback=args.fallback)

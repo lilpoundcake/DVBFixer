@@ -1,5 +1,34 @@
 # Chemical reconstruction — active development handoff
 
+**Post-H fallback decision (0.10.2): keep private.** `probe_h_ranked_rotamers
+--fallback` copies the shared PDB and `.dat` unchanged only if no trial survives
+and reference-free readback confirms observations, canonical heavy edges, exact
+composition/ownership, local geometry, L chirality and force-field assembly.
+The comparator independently checks saved outputs against the complete parent
+after selection. No cutoff or energy ranking changed.
+
+On frozen 1R69 ARG5 the all-moving-atom filter flags HD3–A59 CA (1.895 Å,
+cutoff 2.00) and HE–A59 O (1.707 Å, cutoff 1.82); neither endpoint is a
+reconstructed heavy atom, so the baseline local audit does not count them.
+Fallback restores baseline validity, not improved contact distances. 1TIM A14
+still refuses: CE–B74 H (1.864 Å) fails even the baseline audit. Replay:
+8/9 full passes, 5 within 1 Å, vs shared 8/9 and 2. The two mutual-pass losses
+in accuracy are ranking errors: both initial poses passed the contact screen.
+For 1TIM ARG4, rotations (0,0,90,120) lower Amber energy by 125 kJ/mol but
+worsen symmetry-aware RMSD 2.636→3.472 Å; LYS5 (−90,0,0,120) lowers energy by
+207 kJ/mol while RMSD worsens 2.855→5.204 Å. Fallback does not fire in either case.
+
+On new RCSB deposits 1ENH, 2RN2 and 1LZ1 all three complete parents qualified;
+no refusal, 14 first-eligible after-CB masks. [Per-mask results for both panels](../research/post-h-fallback-2026-12-10.csv).
+Full passes legacy/shared/private: 2/11/14 of 14; full passes within 1 Å:
+0/4/4. All private poses came from the grid (zero fallbacks), preserving
+observations and `.dat` ownership. Private vs shared on 11 mutual passes:
+4 better, 5 worse, 2 ties. Two new 1 Å hits replace two lost ones.
+The predeclared accuracy improvement fails. Raw parent hashes, plans and
+selection traces: `tmp/post-h-fallback-parents-01`, `tmp/post-h-fallback-fresh-01`
+and `tmp/post-h-fallback-replay-01`. Further work should distinguish rescuing
+failed geometry from reranking already-passing sidechains.
+
 **Shared Zn/Ca repair and post-H pose selection (0.10.2).** With a pinned ion CCD,
 the shared heavy backend now handles a single missing coordinating His nitrogen
 or carboxylate/amide oxygen in the supported declared shells, and the missing
