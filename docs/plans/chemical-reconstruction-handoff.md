@@ -1,5 +1,22 @@
 # Chemical reconstruction — active development handoff
 
+**Observed ARG prior and fine-grid transfer (0.10.2, private).** The frozen
+six-angle Gaussian kernel (30° φ/ψ, 20° χ1–χ4, circular differences) used
+283 complete, unit-occupancy ARG observations from 27 crystal structures.
+Donor filtering excluded test IDs, shared CATH homologous superfamilies,
+missing classification, and chain sequence matches (≥30% identity over ≥70%
+of the shorter sequence). One donor, 1MDH, had no PDBe CATH response (404).
+The prior picked no closer first choice than ordinary OBC2 on five matched
+lists: three regressions and two identical choices. First near-native ranks
+(prior vs OBC2) were 8 vs 9 on 1STN A35 and 7 vs 5 on 3SSI A29; neither
+method had a top-three hit. These are selected research cases, not a population
+estimate. On the ±10° transfer grids, only 1SRL A19 gained sub-Å candidates:
+two passed readback, both lost at vacuum-energy shortlisting. 1PHT A9 and
+2LYZ A5 still lacked sub-Å candidates. Keep production unchanged.
+See `docs/research/arg-observed-{scored,coverage}-2026-12-15.csv` and
+`scripts/probe_arg_observed_prior.py`; donor identities and PDB digests are
+retained locally in `tmp/arg-observed-01/donors.json`.
+
 **ARG ranking and coverage checkpoint (0.10.2, private).** Frozen comparison:
 ordinary OBC2 score; tighter relaxation of the same generated H; tighter
 relaxation including generated H on surrounding protein/water heavy atoms
