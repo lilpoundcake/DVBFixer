@@ -1,0 +1,14 @@
+case,candidate,energy_list,diverse_list,passed,energy_winner,diverse_winner,obc2,sym_rmsd
+long-1SRL-after-CB-A19,7,True,False,True,False,False,-6556.241452678401,2.968931148859244
+long-1SRL-after-CB-A19,53,True,False,True,False,False,-6552.577086597872,2.79802927671126
+long-1SRL-after-CB-A19,62,True,True,True,False,False,-6549.956899509863,2.8246509813898544
+long-1SRL-after-CB-A19,65,True,False,True,False,False,-6568.5012630554875,2.5605622104009376
+long-1SRL-after-CB-A19,77,True,False,True,False,False,-6536.8766157266155,2.835393623467472
+long-1SRL-after-CB-A19,140,True,True,True,True,False,-6577.7384498784195,2.2151138044503873
+long-1SRL-after-CB-A19,541,True,True,True,False,False,-6570.649940865711,2.7170871964906342
+long-1SRL-after-CB-A19,977,True,True,True,False,False,-6566.461924938676,5.141280061100219
+long-1SRL-after-CB-A19,1956,True,True,True,False,False,-6567.736073191811,3.6411439594354595
+long-1SRL-after-CB-A19,502,False,True,True,False,False,-6577.5913587585455,3.818456079796301
+long-1SRL-after-CB-A19,551,False,True,True,False,True,-6580.600355919016,2.18351673529958
+long-1SRL-after-CB-A19,678,False,True,True,False,False,-6569.023284884185,2.9518674597617016
+long-1SRL-after-CB-A19,682,False,True,True,False,False,-6547.098485931432,3.521166047395853

@@ -1,5 +1,16 @@
 # Chemical reconstruction — active development handoff
 
+**1SRL ARG19 equal-budget diversity check (0.10.2, private).** Both lists
+had nine slots including the unrotated pose. The alternative kept the vacuum
+minimum and scanned in vacuum-energy order, accepting candidates separated from
+every retained pose by ≥30° on at least one periodic grid axis. Five poses
+overlapped; all 13 unique candidates passed readback. With identical OBC2
+background, the selected RMSD changed from 2.215 to 2.184 Å. Neither shortlist
+retained either audited sub-Å candidate. Retrospectively those two were vacuum
+energy ranks 254 and 397 of 1995; the diverse list filled at rank 26. This
+single-site result does not test OBC2's ability to select the two discarded
+candidates. Evidence: `docs/research/arg-diverse-a19-2026-12-15.csv`.
+
 **Observed ARG prior and fine-grid transfer (0.10.2, private).** The frozen
 six-angle Gaussian kernel (30° φ/ψ, 20° χ1–χ4, circular differences) used
 283 complete, unit-occupancy ARG observations from 27 crystal structures.
