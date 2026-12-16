@@ -21,6 +21,38 @@ from pathlib import Path
 import pytest
 
 
+@pytest.mark.parametrize(("acid", "base"), [("ASP", "GLH"), ("ASH", "GLU")])
+def test_explicit_acid_states_override_propka_and_ph(
+    pure_protein_small: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    acid: str, base: str,
+) -> None:
+    """Force the opposite prediction; verify hydrogen placement, not just labels."""
+    from dvbfixer.ffutils.dat import DatRecord
+    from dvbfixer.prepare import pipeline
+
+    source = tmp_path / "fragment.pdb"
+    output = tmp_path / "prepared.pdb"
+    # C:83 GLU / C:84 ASP become A:15 / A:16, with flanking residues.
+    source.write_text("".join(
+        line[:21] + f"A{int(line[22:26]) - 68:4d}" + line[26:]
+        for line in pure_protein_small.read_text().splitlines(keepends=True)
+        if line.startswith("ATOM  ") and line[21] == "C" and 82 <= int(line[22:26]) <= 86
+    ) + "TER\nEND\n")
+    predictions = {("A", 17, ""): "GLH", ("A", 16 if acid == "ASP" else 15, ""):
+                   "ASH" if acid == "ASP" else "GLH"}
+    monkeypatch.setattr(pipeline, "_run_propka_reduce_variants", lambda *a, **kw: predictions)
+    pipeline.main([str(source), "-o", str(output), "--ph", "3", "--no-infer-conect",
+                   "--mutate", f"A:16:{acid}", "--mutate", f"A:15:{base}"])
+    states = DatRecord.load(output.with_suffix(".dat")).variant_overrides
+    assert states is not None
+    for number, name, proton in [(15, base, "HE2"), (16, acid, "HD2"), (17, "GLH", "HE2")]:
+        atoms = [line for line in output.read_text().splitlines()
+                 if line.startswith(("ATOM  ", "HETATM")) and line[21:26] == f"A{number:4d}"]
+        assert {line[17:20] for line in atoms} == {name}
+        assert (proton in {line[12:16].strip() for line in atoms}) == (name in {"ASH", "GLH"})
+        assert states[f"A:{number}:"] == name
+
+
 @pytest.mark.slow
 def test_propka_reduce_helper_returns_variants(
     pure_protein_small: Path, tmp_workdir: Path,

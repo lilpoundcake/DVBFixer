@@ -435,10 +435,7 @@ def run_pdbfixer(input_path, ph, keep_water, keep_heterogens, verbose,
     # no icode field) and for any residue without one.
     variant_overrides: dict[tuple[str, str, str], str] = {}
     if mutations:
-        mutations_by_chain, _mutate_variant_overrides, _deletions_ignored = parse_mutations(mutations)
-        variant_overrides = {
-            (ch, rn, ''): var for (ch, rn), var in _mutate_variant_overrides.items()
-        }
+        mutations_by_chain, variant_overrides, _deletions_ignored = parse_mutations(mutations)
         if mutations_by_chain:
             print(f"Applying {sum(len(v) for v in mutations_by_chain.values())} mutation(s)...")
             apply_mutations(fixer, mutations_by_chain, verbose)
@@ -748,7 +745,8 @@ def run_pdbfixer(input_path, ph, keep_water, keep_heterogens, verbose,
     #
     # OpenMM variant names: 'HIE', 'HID', 'HIP' for HIS; 'ASH' for ASP;
     # 'GLH' for GLU; 'CYX' for CYS (disulfide). None = auto-detect by pH.
-    _OPENMM_VARIANTS = {'HIE', 'HID', 'HIP', 'ASH', 'GLH', 'CYX', 'CYM', 'LYN'}
+    from dvbfixer.domain.force_field_naming import AMBER_VARIANTS, EXPLICIT_PARENT_STATES
+    _OPENMM_VARIANTS = AMBER_VARIANTS | EXPLICIT_PARENT_STATES
 
     # Merge PROPKA + Reduce output (extra_variants, 3-tuple keys) with
     # user --mutate / raw-text-captured overrides (variant_overrides,
@@ -769,8 +767,7 @@ def run_pdbfixer(input_path, ph, keep_water, keep_heterogens, verbose,
     for res in fixer.topology.residues():
         _ic = res.insertionCode.strip() if hasattr(res, 'insertionCode') else ''
         key3 = (res.chain.id, str(res.id), _ic)
-        _var = variant_overrides.get(key3) or variant_overrides.get(
-            (res.chain.id, str(res.id), ''))
+        _var = variant_overrides.get(key3)
         if _var and _var in _OPENMM_VARIANTS:
             from dvbfixer.ffutils.variants import openmm_hydrogen_variant
             variants.append(openmm_hydrogen_variant(_var))
@@ -1320,22 +1317,8 @@ def main(argv=None):
     with open(output_path, 'w') as f:
         PDBFile.writeFile(fixer.topology, fixer.positions, f, keepIds=True)
 
-    # Build var_lookup for variant name restoration (applied after each PDB
-    # write). Split into an icode-specific map and an any-icode fallback map
-    # (same pattern as ffutils.ff_names.apply_variants_to_pdb_text) so two
-    # residues sharing a resSeq via insertion code (Kabat CDR loops) each
-    # keep their own variant instead of the last one in iteration order
-    # silently winning for both.
-    var_lookup_by_icode: dict[tuple[str, str, str], str] = {}
-    var_lookup_any_icode: dict[tuple[str, str], str] = {}
-    for (ch, rn, ic), var_name in variant_overrides.items():
-        if ic:
-            var_lookup_by_icode[(ch, rn, ic)] = var_name
-        else:
-            var_lookup_any_icode[(ch, rn)] = var_name
-
     def _restore_variants(path):
-        if not var_lookup_by_icode and not var_lookup_any_icode:
+        if not variant_overrides:
             return
         with open(path) as f:
             pdb_lines = f.readlines()
@@ -1345,9 +1328,7 @@ def main(argv=None):
                     ch = line[21]
                     rs = line[22:26].strip()
                     ic = line[26].strip()
-                    var = var_lookup_by_icode.get((ch, rs, ic))
-                    if var is None:
-                        var = var_lookup_any_icode.get((ch, rs))
+                    var = variant_overrides.get((ch, rs, ic))
                     if var:
                         # Preserve the original record type (ATOM/HETATM/TER)
                         # — hardcoding "ATOM  " here used to corrupt TER

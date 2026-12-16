@@ -24,6 +24,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+from dvbfixer.domain.force_field_naming import EXPLICIT_PARENT_STATES, PROTONATION_CHARMM_TO_AMBER
 from dvbfixer.ffutils.variants import VARIANT_TO_PARENT as _VARIANT_TO_STANDARD
 
 
@@ -44,7 +45,7 @@ def parse_mutations(mutate_args):
 
     Returns: (mutations_by_chain, variant_overrides, deletions)
       mutations_by_chain: dict chain_id -> [(resnum, standard_aa)]
-      variant_overrides: dict (chain_id, resnum) -> variant_name
+      variant_overrides: dict (chain_id, resnum, icode) -> explicit hydrogen state
       deletions: list of (chain_id, resseq_int, icode_str) tuples
     """
     from collections import defaultdict
@@ -93,10 +94,13 @@ def parse_mutations(mutate_args):
                 sys.exit(1)
             sub_keys.add(sub_key)
 
-        # If it's a protonation variant, record it and use standard name for PDBFixer
+        # PDBFixer sees only the parent; keep the requested hydrogen state
+        # separately even for a same-name mutation such as ASP -> ASP.
         standard_aa = _VARIANT_TO_STANDARD.get(new_aa_upper, new_aa_upper)
-        if new_aa_upper != standard_aa:
-            variant_overrides[(chain, resnum)] = new_aa_upper
+        if new_aa_upper != standard_aa or new_aa_upper in EXPLICIT_PARENT_STATES:
+            variant_overrides[(chain, resnum, '')] = PROTONATION_CHARMM_TO_AMBER.get(
+                new_aa_upper, new_aa_upper,
+            )
 
         mutations_by_chain[chain].append((resnum, standard_aa))
     return mutations_by_chain, variant_overrides, deletions

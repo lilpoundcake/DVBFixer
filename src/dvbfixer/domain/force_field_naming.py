@@ -38,6 +38,9 @@ class NamingErrorCode(StrEnum):
 
 
 AMBER_VARIANTS = frozenset({"HID", "HIE", "HIP", "ASH", "GLH", "CYX", "CYM", "LYN"})
+# These names are explicit hydrogen states only when requested. Seeing one
+# in a normal PDB must not disable pKa prediction for that residue.
+EXPLICIT_PARENT_STATES = frozenset({"ASP", "GLU", "LYS"})
 CHARMM_VARIANTS = frozenset({"HSD", "HSE", "HSP", "ASPP", "GLUP", "CYM", "LSN"})
 
 
@@ -62,7 +65,7 @@ class VariantOverride:
     variant_name: str
 
     def __post_init__(self) -> None:
-        if self.variant_name not in AMBER_VARIANTS:
+        if self.variant_name not in AMBER_VARIANTS | EXPLICIT_PARENT_STATES:
             raise NamingConversionError(
                 NamingErrorCode.INVALID_VARIANT,
                 f"Unsupported explicit variant {self.variant_name!r}",

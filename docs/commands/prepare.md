@@ -91,6 +91,12 @@ These are alternative examples. Repeat `--mutate` for multiple changes.
 Deletion supports insertion codes; substitution does not. Do not request both
 substitution and deletion for the same residue.
 
+Explicit `ASP`/`ASH`, `GLU`/`GLH` and `LYS`/`LYN` requests override PROPKA,
+input variants and pH-based placement at the selected positions. For example,
+`--mutate A:16:ASP --mutate A:15:GLH` leaves Asp16 deprotonated and protonates
+Glu15. In the GUI, enter `A:16:ASP, A:15:GLH` in **Mutations**. Other residues
+still use the selected prediction settings.
+
 Review these consequences before running:
 
 - Changing/removing a glycosylation-site anchor can remove its attached glycan tree.
