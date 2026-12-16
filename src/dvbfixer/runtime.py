@@ -36,6 +36,9 @@ def _severity(chunk: bytes) -> str | None:
     # Actual per-residue WARNING/ERROR lines are classified independently.
     if _REPORT_COUNT.fullmatch(upper.strip()):
         return None
+    # A handled exception (e.g. ValueError:) can appear inside a warning.
+    if upper.lstrip().startswith(b"WARNING:"):
+        return "WARNING"
     if b"ERROR:" in upper or b"ERROR " in upper:
         return "ERROR"
     if b"WARNING:" in upper or b"WARNING " in upper:

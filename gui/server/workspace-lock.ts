@@ -255,6 +255,15 @@ export function withWorkspaceManifestLock<T>(
   }
 }
 
+export function withWorkspaceDirectoryLock<T>(dataRoot: string, callback: () => T): T {
+  const lock = acquire(dataRoot, 'workspace directories', 'system-directories')
+  try {
+    return callback()
+  } finally {
+    release(lock.directory, lock.owner)
+  }
+}
+
 export function withGlobalMigrationLock<T>(dataRoot: string, callback: () => T): T {
   const lock = acquire(dataRoot, 'global migrations', 'system-migrations')
   try {

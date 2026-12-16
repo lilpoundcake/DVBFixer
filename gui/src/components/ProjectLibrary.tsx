@@ -34,12 +34,13 @@ import { structureMetaFromArtifact } from '../lib/workspace-metadata'
 import { apiFetch, downloadApiBlob, openApiBlob } from '../lib/api-client'
 import { useWorkspaceImportStore } from '../stores/workspaceImportStore'
 import { actionGroupSx, panelToolbarSx, workspaceRowColors, workspaceRunColors } from '../ui/layout'
-import { ArtifactFileIdentity } from './ArtifactFileIdentity'
+import { ArtifactFileIdentity, LibraryName } from './ArtifactFileIdentity'
 import { visibleWorkspaceArtifacts } from '../lib/artifact-presentation'
 import { selectWorkspaceContextRow, selectWorkspaceRows, workspaceRowArtifactIds, workspaceRunRows, workspaceRunRowBands } from '../lib/workspace-run-groups'
 
 export function ProjectLibrary({ mode = 'library' }: { mode?: 'library' | 'workspace' }) {
   const uploadRef = useRef<HTMLInputElement>(null)
+  const renameInput = useRef<HTMLInputElement>(null)
   const importFiles = useWorkspaceImportStore(state => state.importFiles)
   const importing = useWorkspaceImportStore(state => state.importing)
   const workspaces = useWorkspaceStore(state => state.workspaces)
@@ -195,6 +196,19 @@ export function ProjectLibrary({ mode = 'library' }: { mode?: 'library' | 'works
     } catch (reason: any) { setError(reason.message || String(reason)) }
   }
 
+  const revealContextItem = async (target: NonNullable<typeof contextMenu>) => {
+    setContextMenu(null)
+    const workspaceId = target.kind === 'workspace' ? target.id : active?.id
+    if (!workspaceId) return
+    try {
+      const response = await apiFetch(`/api/workspaces/${encodeURIComponent(workspaceId)}/reveal`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'X-DVBfixer-Reveal': '1' },
+        body: JSON.stringify(target.kind === 'artifact' ? { artifactId: target.id } : {}),
+      })
+      if (!response.ok) throw new Error((await response.json()).error || 'Could not open file manager')
+    } catch (reason) { setError(reason instanceof Error ? reason.message : String(reason)) }
+  }
+
   const downloadContextItem = async (target: NonNullable<typeof contextMenu>) => {
     let url: string
     let filename: string
@@ -322,7 +336,7 @@ export function ProjectLibrary({ mode = 'library' }: { mode?: 'library' | 'works
           <DragIndicatorIcon sx={{ fontSize: 16 }} />
         </Box>
         <FolderOpenIcon sx={{ fontSize: 16, mr: 1 }} />
-        <ListItemText primary={workspace.name} secondary={`${workspace.artifactCount} files`} />
+        <ListItemText primary={<LibraryName name={workspace.name} />} secondary={`${workspace.artifactCount} files`} />
       </ListItemButton>)}
     </List>}
     {mode === 'workspace' && active && <>
@@ -424,16 +438,25 @@ export function ProjectLibrary({ mode = 'library' }: { mode?: 'library' | 'works
         setRenameDraft(contextMenu.name)
         setContextMenu(null)
       }}>Rename</MenuItem>}
+      {contextMenu && contextMenu.kind !== 'run' && ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname) &&
+        <MenuItem onClick={() => revealContextItem(contextMenu)}>
+          {navigator.platform.startsWith('Mac') ? 'Show in Finder' :
+            navigator.platform.startsWith('Win') ? 'Show in File Explorer' : 'Show in File Manager'}
+        </MenuItem>}
       <MenuItem disabled={contextMenu?.kind === 'run' && !active?.artifacts.some(item => item.file === `${contextMenu.id}/diagnostics.tar.gz`)}
         onClick={() => contextMenu && downloadContextItem(contextMenu)}>
         {contextMenu?.kind === 'run' ? 'Download diagnostics' : `Download${contextMenu?.kind === 'workspace' ? ' archive' : ''}`}
       </MenuItem>
       <MenuItem onClick={() => contextMenu && removeContextItem(contextMenu)}>Move {contextMenu?.kind === 'workspace' ? 'workspace' : contextMenu && (contextMenu.kind === 'run' || selectedArtifacts.has(contextMenu.id)) && selectedArtifacts.size > 1 ? `${selectedArtifacts.size} selected files` : 'file'} to trash</MenuItem>
     </Menu>
-    <Dialog open={!!renameTarget} onClose={() => setRenameTarget(null)} fullWidth maxWidth="xs">
+    <Dialog open={!!renameTarget} onClose={() => setRenameTarget(null)} fullWidth maxWidth="xs"
+      slotProps={{ transition: { onEnter: () => {
+        // Let the closing menu release its focus trap before accepting keystrokes.
+        queueMicrotask(() => { renameInput.current?.focus(); renameInput.current?.select() })
+      } } }}>
       <DialogTitle>Rename {renameTarget?.kind}</DialogTitle>
       <DialogContent>
-        <TextField autoFocus fullWidth size="small" label="Name" value={renameDraft}
+        <TextField inputRef={renameInput} fullWidth size="small" label="Name" value={renameDraft}
           onChange={event => setRenameDraft(event.target.value)} sx={{ mt: 1 }}
           onKeyDown={event => {
             if (event.key !== 'Enter' || !renameTarget) return

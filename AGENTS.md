@@ -77,7 +77,8 @@ Omega. Keep user-facing installation details in
 that section instead of duplicating platform instructions elsewhere.
 
 The GUI Library is a workspace/project switcher. Project manifests and owned
-artifacts live below `gui/structures/projects/<id>/`; workflow API requests are
+artifacts live below `gui/structures/projects/<workspace-name>/`; resolve the stable
+manifest ID through `workspaceRoot`, never the folder basename. Workflow API requests are
 scoped by `workspaceId`. Homology supports multiple workflows per workspace,
 target parsing from workspace files, active-primary template capture, parsed
 chain selectors, Clustal-style continuous alignments, and synchronized

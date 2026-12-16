@@ -10,7 +10,7 @@ import { relocateDiffusionOutcomes } from './diffusion-outcomes'
 import { compactRun, copyNativeRun, outputFiles, RUN_ARCHIVE, RUN_SUMMARY, type RunStatus } from './run-storage'
 import { runDvbfixerArgs, type DvbfixerRunResult } from './dvbfixer-runner'
 import {
-  assertWorkspaceAccess, loadWorkspace, updateWorkspace, workspaceRoot, writeJsonAtomic,
+  assertWorkspaceAccess, loadWorkspace, updateWorkspace, workspaceIdAt, workspaceRoot, writeJsonAtomic,
 } from './workspace-api'
 import { errorStatus, readRequestBody } from './request-body'
 import { assertWorkspaceQuota } from './storage-quota'
@@ -563,7 +563,7 @@ function registerRun(
     : relativeFiles.find(file => file.endsWith('.pdb')) || relativeFiles[0]
   if (relativeFiles.length === 0) return ''
   const dataRoot = path.dirname(path.dirname(root))
-  const workspaceId = path.basename(root)
+  const workspaceId = workspaceIdAt(root)
   updateWorkspace(dataRoot, workspaceId, manifest => {
     authorizePublication()
     for (const relative of relativeFiles) {
@@ -646,7 +646,7 @@ async function modelProject(
   const resolvedInputs: ManagedJobProvenance['resolvedInputs'] = []
   const frozenTemplates = new Map<string, string>()
   if (managed) {
-    const manifest = loadWorkspace(path.dirname(path.dirname(root)), path.basename(root))
+    const manifest = loadWorkspace(path.dirname(path.dirname(root)), workspaceIdAt(root))
     const sources = [...new Set(project.templates.map(template => template.file))]
     const bytes = sources.reduce((sum, file) => sum + fs.statSync(resolveArtifact(root, file)).size, 0)
     assertWorkspaceQuota(root, bytes + Buffer.byteLength(JSON.stringify(project)))

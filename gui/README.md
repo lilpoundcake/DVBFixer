@@ -71,10 +71,17 @@ For the complete target-to-model workflow, selection controls, structural
 fitting behavior, template-plan schema, diagnostics, and limitations, see the
 [GUI Homology Workspace guide](../docs/gui-homology.md).
 
-Workspaces live below `structures/projects/<workspace-id>/` in a versioned
+Workspaces live below `structures/projects/<workspace-name>/` in a versioned
 `workspace.json` plus `files/`, `runs/`, and `homology/` directories. On first
 start, legacy top-level Library folders become workspaces and ungrouped files go
 to `Unsorted`; legacy files remain intact as a recovery source.
+
+Renaming a workspace also renames its folder. Existing ID-based folders are
+updated on startup. The ID in `workspace.json` stays stable. Duplicate folder
+names get a numeric suffix such as ` (2)`. Finish active calculations before
+renaming. In a local session, right-click a workspace or file and choose
+**Show in Finder** (macOS), **Show in File Explorer** (Windows) or
+**Show in File Manager** (Linux).
 
 Internal bookkeeping (`workspace.json`, run manifests, captured stdout/stderr,
 and temporary alignment/model inputs) stays on disk but is hidden from the

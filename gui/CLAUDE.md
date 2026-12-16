@@ -22,7 +22,7 @@ It loads PDB/mmCIF files and provides
 a dockable multi-panel workspace:
 
 The Library lists workspaces. `server/workspace-api.ts` owns versioned
-manifests below `structures/projects/<id>/`; `stores/workspaceStore.ts` is the
+manifests below `structures/projects/<workspace-name>/`; `stores/workspaceStore.ts` is the
 frontend source of truth for the active workspace. Imports and every workflow
 request must carry `workspaceId` and resolve paths inside that workspace. Do not
 reintroduce global `/structures/index.json` selectors in workflow panels.
@@ -648,6 +648,6 @@ scripts/
   fix-native-deps.mjs           # postinstall
   set-modeller-key.sh           # Writes Modeller license into config.py
 
-structures/projects/<id>/       # workspace.json plus files/, runs/, homology/, recoverable .trash/, and legacy migration recovery sources
+structures/projects/<workspace-name>/  # workspace.json (stable ID) plus files/, runs/, homology/, recoverable .trash/, and legacy migration recovery sources
 vite.config.ts                  # React + API plugins; workspace files are served only through the contained workspace file route
 ```

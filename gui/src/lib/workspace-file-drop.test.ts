@@ -42,6 +42,20 @@ describe('native workspace file drops', () => {
     expect(hover).not.toHaveBeenCalled()
   })
 
+  it('clears the overlay when the browser drops drag types before cancellation', () => {
+    const target = new EventTarget()
+    const hover = vi.fn()
+    const imported = vi.fn()
+    listenForWorkspaceFileDrops(target, hover, imported)
+    target.dispatchEvent(drag('dragenter'))
+    target.dispatchEvent(drag('dragleave', [], []))
+    expect(hover).toHaveBeenLastCalledWith(false)
+    target.dispatchEvent(drag('dragenter'))
+    target.dispatchEvent(drag('drop', [], []))
+    expect(hover).toHaveBeenLastCalledWith(false)
+    expect(imported).not.toHaveBeenCalled()
+  })
+
   it('keeps the overlay during nested enter/leave and resets on blur', () => {
     const target = new EventTarget()
     const hover = vi.fn()

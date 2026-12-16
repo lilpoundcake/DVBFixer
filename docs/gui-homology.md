@@ -106,7 +106,7 @@ files, active viewer A/B files, tool state, Homology projects, generated runs,
 and output artifacts. Its on-disk layout is:
 
 ```text
-gui/structures/projects/<workspace-id>/
+gui/structures/projects/<workspace-name>/
 ├── workspace.json
 ├── files/
 ├── homology/<homology-project-id>/

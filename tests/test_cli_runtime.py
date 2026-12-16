@@ -52,6 +52,14 @@ def test_cli_run_header_goes_to_stderr_and_log(tmp_path: Path) -> None:
     assert header in log.read_text()
 
 
+def test_fallback_warning_keeps_its_severity() -> None:
+    assert _severity(
+        b"  WARNING: whole-topology addHydrogens failed "
+        b"(ValueError: No template found for residue 458 (3YB)); falling back to protein-only."
+    ) == "WARNING"
+    assert _severity(b"ValueError: No template found for residue 458 (3YB)") == "ERROR"
+
+
 def test_warnings_are_emphasized_and_summarized(tmp_path: Path) -> None:
     script = (
         "from dvbfixer.runtime import tee_output; "

@@ -8,6 +8,26 @@ Backfilled from git history — commits before v0.3.0 are grouped by
 feature area rather than by strict release. Older entries are
 best-effort summaries; consult `git log` for exact provenance.
 
+## [0.10.11] — 2026-12-16
+
+### Added
+
+- Reveal a workspace or file in the local system file manager from its
+  context menu.
+
+### Changed
+
+- Workspace folders now follow Library names. Startup migrates existing
+  ID-based folders while preserving project IDs and relative file paths.
+- Rename dialogs select the current name for immediate replacement.
+
+### Fixed
+
+- Dropping external files on Mol* no longer leaves a blocking overlay.
+  Tooltips for truncated Library and Workspace names no longer intercept clicks.
+- Keep explicit CLI warnings at warning severity when they quote a handled
+  exception such as `ValueError`.
+
 ## [0.10.10] — 2026-12-16
 
 ### Fixed

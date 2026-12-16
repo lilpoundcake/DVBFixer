@@ -10,6 +10,7 @@ export function listenForWorkspaceFileDrops(
   const enter = (event: Event) => {
     if (!isFiles(event as DragEvent)) return
     event.preventDefault()
+    event.stopPropagation()
     depth++
     onHover(true)
   }
@@ -20,14 +21,14 @@ export function listenForWorkspaceFileDrops(
     drag.stopPropagation()
     if (drag.dataTransfer) drag.dataTransfer.dropEffect = 'copy'
   }
-  const leave = (event: Event) => {
-    if (!isFiles(event as DragEvent)) return
+  const leave = () => {
+    if (!depth) return
     depth = Math.max(0, depth - 1)
     if (!depth) onHover(false)
   }
   const drop = (event: Event) => {
     const drag = event as DragEvent
-    if (!isFiles(drag)) return
+    if (!isFiles(drag) && !depth) return
     drag.preventDefault()
     drag.stopPropagation()
     reset()

@@ -48,6 +48,8 @@ export function MolstarViewer({ slot = 'primary' }: MolstarViewerProps) { // @ds
         render: renderReact18,
         spec: {
           ...DefaultPluginUISpec(),
+          // WorkspaceFileDrop owns native drags, including drop and cancellation.
+          components: { disableDragOverlay: true },
           config: [
             [PluginConfig.VolumeStreaming.Enabled, false],
           ],

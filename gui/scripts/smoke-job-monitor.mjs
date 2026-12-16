@@ -147,9 +147,9 @@ try {
   await until(async () => (await api(`/api/v1/workspaces/${jobs[0].workspaceId}/jobs/${jobs[0].id}`)).status === 'cancelled', 'first job did not stop')
   assert.equal((await api(`/api/v1/workspaces/${jobs[1].workspaceId}/jobs/${jobs[1].id}`)).status, 'running')
   checks.push('browser Stop cancels one child without stopping the other')
-  fs.writeFileSync(path.join(dataRoot, 'projects', jobs[1].workspaceId, jobs[1].outputDir, 'finish'), 'done')
+  fs.writeFileSync(path.join(dataRoot, 'projects', secondWorkspace.name, jobs[1].outputDir, 'finish'), 'done')
   await until(async () => (await api(`/api/v1/workspaces/${jobs[1].workspaceId}/jobs/${jobs[1].id}`)).status === 'succeeded', 'second job did not complete')
-  fs.writeFileSync(path.join(dataRoot, 'projects', firstWorkspace.id, 'input.pdb'), 'END\n')
+  fs.writeFileSync(path.join(dataRoot, 'projects', firstWorkspace.name, 'input.pdb'), 'END\n')
   const mixed = await api(`/api/v1/workspaces/${firstWorkspace.id}/jobs`, 'POST', {
     command: 'model', inputFile: 'input.pdb', values: { '--backend': 'diffusion', '--diffusion-seed': '7, 19 101' },
   })
@@ -185,7 +185,7 @@ try {
   fs.writeFileSync(path.join(output, 'monitor-report.png'), Buffer.from(screenshot.data, 'base64'))
 
   // Real GUI submission/restoration, still with the explicitly synthetic CLI.
-  fs.writeFileSync(path.join(dataRoot, 'projects', secondWorkspace.id, 'template.pdb'), 'END\n')
+  fs.writeFileSync(path.join(dataRoot, 'projects', secondWorkspace.name, 'template.pdb'), 'END\n')
   const createdProject = await api('/api/homology/projects', 'POST', { workspaceId: secondWorkspace.id })
   const project = { ...createdProject, name: 'Persistent Homology smoke', targetFasta: '>H\nMA\n',
     templates: [{ id: 'template-1', file: 'template.pdb', chain: 'H', targetChain: 'H' }],
@@ -228,7 +228,7 @@ try {
   await cdp.call('Page.reload')
   await openHomology()
   await until(async () => (await text()).includes('Continues after closing or reloading this tab.'), 'second Homology did not restore after reload')
-  fs.writeFileSync(path.join(dataRoot, 'projects', secondWorkspace.id, completedHomology.outputDir, 'finish'), 'done')
+  fs.writeFileSync(path.join(dataRoot, 'projects', secondWorkspace.name, completedHomology.outputDir, 'finish'), 'done')
   await until(async () => (await api(`/api/v1/workspaces/${secondWorkspace.id}/jobs/${completedHomology.id}`)).status === 'succeeded', 'Homology completion failed')
   await until(async () => (await text()).includes('Model complete:'), 'Homology panel did not show completed output')
   checks.push('Homology reload/reconnect completes with frozen-template output and retained diagnostics')

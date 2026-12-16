@@ -1,3 +1,4 @@
+import { useRef, useState } from 'react'
 import Box from '@mui/material/Box'
 import Chip from '@mui/material/Chip'
 import Tooltip from '@mui/material/Tooltip'
@@ -26,21 +27,29 @@ const CATEGORIES = {
   other: { icon: InsertDriveFileIcon, color: 'text.secondary' },
 } satisfies Record<ArtifactCategory, { icon: typeof BiotechIcon; color: string }>
 
+export function LibraryName({ name, details }: { name: string; details?: string }) {
+  const label = useRef<HTMLSpanElement>(null)
+  const [open, setOpen] = useState(false)
+  return <Tooltip disableInteractive placement="right" enterDelay={500} enterNextDelay={500}
+    open={open} onClose={() => setOpen(false)}
+    onOpen={() => setOpen(!!label.current && label.current.scrollWidth > label.current.clientWidth)}
+    title={<Box sx={{ whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{details ? `${name}\n${details}` : name}</Box>}>
+    <Typography ref={label} component="span" variant="body2" noWrap
+      sx={{ display: 'block', flex: 1, minWidth: 0 }}>{name}</Typography>
+  </Tooltip>
+}
+
 /** Compact identity cell: category shape, user name, then a persistent format badge. */
 export function ArtifactFileIdentity({ artifact }: { artifact: WorkspaceArtifact }) {
   const presentation = artifactPresentation(artifact)
   const { icon: Icon, color } = CATEGORIES[presentation.category]
-  return <Tooltip title={<Box sx={{ whiteSpace: 'pre-line' }}>{presentation.tooltip}</Box>}>
-    <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 1, flex: 1, minWidth: 0 }}>
+  return <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 1, flex: 1, minWidth: 0 }}>
       <Box component="span" role="img" aria-label={presentation.label}
         sx={{ display: 'inline-flex', color, flexShrink: 0 }}>
         <Icon sx={{ fontSize: 18 }} />
       </Box>
-      <Typography component="span" variant="body2" noWrap sx={{ flex: 1, minWidth: 0 }}>
-        {artifact.name}
-      </Typography>
+      <LibraryName name={artifact.name} details={presentation.tooltip} />
       <Chip component="span" label={presentation.format} size="small" variant="outlined"
         sx={{ minWidth: 52, maxWidth: 88, flexShrink: 0, fontFamily: 'ui-monospace, monospace', fontWeight: 600, color: 'text.secondary' }} />
     </Box>
-  </Tooltip>
 }

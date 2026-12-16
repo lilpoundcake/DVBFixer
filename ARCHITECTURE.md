@@ -1280,7 +1280,7 @@ called out in each `__init__.py`.
 
 The GUI's Vite middleware uses `gui/server/workspace-api.ts` as the only
 runtime authority for workspace files and artifact metadata. Each workspace
-has a revisioned `structures/projects/<id>/workspace.json`; file reads go
+has a revisioned `structures/projects/<workspace-name>/workspace.json`; file reads go
 through a containment-checked `/api/workspaces/:id/files/...` route. The old
 global `/structures/index.json` scanner and `/api/library/{meta,star,folder,move}`
 routes have been removed. Legacy top-level and per-workspace indexes are read

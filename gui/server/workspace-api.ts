@@ -5,11 +5,15 @@ import path from 'node:path'
 import { Readable } from 'node:stream'
 import zlib from 'node:zlib'
 import { errorStatus, readRequestBody } from './request-body'
+import { localFileManagerRequest, revealInFileManager } from './file-manager'
 import type { ApiRouteHost } from './http-types'
 import {
   assertWorkspaceQuota, storageQuotaSettings, WorkspaceQuotaExceededError,
 } from './storage-quota'
-import { withGlobalMigrationLock, withWorkspaceManifestLock } from './workspace-lock'
+import {
+  acquireWorkspaceRunLock, withGlobalMigrationLock, withWorkspaceDirectoryLock,
+  withWorkspaceManifestLock, WorkspaceRunLockError,
+} from './workspace-lock'
 
 export interface WorkspaceArtifact {
   id: string
@@ -344,8 +348,107 @@ export function workspacesRoot(dataRoot: string): string {
   return root
 }
 
+// Directory names are for people. The manifest is the durable identity, including
+// after another server process moves a directory or a rename is interrupted.
+export function workspaceIdAt(root: string): string {
+  const file = path.join(root, 'workspace.json')
+  if (!fs.lstatSync(file).isFile()) throw new Error('invalid workspace manifest')
+  const { id } = JSON.parse(fs.readFileSync(file, 'utf8'))
+  if (typeof id !== 'string') throw new Error('missing workspace id')
+  return safeId(id)
+}
+
+const directoryCache = new Map<string, { root: string; ino: number; dev: number }>()
+
+function workspaceDirectories(dataRoot: string) {
+  const projects = workspacesRoot(dataRoot)
+  const directories = new Map<string, string>()
+  for (const entry of fs.readdirSync(projects, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue
+    const root = path.join(projects, entry.name)
+    if (!fs.existsSync(path.join(root, 'workspace.json'))) continue
+    const id = workspaceIdAt(root)
+    if (directories.has(id)) throw new Error(`duplicate workspace id: ${id}`)
+    directories.set(id, root)
+    const { ino, dev } = fs.lstatSync(root)
+    directoryCache.set(path.join(projects, id), { root, ino, dev })
+  }
+  return directories
+}
+
 export function workspaceRoot(dataRoot: string, id: string): string {
-  return path.join(workspacesRoot(dataRoot), safeId(id))
+  const legacy = path.join(workspacesRoot(dataRoot), safeId(id))
+  const cached = directoryCache.get(legacy)
+  if (cached) {
+    const stat = fs.lstatSync(cached.root, { throwIfNoEntry: false })
+    if (stat?.isDirectory() && stat.ino === cached.ino && stat.dev === cached.dev) return cached.root
+    directoryCache.delete(legacy)
+  }
+  const found = workspaceDirectories(dataRoot).get(id)
+  if (found) return found
+  // Never treat somebody else's display name as an ID.
+  if (fs.lstatSync(legacy, { throwIfNoEntry: false })?.isSymbolicLink() ||
+      fs.existsSync(path.join(legacy, 'workspace.json'))) throw new Error(`workspace not found: ${id}`)
+  return legacy
+}
+
+function folderName(name: string) {
+  const clean = name.normalize('NFC').replace(/[<>:"/\\|?*\p{Cc}]/gu, '_').trim().replace(/^\.+/, '')
+  let prefix = ''
+  for (const char of clean) {
+    if (Buffer.byteLength(prefix + char) > 230) break
+    prefix += char
+  }
+  const base = prefix.replace(/[. ]+$/, '') || 'Workspace'
+  return /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(base) ? `_${base}` : base
+}
+
+function withNamedDirectory<T>(
+  dataRoot: string, workspace: WorkspaceManifest, source: string, publish: (root: string) => T,
+): T {
+  const release = acquireWorkspaceRunLock(dataRoot, workspace.id)
+  try {
+    const releaseDiagnose = acquireWorkspaceRunLock(dataRoot, workspace.id, 'diagnose')
+    try {
+      return withWorkspaceDirectoryLock(dataRoot, () => {
+        const base = folderName(workspace.name)
+        const parent = path.dirname(source)
+        let destination = path.join(parent, base)
+        const original = fs.lstatSync(source)
+        for (let n = 2; ; n++) {
+          const taken = fs.lstatSync(destination, { throwIfNoEntry: false })
+          if (!taken || (taken.ino === original.ino && taken.dev === original.dev)) break
+          destination = path.join(parent, `${base} (${n})`)
+        }
+        if (source.normalize('NFC') === destination) return publish(source)
+        fs.renameSync(source, destination)
+        try {
+          return publish(destination)
+        } catch (error) {
+          fs.renameSync(destination, source)
+          throw error
+        }
+      })
+    } finally { releaseDiagnose() }
+  } finally { release() }
+}
+
+function migrateWorkspaceFolders(dataRoot: string, owner: string) {
+  for (const [id, root] of workspaceDirectories(dataRoot)) {
+    const workspace = loadWorkspace(dataRoot, id, owner)
+    const base = folderName(workspace.name)
+    const current = path.basename(root).normalize('NFC')
+    if (current === base || (current.startsWith(base) && /^ \(\d+\)$/.test(current.slice(base.length)))) continue
+    try {
+      withWorkspaceManifestLock(dataRoot, id, () => {
+        const latest = readWorkspace(dataRoot, id, owner).workspace
+        withNamedDirectory(dataRoot, latest, workspaceRoot(dataRoot, id), () => {})
+      })
+    } catch (error) {
+      if (!(error instanceof WorkspaceRunLockError)) throw error
+      // Another server is using absolute run paths. Retry at the next startup.
+    }
+  }
 }
 
 function manifestPath(dataRoot: string, id: string): string {
@@ -364,7 +467,10 @@ function completePendingWorkspaceDeletionUnlocked(dataRoot: string, id: string):
       safeId(record.trashName) !== record.trashName || !record.trashName.startsWith(`${safeId(id)}-`)) {
     throw new Error(`invalid workspace deletion marker: ${id}`)
   }
-  const source = workspaceRoot(dataRoot, id)
+  // An old tombstone must never claim another project's new display folder.
+  const source = workspaceDirectories(dataRoot).get(id) ?? path.join(workspacesRoot(dataRoot), id)
+  const manifest = path.join(source, 'workspace.json')
+  if (fs.existsSync(manifest) && workspaceIdAt(source) !== id) return true
   if (!fs.existsSync(source)) return true
   const trash = path.join(dataRoot, '_workspace_trash')
   const destination = path.join(trash, record.trashName)
@@ -488,6 +594,7 @@ function readWorkspace(
   const file = manifestPath(dataRoot, id)
   if (!fs.existsSync(file)) throw new Error(`workspace not found: ${id}`)
   const parsed = JSON.parse(fs.readFileSync(file, 'utf8')) as WorkspaceManifest
+  if (parsed.id !== id) throw new Error(`workspace not found: ${id}`)
   const wasLegacy = parsed.version === 1
   const workspace = manifestV2(parsed, legacyOwnerPrincipalId)
   workspace.revision = Number.isSafeInteger(workspace.revision) && workspace.revision >= 0
@@ -521,12 +628,9 @@ export function migrateWorkspaceOwnership(
   legacyOwnerPrincipalId: string,
   authenticationEnabled = false,
 ): void {
-  const root = workspacesRoot(dataRoot)
-  for (const entry of fs.readdirSync(root, { withFileTypes: true })) {
-    if (!entry.isDirectory()) continue
-    const file = manifestPath(dataRoot, entry.name)
-    if (!fs.existsSync(file)) continue
-    withWorkspaceManifestLock(dataRoot, entry.name, () => {
+  for (const id of workspaceDirectories(dataRoot).keys()) {
+    withWorkspaceManifestLock(dataRoot, id, () => {
+      const file = manifestPath(dataRoot, id)
       const parsed = JSON.parse(fs.readFileSync(file, 'utf8')) as WorkspaceManifest
       if (parsed.version === 1) {
         writeJsonAtomic(file, manifestV2(
@@ -639,9 +743,11 @@ export function saveWorkspace(
     const root = workspaceRoot(dataRoot, manifest.id)
     const file = manifestPath(dataRoot, manifest.id)
     let revision = 0
+    let move = !fs.existsSync(root)
     if (fs.existsSync(file)) {
       const current = readWorkspace(dataRoot, manifest.id, legacyOwnerPrincipalId).workspace
       assertWorkspaceRevision(current, secured.revision)
+      move = current.name !== secured.name
       revision = current.revision
     } else if (secured.revision !== 0) {
       throw new WorkspaceRevisionConflictError(0, secured.revision)
@@ -649,6 +755,8 @@ export function saveWorkspace(
     fs.mkdirSync(path.join(root, 'files'), { recursive: true })
     fs.mkdirSync(path.join(root, 'runs'), { recursive: true })
     fs.mkdirSync(path.join(root, 'homology'), { recursive: true })
+    if (move) return withNamedDirectory(dataRoot, secured, root, destination =>
+      publishWorkspaceUnlocked(destination, path.join(destination, 'workspace.json'), secured, revision))
     return publishWorkspaceUnlocked(root, file, secured, revision)
   })
 }
@@ -1124,9 +1232,9 @@ function ensureWorkspaceMetadataMigrationUnlocked(
     const basename = path.basename(String(entry.file))
     byBasename.set(basename, [...(byBasename.get(basename) || []), entry])
   }
-  for (const directory of fs.readdirSync(workspacesRoot(dataRoot), { withFileTypes: true }).filter(entry => entry.isDirectory())) {
+  for (const id of workspaceDirectories(dataRoot).keys()) {
     let workspace: WorkspaceManifest
-    try { workspace = loadWorkspace(dataRoot, directory.name, legacyOwnerPrincipalId) } catch { continue }
+    try { workspace = loadWorkspace(dataRoot, id, legacyOwnerPrincipalId) } catch { continue }
     let changed = false
     for (const artifact of workspace.artifacts) {
       const exact = entries.filter(entry => {
@@ -1173,15 +1281,15 @@ function ensureRetiredWorkspaceIndexMigrationUnlocked(
   ensureWorkspaceMetadataMigrationUnlocked(dataRoot, legacyOwnerPrincipalId, provisionalLocalOwner)
   const marker = path.join(workspacesRoot(dataRoot), '.artifact-index-migrated-v1')
   if (fs.existsSync(marker)) return
-  for (const directory of fs.readdirSync(workspacesRoot(dataRoot), { withFileTypes: true }).filter(entry => entry.isDirectory())) {
-    const index = path.join(workspaceRoot(dataRoot, directory.name), 'index.json')
+  for (const [id, root] of workspaceDirectories(dataRoot)) {
+    const index = path.join(root, 'index.json')
     if (!fs.existsSync(index)) continue
     let entries: Array<Record<string, any>> = []
     try {
       const parsed = JSON.parse(fs.readFileSync(index, 'utf8'))
       if (Array.isArray(parsed)) entries = parsed.filter(entry => entry && typeof entry.file === 'string' && entry.kind !== 'folder')
     } catch { continue }
-    const workspace = loadWorkspace(dataRoot, directory.name, legacyOwnerPrincipalId)
+    const workspace = loadWorkspace(dataRoot, id, legacyOwnerPrincipalId)
     let changed = false
     for (const entry of entries) {
       if (isProtectedArtifactPath(entry.file)) continue
@@ -1230,9 +1338,8 @@ function allWorkspaces(
   legacyOwnerPrincipalId: string,
   principalId = LOCAL_WORKSPACE_PRINCIPAL_ID,
 ): WorkspaceManifestV2[] {
-  const workspaces = fs.readdirSync(workspacesRoot(dataRoot), { withFileTypes: true })
-    .filter(entry => entry.isDirectory())
-    .flatMap(entry => { try { return [loadWorkspace(dataRoot, entry.name, legacyOwnerPrincipalId)] } catch { return [] } })
+  const workspaces = [...workspaceDirectories(dataRoot).keys()]
+    .flatMap(id => { try { return [loadWorkspace(dataRoot, id, legacyOwnerPrincipalId)] } catch { return [] } })
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || a.name.localeCompare(b.name))
   const order = readWorkspaceOrder(dataRoot, principalId)
   const positions = new Map(order.map((id, index) => [id, index]))
@@ -1287,6 +1394,7 @@ export function registerWorkspaceApi(
 ): void {
   reconcilePendingWorkspaceDeletions(dataRoot)
   ensureRetiredWorkspaceIndexMigration(dataRoot, legacyOwnerPrincipalId, provisionalLocalOwner)
+  migrateWorkspaceFolders(dataRoot, legacyOwnerPrincipalId)
   server.middlewares.use('/api/workspaces', async (req, res, next) => {
     try {
       const principalId = typeof principalSource === 'function' ? principalSource(req) : principalSource
@@ -1354,6 +1462,26 @@ export function registerWorkspaceApi(
         return sendJson(res, 200, workspaceView(
           saveWorkspace(dataRoot, applyWorkspaceAclPatch(current, principalId, patch)), principalId,
         ))
+      }
+      if (parts[1] === 'reveal' && parts.length === 2 && req.method === 'POST') {
+        if (!localFileManagerRequest(req)) return sendJson(res, 403, { error: 'Requires a local GUI session' })
+        const { artifactId } = JSON.parse((await readRequestBody(req, 4096)).toString('utf8'))
+        const workspace = loadWorkspace(dataRoot, id, legacyOwnerPrincipalId)
+        assertWorkspaceAccess(workspace, principalId)
+        let target = workspaceRoot(dataRoot, id)
+        if (artifactId !== undefined) {
+          const artifact = workspace.artifacts.find(item => item.id === artifactId && !item.hidden)
+          if (!artifact) return sendJson(res, 404, { error: 'Artifact not found' })
+          target = resolveWorkspaceFile(dataRoot, id, artifact.file)
+          if (!fs.statSync(target).isFile()) return sendJson(res, 404, { error: 'File not found' })
+        }
+        try {
+          await revealInFileManager(target, artifactId !== undefined)
+        } catch {
+          return sendJson(res, 500, { error: 'Could not open the system file manager' })
+        }
+        res.statusCode = 204
+        return res.end()
       }
       if (parts[1] === 'download' && req.method === 'GET') {
         const workspace = loadWorkspace(dataRoot, id, legacyOwnerPrincipalId)

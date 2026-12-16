@@ -4,6 +4,8 @@ import os from 'node:os'
 import path from 'node:path'
 import { Readable } from 'node:stream'
 import { compactRun } from './run-storage'
+import { acquireWorkspaceRunLock } from './workspace-lock'
+import * as fileManager from './file-manager'
 import {
   DEFAULT_MAX_UPLOAD_BYTES, DEFAULT_WORKSPACE_QUOTA_BYTES, initializeStorageQuota,
   workspaceLogicalBytes,
@@ -26,7 +28,7 @@ function temp(): string {
   return directory
 }
 
-async function apiRequest(root: string, method: string, url: string, body: unknown, principalId = 'local') {
+async function apiRequest(root: string, method: string, url: string, body: unknown, principalId = 'local', localOrigin = false) {
   let middleware: ((req: any, res: any, next: () => void) => Promise<void>) | undefined
   const server = { middlewares: { use: (_route: string, handler: typeof middleware) => { middleware = handler } } }
   registerWorkspaceApi(server as any, root, principalId)
@@ -36,6 +38,10 @@ async function apiRequest(root: string, method: string, url: string, body: unkno
   request.method = method
   request.url = url
   request.headers = { 'content-type': 'application/json' }
+  if (localOrigin) {
+    Object.assign(request, { socket: { remoteAddress: '127.0.0.1' } })
+    Object.assign(request.headers, { host: 'localhost:5173', origin: 'http://localhost:5173', 'x-dvbfixer-reveal': '1' })
+  }
   let responseBody = ''
   let finish: (() => void) | undefined
   const ended = new Promise<void>(resolve => { finish = resolve })
@@ -113,6 +119,63 @@ afterEach(() => {
 })
 
 describe('workspace storage', () => {
+  it('migrates ID folders and keeps files, stable IDs and distinct names through rename and restart', async () => {
+    const root = temp()
+    const project = createWorkspace(root, 'Untitled workspace')
+    const legacy = path.join(root, 'projects', project.id)
+    fs.renameSync(workspaceRoot(root, project.id), legacy)
+    fs.writeFileSync(path.join(legacy, 'files', 'input.pdb'), 'END\n')
+    const other = createWorkspace(root, 'Проект A')
+    const renamed = await apiRequest(root, 'PATCH', `/${project.id}/rename`, { name: 'Проект A' })
+    expect(renamed.status).toBe(200)
+    expect(renamed.body.id).toBe(project.id)
+    expect(fs.existsSync(legacy)).toBe(false)
+    registerWorkspaceApi({ middlewares: { use: () => {} } } as any, root)
+    expect(path.basename(workspaceRoot(root, other.id))).toBe('Проект A')
+    expect(path.basename(workspaceRoot(root, project.id))).toBe('Проект A (2)')
+    expect(fs.readFileSync(resolveWorkspaceFile(root, project.id, 'files/input.pdb'), 'utf8')).toBe('END\n')
+    const safe = saveWorkspace(root, { ...loadWorkspace(root, project.id), name: '../outside' })
+    expect(path.dirname(workspaceRoot(root, safe.id))).toBe(path.join(root, 'projects'))
+  })
+
+  it('protects both run lanes and rolls the directory back if publication fails', () => {
+    const root = temp()
+    const original = createWorkspace(root, 'Before')
+    const rename = () => saveWorkspace(root, { ...original, name: 'After' })
+    for (const lane of [undefined, 'diagnose'] as const) {
+      const release = acquireWorkspaceRunLock(root, original.id, lane)
+      try { expect(rename).toThrow(/already running/) } finally { release() }
+    }
+    initializeStorageQuota({ maxUploadBytes: 1, workspaceQuotaBytes: 1 })
+    expect(rename).toThrow(/workspace quota exceeded/)
+    expect(loadWorkspace(root, original.id).name).toBe('Before')
+    expect(path.basename(workspaceRoot(root, original.id))).toBe('Before')
+    expect(fs.existsSync(path.join(root, 'projects', 'After'))).toBe(false)
+  })
+
+  it('reveals only authorized local workspace artifacts by ID', async () => {
+    const reveal = vi.spyOn(fileManager, 'revealInFileManager').mockResolvedValue(undefined)
+    const root = temp()
+    const workspace = createWorkspace(root, 'Example')
+    const file = 'files/input.pdb'
+    const target = path.join(workspaceRoot(root, workspace.id), file)
+    fs.writeFileSync(target, 'END\n')
+    saveWorkspace(root, { ...workspace, artifacts: [
+      { id: 'source', name: 'Input', kind: 'structure', file },
+      { id: 'hidden', name: 'Hidden', kind: 'artifact', file, hidden: true },
+    ] })
+    const url = `/${workspace.id}/reveal`
+    const body = { artifactId: 'source' }
+    expect((await apiRequest(root, 'POST', url, body)).status).toBe(403)
+    expect((await apiRequest(root, 'POST', url, body, 'other', true)).status).toBe(404)
+    expect((await apiRequest(root, 'POST', url, { artifactId: 'hidden' }, 'local', true)).status).toBe(404)
+    expect(reveal).not.toHaveBeenCalled()
+    expect((await apiRequest(root, 'POST', url, body, 'local', true)).status).toBe(204)
+    expect(reveal).toHaveBeenCalledWith(fs.realpathSync(target), true)
+    expect((await apiRequest(root, 'POST', url, {}, 'local', true)).status).toBe(204)
+    expect(reveal).toHaveBeenCalledWith(path.dirname(path.dirname(target)), false)
+  })
+
   it('migrates top-level folders to projects and ungrouped files to Unsorted', () => {
     const root = temp()
     fs.mkdirSync(path.join(root, 'legacy'))
@@ -177,7 +240,7 @@ describe('workspace storage', () => {
     const root = temp()
     ensureWorkspaceMigration(root)
     const workspace = listWorkspaces(root)[0]
-    const project = path.join(root, 'projects', workspace.id)
+    const project = workspaceRoot(root, workspace.id)
     const before = workspaceLogicalBytes(project)
     initializeStorageQuota({ maxUploadBytes: 1024, workspaceQuotaBytes: before + 16 })
     expect(() => saveWorkspace(root, { ...workspace, toolState: { oversized: 'x'.repeat(1000) } }))
@@ -189,7 +252,7 @@ describe('workspace storage', () => {
     const root = temp()
     ensureWorkspaceMigration(root)
     const workspace = listWorkspaces(root)[0]
-    const project = path.join(root, 'projects', workspace.id)
+    const project = workspaceRoot(root, workspace.id)
     const originalRevision = workspace.revision
 
     const tooLarge = await importRequest(root, workspace.id, Buffer.from('12345'), {
@@ -216,7 +279,7 @@ describe('workspace storage', () => {
     const root = temp()
     ensureWorkspaceMigration(root)
     const workspace = listWorkspaces(root)[0]
-    const project = path.join(root, 'projects', workspace.id)
+    const project = workspaceRoot(root, workspace.id)
     const renameSync = fs.renameSync
     vi.spyOn(fs, 'renameSync').mockImplementation((oldPath, newPath) => {
       if (path.resolve(String(newPath)) === path.join(project, 'workspace.json')) {
@@ -557,7 +620,7 @@ describe('workspace storage', () => {
     const workspace = listWorkspaces(root)[0]
     const outside = path.join(root, 'outside.pdb')
     fs.writeFileSync(outside, 'END\n')
-    const link = path.join(root, 'projects', workspace.id, 'files', 'outside.pdb')
+    const link = path.join(workspaceRoot(root, workspace.id), 'files', 'outside.pdb')
     try { fs.symlinkSync(outside, link) } catch { return }
     expect(() => resolveWorkspaceFile(root, workspace.id, 'files/outside.pdb')).toThrow(/workspace artifact/)
   })
