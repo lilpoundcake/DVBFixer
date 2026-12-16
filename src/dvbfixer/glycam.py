@@ -38,7 +38,8 @@ PDB_TO_GLYCAM = {
     'XYS': ('X', 'B'),   # beta-D-xylopyranose
     'XYP': ('X', 'A'),   # alpha-D-xylopyranose
     'RIB': ('R', 'B'),   # beta-D-ribose
-    'GCU': ('Z', 'B'),   # beta-D-glucuronic acid
+    'GCU': ('Z', 'A'),   # alpha-D-glucuronic acid
+    'BDP': ('Z', 'B'),   # beta-D-glucuronic acid
     'IDS': ('U', 'A'),   # alpha-L-iduronic acid
     'RAM': ('h', 'A'),   # alpha-L-rhamnose
 }
@@ -170,7 +171,7 @@ _SUGAR_LETTER_TO_CHARMM = {
     'S': ('SIA', 'SIA'),   # Neu5Ac: only one PDB code (sialic always α)
     'X': ('XYP', 'XYS'),   # xylose: alpha → XYP, beta → XYS
     'R': ('RIB', 'RIB'),   # ribose (PDB has only one code)
-    'Z': ('GCU', 'GCU'),   # glucuronic acid
+    'Z': ('GCU', 'BDP'),   # glucuronic acid
     'U': ('IDS', 'IDS'),   # iduronic acid
     'h': ('RAM', 'RAM'),   # L-rhamnose
 }

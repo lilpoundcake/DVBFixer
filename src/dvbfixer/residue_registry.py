@@ -5,7 +5,7 @@ from __future__ import annotations
 PDB_SUGAR_RESNAMES = frozenset({
     "NAG", "NDG", "BGL", "BMA", "MAN", "FUC", "FUL", "GAL", "BGC",
     "GLC", "SIA", "NGA", "A2G", "AFU", "AMA", "BGA", "AGA", "XYS",
-    "XYP", "RIB", "RIP", "ARA", "GCU", "IDS", "RAM", "NAN",
+    "XYP", "RIB", "RIP", "ARA", "GCU", "BDP", "IDS", "RAM", "NAN",
 })
 
 CHARMM_SUGAR_RESNAMES = frozenset({

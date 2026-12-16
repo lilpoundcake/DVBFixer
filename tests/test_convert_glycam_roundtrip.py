@@ -13,6 +13,30 @@ from pathlib import Path
 import pytest
 
 
+def test_glucuronic_acid_anomers_roundtrip(tmp_path: Path) -> None:
+    from dvbfixer.glycam import convert_to_charmm, convert_to_glycam
+    from dvbfixer.residue_registry import PDB_SUGAR_RESNAMES
+
+    assert {"GCU", "BDP"} <= PDB_SUGAR_RESNAMES
+    source = tmp_path / "source.pdb"
+    glycam = tmp_path / "glycam.pdb"
+    restored = tmp_path / "restored.pdb"
+    source.write_text(
+        "HETATM    1  C1  GCU A   1       0.000   0.000   0.000  1.00  0.00           C\n"
+        "HETATM    2  O4  BDP A   2       1.430   0.000   0.000  1.00  0.00           O\n"
+        "CONECT    1    2\nEND\n"
+    )
+
+    def names(path: Path) -> list[str]:
+        return [line[17:20] for line in path.read_text().splitlines()
+                if line.startswith(("ATOM", "HETATM"))]
+
+    convert_to_glycam(source, glycam, add_roh=False)
+    assert names(glycam) == ["0ZA", "4ZB"]
+    convert_to_charmm(glycam, restored)
+    assert names(restored) == ["GCU", "BDP"]
+
+
 def _has_glycam_named_sugars(pdb_path: Path) -> bool:
     """True if the output has residues matching GLYCAM's 3-char pattern
     ``[digit-or-linkage-letter][sugar-letter][A|B]``. Cheap heuristic

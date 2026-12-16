@@ -8,6 +8,14 @@ Backfilled from git history — commits before v0.3.0 are grouped by
 feature area rather than by strict release. Older entries are
 best-effort summaries; consult `git log` for exact provenance.
 
+## [0.10.10] — 2026-12-16
+
+### Fixed
+
+- Preserve glucuronic acid anomers during GLYCAM conversion in both
+  directions: `GCU` maps to `*ZA` (alpha) and `BDP` to `*ZB` (beta).
+  The shared sugar registry now recognizes `BDP`.
+
 ## [0.10.9] — 2026-12-16
 
 ### Fixed
