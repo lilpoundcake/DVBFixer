@@ -353,8 +353,9 @@ def run_pull(topology, positions, free_indices, bond_pairs, ff_files, max_iter, 
     For bonds where one endpoint is HETATM, uses CustomExternalForce to pull
     the protein atom toward the fixed HETATM position.
     """
-    from openmm.app import ForceField
     from openmm.unit import nanometer as nm_unit
+
+    from dvbfixer.ffutils import load_forcefield
 
     # Strip non-protein residues
     stripped_top, stripped_pos, removed = strip_hetatm(topology, positions)
@@ -406,7 +407,7 @@ def run_pull(topology, positions, free_indices, bond_pairs, ff_files, max_iter, 
     if verbose:
         print("Loading force field...")
 
-    forcefield = ForceField(*ff_files)
+    forcefield = load_forcefield(*ff_files)
 
     if verbose:
         print("Creating system (vacuum, no cutoff)...")

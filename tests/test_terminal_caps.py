@@ -62,9 +62,10 @@ def test_missing_cap_chain_warns_and_continues(tmp_path: Path, capsys) -> None:
     "xmls",
     [
         ["amber19/protein.ff19SB.xml", "amber19/tip3p.xml"],
+        ["amber14-all.xml", "amber14/GLYCAM_06j-1.xml"],
         ["charmm36.xml", "charmm36/water.xml"],
     ],
-    ids=["amber", "charmm"],
+    ids=["amber", "amber-glycam", "charmm"],
 )
 def test_generated_caps_match_openmm_forcefields(tmp_path: Path, xmls: list[str]) -> None:
     from openmm.app import Modeller, PDBFile
@@ -79,6 +80,11 @@ def test_generated_caps_match_openmm_forcefields(tmp_path: Path, xmls: list[str]
     system = ff.createSystem(modeller.topology)
     assert system.getNumParticles() == len(list(modeller.topology.atoms()))
     assert [r.name for r in modeller.topology.residues()] == ["ACE", "ALA", "GLY", "NME"]
+    if "amber14/GLYCAM_06j-1.xml" in xmls:
+        assert ff.getMatchingTemplates(modeller.topology)[0].name == "ACE"
+        # The same connectivity with an explicit GLYCAM name must still use ACX.
+        next(modeller.topology.residues()).name = "ACX"
+        assert ff.getMatchingTemplates(modeller.topology)[0].name == "ACX"
 
 
 @pytest.mark.parametrize("ff", ["amber", "amber19sb", "charmm"])

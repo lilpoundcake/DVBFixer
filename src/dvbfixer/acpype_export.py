@@ -725,7 +725,9 @@ def export_gromacs(pdb_path, output_dir, basename=None, extra_ss=None,
 
     import parmed
     from acpype.topol import MolTopol
-    from openmm.app import ForceField, Modeller, NoCutoff, PDBFile
+    from openmm.app import Modeller, NoCutoff, PDBFile
+
+    from dvbfixer.ffutils import load_forcefield
 
     pdb_path = Path(pdb_path)
     output_dir = Path(output_dir)
@@ -813,8 +815,8 @@ def export_gromacs(pdb_path, output_dir, basename=None, extra_ss=None,
     # tip3pfb.xml included for ion templates (Ca2+, Mg2+, Zn2+, Na+, Cl-,
     # K+, ...). AMBER ships ion params inside the water-model XML, so
     # without it any structure containing ions fails template matching.
-    forcefield = ForceField('amber14-all.xml', 'amber14/GLYCAM_06j-1.xml',
-                             'amber14/tip3pfb.xml')
+    forcefield = load_forcefield('amber14-all.xml', 'amber14/GLYCAM_06j-1.xml',
+                                 'amber14/tip3pfb.xml')
     # Pass positions so sugar-sugar glycosidic bonds are detected by distance.
     # Without these bonds, GLYCAM templates for linkage-position sugars (e.g.
     # 6LB declares O6 must be externally bonded) fail to match and addHydrogens

@@ -8,6 +8,15 @@ Backfilled from git history — commits before v0.3.0 are grouped by
 feature area rather than by strict release. Older entries are
 best-effort summaries; consult `git log` for exact provenance.
 
+## [0.10.9] — 2026-12-16
+
+### Fixed
+
+- OpenMM now uses the AMBER `ACE` template for protein acetyl caps and the
+  GLYCAM `ACX` template for explicitly named `ACX` residues when both are
+  loaded. This resolves ambiguous matches during hydrogen addition and system
+  creation.
+
 ## [0.10.8] — 2026-11-30
 
 ### Fixed

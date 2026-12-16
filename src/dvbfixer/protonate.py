@@ -410,13 +410,14 @@ def _fix_lyn_hz_naming(top, saved, renames):
 
 def _add_hydrogens_to_output(input_path, output_path, args, renames):
     """Load original PDB, strip H, add H with correct protonation variants, write output."""
-    from openmm.app import ForceField, Modeller, PDBFile
+    from openmm.app import Modeller, PDBFile
 
     from dvbfixer.ffutils import (
         PROTEIN_RESIDUES,
         SOLVENT_IONS,
         detect_glycam_input,
         fix_atom_hetatm_records,
+        load_forcefield,
     )
 
     # Rename AMBER + CHARMM variant residues (LYN/HID/HIE/HIP/ASH/GLH/
@@ -507,7 +508,7 @@ def _add_hydrogens_to_output(input_path, output_path, args, renames):
             args.ff, modeller.topology, modeller.positions, verbose=args.verbose,
         )
     else:
-        forcefield = ForceField(*args.ff)
+        forcefield = load_forcefield(*args.ff)
 
     # Use PDBFixer to add any missing heavy atoms first
     import tempfile as _tempfile

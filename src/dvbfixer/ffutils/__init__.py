@@ -28,9 +28,7 @@ from dvbfixer.residue_registry import (
     is_glycam_sugar as _registry_is_glycam_sugar,
 )
 
-# NOTE: openmm.app.ForceField is imported lazily inside
-# `create_forcefield_with_openff` and `build_glycam_system` (the only two
-# functions that use it). Keeping the top-level import laziness means
+# NOTE: Keeping openmm.app.ForceField imports lazy means
 # `from dvbfixer.ffutils.variants import ...` and `... .dat import ...`
 # work in the CI fast lane without OpenMM installed.
 
@@ -591,6 +589,23 @@ def explain_template_error(
     return '\n'.join(lines)
 
 
+def load_forcefield(*xmls: str) -> Any:
+    """Resolve the AMBER/GLYCAM acetyl collision even on Modeller's copied topology."""
+    from openmm.app import ForceField
+
+    ff = ForceField(*xmls)
+    if "ACE" in ff._templates and "ACX" in ff._templates:
+        # Same connectivity, different parameters. OpenMM still checks the
+        # selected template against the actual atoms and external bonds.
+        def match_acetyl(field: Any, residue: Any, *_: Any) -> Any:
+            if residue.name in ("ACE", "ACX"):
+                return field._templates.get(residue.name)
+            return None
+
+        ff.registerTemplateMatcher(match_acetyl)
+    return ff
+
+
 def create_forcefield_with_openff(
     ff_xmls: list[str],
     topology: Any,
@@ -633,7 +648,7 @@ def create_forcefield_with_openff(
         if verbose:
             print("Loaded explicit CHARMM ACE/NME residue templates")
 
-    ff = ForceField(*effective_xmls)
+    ff = load_forcefield(*effective_xmls)
 
     # Suppress GLYCAM sugar/NA templates when PDB-named sugars are present.
     pdb_sugars = {r.name for r in topology.residues()

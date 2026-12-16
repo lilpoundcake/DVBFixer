@@ -465,7 +465,9 @@ def _relax_structure(path, output_path, stages, verbose=False):
     Stages define progressively reducing restraint strength.
     """
     from openmm import CustomExternalForce, LangevinMiddleIntegrator, unit
-    from openmm.app import ForceField, HBonds, Modeller, NoCutoff, PDBFile, Simulation
+    from openmm.app import HBonds, Modeller, NoCutoff, PDBFile, Simulation
+
+    from dvbfixer.ffutils import load_forcefield
 
     print("\nRelaxing structure with AMBER + GLYCAM...")
 
@@ -481,7 +483,7 @@ def _relax_structure(path, output_path, stages, verbose=False):
     # Clean up temp file
     temp_pdb.unlink(missing_ok=True)
 
-    forcefield = ForceField('amber14-all.xml', 'amber14/GLYCAM_06j-1.xml')
+    forcefield = load_forcefield('amber14-all.xml', 'amber14/GLYCAM_06j-1.xml')
 
     # Add missing bonds for GLYCAM residues
     # OpenMM PDBFile only infers bonds for standard residues. GLYCAM residues
