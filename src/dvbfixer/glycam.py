@@ -303,7 +303,34 @@ _PASSTHROUGH_EXCLUDED_RECORDS = (
 )
 
 
-def _extract_passthrough_header_lines(input_path):
+def _residue_key(atom):
+    return atom['chain'], atom['resseq'], atom['icode']
+
+
+def _rewrite_link(line, endpoints):
+    """Update both fixed-width LINK partners, preserving altLoc, symmetry and distance."""
+    for offset in (0, 30):
+        partner = line[offset:].rstrip('\r\n')
+        try:
+            key = (partner[21], int(partner[22:26]), partner[26:27] or ' ',
+                   partner[12:16].strip())
+        except (IndexError, ValueError):
+            continue
+        if key not in endpoints:
+            continue  # Unresolved partner: preserve the original annotation.
+        output = endpoints[key]
+        if output is None:
+            return None  # The conversion explicitly removed this atom (e.g. ROH).
+        if output[12:16].strip() != key[3]:
+            line = line[:offset+12] + output[12:16] + line[offset+16:]
+        line = line[:offset+17] + output[17:21] + line[offset+21:]
+        if (output[21], int(output[22:26]), output[26]) != key[:3]:
+            # Reducing-end O1 moved to its own ROH residue.
+            line = line[:offset+21] + output[21:27] + line[offset+27:]
+    return line
+
+
+def _extract_passthrough_header_lines(input_path, atoms, serial_map, out_lines):
     """Return every line of `input_path` that isn't ATOM/HETATM/CONECT/
     TER/END/MODEL/ENDMDL — SEQRES, HELIX, SHEET, CRYST1, HEADER, TITLE,
     LINK, SSBOND, REMARK, etc. — preserving original order.
@@ -314,16 +341,27 @@ def _extract_passthrough_header_lines(input_path):
     be dropped just because atoms got renamed/renumbered. CONECT is
     excluded here because both `convert_to_glycam`/`convert_to_charmm`
     already regenerate it correctly with remapped serials — passing
-    through the OLD one too would just duplicate/conflict. LINK is
-    passed through as-is even though its residue names could go stale
-    after a rename (e.g. NAG → a GLYCAM code) — CONECT (regenerated) is
-    the bond source every downstream OpenMM-based tool actually reads;
-    LINK is informational.
+    through the OLD one too would just duplicate/conflict. LINK uses
+    the same emitted atom identities as the coordinate records.
     """
     with open(input_path) as f:
         lines = f.readlines()
-    return [line for line in lines
-            if not line.startswith(_PASSTHROUGH_EXCLUDED_RECORDS)]
+    headers = [line for line in lines if not line.startswith(_PASSTHROUGH_EXCLUDED_RECORDS)]
+    if not any(line.startswith('LINK  ') for line in headers):
+        return headers
+    endpoints = {}
+    for atom in atoms:
+        # Both writers emit consecutive atom serials before TER and CONECT.
+        serial = serial_map.get(atom['serial'])
+        key = (*_residue_key(atom), atom['line'][12:16].strip())
+        endpoints[key] = out_lines[serial - 1] if serial is not None else None
+    result = []
+    for line in headers:
+        if line.startswith('LINK  '):
+            line = _rewrite_link(line, endpoints)
+        if line is not None:
+            result.append(line)
+    return result
 
 
 def convert_to_charmm(input_path, output_path, verbose=False):
@@ -341,17 +379,8 @@ def convert_to_charmm(input_path, output_path, verbose=False):
     """
     from dvbfixer.ffutils import is_glycam_sugar
 
-    atoms, _residues, _bond_graph, _links = _parse_pdb(input_path)
-
-    # Group atoms into residues, preserving order
-    residues = {}  # (chain, resseq, icode) → list of atom indices
-    res_order = []
-    for i, atom in enumerate(atoms):
-        key = (atom['chain'], atom['resseq'], atom['icode'])
-        if key not in residues:
-            residues[key] = []
-            res_order.append(key)
-        residues[key].append(i)
+    atoms, residues, _bond_graph, _links = _parse_pdb(input_path)
+    res_order = list(residues)
 
     # Classify each residue; collect rename decisions
     res_new_name = {}  # key → new resname (or None to skip residue)
@@ -465,7 +494,7 @@ def convert_to_charmm(input_path, output_path, verbose=False):
             out_lines.append(line_out)
     out_lines.append('END\n')
 
-    header_lines = _extract_passthrough_header_lines(input_path)
+    header_lines = _extract_passthrough_header_lines(input_path, atoms, old_to_new_serial, out_lines)
     with open(output_path, 'w') as f:
         f.writelines(header_lines + out_lines)
 
@@ -563,10 +592,10 @@ def _parse_pdb(path):
             except (ValueError, IndexError):
                 pass
 
-    # Build residue dict: (chain, resseq) -> list of atom indices
+    # Group atoms in encounter order, preserving insertion codes.
     residues = defaultdict(list)
     for i, atom in enumerate(atoms):
-        residues[(atom['chain'], atom['resseq'])].append(i)
+        residues[_residue_key(atom)].append(i)
 
     return atoms, residues, bond_graph, link_records
 
@@ -591,13 +620,13 @@ def _detect_glycosidic_bonds(atoms, residues, bond_graph):
         if src_serial not in serial_to_atom:
             continue
         src = serial_to_atom[src_serial]
-        src_reskey = (src['chain'], src['resseq'])
+        src_reskey = _residue_key(src)
 
         for dst_serial in neighbors:
             if dst_serial not in serial_to_atom:
                 continue
             dst = serial_to_atom[dst_serial]
-            dst_reskey = (dst['chain'], dst['resseq'])
+            dst_reskey = _residue_key(dst)
 
             if src_reskey == dst_reskey:
                 continue  # intra-residue
@@ -626,8 +655,8 @@ def _detect_glycosidic_bonds(atoms, residues, bond_graph):
                 anomeric, oxygen = dst, src
 
             if anomeric and oxygen:
-                child_reskey = (anomeric['chain'], anomeric['resseq'])
-                parent_reskey = (oxygen['chain'], oxygen['resseq'])
+                child_reskey = _residue_key(anomeric)
+                parent_reskey = _residue_key(oxygen)
                 # Extract linkage position from oxygen name (O4 -> 4)
                 o_name = oxygen['name']
                 try:
@@ -649,7 +678,7 @@ def _detect_glycosidic_bonds_by_distance(atoms, residues):
     oxygen_atoms = defaultdict(list)  # reskey -> list of O atoms
 
     for atom in atoms:
-        reskey = (atom['chain'], atom['resseq'])
+        reskey = _residue_key(atom)
         if _is_anomeric_carbon(atom):
             anomeric_atoms[reskey] = atom
         if atom['name'].startswith('O') and atom['resname'] in PDB_TO_GLYCAM:
@@ -679,7 +708,7 @@ def _detect_glycosidic_bonds_by_distance(atoms, residues):
         _, link_atom = PROTEIN_TO_GLYCAM[atom['resname']]
         if atom['name'] != link_atom:
             continue
-        prot_key = (atom['chain'], atom['resseq'])
+        prot_key = _residue_key(atom)
         for sugar_key, c_atom in anomeric_atoms.items():
             dx = atom['x'] - c_atom['x']
             dy = atom['y'] - c_atom['y']
@@ -820,7 +849,8 @@ def _format_atom_line(atom, new_resname, new_serial, new_resseq=None):
     )
 
 
-def convert_to_glycam(input_path, output_path, add_roh=True, verbose=False):
+def convert_to_glycam(input_path, output_path, add_roh=True, verbose=False, *,
+                      infer_protein_links=True):
     """Convert PDB glycan nomenclature to GLYCAM naming."""
     atoms, residues, bond_graph, link_records = _parse_pdb(input_path)
 
@@ -833,6 +863,10 @@ def convert_to_glycam(input_path, output_path, add_roh=True, verbose=False):
     # sites entirely — their sugar tree ended up floating, unbonded to
     # the protein, in the final output.
     dist_glyco, dist_links = _detect_glycosidic_bonds_by_distance(atoms, residues)
+    if not infer_protein_links:
+        # A docked sugar can clash with a potential donor without being attached.
+        # Keep explicit CONECT links and the internal sugar linkage assignments.
+        dist_links = []
     if bond_graph:
         conect_glyco, conect_links = _detect_glycosidic_bonds(
             atoms, residues, bond_graph)
@@ -937,21 +971,11 @@ def convert_to_glycam(input_path, output_path, add_roh=True, verbose=False):
     for atom in atoms:
         used_resseqs[atom['chain']].add(atom['resseq'])
 
-    # Determine residue order from input
-    reskey_order = []
-    seen_reskeys = set()
-    for atom in atoms:
-        rk = (atom['chain'], atom['resseq'])
-        if rk not in seen_reskeys:
-            seen_reskeys.add(rk)
-            reskey_order.append(rk)
-
     # Track old serial -> new serial for CONECT remapping
     serial_map = {}
 
-    for reskey in reskey_order:
+    for reskey, atom_indices in residues.items():
         roh_atoms = []
-        atom_indices = residues[reskey]
         first_atom = atoms[atom_indices[0]]
         pdb_resname = first_atom['resname']
 
@@ -1056,7 +1080,7 @@ def convert_to_glycam(input_path, output_path, add_roh=True, verbose=False):
 
     out_lines.append('END\n')
 
-    header_lines = _extract_passthrough_header_lines(input_path)
+    header_lines = _extract_passthrough_header_lines(input_path, atoms, serial_map, out_lines)
     with open(output_path, 'w') as f:
         f.writelines(header_lines + out_lines)
 
@@ -1142,6 +1166,7 @@ def main(argv=None):
         input_path, output_path,
         add_roh=not args.no_roh,
         verbose=args.verbose,
+        infer_protein_links=not args.no_infer_conect,
     )
 
     print(f"Converted {n_sugars} sugar residue(s)" +

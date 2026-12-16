@@ -26,6 +26,7 @@ from dvbfixer.ffutils.geometry import (
     drop_spurious_inter_aa_bonds as _drop_spurious_inter_aa_bonds,
 )
 from dvbfixer.ffutils.variants import AMBER_VARIANTS, scan_variant_names
+from dvbfixer.ffutils.water import WATER_NAMES, select_input_waters
 from dvbfixer.minimize.cli import BACKBONE_NAMES, parse_args
 from dvbfixer.minimize.refine import (
     _rigid_track_glycan_trees,
@@ -709,7 +710,8 @@ def minimize(topology, positions, new_atom_indices, args, amber_renames=None):
             try:
                 from dvbfixer.acpype_export import add_glycam_bonds
                 add_glycam_bonds(modeller.topology, forcefield, args.verbose,
-                                  positions=modeller.positions)
+                                  positions=modeller.positions,
+                                  infer_protein_links=not args.no_infer_conect)
             except Exception as e:
                 if args.verbose:
                     print(f"  add_glycam_bonds skipped: {e}")
@@ -1144,10 +1146,9 @@ def strip_solvent(topology, positions, preserve_water_keys=None):
     """Remove temporary solvent while optionally retaining input waters."""
     modeller = Modeller(topology, positions)
     preserve_water_keys = preserve_water_keys or set()
-    water_names = {'HOH', 'WAT', 'TIP3', 'TIP', 'SOL', 'T3P', 'T4P', 'T5P'}
     waters_to_delete = [
         residue for residue in modeller.topology.residues()
-        if residue.name.upper() in water_names
+        if residue.name.upper() in WATER_NAMES
         and _water_residue_key(residue) not in preserve_water_keys
     ]
     if waters_to_delete:
@@ -1239,7 +1240,8 @@ def main(argv=None):
         atexit.register(lambda p=_conv_out: p.unlink(missing_ok=True))
         try:
             convert_to_glycam(str(input_path), str(_conv_out),
-                              add_roh=True, verbose=args.verbose)
+                              add_roh=True, verbose=args.verbose,
+                              infer_protein_links=not args.no_infer_conect)
             print("  [ff] auto-converted PDB-standard sugar names → "
                   "GLYCAM canonical for amber+glycam FF matching.")
             input_path = Path(_conv_out)
@@ -1325,12 +1327,17 @@ def main(argv=None):
     finally:
         if _pdb_load_path != str(input_path):
             Path(_pdb_load_path).unlink(missing_ok=True)
-    topology = pdb.topology
-    positions = pdb.positions
-    water_names = {'HOH', 'WAT', 'TIP3', 'TIP', 'SOL', 'T3P', 'T4P', 'T5P'}
+    # Filter before resolving .dat indices and before addHydrogens can see
+    # a water that overlaps a docked ligand, including in --no-solvent mode.
+    input_model = Modeller(pdb.topology, pdb.positions)
+    try:
+        select_input_waters(input_model, args.keep_water)
+    except ValueError as exc:
+        sys.exit(f"Error: {exc}")
+    topology, positions = input_model.topology, input_model.positions
     args._preserved_water_keys = (
         {_water_residue_key(residue) for residue in topology.residues()
-         if residue.name.upper() in water_names}
+         if residue.name.upper() in WATER_NAMES}
         if getattr(args, "keep_water", False) else set()
     )
 

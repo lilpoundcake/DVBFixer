@@ -339,7 +339,8 @@ def prepare_for_openmm(pdb_path, temp_path, extra_ss=None, strip_glycam_h=True,
     return temp_path, amber_variants
 
 
-def add_glycam_bonds(topology, forcefield, verbose=False, positions=None):
+def add_glycam_bonds(topology, forcefield, verbose=False, positions=None, *,
+                     infer_protein_links=True):
     """Add intra-residue and inter-residue bonds for GLYCAM residues.
 
     OpenMM PDBFile only infers bonds for standard amino acids. GLYCAM residues
@@ -515,7 +516,7 @@ def add_glycam_bonds(topology, forcefield, verbose=False, positions=None):
         }
         added_glyco = 0
         for r in topology.residues():
-            donor_name = _glyco_donor_atoms.get(r.name)
+            donor_name = _glyco_donor_atoms.get(r.name) if infer_protein_links else None
             if donor_name is None:
                 continue
             donor = next((a for a in r.atoms() if a.name == donor_name), None)

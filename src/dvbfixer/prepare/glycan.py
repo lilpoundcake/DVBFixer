@@ -41,7 +41,7 @@ def find_glycosylated_atoms(input_path):
     return set(find_glycosylated_atoms_with_sugar(input_path).keys())
 
 
-def find_glycosylated_atoms_with_sugar(input_path):
+def find_glycosylated_atoms_with_sugar(input_path, *, infer_protein_links=True):
     """Find protein atoms bonded to sugars (CONECT records + distance
     fallback). Returns dict `{(chain_id, resid, atom_name): sugar_resname}`.
 
@@ -116,6 +116,9 @@ def find_glycosylated_atoms_with_sugar(input_path):
                 glycosylated[(s_info[0], s_info[2], s_info[3])] = d_sugar
             elif s_sugar and is_glycosylation_pair(d_info[1], d_info[3], s_info[1], s_info[3]):
                 glycosylated[(d_info[0], d_info[2], d_info[3])] = s_sugar
+
+    if not infer_protein_links:
+        return glycosylated
 
     # Pass 2: distance-based fallback. Iterate over protein anchor atoms
     # (ASN/SER/THR ND2/OG/OG1) and find nearby sugar anomeric carbons.

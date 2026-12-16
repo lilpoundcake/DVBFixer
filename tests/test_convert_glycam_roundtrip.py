@@ -13,6 +13,45 @@ from pathlib import Path
 import pytest
 
 
+def test_link_partners_follow_conversion_and_insertion_codes(tmp_path: Path) -> None:
+    from dvbfixer.glycam import convert_to_charmm, convert_to_glycam
+
+    source = tmp_path / "source.pdb"
+    converted = tmp_path / "converted.pdb"
+    restored = tmp_path / "restored.pdb"
+    link = "LINK        O3   NAG b   1                C1   BDP b   1A    1555   1555  1.40\n"
+    source.write_text(
+        link +
+        "HETATM   81  O3  NAG b   1       0.000   0.000   0.000  1.00  0.00           O\n"
+        "HETATM   92  C1  BDP b   1A      1.400   0.000   0.000  1.00  0.00           C\n"
+        "CONECT   81   92\nEND\n"
+    )
+    convert_to_glycam(source, converted)
+    assert converted.read_text().startswith(link.replace("NAG", "3YB").replace("BDP", "0ZB"))
+    convert_to_charmm(converted, restored)
+    assert restored.read_text().startswith(link)
+
+
+def test_link_follows_relocated_roh_and_is_removed_with_cap(tmp_path: Path) -> None:
+    from dvbfixer.glycam import convert_to_charmm, convert_to_glycam
+
+    source = tmp_path / "source.pdb"
+    converted = tmp_path / "converted.pdb"
+    restored = tmp_path / "restored.pdb"
+    source.write_text(
+        "LINK        O1   NAG B   1                C1   NAG B   1     1555   1555  1.40\n"
+        "HETATM    1  O1  NAG B   1       0.000   0.000   0.000  1.00  0.00           O\n"
+        "HETATM    2  C1  NAG B   1       1.400   0.000   0.000  1.00  0.00           C\n"
+        "END\n"
+    )
+    convert_to_glycam(source, converted)
+    assert converted.read_text().startswith(
+        "LINK        O1   ROH B   2                C1   0YB B   1     1555   1555  1.40\n"
+    )
+    convert_to_charmm(converted, restored)
+    assert "LINK  " not in restored.read_text()
+
+
 def test_glucuronic_acid_anomers_roundtrip(tmp_path: Path) -> None:
     from dvbfixer.glycam import convert_to_charmm, convert_to_glycam
     from dvbfixer.residue_registry import PDB_SUGAR_RESNAMES

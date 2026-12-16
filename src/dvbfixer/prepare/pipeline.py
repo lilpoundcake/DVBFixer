@@ -355,7 +355,7 @@ def _canonicalize_conect_records(input_path, verbose=False):
 def run_pdbfixer(input_path, ph, keep_water, keep_heterogens, verbose,
                  mutations=None, heterogen_h=True, removed_residues_meta=None,
                  ff_xmls=None, his_default='HIE', cys_ss_pka=99.99,
-                 use_propka=True, use_reduce=True):
+                 use_propka=True, use_reduce=True, infer_protein_links=True):
     """Run PDBFixer to add missing atoms/residues. Returns (fixer, new_atom_indices).
 
     PROPKA + MolProbity Reduce (see ``_run_propka_reduce_variants``) run
@@ -409,7 +409,9 @@ def run_pdbfixer(input_path, ph, keep_water, keep_heterogens, verbose,
     # bonded to — needed to decide whether to rename ASN→NLN (only for
     # GLYCAM-named sugars).
     try:
-        sugar_by_anchor = find_glycosylated_atoms_with_sugar(canon_path)
+        sugar_by_anchor = find_glycosylated_atoms_with_sugar(
+            canon_path, infer_protein_links=infer_protein_links,
+        )
         glycosylated_atoms = set(sugar_by_anchor.keys())
         if glycosylated_atoms and verbose:
             print(f"Detected {len(glycosylated_atoms)} glycosylated atom(s)")
@@ -673,6 +675,11 @@ def run_pdbfixer(input_path, ph, keep_water, keep_heterogens, verbose,
             fixer.positions = modeller.positions
         else:
             fixer.removeHeterogens(keepWater=keep_water)
+    if keep_heterogens or keep_water:
+        from dvbfixer.ffutils.water import select_input_waters
+        modeller = Modeller(fixer.topology, fixer.positions)
+        select_input_waters(modeller, keep_water)
+        fixer.topology, fixer.positions = modeller.topology, modeller.positions
 
     fixer.findMissingAtoms()
 
@@ -854,6 +861,7 @@ def run_pdbfixer(input_path, ph, keep_water, keep_heterogens, verbose,
             from dvbfixer.ffutils import build_glycam_system
             ff = build_glycam_system(
                 _ff_xmls, modeller.topology, modeller.positions, verbose=verbose,
+                infer_protein_links=infer_protein_links,
             )
             _saved = _rename_variants_to_parent(modeller.topology)
             try:
@@ -1188,7 +1196,8 @@ def main(argv=None):
         _conv_out = make_temp_path(suffix='.pdb', prefix='dvbfixer_glycam_')
         try:
             convert_to_glycam(str(input_path), str(_conv_out),
-                              add_roh=True, verbose=args.verbose)
+                              add_roh=True, verbose=args.verbose,
+                              infer_protein_links=not args.no_infer_conect)
             print("  [ff] auto-converted PDB-standard sugar names → "
                   "GLYCAM canonical for amber+glycam FF matching.")
             input_path = Path(_conv_out)
@@ -1291,6 +1300,7 @@ def main(argv=None):
         cys_ss_pka=getattr(args, 'cys_ss_pka', 99.99),
         use_propka=getattr(args, 'propka', True),
         use_reduce=getattr(args, 'protassign', True),
+        infer_protein_links=not args.no_infer_conect,
     )
 
     # Heavy cap atoms were inserted before PDBFixer, so run_pdbfixer's

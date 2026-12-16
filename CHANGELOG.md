@@ -8,6 +8,19 @@ Backfilled from git history — commits before v0.3.0 are grouped by
 feature area rather than by strict release. Older entries are
 best-effort summaries; consult `git log` for exact provenance.
 
+## [0.10.12] — 2026-12-16
+
+### Fixed
+
+- `convert` updates both partners of PDB `LINK` records in both conversion
+  directions, including insertion codes, atom renames and reducing-end caps.
+- `prepare` and `minimize` remove input waters before hydrogen placement
+  unless `--keep-water` is set. Severe overlaps with retained waters now
+  identify the conflicting atoms before OpenMM starts minimization.
+- `--no-infer-conect` prevents distance-based protein–sugar attachments during
+  conversion and GLYCAM setup while preserving explicit bonds and internal
+  sugar connectivity.
+
 ## [0.10.11] — 2026-12-16
 
 ### Added

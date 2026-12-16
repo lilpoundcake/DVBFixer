@@ -52,6 +52,31 @@ def test_consumers_ignore_bad_conect(tmp_path, explicit):
     assert _detect_glycosidic_bonds(atoms, residues, graph)[1] == []
 
 
+@pytest.mark.parametrize("explicit", [False, True])
+def test_no_infer_keeps_only_explicit_protein_sugar_links(tmp_path, explicit):
+    from dvbfixer.glycam import main
+    from dvbfixer.prepare.glycan import find_glycosylated_atoms_with_sugar
+
+    path = tmp_path / "input.pdb"
+    output = tmp_path / "converted.pdb"
+    path.write_text(
+        'ATOM      1  ND2 ASN B  96       0.000   0.000   0.000  1.00  1.00           N  \n'
+        'HETATM    2  C1  GAL A   4       1.691   0.000   0.000  1.00  1.00           C  \n'
+        + ('CONECT    1    2\n' if explicit else '')
+    )
+    main([str(path), '--no-infer-conect', '-o', str(output)])
+    assert output.read_text().splitlines()[0][17:20] == ('NLN' if explicit else 'ASN')
+    assert bool(find_glycosylated_atoms_with_sugar(output, infer_protein_links=False)) == explicit
+
+    app = pytest.importorskip('openmm.app')
+    from dvbfixer.acpype_export import add_glycam_bonds
+
+    pdb = app.PDBFile(str(output))
+    add_glycam_bonds(pdb.topology, app.ForceField(), positions=pdb.positions,
+                     infer_protein_links=False)
+    assert pdb.topology.getNumBonds() == int(explicit)
+
+
 def test_true_attachment_at_same_distance(tmp_path):
     from dvbfixer.glycam import _detect_glycosidic_bonds, _parse_pdb
     from dvbfixer.prepare.glycan import find_glycosylated_atoms_with_sugar

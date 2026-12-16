@@ -686,6 +686,7 @@ def build_glycam_system(
     extra_generators: Iterable[Any] | None = None,
     load_hydrogen_definitions: bool = True,
     add_bonds: bool = True,
+    infer_protein_links: bool = True,
     verbose: bool = False,
 ) -> Any:
     """Package the three-step GLYCAM setup ritual as one call.
@@ -748,7 +749,8 @@ def build_glycam_system(
             # build_glycam_system with add_bonds=False.
             from dvbfixer.acpype_export import add_glycam_bonds
 
-            add_glycam_bonds(topology, ff, verbose, positions=positions)
+            add_glycam_bonds(topology, ff, verbose, positions=positions,
+                             infer_protein_links=infer_protein_links)
         except Exception as exc:  # noqa: BLE001 — matches legacy defensive behaviour
             if verbose:
                 print(f"  add_glycam_bonds skipped: {exc}")
