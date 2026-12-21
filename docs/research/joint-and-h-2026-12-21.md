@@ -75,6 +75,25 @@ with losing 1A32 to a new HG2–H contact between residues 5 and 6.
 1ALB and 1MOL failed local clashes. Different H runs limit attribution of
 acceptance changes to heavy selection. See `tmp/joint-dec21/`.
 
+The independent critic reproduced [all 16 seeds](joint-seeds-2026-12-21.csv),
+[the original indices](joint-replay-2026-12-21.csv), staged files, 32 saved
+output hashes and complete heavy bond graphs. A frozen crystal → support →
+shared order admitted 7/8 (five crystal, two shared; median 2.212 Å).
+1LVE alone failed: a water-H clash for crystal and symmetry clashes in both
+alternatives. Joint recovered 1LVE. On four mutual passes joint improved
+two and tied two. This fallback uses multiple saved preparations, while joint
+had one attempt. Combining both retrospectively would cover all eight;
+this is not an independently tested selection rule.
+
+[Per-site RMSD](joint-sites-2026-12-21.csv) distinguishes 1TIG's only
+passing pair within 1 Å from two individual hits. The frozen fallback had
+0.947 Å pooled but 1.055/0.824 Å per site. Joint and standalone support
+both reached 0.905/0.824 Å (pooled 0.865). Both primary seed attempts on
+1TIG refused invalid water occupancy and used the joint-template fallback.
+The 1BFG and 1LVE masks retained REMARK 500 angle annotations about hidden
+atoms; the ranking code did not use them. Exclude such annotations from
+future proposal inputs while retaining the original deposit for audit.
+
 ## Hydrogen reproducibility
 
 `python -m scripts.probe_h_repeat_dec21 launch tmp/h-repeat-dec21` and
