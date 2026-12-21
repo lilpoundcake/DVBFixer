@@ -1,0 +1,9 @@
+case,before,before_issue,after,repeat,identical,moved,refusal,before_sha,after_sha
+double-1A32-after-CB-A5-A6,False,"[(('A', '5', '', 'HG2'), ('A', '6', '', 'H'))]",True,True,True,3,,9c3601083f02df2db1185f5894241f784059282866f81f401c036aedbc5b8e70,1f0422911c0720eb45723e896a83beee3b8317a93734a7f5bc3fe577cc1516ac
+double-1ALB-after-CB-A20-A30,False,severe-clash,False,False,True,2,verify;severe-clash;unresolved H clearance,b7ea164e49b21525ace766de45d992871855b7c7d867f1cf92fa6a2d76d460f7,a00aa7405b5fe0bb1ce6334c8062adfa3e85415197373d0ea515e2413362e2af
+double-1BFG-after-CB-A21-A22,True,,True,True,True,0,,c8b436603fab18684be924760814b039d788c119b23896467b96e4839f8ecf17,c8b436603fab18684be924760814b039d788c119b23896467b96e4839f8ecf17
+double-1LPE-after-CB-A24-A27,True,,True,True,True,0,,98c5e67b5ee66b5b766454446f22cb56a57d13ac947b63d97bed807aad0f84bb,98c5e67b5ee66b5b766454446f22cb56a57d13ac947b63d97bed807aad0f84bb
+double-1LVE-after-CB-A17-A18,True,,True,True,True,0,,f7da59376b14d93535bf1914cbdb32480e87ae84923e8769baf1e1aae3a9a582,f7da59376b14d93535bf1914cbdb32480e87ae84923e8769baf1e1aae3a9a582
+double-1MOL-after-CB-A13-A17,False,severe-clash,True,True,True,5,,7930c400490c1f848ca79eef59be77a8bda6584359d997cbf42f6bc6f5eaa0c0,d022a39de522e7592851eaa01c8e162011463d98031c926b8dec35e1157cc7ec
+double-1RCB-after-CB-A8-A9,True,,True,True,True,0,,31bfd42f06eefd4090b534e61bec624e1508cc252c282a1a8888bb8e528a6ecb,31bfd42f06eefd4090b534e61bec624e1508cc252c282a1a8888bb8e528a6ecb
+double-1TIG-after-CB-A86-A87,True,,True,True,True,0,,44f073139b325b9d215711b1222b3ea266cd7db1b302b3bb6f80f0632cd56083,44f073139b325b9d215711b1222b3ea266cd7db1b302b3bb6f80f0632cd56083

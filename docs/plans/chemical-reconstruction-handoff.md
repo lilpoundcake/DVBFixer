@@ -1,5 +1,15 @@
 # Chemical reconstruction — active development handoff
 
+**2026-12-21 [ARG ranking and H pilots](../research/arg-pilot-2026-12-21.md).**
+Radial contacts gave 3/18 hits and soft sterics 2/18 after broad checks.
+Across 64 distinct preparations no ≤1 Å hit passed both the additional
+H geometry screen and nuclear Probe locally. Analytical H improved site
+geometry but increased severe pairs. Five starts had out-of-plane ARG CD;
+test the complete CD/NE/CZ/NH1/NH2 frame before ranking. Joint H search
+recovered two double masks (7/8 broad). Automatic OpenCL varied on A114;
+CPU and Reference each repeated, all nine failed the extra H screen.
+Research only; retain all earlier failures and production/license gates.
+
 **2026-12-21 [joint selection and H repeats](../research/joint-and-h-2026-12-21.md).**
 On 38 mutual strict transfer passes the selector's mean RMSD gain over shared
 was just 0.013 Å (11 wins, nine ties, 18 losses); it gained six admissions.
