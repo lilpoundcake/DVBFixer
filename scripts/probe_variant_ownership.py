@@ -9,7 +9,7 @@ from dvbfixer.ffutils.variants import VARIANT_TO_PARENT
 from scripts.probe_grid_strict import DatRecord, inventory, ownership, sha
 
 
-def declared_names(data, record):
+def with_declared_names(data, record):
     atoms = inventory(data)
     revised = deepcopy(record)
     count = 0
@@ -23,6 +23,11 @@ def declared_names(data, record):
         ):
             entry["resname"] = actual
             count += 1
+    return count, revised
+
+
+def declared_names(data, record):
+    count, revised = with_declared_names(data, record)
     return count, ownership(data, revised)
 
 

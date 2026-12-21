@@ -1,0 +1,7 @@
+case,arm,n,best,hits
+long-1A1X-after-CB-A23,full,729,0.7474324941647449,2
+long-1A1X-after-CB-A23,clear,75,0.9194356058655406,1
+long-1A1X-after-CB-A23,fixed,75,0.9194356058655406,1
+long-2RHE-after-CB-A17,full,729,1.0748832494740996,0
+long-2RHE-after-CB-A17,clear,35,1.0748832494740996,0
+long-2RHE-after-CB-A17,fixed,37,1.1562992692205594,0

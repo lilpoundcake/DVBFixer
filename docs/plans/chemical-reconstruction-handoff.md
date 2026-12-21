@@ -1,5 +1,18 @@
 # Chemical reconstruction — active development handoff
 
+**2026-12-21 [Conjugated-group trials](../research/conjugated-trials-2026-12-21.md).**
+The local heavy plane CZ/NE/NH1/NH2 leaves ARG CD unconstrained during
+regularization. A private five-atom plane in the builder kept all 18
+CD offsets below 0.002 Å, still 11 broad passes. Test partial masks
+with observed terminal atoms separately. Correcting the grid before
+selection raised availability to 13/18 but retained three chosen hits;
+none passed site H and local Probe together. HG2/HG3 contacts with the
+terminal group account for much of the analytical H regression. Test local
+torsion adjustment with explicit internal contacts. GLN/ASN terminal NH2
+placement repeated on 34 saved sites with remaining clashes. Of 12 new
+deposits two qualified, one sequence-related to development. Keep the
+private research scripts separate from public prepare.
+
 **2026-12-21 [ARG ranking and H pilots](../research/arg-pilot-2026-12-21.md).**
 Radial contacts gave 3/18 hits and soft sterics 2/18 after broad checks.
 Across 64 distinct preparations no ≤1 Å hit passed both the additional

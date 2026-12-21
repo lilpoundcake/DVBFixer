@@ -11,6 +11,7 @@ from scripts.pilot_arg_h import NAMES, rewrite
 from scripts.pilot_arg_probe import audit as probe_audit
 from scripts.probe_grid_strict import hydrogen_bonds, image_gap, inventory, ownership, sha
 from scripts.probe_h_ranked_rotamers import baseline_readback
+from scripts.probe_variant_ownership import with_declared_names
 
 
 def repair(raw, record, site):
@@ -52,7 +53,10 @@ def main(root, probe):
                     or sha(source) != r["source_sha"]
                 ):
                     raise ValueError("changed input")
-                result = repair(raw, DatRecord.load(dat), site)
+                record = DatRecord.load(dat)
+                if r["method"] == "legacy":
+                    _, record = with_declared_names(raw, record)
+                result = repair(raw, record, site)
                 out = dest / digest / "prepared.pdb"
                 out.parent.mkdir()
                 out.write_bytes(result)
@@ -77,7 +81,9 @@ def main(root, probe):
                 )
             rows.append(dict(r, **cache[digest]))
     with (dest / "paired.csv").open("x") as stream:
-        w = csv.DictWriter(stream, fieldnames=rows[0], lineterminator="\n")
+        w = csv.DictWriter(
+            stream, fieldnames=dict.fromkeys(k for r in rows for k in r), lineterminator="\n"
+        )
         w.writeheader()
         w.writerows(rows)
 

@@ -105,7 +105,9 @@ def main(root, probe, tables):
                     cache[digest] = audit(probe, path, target, out / digest)
                 results.append(dict(row, **cache[digest]))
     with (out / "contacts.csv").open("x") as stream:
-        w = csv.DictWriter(stream, fieldnames=results[0], lineterminator="\n")
+        w = csv.DictWriter(
+            stream, fieldnames=dict.fromkeys(k for r in results for k in r), lineterminator="\n"
+        )
         w.writeheader()
         w.writerows(results)
 
