@@ -1,5 +1,13 @@
 # Chemical reconstruction — active development handoff
 
+**2026-12-21 [joint selection and H repeats](../research/joint-and-h-2026-12-21.md).**
+On 38 mutual strict transfer passes the selector's mean RMSD gain over shared
+was just 0.013 Å (11 wins, nine ties, 18 losses); it gained six admissions.
+Legacy `.dat` parent names require exact variant-aware interpretation. Joint
+selection and independent crystal each passed 5/8 double masks. Fixed seeds
+reduced H variation but failed to eliminate it. ARG had ≤1 Å candidates
+after image checks on 12/18 sites and zero top-ranked hits. Private only.
+
 **2026-12-21 [transfer and independent review](../research/reconstruction-followup-2026-12-21.md).**
 Strict replay retained 44/49 masks from 10/33 admitted deposits, nine hits
 within 1 Å. On those 44, median 1.922 Å vs legacy 2.800 and shared 2.289,
