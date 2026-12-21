@@ -1,0 +1,12 @@
+pdb,deposit_sha,status,parent_sha,completed_background,failure_stage,reason
+1A32,ec50eee889ccce6461fce3ae0dfc7c281c81d406ee3794bdaf19219b3c5f1363,accepted,7683096e9dd3ff5c44f0a991ce4e3177049f7d6b71b33e750709921b1560bbe6,"{""('A', '86', '')"": ['OXT']}",,
+1ALB,105418fcd7243d57329fb1819a38207e5b8ac663ad9571c571e8137401982f74,accepted,21ec37ea35748517ca3199c8a0123cc20bdab08124160d303cdf9c909056ed81,{},,
+1AVU,1e173e5ae5616dcec26e9902dde1aece9b6387e581a15b66f97cf51ce63694a1,refused,,,seed/current,ERROR: chemical-reconstruction: not all damaged residues have a supported declared state; see sites
+1BFG,0ad8c257b03d380ae2d4180e4b2e66eae98100f90ca5516bf6bb72a72e3178a3,accepted,1a4d1e51d430ea89aea01c18b5cd3996629c4ebb180b6e8a5e0d43a785196c13,"{""('A', '144', '')"": ['OXT']}",,
+1LPE,89cf97e51b31665f96cbbb5204e7eb1bb85058310e613fa75a0151c599b50407,accepted,05847ffbe7860f00cdd177cda84bb5da1acbedb40152004dc8a9bb820d6ef7c9,"{""('A', '166', '')"": ['OXT']}",,
+1LVE,be2aed5c793a73b61a9c6cf9a118e63325d2a70fa7094e8244f3cb26937898af,accepted,d2001c51abefcd2de7cd609386e678f1def27249bfe5e6f35488c4ab5df197cc,"{""('A', '108', '')"": ['OXT']}",,
+1MOL,945f642763fd01bb0221af2f7fdf91da603d5672d2f0fdd58cbf053b8984ae0a,accepted,8ed02da6b006f27a900833509fd5d3ed3d68370346ee9d731530612ed2f867e7,{},,
+1RCB,0997085a699b9cb19cbad7c874519f6e69720beb4f38991af92aff5dd0ca2e3f,accepted,89b251dd6ac1885bd3a64e71b7abe47287bbbd434d05b7a7e3c078c947449c2b,{},,
+1TFE,e1aac69e9ec1bf512d5b3768d0f76a2931beb5cace24fd4da16df6a2f5cf0b2f,refused,,,seed/current,ERROR: chemical-reconstruction: explicit-altloc-selection-required
+1THX,297f7ed15460824c4f500ddc94f3c67da0af379d7b2f4b5d1f459911104337c3,refused,,,seed/current,ERROR: chemical-reconstruction: explicit-altloc-selection-required
+1TIG,c69386a96799e9a1566aa3798dbc561fb81b57596aafe19b3cd25366e7b2c16a,accepted,a08436b82a264ca439dcf6785d7f419267acf7f6e10270c58552558a66ed3acc,"{""('A', '170', '')"": ['OXT']}",,

@@ -1,5 +1,13 @@
 # Chemical reconstruction — active development handoff
 
+**2026-12-21 [grid ranking follow-up](../research/grid-ranking-2026-12-21.md).**
+On 40 after-CB masks from eight new X-ray parents, crystal-image filtering
+plus neighborhood support and reference-free fallback passed 40/40 local
+checks, 10 within 1 Å, median 1.551 Å vs shared 2.404 and legacy 2.661.
+Probe found 53 local severe pairs vs 103 and 157. Only five mutual legacy
+passes; no sub-Å ARG hits. Keep GLH admission limitations, the 1SRL NMR
+exclusion, individual regressions and full uncertainty visible. Private only.
+
 **2026-12-21, private [paired experiments](../research/reconstruction-paired-2026-12-21.md).**
 Three of twelve deposits qualified. On 13 new after-CB masks shared-heavy
 passed 13 local audits vs legacy 2, yet was closer on just 5. Expanded

@@ -1,4 +1,5 @@
 import pytest
+from scripts.compare_grid_readback import compare
 from scripts.summarize_long_pairs import paired, summarize
 
 
@@ -53,3 +54,15 @@ def test_reject_incomparable_or_duplicate_masks():
     for invalid in ([a], [a, b, b], [a, dict(b, mask="CE")], [a, dict(b, source_sha="q")]):
         with pytest.raises(ValueError):
             list(paired(invalid))
+
+
+def test_extra_readback_compares_to_both_arms_without_dropping_missing_selection():
+    a, b = rows()
+    extra = dict(a, method="trial", published="False", sym_rmsd="")
+    outputs = list(compare([a, b], [extra]))
+    assert [r["against"] for r in outputs] == ["shared-heavy", "legacy"]
+    assert all(r["lost_pass"] == ["test"] for r in outputs)
+    with pytest.raises(ValueError, match="different parent"):
+        list(compare([a, b], [dict(a, method="trial", parent_sha="other")]))
+    with pytest.raises(ValueError, match="repeated selection"):
+        list(compare([a, b], [extra, extra]))
