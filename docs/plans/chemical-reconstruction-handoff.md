@@ -1,5 +1,14 @@
 # Chemical reconstruction — active development handoff
 
+**2026-12-21, private [paired experiments](../research/reconstruction-paired-2026-12-21.md).**
+Three of twelve deposits qualified. On 13 new after-CB masks shared-heavy
+passed 13 local audits vs legacy 2, yet was closer on just 5. Expanded
+heavy-only search reached ≤1 Å on 12/13; packing selected 0/13. On earlier
+panels, Probe found fewer local severe pairs in aggregate, no global gain.
+Geometry-only replay recovered three known local failures, with large residual
+ARG61 error. Full-pool head clustering worsened the selected ARG19 RMSD.
+No selector promotion or replacement qualification.
+
 **1SRL ARG19 equal-budget diversity check (0.10.2, private).** Both lists
 had nine slots including the unrotated pose. The alternative kept the vacuum
 minimum and scanned in vacuum-energy order, accepting candidates separated from

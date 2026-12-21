@@ -1,0 +1,13 @@
+pdb,deposit_sha,status,parent_sha,failure_stage,reason
+1A2P,f666c1dc491d6994a859f647953c7c8bc9546fdaa4a9be6dfb520955ffbbf903,refused,,seed/current,ERROR: chemical-reconstruction: explicit-altloc-selection-required
+1B0U,d9cb48eebcc8351414fcd7cc8fb0d2fc8f23f870838a39f44d6a88a251f6bfe5,refused,,seed/current,ERROR: chemical-reconstruction: joint reconstruction requires two identifiable peptide flanks
+1CDY,231829c14e23526428eb617f6bba508e7965886f6ebac89cfbc58557b80dd856,refused,,current,"ERROR: chemical-reconstruction: composed generated sites clashing: ExactAtomRef(component=ComponentInstanceRef(model=1, chain_id='A', sequence_number='70', insertion_code='', alternate_location='', occurrence=1), name='HG12') and ExactAtomRef(component=ComponentInstanceRef(model=1, chain_id='A', sequence_number='377', insertion_code='', alternate_location='', occurrence=1), name='H2') at 0.513 Å"
+1CYO,939306b37818a7c37c44b29542f7f65264e18eb9b78f135affef5600c66a4c6c,refused,,seed/current,ERROR: chemical-reconstruction: explicit-altloc-selection-required
+1FAS,b9d33689e257dd5845e2514f14887ea117ed5b8a0b0d8b311c17d7116bd219b6,refused,,seed/current,ERROR: chemical-reconstruction: explicit-altloc-selection-required
+1HYP,637699ebeca5398f3ef9ac6ff97d25cf24c2ca43d89e3f1a44ce6ebc6ef6bc9c,refused,,shared-heavy,ERROR: select a single full-occupancy conformer before shared heavy repair
+1MJC,f945636068adbd1006fc1a1b0c7131e0fb8f8113f90401e28be45b3896ec9aa1,accepted,0c08ae57cf4d6fe2de8e4ca9c4af1f38201757d6d20a13177c4c5064f09e0ffe,,
+1PTX,f10daa2744ac164fe377f39e346613d068584be248577cf2d79a96eb133e958a,refused,,seed/current,ERROR: chemical-reconstruction: explicit-altloc-selection-required
+1RTP,1d41db0935604be23c032cd1b9b1ec7697029188e3905ea30b4b85ca5b447f46,refused,,seed/current,"ERROR: chemical-reconstruction: CCD declarations differ from input: missing ['CA'], unused []"
+1SHF,259e870bfd7eb2dad0847669a2ec0ff1a856f8ea9818354aaea911e1074df07d,accepted,4545bf428a1874d0ca0867b6d81c6d76061481791b52fc64abbf4ff1456c6902,,
+1WHI,badff3d25ce9e0b6618993e123dfb74ee19ae643eae40dd7435467d0a0eb158c,accepted,88e71ddeb4d8b24065adfb4da0641de2eea3313439cae6192207885ad7cdf244,,
+1YEA,9ccacf000e2cfc7a7f8dc3703692b862719531975ac5f82fbde274eb752b898b,refused,,seed/current,"ERROR: chemical-reconstruction: CCD declarations differ from input: missing ['HEC', 'M3L', 'SO4'], unused []"
