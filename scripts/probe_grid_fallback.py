@@ -1,8 +1,8 @@
 """Reference-free selection among saved crystal, support and shared prepare pairs."""
 
+import argparse
 import csv
 import json
-import sys
 from pathlib import Path
 
 from scripts.probe_h_ranked_rotamers import baseline_readback
@@ -11,7 +11,7 @@ from scripts.probe_public_branch_panel import sha
 from scripts.readback_matched_coverage import readback
 
 
-def main(panel, grid, out):
+def main(panel, grid, out, *, support_first=False):
     out.mkdir()
     choices = {(r["case"], r["method"]): r for r in json.loads((grid / "blind.json").read_bytes())}
     cases = json.loads((panel / "plan.json").read_bytes())
@@ -22,7 +22,8 @@ def main(panel, grid, out):
         if sha(source) != c["source_sha"]:
             raise ValueError("mask changed")
         attempts = {}
-        for method in ("crystal", "support", "shared"):
+        order = ("support", "crystal", "shared") if support_first else ("crystal", "support", "shared")
+        for method in order:
             root = panel / label
             if method != "shared":
                 row = choices[label, method]
@@ -57,7 +58,7 @@ def main(panel, grid, out):
         row = dict(
             case=c["label"],
             source_sha=c["source_sha"],
-            method="guarded",
+            method="support-first" if support_first else "guarded",
             selected=decision["selected"],
             published="False",
         )
@@ -86,4 +87,9 @@ def main(panel, grid, out):
 
 
 if __name__ == "__main__":
-    main(*(Path(p).resolve() for p in sys.argv[1:]))
+    parser = argparse.ArgumentParser(description=__doc__)
+    for arg in ("panel", "grid", "out"):
+        parser.add_argument(arg, type=Path)
+    parser.add_argument("--support-first", action="store_true")
+    args = parser.parse_args()
+    main(args.panel.resolve(), args.grid.resolve(), args.out.resolve(), support_first=args.support_first)

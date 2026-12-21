@@ -96,14 +96,20 @@ def choose(source, target, poses):
     return plain, crystal, int(ok.sum())
 
 
-def stage(case, source, pose, folder):
+def staged_bytes(case, source, pose):
     (target,) = case["targets"]
     site = tuple(target["site"])
     lines, atoms = _parse_source(source)
     group = [a for a in atoms if (a.chain_id, a.sequence_number, a.insertion_code) == site]
+    return insert_atoms(lines, atoms, group, pose)
+
+
+def stage(case, source, pose, folder):
+    (target,) = case["targets"]
+    site = tuple(target["site"])
     folder.mkdir(parents=True)
     path = folder / "input.pdb"
-    path.write_bytes(insert_atoms(lines, atoms, group, pose))
+    path.write_bytes(staged_bytes(case, source, pose))
     ownership = DatRecord(description="Private frozen heavy-grid selection")
     for n in sorted(pose):
         ownership.added_atoms.append(
@@ -120,7 +126,7 @@ def stage(case, source, pose, folder):
     return path
 
 
-def main(panel, out, extra, *, extra_only=False):
+def main(panel, out, extra, *, extra_only=False, before_scoring=None):
     if extra_only and not extra:
         raise ValueError("no external selections provided")
     if {"support", "crystal"} & extra.keys():
@@ -180,6 +186,8 @@ def main(panel, out, extra, *, extra_only=False):
                 [dict(input=str(path), targets=case["targets"]) for case, path in jobs.values()],
             )
         )
+    if before_scoring is not None:
+        before_scoring()
     for row in choices:
         if row["index"] is None:
             row["published"] = "False"

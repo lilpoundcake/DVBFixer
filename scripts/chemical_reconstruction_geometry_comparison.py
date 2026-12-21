@@ -8,14 +8,14 @@ from pathlib import Path
 
 from openmm import unit
 from openmm.app import PDBFile
-from scripts.chemical_reconstruction_all20_controls import HEAVY_POLICY, authority_for
-from scripts.chemical_reconstruction_carboxylate_state import SOURCES, carboxylate_parent
-from scripts.chemical_reconstruction_pdbfixer_recheck import key
 
 from dvbfixer.chemical_reconstruction.measurement import angle_degrees, satisfied, torsion_degrees
 from dvbfixer.diagnose.chemistry import _PEPTIDE_ANGLE_RANGES
 from dvbfixer.diagnose.geometry import VDW_RADII_ANGSTROM
 from dvbfixer.domain.structure_identity import ComponentInstanceRef
+from scripts.chemical_reconstruction_all20_controls import HEAVY_POLICY, authority_for
+from scripts.chemical_reconstruction_carboxylate_state import SOURCES, carboxylate_parent
+from scripts.chemical_reconstruction_pdbfixer_recheck import key
 
 
 @lru_cache
@@ -34,6 +34,10 @@ def topology(path):
 
 @lru_cache
 def authority(name, state, chain, number, ic):
+    # Explicit GLH retains the acid proton and distinct oxygen identities.
+    # Only the deprotonated GLU state uses the acetate projection.
+    if (name, state) == ("GLU", "GLH"):
+        return authority_for(name, state, ComponentInstanceRef(1, chain, number, ic), {})
     return authority_for(name, state, ComponentInstanceRef(1, chain, number, ic), {},
                          parent=carboxylate_parent(name) if name in SOURCES else None)
 

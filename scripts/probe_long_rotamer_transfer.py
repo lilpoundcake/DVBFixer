@@ -15,7 +15,7 @@ from scripts.probe_shared_metal_repairs import check as check_saved_parent
 from scripts.readback_matched_coverage import readback
 
 
-def main(out, sources=None, *, prepare_only=False, sites_per_parent=None):
+def main(out, sources=None, *, prepare_only=False, sites_per_parent=None, target_chains=None):
     if sites_per_parent is not None and sites_per_parent < 1:
         raise ValueError("sites_per_parent must be positive")
     out.mkdir()
@@ -25,8 +25,11 @@ def main(out, sources=None, *, prepare_only=False, sites_per_parent=None):
     cases = []
     parents = []
     for source in sources:
+        allowed = None if target_chains is None else target_chains[source.stem]
         folder = out / source.stem
         spec = dict(original=str(source), original_sha=sha(source.read_bytes()))
+        if allowed is not None:
+            spec["target_chains"] = allowed
         try:
             path = baseline(spec, folder)
         except (ValueError, FileNotFoundError) as exc:
@@ -45,6 +48,8 @@ def main(out, sources=None, *, prepare_only=False, sites_per_parent=None):
         used = set()
         start = len(cases)
         for (prev, left), (site, group), (following, right) in zip(rows, rows[1:], rows[2:]):
+            if allowed is not None and site[0] not in allowed:
+                continue
             name = group["CA"][17:20].decode()
             if name not in LONG or (sites_per_parent is None and name in used) or str(site) in pre["completed_background"]:
                 continue
@@ -88,6 +93,8 @@ if __name__ == "__main__":
     parser.add_argument("sources", type=Path, nargs="*")
     parser.add_argument("--prepare-only", action="store_true", help="Skip the separate heavy-only oracle/packing trial.")
     parser.add_argument("--sites-per-parent", type=int, help="First N eligible sites in file order, allowing repeated families.")
+    parser.add_argument("--target-chains", type=Path, help="JSON mapping PDB stem to exact eligible chain IDs; retain the full complex.")
     args = parser.parse_args()
     main(args.out.resolve(), [p.resolve() for p in args.sources], prepare_only=args.prepare_only,
-         sites_per_parent=args.sites_per_parent)
+         sites_per_parent=args.sites_per_parent,
+         target_chains=json.loads(args.target_chains.read_bytes()) if args.target_chains else None)

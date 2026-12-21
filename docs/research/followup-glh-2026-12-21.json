@@ -1,0 +1,36 @@
+{
+  "case": "long-2LYZ-after-CB-A35",
+  "source_sha": "cb998bbbd80edaceaf2d1f783e643411c3e77519cdd68925b8430cec8bd246f6",
+  "before": {
+    "observed": true,
+    "state": true,
+    "composition": true,
+    "ownership": true,
+    "bonds": true,
+    "chirality": true,
+    "system": true,
+    "geometry": false
+  },
+  "after": {
+    "observed": true,
+    "state": true,
+    "composition": true,
+    "ownership": true,
+    "bonds": true,
+    "chirality": true,
+    "system": true,
+    "geometry": true,
+    "unchanged_proposal": true
+  },
+  "original_distance": 1.2188104856785587,
+  "final_distance": 1.3423490604161064,
+  "selected": true,
+  "pdb_sha": "7270fb9f68231cb982275f68da4ae979d00074b4f7338e6bc548753dea3b35c4",
+  "dat_sha": "41ae607563c65da7299b724b37e4bbd215346617993aa45e3076ca5b71ce0e64",
+  "exact_rmsd": 3.007320526648265,
+  "target_state": "GLH",
+  "target_heavy_edges": true,
+  "target_stereo": true,
+  "global_D": 0,
+  "default_local": "bond"
+}

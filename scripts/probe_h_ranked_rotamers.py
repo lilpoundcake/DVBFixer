@@ -24,17 +24,20 @@ from scripts.probe_public_branch_panel import xyz as pdb_xyz
 from scripts.readback_matched_coverage import readback
 
 
-def baseline_readback(path, source, target):
+def baseline_readback(path, source, target, *, expected_state=None):
     """Reference-free admission for a single internal long sidechain after CB."""
     site = tuple(target["site"])
     mask = {(*site, n) for n in target["names"]}
     name = target["res"]
+    expected_state = name if expected_state is None else expected_state
+    if expected_state != name and (name, expected_state) != ("GLU", "GLH"):
+        raise ValueError("unqualified target variant")
     coords, elements, graph = topology(str(path))
     inp = {pdb_key(l): pdb_xyz(l) for l in records(source)}
     out = {pdb_key(l): pdb_xyz(l) for l in records(path.read_bytes())}
     old_heavy = {pdb_key(l) for l in records(source) if l[76:78].strip() not in (b"H", b"D")}
     new_heavy = {pdb_key(l) for l in records(path.read_bytes()) if l[76:78].strip() not in (b"H", b"D")}
-    state = authority(name, name, *site).state.graph
+    state = authority(name, expected_state, *site).state.graph
     heavy = {a.name for a in state.atoms if a.element not in {"H", "D"}}
     expected = {frozenset(((*site, b.atom1), (*site, b.atom2))) for b in state.bonds
                 if {b.atom1, b.atom2} <= heavy and {b.atom1, b.atom2}.intersection(target["names"])}
@@ -47,12 +50,13 @@ def baseline_readback(path, source, target):
     actual_h = {k[-1] for k, element in elements.items() if k[:3] == site and element == "H"}
     resnames = {l[17:20].decode().strip() for l in records(path.read_bytes()) if pdb_key(l)[:3] == site}
     return dict(observed=all(out.get(k) == v for k, v in inp.items()),
-                state=resnames == {name} and actual_h == expected_h
-                and (record.variant_overrides or {}).get(":".join(site), name) == name,
+                 state=resnames == {expected_state} and actual_h == expected_h
+                 and (record.variant_overrides or {}).get(":".join(site), name) == expected_state
+                 and (expected_state != "GLH" or graph.get((*site, "HE2")) == {(*site, "OE2")}),
                 composition=new_heavy == old_heavy | mask, ownership=owned == out.keys()-inp.keys() and mask <= owned,
                 bonds=actual == expected, chirality=not find_d_residues(pdb.topology, pdb.positions),
                 system=system.getNumParticles() == pdb.topology.getNumAtoms(),
-                geometry=not audit(str(path), name, name, site, {k[-1]: coords[k] for k in mask}))
+                 geometry=not audit(str(path), name, expected_state, site, {k[-1]: coords[k] for k in mask}))
 
 
 def select(path, source, target, folder, *, fallback=False, retain_eligible=False, angle_grid=None):

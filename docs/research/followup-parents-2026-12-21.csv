@@ -1,0 +1,34 @@
+panel,id,sha,targets,status,background,reason
+ab-grid-dec21,1VFA,80cac71d8169dbc1366f412498be4771d11b0ccbbb465d1772e7c022e62a3fff,AB,accepted,{},
+ab-grid-dec21,1FVC,e8caa952e5ac39f92078fc5bf63eb3165d9092ea3cd0c9021e90ba54b4c4b550,ABCD,refused,,ERROR: chemical-reconstruction: site-2: joint reconstruction requires two identifiable peptide flanks
+ab-grid-dec21,1BVL,699cc85c4e0ddc4160023070b99a518ccc50a1439dbfb55ea4eb65ca83afbdc1,ABCD,accepted,"{""('A', '116', '')"": ['OXT'], ""('C', '116', '')"": ['OXT']}",
+ab-grid-dec21,1IGM,dffa213d23945b01d29cc3a48529013287e722fb33a574ca8646bc3a357d8eb6,LH,accepted,{},
+ab-grid-dec21,1F2X,f7c4e8e28cc48cfa7520340ce425597a5c0a84a5993331f9fe6069274521f562,KL,refused,,ERROR: chemical-reconstruction: explicit-altloc-selection-required
+ab-grid-dec21,1DQQ,60465fa16127adabbda4d4bdb713aeda36ecb9a7e6f51649201fb172931029d6,ABCD,refused,,ERROR: chemical-reconstruction: explicit-altloc-selection-required
+ab-grid-dec21,1MEL,321aa847a20535c018b12cf340d2e057628dce42b4005c185916dd17bdd24de4,AB,refused,,parent readback failed
+ab-grid-dec21,1FBI,7b540f90be394475ee393b2900486a00197af47a8482f88742d889f246d8ebff,LPHQ,refused,,ERROR: chemical-reconstruction: not all damaged residues have a supported declared state; see sites
+expanded-qual-x25,1UBQ,d4a6812d8951cf6594e6a0763f089e35f5a80b62acb3c117b2c5565228a7b161,,refused,,ERROR: select a single full-occupancy conformer before shared heavy repair
+expanded-qual-x25,1BKR,d84d782c665bebaa13e175b1efbe9e6d5953785ccfce0c28004e016a41bf9a34,,refused,,ERROR: select a single full-occupancy conformer before shared heavy repair
+expanded-qual-x25,1QAU,24ac831ed1caab336d7d7a5fa453516130ff24c845a1a9a05d410d51d1eb3dc8,,accepted,"{""('A', '24', '')"": ['CD', 'CE', 'CG', 'NZ'], ""('A', '48', '')"": ['CD', 'CG', 'CZ', 'NE', 'NH1', 'NH2'], ""('A', '59', '')"": ['CD', 'CG', 'NE2', 'OE1'], ""('A', '82', '')"": ['CD', 'CG', 'OE1', 'OE2'], ""('A', '98', '')"": ['CD', 'CG', 'CZ', 'NE', 'NH1', 'NH2'], ""('A', '101', '')"": ['CD', 'CG', 'OE1', 'OE2'], ""('A', '118', '')"": ['CD', 'CE', 'CG', 'NZ'], ""('A', '124', '')"": ['CD', 'CG', 'NE2', 'OE1']}",
+expanded-qual-x25,1VQB,8ac173f08a43611059f36cf3dd0101502e0871f42c4cd0c17f6ab6d2b818b68c,,refused,,ERROR: select a single full-occupancy conformer before shared heavy repair
+expanded-qual-x25,1B8E,8857807e5e26f71c9d1e3452e8b6b1f1a825abda17e4133375e19c5dc34ccfed,,accepted,"{""('A', '152', '')"": ['OXT']}",
+expanded-qual-x25,1IHB,7f7642fd1f803cad75d211ac2e266335d24d1793e9835f7c689d75eb1bdf44c2,,accepted,"{""('A', '160', '')"": ['OXT']}",
+expanded-qual-x25,1PPE,fe51b4280055199c644214049f59a752e6124d858eaea29c1a2f721fb03ed0bb,,refused,,ERROR: select a single full-occupancy conformer before shared heavy repair
+expanded-qual-x25,1CHO,9a4dcccc53bbce1c252ffc8fd342c671a845dae6ed422cdd3cf223e2633a1c51,,accepted,"{""('E', '10', '')"": ['OXT']}",
+expanded-qual-x25,1D6R,950ea2958690abf82baf640b113342d170a64a9003545c5437ef6dfe9fd9a2b2,,refused,,ERROR: chemical-reconstruction: site-1: ambiguous or partial occupancy at sidechain target; site-2: ambiguous or partial occupancy at sidechain target
+expanded-qual-x25,2SIC,c7ad72ffaebd3de630fafcfb8b120f70113ab03f878bb36d6cf37e40629d2cb5,,refused,,"ERROR: chemical-reconstruction: CCD declarations differ from input: missing ['CA'], unused []"
+expanded-qual-x25,1AVW,f1d789eba44f3dd6c1f7b75f8e48d84c4a1eea421eda62acd79d5a9c0e5e141e,,refused,,ERROR: chemical-reconstruction: not all damaged residues have a supported declared state; see sites
+expanded-qual-x25,1G6U,1446c2e3875ee7a9d094ec403747ac094ba20b1a7325d4b8005d05d29fbf3f55,,refused,,ERROR: chemical-reconstruction: A/GLY48: invalid terminal carboxylate anchors (observed C–O 1.133 Å)
+expanded-qual-x25,1ABO,39b0dc8e433eb04fc59c985bcbeda541fe6e6e9327dc5381f9069b6503b38f71,,refused,,"ERROR: chemical-reconstruction: CCD declarations differ from input: missing ['SO4'], unused []"
+expanded-qual-x25,1SRN,cf9da99508304cbeec4cb89a0337e53e6002ce312a90f50fb95cce6a12737be5,,refused,,ERROR: chemical-reconstruction: OXT planar search exhausted; best limiting contact A/HOH190/O: 1.441 Å < 2.140 Å
+expanded-qual-x25,1OPD,fb268e7bca63911b2beb857a0b7d053689cbfd8716170f7ca03415cb1cc2835a,,refused,,"ERROR: chemical-reconstruction: CCD declarations differ from input: missing ['SO4'], unused []"
+expanded-qual-x25,1XNB,6bb21110133f4ff6ebb607dd43644fe2da499fe1ef5410753f87b71ef91de053,,refused,,"ERROR: chemical-reconstruction: CCD declarations differ from input: missing ['SO4'], unused []"
+expanded-qual-x25,1RRO,493d20a3d36f0c43bc173648a4d957305e73170a2a0bbe34326ff7946b7d2331,,refused,,"ERROR: chemical-reconstruction: CCD declarations differ from input: missing ['CA'], unused []"
+expanded-qual-x25,1VFY,23de88bd6129afbc019be7914dc67b953fd801b99106604f7e11a4fa44109bd9,,refused,,"ERROR: chemical-reconstruction: CCD declarations differ from input: missing ['ZN'], unused []"
+expanded-qual-x25,1RZL,ce4aa44a72fb46138503eb233a8bda153082f417e1c6bb6739890a2ecd3f6e33,,refused,,"ERROR: chemical-reconstruction: CCD declarations differ from input: missing ['CXS', 'SO4'], unused []"
+expanded-qual-x25,1HZ6,92df49de9b59d26627384f9a9472a8d7a371799cb9b4ebbab1db0efcb28fce50,,refused,,ERROR: chemical-reconstruction: not all damaged residues have a supported declared state; see sites
+expanded-qual-x25,1A8Q,d5ed208915142e30bffc126c2a58339cc6bdd6c90f1491b95c8e9319e5538f78,,accepted,{},
+expanded-qual-x25,1GBS,c42a29444ac669610d1bd601223d63e4edf49915cc8d604f64070cc6d083b6d7,,accepted,{},
+expanded-qual-x25,1UTG,e720ee571f99c1ace6f5de4e29b8f39b5e030587acb2ba6aabc7c4cb5cbb0fab,,refused,,ERROR: chemical-reconstruction: nonidentity link symmetry requires crystal-frame support
+expanded-qual-x25,1LKI,6e50edad43b8d338a463997305292096980c8f3c9d76cf3e9a1ecf416d0b3d8a,,accepted,{},
+expanded-qual-x25,1LDS,27330868013808f1282927d24fae4085af1192e53f32311629ffb8293474b7ad,,refused,,"ERROR: chemical-reconstruction: CCD declarations differ from input: missing ['NA'], unused []"

@@ -1,5 +1,13 @@
 # Chemical reconstruction — active development handoff
 
+**2026-12-21 [transfer and independent review](../research/reconstruction-followup-2026-12-21.md).**
+Strict replay retained 44/49 masks from 10/33 admitted deposits, nine hits
+within 1 Å. On those 44, median 1.922 Å vs legacy 2.800 and shared 2.289,
+but only 16 wins vs shared, nine ties. Keep the veto on generated symmetry
+mates across fallback choices, full staged-input replay and H checks.
+Earlier 40/40 survived; older 34/36 dropped to 29/36. ARG prior and double
+masks remain mixed, GLH35 isolated repair only. No public promotion.
+
 **2026-12-21 [grid ranking follow-up](../research/grid-ranking-2026-12-21.md).**
 On 40 after-CB masks from eight new X-ray parents, crystal-image filtering
 plus neighborhood support and reference-free fallback passed 40/40 local
