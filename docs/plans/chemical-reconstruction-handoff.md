@@ -1,5 +1,16 @@
 # Chemical reconstruction — active development handoff
 
+**2026-12-22 [ARG shortlist and water trials](../research/shortlist-2026-12-22.md).**
+366 distinct prepared poses. Primary rescue and frequency prior stayed at
+10/34 full hits. Diversity reached 11 with one quality regression. Fifteen
+starts reached 13/34 (17 attainable) with all three gains in development
+and three individual RMSD regressions. Median warm times five/fifteen/
+PDBFixer were 204/392/129 ms on six masks. Keep five as the cost control.
+Strict water correction recovered 1REX; retain the 1BM8 refusal because
+the current steric rule conflicts with the ASP14 donor angle. Investigate
+contact classification independently before changing any thresholds.
+No public changes or access to the sealed 24.
+
 **2026-12-22 [Final contact ranking and complete shortlist audit](../research/contact-ranking-2026-12-22.md).**
 Among 145 admissible screened CCD81 proposals, 13 of 34 masks had a
 full analytical hit after automatic preparation. Re-evaluating radial
