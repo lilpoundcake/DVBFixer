@@ -1,5 +1,14 @@
 # Chemical reconstruction — active development handoff
 
+**2026-12-22 [Adaptive search and water donor diagnostic](../research/adaptive-2026-12-22.md).**
+Expanding 19/34 masks gave 12 full hits at 360 starts. A post-hoc
+uniform ten-start control also reached 12 at 340. The adaptive gain
+matched the panel-stratified random expectation. Retain the five-start
+control. The specific 1BM8 donor diagnostic removed both ARG clashes
+while retaining a strong ASP14 contact, still below the blanket cutoff.
+Keep that original violation visible; no general exception, default
+change or qualification. All 24 reserved structures remain sealed.
+
 **2026-12-22 [ARG shortlist and water trials](../research/shortlist-2026-12-22.md).**
 366 distinct prepared poses. Primary rescue and frequency prior stayed at
 10/34 full hits. Diversity reached 11 with one quality regression. Fifteen
