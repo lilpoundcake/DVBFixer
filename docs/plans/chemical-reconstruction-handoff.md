@@ -1,5 +1,15 @@
 # Chemical reconstruction — active development handoff
 
+**2026-12-22 [Local ARG reconstruction without system parameterization](../research/arg-light-2026-12-22.md).**
+From masked bytes, CCD placement, 81 χ combinations and five local
+refinements produced 32/34 winners. Analytical H gave 6 full hits,
+optimized H 4; inherited radial starts with local fitting gave 9 and the
+radial five control 10. Keep both image failures. Synthetic transplants
+and explicit parameterization guards passed, native mixed-complex accuracy
+remains open. Cold computation median 615 ms versus 206 ms seeded PDBFixer;
+bound the path-keyed audit cache in batch trials. No public change or new
+24-deposit evaluation. Prioritize ranking and repeated parsing costs.
+
 **2026-12-22 [Joint ARG refinement and all-start audit](../research/arg-joint-2026-12-22.md).**
 On reused 18/10/6 masks, joint five with optimized H improved quality
 28→32/34 but stayed at 10 full hits (gained 1DSL, lost 1REX). Keep

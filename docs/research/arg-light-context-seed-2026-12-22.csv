@@ -1,0 +1,12 @@
+case,status,attempts,accepted,winner,after,waters,conect,exact,blocked
+DAN-contact,pass,5,2,72,0.79977080,81,0,1,0
+DAN-far,pass,5,2,72,0.79977080,81,0,1,0
+EPE-contact,pass,5,2,72,0.79977080,81,0,1,0
+EPE-far,pass,5,2,72,0.79977080,81,0,1,0
+HOH-contact,pass,5,2,72,0.79977080,82,0,1,0
+HOH-far,pass,5,2,72,0.79977080,82,0,1,0
+SO4-contact,pass,5,2,72,0.79977080,81,5,1,0
+SO4-far,pass,5,2,72,0.79977080,81,5,1,0
+SO4-refuse-forward,conect-refused,0,0,,,81,6,,0
+SO4-refuse-reverse,conect-refused,0,0,,,81,6,,0
+base-base,pass,5,2,72,0.79977080,81,0,1,0
