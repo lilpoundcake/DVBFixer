@@ -1,0 +1,5 @@
+parent,parent_sha,refusal,particles,legacy,nonwater,waters,conect,internal,site,mask_sha,index,winner_sha,cb_A,native_A,winner_A,rmsd_A,symmetric_A
+1CTF,221edaf103459834669b465ed9339f2fe9c10d3be9f78b5f6a1680566b8bf1b2,ValueError: no eligible internal ARG within 8 A,1196,pass,5,62,5,1,,,,,,,,,
+1CA2,9e149686e3aed88682137bbbe22f13e5973ea97aae4c9c95dec8d96c924b25c3,ValueError: no eligible internal ARG within 8 A,4535,pass,1,167,5,7,,,,,,,,,
+1STP,0397c793892cf35d88c0d41bf1aec9957ed14a375a6c7b66202489bd5b9c4593,ValueError: no eligible internal ARG within 8 A,2028,refused,16,84,16,4,,,,,,,,,
+2GBP,9c9956aca9614ca42c17d753765e85f81c10976f11e6e10dbd8291533af905c6,,5366,refused,13,214,21,5,"['A', '158', '']",d4418477474cae9586a3a3c9055435ed7404cc8bf3263e7fe6ea195cd1a194cf,26,6e18d903ab6ffcf4e5882e2ad5899bd32ccf7b6ceedd6179394c140ba72601f7,7.945474057600342,2.7880362264504406,2.843323055862632,1.4144288010830857,0.44508969133572723

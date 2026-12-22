@@ -1,5 +1,17 @@
 # Chemical reconstruction — active development handoff
 
+**2026-12-22 [CCD81 ranking, naming and cost](../research/ccd-ranking-2026-12-22.md).**
+Of 34 reused ARG masks, 23 had admissible close heavy poses after exhaustive
+refinement. Initial image screening plus radial ranking recovered both
+refusals and gave 31 quality / 7 full hits vs 28 / 6 for sterics; lost 1LKI,
+zero development hits. Screening with final-only radial retained more
+close starts and tied the hit count. Keep the 24 deposits closed. Investigate
+final selection and the ideal CCD NH2-cis convention before wider use.
+No relabeling or public changes. The single native 2GBP case is heavy-only.
+In-memory steric search matched 170 attempts and improved paired warm
+runtime vs the previous local implementation; no general speed win over
+PDBFixer and peak memory remains higher.
+
 **2026-12-22 [Local ARG reconstruction without system parameterization](../research/arg-light-2026-12-22.md).**
 From masked bytes, CCD placement, 81 χ combinations and five local
 refinements produced 32/34 winners. Analytical H gave 6 full hits,
