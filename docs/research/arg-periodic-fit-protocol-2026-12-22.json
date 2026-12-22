@@ -1,0 +1,13 @@
+{
+  "rule": "34 historical ARG masks only. Paired live ten_combined first ten of fifteen,\nno replacement. Check 340 controls against archived shortlist, winners and full\ntraces. Match ordered start hashes, grid indices, chi, overlap and radial.\nPeriodic arm only: add 0.25 sum(1-cos(3*x[:4])) to solver, radians from staged\nstart; gradient 0.75 sin(3*x[:4]), zero elsewhere. Central differences h=1e-6,\nmax absolute error <1e-8 for added term. Keep rounded original after, admission,\nstable max refined_bonus. No downstream H or Probe. Seal choices before parents.\nDirect six-heavy RMSD <=1 A exact and symmetric (NH exchange), any passing and\nwinner. Empty misses. Report paired mask transitions, refusals and reasons.",
+  "code": {
+    "arg_periodic_fit.py": "c2ef75042af997015631b13c287f1f9579545b366ed75ecb8323b8ee08f21ef5",
+    "test_arg_periodic_fit.py": "ed8e542184c438df818c045549e68ce3632f386b2186d8d184265c6442bb4215"
+  },
+  "training": "9d44fa82b9b2d62d54389827df21cad6d79ef293e6f95617c013a88f97ddb470",
+  "pins": {
+    "shortlist-attempts": "ecc4f4ccec3ec2c0d9634116b3cf027f4ac7df1f0ba3120b0317e9524371f8ee",
+    "ten-runs": "552eb5faa4baf6cb53937eba9ec2e3420f1ea1253d1e87a8c8fff69780842cde",
+    "shortlist-all": "2a1bdb5dbeaeb6adc0bff15b949dde4b62b183ad03ac4747a7201bbb11765eb3"
+  }
+}

@@ -1,5 +1,13 @@
 # Chemical reconstruction — active development handoff
 
+**2026-12-22 [ARG torsion scores and restraints](../research/arg-torsion-priors-2026-12-22.md).**
+Keep ten-start control. Local research-only fa_dun addition lost 1TIG;
+periodic rescoring and stronger refinement gave no gains. Soft quadratic
+refinement plus fresh H readback gave 14 vs 12 full, but lost 2CKX,
+worsened median symmetric RMSD 1.217→1.471 Å and fell 5→4 on the six.
+1B8E and 2I1B are threshold-sensitive. No qualification, licensed data
+publication, public change or opening of the 24.
+
 **2026-12-22 [ARG score limits](../research/arg-score-limits-2026-12-22.md).**
 At ten fixed starts, 12/34 is the maximum full count for any nonnegative
 reweighting of the three original terms with stable ties. In 1A32, 1IHB

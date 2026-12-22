@@ -1,0 +1,46 @@
+{
+  "pairs": {
+    "sym_hit": {
+      "0->0": 21,
+      "1->1": 13
+    },
+    "exact_hit": {
+      "0->0": 34
+    },
+    "sym_available": {
+      "1->1": 17,
+      "0->0": 17
+    },
+    "exact_available": {
+      "0->0": 32,
+      "1->1": 2
+    }
+  },
+  "changed_index": 0,
+  "control": {
+    "refused": 77,
+    "empty": 0,
+    "reasons": {
+      "images": 38,
+      "severe-clash": 32,
+      "severe-clash;images": 7
+    },
+    "sym_hit": 13,
+    "exact_hit": 0,
+    "sym_available": 17,
+    "exact_available": 2
+  },
+  "periodic": {
+    "refused": 80,
+    "empty": 0,
+    "reasons": {
+      "images": 40,
+      "severe-clash": 33,
+      "severe-clash;images": 7
+    },
+    "sym_hit": 13,
+    "exact_hit": 0,
+    "sym_available": 17,
+    "exact_available": 2
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "rule": "34 historical ARG masks, 263 passing ten-start fits. Read N, CA, CB\nfrom masked input and six rounded candidate atoms. Penalty = sum over chi1-4\nof 1-cos(3*(chi-60 degrees)). Control frozen score, primary control minus\npenalty, secondary negative penalty alone. Earliest position breaks ties.\nSeal before outcome join. Paired full gains/losses, broad, quality, symmetric\nand exact RMSD. No new fits, preparation, weight tuning or licensed data.",
+  "script": "0862ddc2b1a9b4366f9f21eb4b7f8e6f281a47e71621ae4b89afa320971b3407",
+  "fit": "4dd5e861b950baf782be31ec876515c38afb02846f9a012dfcda15730744f988",
+  "terms": "8a60cb81efb7e2199e465e159089959dbc381fcac3eb503340121b0cd043df31",
+  "downstream": "2a1bdb5dbeaeb6adc0bff15b949dde4b62b183ad03ac4747a7201bbb11765eb3"
+}

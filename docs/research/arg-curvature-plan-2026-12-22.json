@@ -1,0 +1,15 @@
+{
+  "rule": "Historical 34 ARG masks. Fresh paired runs of ten_combined each, keep\nthe same ten starts. Only during optimization add +/- 9/8 times sum of\nsquared displacements of the four chi in radians. Positive matches the\ncurvature of 0.25*(1-cos(3*x)) at zero. Negative is a softer restraint\ncontrol. Original score and gates at readback. Seal before joining parent.\nHeavy symmetric and exact availability, selection, paired changes; no new H.",
+  "script": "3b9cc99f5319c42111567de0ee558972a551e94d60fa75b782b4a7795999dad9",
+  "pins": {
+    "shortlist-attempts": "ecc4f4ccec3ec2c0d9634116b3cf027f4ac7df1f0ba3120b0317e9524371f8ee",
+    "ten-runs": "552eb5faa4baf6cb53937eba9ec2e3420f1ea1253d1e87a8c8fff69780842cde",
+    "shortlist-all": "2a1bdb5dbeaeb6adc0bff15b949dde4b62b183ad03ac4747a7201bbb11765eb3"
+  },
+  "arms": {
+    "control": 0,
+    "strong": 1.125,
+    "soft": -1.125
+  },
+  "training": "9d44fa82b9b2d62d54389827df21cad6d79ef293e6f95617c013a88f97ddb470"
+}
