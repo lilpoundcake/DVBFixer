@@ -1,0 +1,9 @@
+stage,rule
+scope,Retrospective historical 34 ARG masks only. No new fits or H preparation. No reserved cases.
+lists,Use only trace index and discrete chi and clear and initial overlap. Sort clear by initial then numeric index. Require at least 15. Control first ten.
+chi3,Primary keep first five then for each in order append first unused clear sharing chi1 and chi2 with different chi3 and unrestricted chi4. Skip absent. Fill to ten by original unused order.
+chi4,Secondary repeat with identical chi1 through chi3 and different chi4.
+decision,Seal lists before attempts. Verify clear order and identities. Original archived refined_bonus maximum among passing starts with first list occurrence breaking ties. Failures consume slots. Seal choices before reference.
+heavy,Use frozen poses fit and fit_exact at inclusive 1 Angstrom. Report passing reachability and selection and selected median and paired changes against control overall and development 18 transfer 10 six 6.
+archive,Use shortlist-all exact source index and stage match. Quality requires PDB and no after_failed and site pass and zero wide. Full requires sym hit and quality. Report passing pose and winner coverage separately. Missing quality for a close pose is unknown unless another verified full establishes reachability.
+checks,Pin inputs and stage outputs by SHA256. Verify grid indices and fit IDs and output digests and issues and all control choices and heavy results. No tuning.

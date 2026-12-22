@@ -1,0 +1,8 @@
+rule,code,training,traces,attempts
+"34 historical ARG masks, paired live ten_combined first ten without replacement.
+Control verified against archived ten-attempt traces and shortlist. Only optimize LIMIT
+for chi3 and chi4 changes from 25 to 40 degrees. Count either absolute optimizer
+delta strictly above 25 degrees, overall, passing and selected. Preserve scoring,
+weights, H and admission. Seal both arms before reference readback. Direct six-heavy
+RMSD <=1 A exact and symmetric (NH exchange), winner and any passing pose; empty
+sets miss. Paired gains and losses by mask. Record all refusal reasons. No H rerun.",ae3fabc679cfae31c27a79aab14431bbbe3982a67b8a0385648300669a1bc87b,9d44fa82b9b2d62d54389827df21cad6d79ef293e6f95617c013a88f97ddb470,552eb5faa4baf6cb53937eba9ec2e3420f1ea1253d1e87a8c8fff69780842cde,ecc4f4ccec3ec2c0d9634116b3cf027f4ac7df1f0ba3120b0317e9524371f8ee

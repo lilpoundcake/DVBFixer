@@ -1,5 +1,13 @@
 # Chemical reconstruction — active development handoff
 
+**2026-12-22 [ARG distal search](../research/arg-distal-search-2026-12-22.md).**
+Keep ten steric starts. Distinct χ1–3 dropped full hits 12→9/34;
+bounded diversity and paired χ3/χ4 alternatives stayed at 12. All
+passing starts now have downstream evidence (53 new preparations).
+Wider distal bounds ±40° recovered heavy coverage only at 1BFG, with
+no gain in selection. No H qualification of the wider range. Keep
+the public backend unchanged and the 24 deposits closed.
+
 **2026-12-22 [ARG angles and crystal contacts](../research/arg-contact-geometry-2026-12-22.md).**
 At ten starts, adding crystal protein acceptors recovered 1GVP (12→13 full)
 but worsened 1A19 by 2.317 Å. The same 1GVP gain repeated at five and

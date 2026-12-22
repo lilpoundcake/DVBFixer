@@ -1,0 +1,6 @@
+{
+  "rule": "34 historical masks. Fresh masked CCD81 grid, first ten clear vs\nfirst representative per chi1-3 triple, primary across all clear and secondary\nwithin first fifteen clear. Fill shortages in steric order; return selected\nset in original order. Min 15 clear. Freeze lists before refinement. Same\nten_combined solver, failed fits consume budget, stable max refined_bonus.\nVerify all attempts and seal before parent readback. Primary endpoint:\nnumber of masks with any admissible symmetric RMSD <=1 A; report selected\nhits, exact, torsion coverage, changes, downstream unknowns and regressions.\nNo retuning or new H preparation. Retrospective only.",
+  "script": "73cf774c2a88950a417a9fb5a9e84e58346a249452f98f61391aafb244d3e8c6",
+  "reference": "6f7e1702bd2135ccf92c01bf98dbfdafe12355846eb1fab5aeb23b03fe24cb1f",
+  "training": "9d44fa82b9b2d62d54389827df21cad6d79ef293e6f95617c013a88f97ddb470"
+}
