@@ -1,5 +1,14 @@
 # Chemical reconstruction — active development handoff
 
+**2026-12-22 [ARG selection losses](../research/arg-selection-losses-2026-12-22.md).**
+At ten starts 17/34 masks lack a close passing candidate, two lack a
+quality pass among close poses, three lose an available full hit in ranking
+and 12 succeed. Both medoids fell to 3/34. Removing any one score term
+lost hits. Extending to 40 clear starts raised heavy coverage to 23 but
+selected only 12 close poses, including a regression at 1TIG. Retain the
+ten-start research control. No repeat H preparation, new deposits or
+public changes. Keep the 24 reserved deposits sealed.
+
 **2026-12-22 [Memory and shared ARG rotations](../research/rss-2026-12-22.md).**
 Isolating the search imports saved 31 MiB peak in both passes (17.1%
 and 16.7%). The generated leaf package is private measurement scaffolding.

@@ -1,0 +1,17 @@
+{
+  "rule": "Live ten_combined, first ten of fifteen, no replacement. Stable descending\nrefined_bonus on passing fits. Control first, primary medoid among first three,\nsecondary first five (truncate to available). Minimize sum of unsquared six-atom\ndirect symmetric RMSDs to the same subset, using rounded candidate coordinates;\nties by score rank. No alignment, averaging or changes to coordinates. Freeze all\nchoices before reading downstream outcomes. Primary paired full hits over 34;\nreport losses, broad, quality, exact, symmetric and panels, omit both related\ngroups as sensitivity. Compare also expected hits under uniform top-k choice.\nHistorical diagnostic only; no tuning, independent qualification or new H runs.",
+  "code": "59c917f1dd2c351c3d62bff8c29da28acf290b6f80669a1ef7c2252481d63852",
+  "pins": {
+    "shortlist-attempts": "ecc4f4ccec3ec2c0d9634116b3cf027f4ac7df1f0ba3120b0317e9524371f8ee",
+    "ten-runs": "552eb5faa4baf6cb53937eba9ec2e3420f1ea1253d1e87a8c8fff69780842cde",
+    "shortlist-all": "2a1bdb5dbeaeb6adc0bff15b949dde4b62b183ad03ac4747a7201bbb11765eb3"
+  },
+  "names": [
+    "CD",
+    "CG",
+    "CZ",
+    "NE",
+    "NH1",
+    "NH2"
+  ]
+}

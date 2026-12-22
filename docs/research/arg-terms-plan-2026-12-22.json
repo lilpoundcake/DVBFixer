@@ -1,0 +1,10 @@
+{
+  "rule": "Decompose each passing top-ten score. Drop one term at a time with\nno retuning; preserve original start order on ties. Compare full gains and\nlosses only after sealing. Inspect signed contributions to score gaps for\noutranked full hits. Post hoc diagnostic, same archived analytical H evidence.",
+  "script": "2d6b651e8b21157c38aca1bc399b9db7864b8cf4e7406506a42145671c173107",
+  "fit": "4dd5e861b950baf782be31ec876515c38afb02846f9a012dfcda15730744f988",
+  "pins": {
+    "shortlist-attempts": "ecc4f4ccec3ec2c0d9634116b3cf027f4ac7df1f0ba3120b0317e9524371f8ee",
+    "ten-runs": "552eb5faa4baf6cb53937eba9ec2e3420f1ea1253d1e87a8c8fff69780842cde",
+    "shortlist-all": "2a1bdb5dbeaeb6adc0bff15b949dde4b62b183ad03ac4747a7201bbb11765eb3"
+  }
+}
