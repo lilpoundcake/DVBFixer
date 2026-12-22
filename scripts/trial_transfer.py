@@ -92,7 +92,7 @@ def sequence_flags(training, cases, development=()):
         pool[case["label"]] = seq
 
 
-def choose(panel, grid, root):
+def choose(panel, grid, root, *, extra_cases=(), keep_fixed=False):
     root.mkdir()
     training = json.loads(checked(TRAINING, TRAIN_SHA))
     if training["edges"] != EDGES:
@@ -105,7 +105,11 @@ def choose(panel, grid, root):
     write(
         root / "sequence.csv",
         list(
-            sequence_flags(training["training"], cases, (v["case"] for v in development.values()))
+            sequence_flags(
+                training["training"],
+                cases,
+                [*(v["case"] for v in development.values()), *extra_cases],
+            )
         ),
     )
     for case in cases:
@@ -144,6 +148,8 @@ def choose(panel, grid, root):
             available[idx] = p
             mapping[i] = idx
         data[digest] = dict(case=case, poses=available)
+        if keep_fixed:
+            data[digest]["corrected"] = mapping
         result = select(dict(case=case, poses={str(i): p for i, p in fixed.items()}), weights)
         selected = {
             "support": pools["top"][0] if pools["top"] else None,

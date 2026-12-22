@@ -1,5 +1,24 @@
 # Chemical reconstruction — active development handoff
 
+**2026-12-22 [Local ARG refinement and H trials](../research/arg-local-2026-12-22.md).**
+On 18 retrospective masks continuous χ refinement from corrected radial
+followed by analytical H gave four symmetry hits passing broad, target
+H and expanded Probe checks. Two crystal rejections remained. Shortening
+those steps retrospectively yielded a fifth hit. Keep the 1BVL HB3
+finding: include HB2/HB3 whenever analytical H placement rewrites them.
+Check both equivalent and exact terminal N labels. The 0.05 Å ordered
+five-atom hard plane is unsuitable for partial observations: five of 25
+partial masks had unavoidable violations. Soft CD projection and methyl
+rotations remain private. All 18 radial CPU pairs were byte-identical
+on this host; do not force a production platform. The CCD ideal NE–CZ
+length exceeds the range in the 204 observed ARG side chains examined.
+On the frozen transfer panel 10/19 parents qualified. Guarded refinement
+gave 10/10 initial broad passes, then 9/10 broad and 3/10 quality hits
+with analytical H. Only 1/5 sequence-unflagged cases met the endpoint.
+Legacy published 10/10 with no mutual broad passes. Keep these rules
+private. Investigate the 1WBA ranking miss and the 1RHB H regression
+before a larger family-separated comparison.
+
 **2026-12-21 [Conjugated-group trials](../research/conjugated-trials-2026-12-21.md).**
 The local heavy plane CZ/NE/NH1/NH2 leaves ARG CD unconstrained during
 regularization. A private five-atom plane in the builder kept all 18
