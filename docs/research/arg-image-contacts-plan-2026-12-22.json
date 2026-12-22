@@ -1,0 +1,6 @@
+{
+  "rule": "Historical ten starts. Add only nonidentity crystal copies of fixed\ncanonical protein acceptors, including other copies of the target backbone O.\nOne joint binary matching across the asymmetric unit and all mates. Retain\nthe original steric, refinement, radial and self-inclusive image gates.\nRequire verified X-ray frame. Refuse coincident acceptors in local context.\nNo free orientation of waters or inferred ligand chemistry. Compare full\nhits and losses, quality and symmetric and exact errors after freezing.",
+  "script": "d578aba5c1e37e008c05798c510704775ac286a3a0795ff8da2fc3a903726477",
+  "fit": "4dd5e861b950baf782be31ec876515c38afb02846f9a012dfcda15730744f988",
+  "terms": "8a60cb81efb7e2199e465e159089959dbc381fcac3eb503340121b0cd043df31"
+}

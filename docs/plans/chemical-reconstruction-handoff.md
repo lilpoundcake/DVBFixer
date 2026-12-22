@@ -1,5 +1,14 @@
 # Chemical reconstruction — active development handoff
 
+**2026-12-22 [ARG angles and crystal contacts](../research/arg-contact-geometry-2026-12-22.md).**
+At ten starts, adding crystal protein acceptors recovered 1GVP (12→13 full)
+but worsened 1A19 by 2.317 Å. The same 1GVP gain repeated at five and
+fifteen; count it once. Acceptor angles left winners unchanged. Donor
+weighting lost three hits, reproduced by attenuation alone. Ten-start
+coverage through χ1–2/3/4 was 32/24/19 of 34 at 40°; distinguish these
+from RMSD hits. Keep the existing research control, public behavior and
+sealed 24. No repeat H preparation or qualification.
+
 **2026-12-22 [ARG selection losses](../research/arg-selection-losses-2026-12-22.md).**
 At ten starts 17/34 masks lack a close passing candidate, two lack a
 quality pass among close poses, three lose an available full hit in ranking
