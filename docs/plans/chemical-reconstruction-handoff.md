@@ -1,5 +1,16 @@
 # Chemical reconstruction — active development handoff
 
+**2026-12-22 [ARG exposure and initial-pose retention](../research/arg-exposure-2026-12-22.md).**
+Centering the radial score reversed its sparse-contact preference and
+reduced historical transfer hits from 4/10 to 2/10 after five starts.
+On 20 new deposits, eight masks were declared; 1QMR failed shared-heavy
+and 2H2C failed SCALE verification. Radial and centered five each had one
+full hit (2CKX) among eight declared masks, six evaluable. Centered five
+lost 1GVP to image failures. Retaining low-overlap starts lost two older
+hits and gained none on the new panel. Do not promote either change.
+Track 2DYI internal H clashes, the 1BGF HE plane failure and 1DSL contacts;
+keep rejected parents and pre-grid failures in the denominator ledger.
+
 **2026-12-22 [Five-start selection and H regressions](../research/arg-selection-2026-12-22.md).**
 On reused transfer masks five starts gave 9/10 expanded quality passes
 and 4/10 symmetric hits after analytical H. The gain was related 1REX;
