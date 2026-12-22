@@ -1,5 +1,13 @@
 # Chemical reconstruction — active development handoff
 
+**2026-12-22 [Joint ARG refinement and all-start audit](../research/arg-joint-2026-12-22.md).**
+On reused 18/10/6 masks, joint five with optimized H improved quality
+28→32/34 but stayed at 10 full hits (gained 1DSL, lost 1REX). Keep
+radial five as control. Separate ff14SB relaxation with a moving N–H
+plane restraint gained 1RHB but failed heavy geometry on 1A32, 2DYI and
+1KEX. Neither route is qualified. Isolate H freedom on reused masks;
+the next 24 deposit IDs and comparison are frozen, still unevaluated.
+
 **2026-12-22 [ARG exposure and initial-pose retention](../research/arg-exposure-2026-12-22.md).**
 Centering the radial score reversed its sparse-contact preference and
 reduced historical transfer hits from 4/10 to 2/10 after five starts.

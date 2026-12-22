@@ -1,0 +1,12 @@
+{
+  "ids": ["1RIY", "1EIE", "1AZQ", "1OX3", "1CM2", "1QSU", "1T1D", "1LPJ", "1O3X", "1LPL", "1ERT", "1R5Q", "1KXW", "1IOS", "1RSS", "1F2M", "1O85", "1IRQ", "1AAP", "1TBY", "1F32", "1KF8", "1T4Q", "1I0C"],
+  "selection": "First 24 by ascending SHA256 of ASCII joint-arg-01:<PDB> from the archived 500 RCSB exposure query hits after excluding previous.txt and the 20 exposure deposits. No replacement.",
+  "search_sha": "f128bf5ee8aed1d9ce31b160d175b4815ae2b9c115c7bba4a0b64d7c0b88600c",
+  "previous_sha": "5fa496c329061dcf6d1a9128508b6653000421b38eee1d8e48bd87c31178cbd2",
+  "exposure_sha": "8b8f234d4094d9e25ad8c981349132e99b9212927617ad2ec7f7e82a97a5d4a8",
+  "family": "pilot_contacts.related vs previous 58, all readable exposure deposits and preceding readable deposits, including exclusions.",
+  "mask": "Same intact qualification as exposure. First eligible fully observed internal ARG after CB per accepted parent. Keep water, remove REMARK 500, no gap building. Retain all parent and pre-grid failures.",
+  "joint_fit_sha": "654f4964fb18dc30f2a1698ffa31d483f2fccccf7c26b9b9686c2cd19262b95e",
+  "primary": "Joint five with optimized H versus radial_five with analytical H. Broad readback, site geometry, zero expanded local nuclear Probe pairs, symmetric RMSD <=1 A among all declared masks. Freeze before scoring. No fallback.",
+  "secondary": "Report original and analytical H, exact RMSD, mutual broad passes, losses and matched legacy/shared-heavy controls. No post-prepare relaxation in selection."
+}
