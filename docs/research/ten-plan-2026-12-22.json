@@ -1,0 +1,20 @@
+{
+  "rule": "Same 34 historical masked inputs, one warmup on first per process.\nTwo rounds: reverse arm and mask order in second. Verify all ten attempts\nagainst archived position/index/score/issues/SHA and all winners. Compare\nfull live traces with control including analytical H, solver and image gaps.\nMasked bytes to serialized heavy output. Exclude GC, checks and downstream.\nPractical target >=10% reduction in total and median paired time ratio\nin each round. Peak RSS includes imports. Background load uncontrolled.",
+  "arms": [
+    "control",
+    "grid",
+    "kernel",
+    "combined"
+  ],
+  "code": {
+    "ten_bench.py": "9e6391868916bdef1ad7cd76f73ef69fac1b21b022efa43b4906e7f768b378ec",
+    "ten_grid.py": "1db1a91594b20653129cc8e5af6a407f560512c66481e9d45c566ffbfae98f42",
+    "ten_kernel.py": "b60196da515808a2399810a962a786f6cc3e898bb41a757e30e9d9cf8fa8f30a",
+    "ten_combined.py": "69b016e1c6ea98672bfcc9dcc1a3ff34330a1951afbc47268b30a028856c9178"
+  },
+  "load": [
+    5.25927734375,
+    4.18896484375,
+    5.24365234375
+  ]
+}

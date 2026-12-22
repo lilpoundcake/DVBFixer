@@ -1,0 +1,72 @@
+caller,function,calls,primitive,self_s,cum_s
+,adaptive_live.py:56:search,34,34,0.004946,22.437908
+,adaptive_live.py:34:batch,34,34,0.02071,17.070407
+,ccd_fast.py:38:search,34,34,0.047772,16.498164
+,light_arg.py:185:optimize,340,340,0.010513,7.781866
+,_minimize.py:54:minimize,340,340,0.005822,5.929746
+,_lbfgsb_py.py:272:_minimize_lbfgsb,340,340,0.033688,5.894926
+,light_arg.py:131:transform,13568,13568,1.055116,5.784806
+,light_arg.py:176:fun,10474,10474,0.086744,5.737912
+,_optimize.py:71:_compute_if_needed,20268,20268,0.032204,5.608312
+,_differentiable_functions.py:360:_update_fun,10541,10541,0.006271,5.607588
+,_util.py:542:__call__,10134,10134,0.012453,5.601317
+,_differentiable_functions.py:409:fun_and_grad,10201,10201,0.012006,5.57878
+,_optimize.py:78:__call__,10134,10134,0.004705,5.578113
+,ccd_rank.py:59:pool,34,34,0.034261,4.887138
+,probe_grid_strict.py:67:image_gap,2606,2606,0.032922,3.013603
+,ccd_fast.py:62:verify,680,680,0.011527,2.844306
+,probe_grid_strict.py:21:inventory,3388,3388,0.235724,2.838544
+,probe_public_branch_panel.py:33:key,1770191,1770191,1.346501,2.385612
+,_rotation.py:658:from_rotvec,135680,135680,0.319393,2.008485
+,probe_crystal_colony.py:36:crystal_images,3051,3051,0.747028,1.991321
+,chemical_reconstruction_geometry_comparison.py:45:audit,340,340,0.994621,1.358853
+,~:0:<method 'startswith' of 'str' objects>,9804477,9804477,0.949774,0.949774
+,~:0:<method 'strip' of 'str' objects>,10754895,10754895,0.814267,0.814267
+,pdb_component_reconstruction.py:96:_parse_atom_lines,170,170,0.797287,1.760707
+,_rotation.py:1575:apply,135680,135680,0.573462,1.210725
+,~:0:<method 'decode' of 'bytes' objects>,7673083,7673083,0.566608,0.566608
+,numeric.py:1567:cross,65832,65832,0.537499,1.691469
+,probe_public_branch_panel.py:43:<genexpr>,2859708,2859708,0.468439,0.468439
+,~:0:<method 'startswith' of 'bytes' objects>,4612415,4612415,0.439473,0.439473
+,numeric.py:1431:normalize_axis_tuple,394992,394992,0.390647,0.625279
+,~:0:<built-in method math.dist>,3027436,3027436,0.316841,0.316841
+,probe_public_branch_panel.py:42:xyz,714927,714927,0.30861,0.777049
+,light_arg.py:159:score,13568,13568,0.292138,0.804511
+,numeric.py:1493:moveaxis,197496,197496,0.287771,1.037796
+,_array_api.py:544:xp_promote,135680,135680,0.271018,1.114681
+,contracts.py:465:canonical,399165,345,0.268172,0.592061
+adaptive_live.py:56:search,adaptive_live.py:34:batch,34,34,0.02071,17.070407
+adaptive_live.py:34:batch,ccd_fast.py:38:search,34,34,0.047772,16.498164
+ccd_fast.py:38:search,light_arg.py:185:optimize,340,340,0.010513,7.781866
+light_arg.py:185:optimize,_minimize.py:54:minimize,340,340,0.005822,5.929746
+_minimize.py:54:minimize,_lbfgsb_py.py:272:_minimize_lbfgsb,340,340,0.033688,5.894926
+_differentiable_functions.py:360:_update_fun,_util.py:542:__call__,10134,10134,0.012453,5.601317
+_lbfgsb_py.py:272:_minimize_lbfgsb,_differentiable_functions.py:409:fun_and_grad,10201,10201,0.012006,5.57878
+_util.py:542:__call__,_optimize.py:78:__call__,10134,10134,0.004705,5.578113
+_optimize.py:78:__call__,_optimize.py:71:_compute_if_needed,10134,10134,0.020609,5.573408
+_optimize.py:71:_compute_if_needed,light_arg.py:176:fun,10134,10134,0.0817,5.527004
+_differentiable_functions.py:409:fun_and_grad,_differentiable_functions.py:360:_update_fun,10201,10201,0.005988,5.408207
+adaptive_live.py:56:search,ccd_rank.py:59:pool,34,34,0.034261,4.887138
+light_arg.py:176:fun,light_arg.py:131:transform,10474,10474,0.815796,4.46369
+ccd_fast.py:38:search,probe_grid_strict.py:67:image_gap,340,340,0.012479,2.442203
+probe_grid_strict.py:21:inventory,probe_public_branch_panel.py:33:key,1626525,1626525,1.228434,2.176777
+light_arg.py:131:transform,_rotation.py:658:from_rotvec,135680,135680,0.319393,2.008485
+probe_grid_strict.py:67:image_gap,probe_crystal_colony.py:36:crystal_images,2955,2955,0.702163,1.853205
+observed_peptide.py:33:_parse_source,pdb_component_reconstruction.py:96:_parse_atom_lines,170,170,0.797287,1.760707
+ccd_fast.py:62:verify,probe_grid_strict.py:21:inventory,680,680,0.13954,1.687089
+ccd_fast.py:38:search,ccd_fast.py:62:verify,340,340,0.007824,1.629065
+ccd_fast.py:38:search,chemical_reconstruction_geometry_comparison.py:45:audit,340,340,0.994621,1.358853
+light_arg.py:131:transform,_rotation.py:1575:apply,135680,135680,0.573462,1.210725
+probe_public_branch_panel.py:33:key,~:0:<method 'strip' of 'str' objects>,7080764,7080764,0.520321,0.520321
+probe_public_branch_panel.py:33:key,~:0:<method 'decode' of 'bytes' objects>,7080764,7080764,0.518789,0.518789
+probe_public_branch_panel.py:42:xyz,probe_public_branch_panel.py:43:<genexpr>,2859708,2859708,0.468439,0.468439
+numeric.py:1493:moveaxis,numeric.py:1431:normalize_axis_tuple,394992,394992,0.390647,0.625279
+light_arg.py:131:transform,numeric.py:1567:cross,40704,40704,0.336151,1.042283
+numeric.py:1567:cross,numeric.py:1493:moveaxis,197496,197496,0.287771,1.037796
+_rotation.py:40:_promote,_array_api.py:544:xp_promote,135680,135680,0.271018,1.114681
+probe_public_branch_panel.py:29:records,~:0:<method 'startswith' of 'bytes' objects>,2836360,2836360,0.270177,0.270177
+contracts.py:465:canonical,contracts.py:465:canonical,398820,1035,0.267732,0.59118
+chemical_reconstruction_geometry_comparison.py:45:audit,~:0:<built-in method math.dist>,2922120,2922120,0.266116,0.266116
+~:0:<built-in method builtins.sum>,chemical_reconstruction_backbone_file.py:53:<genexpr>,2618396,2618396,0.265295,0.512258
+chemical_reconstruction_backbone_file.py:53:<genexpr>,~:0:<method 'startswith' of 'str' objects>,2616900,2616900,0.246963,0.246963
+pdb_component_reconstruction.py:40:update_master_counts,~:0:<method 'startswith' of 'str' objects>,2616900,2616900,0.244002,0.244002

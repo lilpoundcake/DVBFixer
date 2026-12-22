@@ -1,5 +1,13 @@
 # Chemical reconstruction — active development handoff
 
+**2026-12-22 [Ten-start cost study](../research/ten-cost-2026-12-22.md).**
+Combined per-search PDB template, lazy crystal checks and local solver
+scratch saved 39.5% / 34.8% total versus historical ten-start search
+with complete trace agreement. Preserve ≥15 clear admission even when
+refining ten and validate all three XYZ fields. PDBFixer still had lower
+median latency and peak RSS; five slow cases drove its higher total.
+Accuracy unchanged (12/34). No production integration or new deposits.
+
 **2026-12-22 [Adaptive search and water donor diagnostic](../research/adaptive-2026-12-22.md).**
 Expanding 19/34 masks gave 12 full hits at 360 starts. A post-hoc
 uniform ten-start control also reached 12 at 340. The adaptive gain
