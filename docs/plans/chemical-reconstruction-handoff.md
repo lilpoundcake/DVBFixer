@@ -1,5 +1,15 @@
 # Chemical reconstruction — active development handoff
 
+**2026-12-22 [Five-start selection and H regressions](../research/arg-selection-2026-12-22.md).**
+On reused transfer masks five starts gave 9/10 expanded quality passes
+and 4/10 symmetric hits after analytical H. The gain was related 1REX;
+unflagged hits stayed 1/5 and median error worsened. Guarded 1RHB had
+internal H clashes; five starts retained one Probe pair. 1WBA's sole
+hit ranked 169/229 and full refinement moved it outside 1 Å. Keep the
+reference-selected diagnostic out of predictive results. Test exposure
+bias and preservation of acceptable initial poses on family-separated
+inputs before considering any public change.
+
 **2026-12-22 [Local ARG refinement and H trials](../research/arg-local-2026-12-22.md).**
 On 18 retrospective masks continuous χ refinement from corrected radial
 followed by analytical H gave four symmetry hits passing broad, target
