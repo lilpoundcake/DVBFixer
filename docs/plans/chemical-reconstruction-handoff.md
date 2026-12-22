@@ -1,5 +1,18 @@
 # Chemical reconstruction — active development handoff
 
+**2026-12-22 [Final contact ranking and complete shortlist audit](../research/contact-ranking-2026-12-22.md).**
+Among 145 admissible screened CCD81 proposals, 13 of 34 masks had a
+full analytical hit after automatic preparation. Re-evaluating radial
+on the refined pose gave 9 hits vs 7 initial; adding the directional
+bonus gave 10. Only the flagged 1HEL benefited from that bonus over
+refined radial. Keep the two separate. The fast path reproduced the
+choices with a 4 ms median rescoring step. CPU controls found water H
+clashes on 1BM8 and 1REX. On CPU the new selection gained 5 → 8 full
+hits; generated-only NH1-cis raised exact hits 0 → 8 while preserving
+symmetric evaluation. No public changes.
+Prioritize H-context stability and improving coverage beyond the five;
+avoid tuning against retrospective best indices. Keep the 24 sealed.
+
 **2026-12-22 [CCD81 ranking, naming and cost](../research/ccd-ranking-2026-12-22.md).**
 Of 34 reused ARG masks, 23 had admissible close heavy poses after exhaustive
 refinement. Initial image screening plus radial ranking recovered both
