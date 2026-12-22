@@ -1,0 +1,142 @@
+# OneQ closed pilot — DVBFixer 0.10.12
+
+Local container candidate only. One Linux/amd64 replica, CPU, trusted pilot
+users and ordinary low-risk PDBs. No platform manifest or registry publication.
+Keep the Node port private. The application version stays at 0.10.12; record
+`git rev-parse HEAD` and the registry digest together in the operator release log.
+
+## Local verification
+
+From the clean pilot worktree with Docker, Python 3.11+ and Node ≥22:
+
+```sh
+docker build -f deploy/oneq/Dockerfile -t dvbfixer:oneq-local .
+python3 deploy/oneq/smoke.py
+docker run --rm --pull=never --network=none --entrypoint dvbfixer dvbfixer:oneq-local doctor --format json
+docker run --rm --pull=never --network=none --entrypoint cat dvbfixer:oneq-local python-inventory.txt node-inventory.json os-inventory.txt
+```
+
+On ARM builders add `--platform linux/amd64` to `docker build` to match
+the manifest platform as well as both pinned stages. Emulation is slower.
+The smoke creates and deletes a unique test volume and containers, publishes
+on a random loopback port, and generates two in-memory test credentials.
+It exercises actual CLI work, including a deliberately invalid PDB. The
+health endpoint checks directory access; startup CLI preflight checks version.
+Doctor inventories optional components; expect unavailable backends.
+
+For an interactive local test provision a **fresh** volume. Supply
+`DVBFIXER_AUTH_PRINCIPALS` from a secret manager in the caller environment.
+Its JSON shape is `{"version":1,"principals":[{"id":"alice","tokenSha256":"<64 lowercase hex characters>"}]}`.
+Use one unique, randomly generated 32-byte bearer token per person, encoded
+as 43 unpadded base64url characters. Hash the ASCII token with SHA-256.
+Deliver tokens privately. Never paste them into commands, URLs or tracked
+files. Set `DVBFIXER_LEGACY_WORKSPACE_OWNER` to a configured principal.
+
+```sh
+docker volume create oneq-local-new
+docker run --rm --pull=never --name oneq-local --read-only \
+  --env-file deploy/oneq/pilot.env.example -e DVBFIXER_AUTH_PRINCIPALS \
+  --cap-drop ALL --security-opt no-new-privileges \
+  --cpus=1 --memory=1g --pids-limit=128 \
+  --tmpfs /tmp:rw,noexec,nosuid,size=64m,mode=1777 \
+  -v oneq-local-new:/data -p 127.0.0.1:5173:5173 dvbfixer:oneq-local
+```
+
+Use `http://127.0.0.1:5173` locally. Create a workspace, import one PDB,
+select **DVBFixer** → `diagnose` (text or JSON) or `renumber` (`seqres`),
+then download the report or PDB from Workspace. Stop via `docker stop
+--time 30 oneq-local`. All limits and times here are local examples.
+The named volume has **no verified hard disk quota**. Never reuse Desktop data.
+
+## Contract and configuration
+
+`pilot.env.example` lists local listener, explicit remote-binding consent,
+data root, queue/concurrency, upload, logical workspace quota, captured output,
+timeout and shutdown grace settings. `DVBFIXER_SERVER_PROFILE=oneq-pilot`
+requires authenticated principals even on loopback. `GET /api/health` exposes
+`restricted: true`. Verify it before routing users. `/data` must be a dedicated
+Linux mount writable by UID/GID 10001; startup checks mountinfo and probes
+creation and rename before workspace initialization. Keep static `/app/dist`
+read-only. HOME, TMPDIR and cache use the bounded `/tmp`. No installation or
+network fetch at startup. Deny external egress.
+
+The authenticated spec and managed job admission share a command allowlist.
+POST `/api/v1/workspaces/{id}/jobs` accepts one visible workspace-relative
+PDB in `inputFile` or `inputs.input` (duplicates must agree). `values` may
+select `--format` text/json for diagnose or `--scheme` seqres for renumber.
+Inert UI defaults are removed. A schema-valid unsupported operation returns
+422 `error.code=PILOT_OPERATION_DENIED` before reservation. Invalid wire
+payloads retain 400. Non-PDB imports return 422 and reveal returns 403
+(`error=PILOT_OPERATION_DENIED`). Homology/MSA, Naming, Altlocs and
+`/api/v1/openapi.json` are unregistered (404). List, detail, events and
+DELETE retain their paths. Unauthenticated requests receive 401; inaccessible
+workspaces are concealed with 404. A full child queue can produce a failed
+managed job after 202. Check terminal status. Findings with exit 1 publish
+the completed Python report; genuine failures have no primary output.
+Run summaries and diagnostic archives may remain. Interrupted jobs do not resume.
+
+## Inventory and review
+
+The image includes DVBFixer sources and client (BSD-3-Clause), Node 22.24.0
+(MIT plus bundled notices), connect 3.7.0, serve-static 2.2.1 and TypeBox
+0.34.52 (MIT), Python 3.12.16 (PSF), NumPy 2.2.6 and SciPy 1.15.3 (BSD plus
+bundled libraries), Biopython 1.85 (Biopython/BSD), OpenMM 8.4.0 (MIT
+CPU/Reference; OpenCL plugins removed), PDBFixer 1.12.0 (MIT), pip 25.0.1, setuptools 80.9.0 and wheel
+0.45.1. The source subset uses a console wrapper; Standard profile dependencies
+are intentionally absent. Probe, MODELLER, MSA executables and model weights
+are excluded. Inspect `/app/{LICENSE,GUI-LICENSE,NODE-LICENSE,THIRD_PARTY_NOTICES}`,
+`client-notices.tar.gz`, installed package notices, `/usr/share/doc` and
+the inventories above. `OpenMM-Licenses.txt` is from OpenMM commit
+`47684368dbbe4185d068be77d32a962059cfc37c`, `docs-source/licenses/Licenses.txt`.
+The archive includes build dependency notices too.
+Review redistribution obligations, bundled binaries and transitive licenses
+before publication. The repository notice index includes other profiles.
+
+## Operator gates and rollback
+
+1. Obtain the reference OneQ Application, authorized registry path, secret
+   injection method, dedicated internal HTTPS hostname and identity policy.
+   If SSO is required, stop for a separate approved principal mapping.
+   Never share tokens or trust browser identity headers. Verify Authorization,
+   SSE streaming without buffering, exact `DVBFIXER_CORS_ALLOWED_ORIGINS`
+   for TLS termination/Host rewriting and shared-proxy rate limits including probes.
+2. Verify a fresh persistent volume, atomic replacement, directory renames,
+   locking and stable storage across replacement. Prove real data and temporary
+   capacity limits, read-only root, CPU, memory, swap, PID and termination
+   enforcement under load. Preserve `DVBFIXER_OS_RESOURCE_LIMITS_REQUIRED`
+   and all associated checks where required. The local example uses the
+   existing optional default. If the platform cannot satisfy the existing
+   deployment checks, block rollout pending an approved equivalent container
+   contract and tested enforcement. See [deployment](../../docs/deployment.md).
+3. Only the owner/operator publishes via internal CI after review. Deploy by
+   digest, one replica, no autoscaling or overlapping revisions. Check two
+   accounts through the final URL: upload, both jobs, SSE, downloads, ACL,
+   denial, cancellation, exhaustion, process cleanup and container replacement.
+   Rehearse backup and restore to a separate test volume. Keep access closed
+   until identity, limits and storage have passed.
+4. To update or roll back, close ingress to new jobs, drain or cancel active
+   jobs, snapshot data, stop the old revision and verify no remaining writers.
+   Check manifest compatibility with the chosen digest using a restored copy.
+   Start only that digest, repeat smoke and verify IDs, original files and
+   outputs. A crash with a changed hostname may leave locks whose owner
+   cannot be verified. Stop for operator recovery; never automatically remove
+   foreign locks. Reopen only after checks pass.
+
+## Local acceptance log — 2026-12-22
+
+Base `5388b975df466d93ba04a51c398707b762725d64`. Docker Desktop on Apple
+Silicon, Linux/amd64 emulation. No registry or OneQ access was used.
+
+| Check | Result |
+|---|---|
+| GUI `npm ci --no-audit`, `npm run check:openapi`, `npm run typecheck`, `npm test -- --run`, `npm run build` | Passed; 521 tests across 75 files and standalone smoke. Vite warned about the large client chunk. |
+| `python3 scripts/check_agent_docs.py`, `python3 scripts/check_versions.py`, `git diff --check` | Passed, version unchanged |
+| Docker build with `--platform linux/amd64` | Passed. BuildKit warns about the intentionally fixed architecture. The initial peer dependency conflict was resolved by matching the repository's `legacy-peer-deps` setting. |
+| Container inventory and `doctor --format json` with networking disabled | Passed; OpenMM Reference/CPU and usable PDBFixer. Optional executables absent. |
+| HTTP smoke on final image | Passed: dedicated mount checks, non-root, ACL and authentication, restricted operations, upload and queue limits, active rename refusal, SSE and GET, cancellation, SIGTERM, replacement, ID-directory migration, unchanged PDB and downloaded outputs, lock reuse. |
+| Actual managed science | Synthetic two-residue PDB: JSON/text exit 1 findings published, Python steric engine confirmed in the declared `-o` file, malformed coordinates exit 2 failed, SEQRES 8/9 → 1/2. |
+| Local headless Chrome spot check | Sign-in, Renumber tab, default panel layout and Add panel menu passed. HTTP smoke covers the scientific jobs. |
+| OneQ and owner gates above | Open. No target-host load, backup/restore, HTTPS/SSO, registry digest or rollout evidence. |
+
+Changed files: `git diff --name-only 5388b975df466d93ba04a51c398707b762725d64 HEAD`.
+The shared CLI and generated OpenAPI/argparse artifacts are unchanged.

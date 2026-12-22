@@ -40,6 +40,13 @@ afterEach(() => temporaryDirectories.splice(0).forEach(directory =>
   fs.rmSync(directory, { recursive: true, force: true })))
 
 describe('standalone configuration', () => {
+  it('rejects unknown profiles, anonymous loopback and an ordinary writable directory', () => {
+    expect(() => loadStandaloneConfig({ DVBFIXER_SERVER_PROFILE: 'typo' })).toThrow(/SERVER_PROFILE/)
+    expect(() => loadStandaloneConfig({ DVBFIXER_SERVER_PROFILE: 'oneq-pilot' })).toThrow(/AUTH_PRINCIPALS/)
+    const root = temp()
+    expect(() => createStandaloneServer({ ...fixture(), dataRoot: root, profile: 'oneq-pilot' })).toThrow(/mount/)
+    expect(fs.readdirSync(root)).toEqual([])
+  })
   it('only notifies Desktop readiness through an explicit inherited descriptor', () => {
     expect(desktopReadyFd({})).toBeUndefined()
     for (const value of ['0', '2', '-1', '3.5', 'bad', '9007199254740992']) {

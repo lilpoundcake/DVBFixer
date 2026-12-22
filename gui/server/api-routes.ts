@@ -12,6 +12,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import path from 'node:path'
 import fs from 'node:fs'
 import { COMMANDS } from './dvbfixer-spec'
+import { pilotCommands, type ServerProfile } from './pilot'
 import {
   drainManagedJobs, registerManagedJobApi, resetManagedJobAdmission, shutdownManagedJobs,
 } from './managed-jobs'
@@ -68,6 +69,7 @@ export function readServiceVersion(projectRoot: string): string {
 }
 
 export interface ApiRouteOptions {
+  profile?: ServerProfile
   projectRoot: string
   dataRoot?: string
   authConfig?: AuthConfig
@@ -86,6 +88,8 @@ export function registerApiRoutes(server: ApiRouteHost, options: ApiRouteOptions
       const structuresDir = path.resolve(options.dataRoot || process.env.DVBFIXER_GUI_DATA_DIR || path.join(options.projectRoot, 'structures'))
       const serviceVersion = readServiceVersion(options.projectRoot)
       const authConfig = options.authConfig || parseAuthConfig(process.env)
+      const { profile } = options
+      if (profile && !authConfig.enabled) throw new Error('oneq-pilot requires DVBFIXER_AUTH_PRINCIPALS')
       const legacyWorkspaceOwner = options.legacyWorkspaceOwner || resolveLegacyWorkspaceOwner(authConfig)
       const corsAllowedOrigins = options.corsAllowedOrigins || parseCorsAllowedOrigins(process.env)
       const rateLimit = options.rateLimit || parseRateLimitConfig(process.env)
@@ -136,6 +140,7 @@ export function registerApiRoutes(server: ApiRouteHost, options: ApiRouteOptions
         return sendJson(res, storageWritable ? 200 : 503, {
           status: storageWritable ? 'ready' : 'degraded', version: serviceVersion, storageWritable,
           authenticationRequired: authConfig.enabled,
+          ...(profile && { restricted: true }),
         })
       })
       server.middlewares.use('/api/session', (req, res, next) => {
@@ -143,19 +148,21 @@ export function registerApiRoutes(server: ApiRouteHost, options: ApiRouteOptions
         return sendJson(res, 200, { principal: getApiPrincipal(req) })
       })
       const principalId = (request: IncomingMessage) => getApiPrincipal(request).id
-      registerWorkspaceApi(server, structuresDir, principalId, legacyWorkspaceOwner, !authConfig.enabled)
-      registerHomologyApi(server, structuresDir, principalId, legacyWorkspaceOwner)
-      registerHomologyJobApi(server, structuresDir, principalId, legacyWorkspaceOwner, serviceVersion)
-      registerAltlocApi(server, structuresDir, principalId, legacyWorkspaceOwner)
-      registerManagedJobApi(server, structuresDir, principalId, legacyWorkspaceOwner, serviceVersion)
-      registerNamingApi(
+      registerWorkspaceApi(server, structuresDir, principalId, legacyWorkspaceOwner, !authConfig.enabled, profile)
+      if (!profile) {
+        registerHomologyApi(server, structuresDir, principalId, legacyWorkspaceOwner)
+        registerHomologyJobApi(server, structuresDir, principalId, legacyWorkspaceOwner, serviceVersion)
+        registerAltlocApi(server, structuresDir, principalId, legacyWorkspaceOwner)
+      }
+      registerManagedJobApi(server, structuresDir, principalId, legacyWorkspaceOwner, serviceVersion, profile)
+      if (!profile) registerNamingApi(
         server, structuresDir, runDvbfixerArgs, principalId, legacyWorkspaceOwner, serviceVersion,
       )
 
       // ── Spec exposure (so frontend doesn't import server/) ────────────
       server.middlewares.use('/api/dvbfixer-spec', async (req, res, next) => {
         if (req.method !== 'GET') return next()
-        sendJson(res, 200, COMMANDS)
+        sendJson(res, 200, profile ? pilotCommands : COMMANDS)
       })
 
       // ── Health / config ───────────────────────────────────────────────

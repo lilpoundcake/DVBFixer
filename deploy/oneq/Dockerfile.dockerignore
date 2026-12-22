@@ -1,0 +1,17 @@
+**
+!LICENSE
+!THIRD_PARTY_NOTICES/**
+!deploy/oneq/OpenMM-Licenses.txt
+!gui/package*.json
+!gui/tsconfig*.json
+!gui/openapi.json
+!gui/index.html
+!gui/vite.config.ts
+!gui/LICENSE
+!gui/scripts/**
+!gui/src/**
+!gui/public/**
+!gui/server/**
+!src/dvbfixer/**
+**/__pycache__/**
+**/*.pyc

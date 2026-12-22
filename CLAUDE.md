@@ -5,6 +5,16 @@ Compatibility entry point for coding harnesses that discover this filename.
 before making changes. If this file and `AGENTS.md` disagree, follow
 `AGENTS.md` and report the drift.
 
+## OneQ pilot branch
+
+See [local runbook and acceptance gates](deploy/oneq/README.md). Based on
+`5388b975` (0.10.12), `oneq-pilot` is standalone-only. Require individual
+bearer principals and a new `/data` mount. Only `diagnose` (including exit 1
+with a verified Python report) and `renumber` (`seqres`) are admitted.
+Use `python3 deploy/oneq/smoke.py` after building. OneQ identity, networking,
+resource enforcement, storage durability and restore remain unverified.
+No registry publication or deployment has been authorized.
+
 ## Project
 
 **dvbfixer** is a Python package and CLI for preparing PDB/PDBx structural

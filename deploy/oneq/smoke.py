@@ -1,0 +1,202 @@
+"""Disposable local Linux/amd64 image test. Requires Docker and Python 3.11+."""
+
+import hashlib
+import json
+import os
+from pathlib import Path
+import secrets
+import subprocess
+import sys
+import time
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
+
+if not __debug__:
+    raise RuntimeError("Run without -O: assertions check the smoke results")
+
+IMAGE = sys.argv[1] if len(sys.argv) > 1 else "dvbfixer:oneq-local"
+ENV = Path(__file__).with_name("pilot.env.example")
+NAME = "oneq-smoke-" + secrets.token_hex(8)
+TOKENS = {user: secrets.token_urlsafe(32) for user in ("alice", "bob")}
+PDB = b"""SEQRES   1 A    2  ALA GLY
+ATOM      1  CA  ALA A   8       1.000   2.000   3.000  1.00 20.00           C
+ATOM      2  CA  GLY A   9       1.001   2.000   3.000  1.00 20.00           C
+TER
+END
+"""
+REGISTRATION = json.dumps({"version": 1, "principals": [
+    {"id": user, "tokenSha256": hashlib.sha256(token.encode()).hexdigest()}
+    for user, token in TOKENS.items()
+]})
+RUN = ("run", "--pull=never", "--env-file", str(ENV), "-e", "DVBFIXER_AUTH_PRINCIPALS",
+       "--tmpfs", "/tmp:rw,noexec,nosuid,size=64m,mode=1777", "--memory=1g", "--cpus=1",
+       "--pids-limit=128", "--cap-drop=ALL", "--security-opt=no-new-privileges")
+
+
+def docker(*args, check=True):
+    return subprocess.run(
+        ["docker", *args], env={**os.environ, "DVBFIXER_AUTH_PRINCIPALS": REGISTRATION},
+        capture_output=True, text=True, timeout=60, check=check,
+    )
+
+
+def start():
+    global base
+    docker(*RUN, "-d", "--read-only", "--name", NAME, "-v", NAME + ":/data",
+           "-p", "127.0.0.1::5173", IMAGE)
+    base = "http://" + docker("port", NAME, "5173/tcp").stdout.strip()
+    for _ in range(80):
+        try:
+            health = api("/api/health", user=None)
+            if health["status"] == "ready":
+                assert health["restricted"] and health["authenticationRequired"]
+                assert health["version"] == "0.10.12"
+                return
+        except (URLError, ConnectionError):
+            time.sleep(0.15)
+    raise RuntimeError("Container did not become ready")
+
+
+def api(route, method="GET", data=None, status=200, user="alice", filename=None, raw=False):
+    headers = {"Authorization": "Bearer " + TOKENS[user]} if user else {}
+    if filename:
+        headers["X-File-Name"] = filename
+    elif data is not None:
+        headers["Content-Type"] = "application/json"
+        data = json.dumps(data).encode()
+    try:
+        response = urlopen(Request(base + route, data, headers, method=method), timeout=30)
+    except HTTPError as exc:
+        response = exc
+    with response:
+        body = response.read()
+        assert response.status == status, (route, response.status, body[:300])
+        return body if raw or status >= 400 else json.loads(body)
+
+
+def workspace(name):
+    wid = api("/api/workspaces", "POST", {"name": name}, 201)["id"]
+    root = "/api/workspaces/" + wid
+    file = api(root + "/import", "POST", PDB, 201, filename="pair.pdb")["file"]
+    return root, f"/api/v1/workspaces/{wid}/jobs", file
+
+
+def submit(jobs, file, command="diagnose", **values):
+    job = api(jobs, "POST", {"command": command, "inputFile": file, "inputs": {"input": file},
+                             "values": values, "fastaContent": ""}, 202)
+    return jobs + "/" + job["id"]
+
+
+def terminal(url, expected):
+    events = api(url + "/events", raw=True)
+    records = [json.loads(row[6:]) for row in events.splitlines() if row.startswith(b"data: ")]
+    job = api(url)
+    assert records[-1]["status"] == job["status"] == expected, (url, job.get("error"), job["status"])
+    return job
+
+
+def stop():
+    docker("kill", "-s", "TERM", NAME)
+    assert docker("wait", NAME).stdout.strip() == "0"
+    assert "shutting down" in docker("logs", NAME).stdout
+    docker("rm", NAME)
+
+
+def exercise():
+    for mount, reason in [((), "dedicated mount"), (("-v", NAME + ":/data:ro"), "EROFS")]:
+        result = docker(*RUN, "--rm", *mount, IMAGE, check=False)
+        assert result.returncode and reason in result.stderr, result.stderr[:400]
+    print("Missing mount and read-only mount rejected")
+    start()
+    root, jobs, file = workspace("Pilot")
+    assert docker("exec", NAME, "id", "-u").stdout.strip() == "10001"
+    api(root, status=401, user=None)
+    api(root, status=404, user="bob")
+    api(jobs, status=404, user="bob")
+    api(root + "/files/" + file, status=404, user="bob")
+    api(root + "/reveal", "POST", {}, 403)
+    api(root + "/import", "POST", PDB, 422, filename="pair.cif")
+    api(root + "/import", "POST", b"x" * 1048577, 413, filename="large.pdb")
+    spec = api("/api/dvbfixer-spec")
+    assert sorted(c["name"] for c in spec) == ["diagnose", "renumber"]
+    api("/api/v1/openapi.json", status=404)
+    api("/api/homology/engines", status=404)
+    api(jobs.removesuffix("/jobs") + "/naming-conversions", "POST", {}, 404)
+    api(jobs.removesuffix("/jobs") + "/homology/jobs", "POST", {}, 404)
+    api(root + "/altlocs", "POST", {}, 404)
+    for cmd, values in [("prepare", {}), ("renumber", {"--scheme": "kabat"}),
+                        ("diagnose", {"--input-dir": "/data"})]:
+        denied = api(jobs, "POST", {"command": cmd, "inputFile": file, "values": values}, 422)
+        assert json.loads(denied)["error"]["code"] == "PILOT_OPERATION_DENIED"
+    assert not api(jobs)
+    print("Authentication, ACL, upload limit, capabilities and admission passed")
+    report = terminal(submit(jobs, file, **{"--format": "json"}), "succeeded")
+    assert report["exitCode"] == 1
+    payload = api(root + "/files/" + report["outputFile"])
+    assert payload["steric"]["actual_engine"] == "dvbfixer-python-steric"
+    assert payload["summary"]["ERROR"] > 0
+    text = terminal(submit(jobs, file), "succeeded")
+    assert b"Steric engine: dvbfixer-python-steric" in api(root + "/files/" + text["outputFile"], raw=True)
+    result = terminal(submit(jobs, file, "renumber", **{"--scheme": "seqres"}), "succeeded")
+    output = root + "/files/" + result["outputFile"]
+    pdb = api(output, raw=True)
+    assert b"ALA A   1" in pdb and b"GLY A   2" in pdb
+    assert result["provenance"]["resolvedInputs"][0]["sha256"] == hashlib.sha256(PDB).hexdigest()
+    bad = api(root + "/import", "POST", PDB.replace(b"   1.000", b" INVALID"), 201, filename="bad.pdb")
+    failed = terminal(submit(jobs, bad["file"]), "failed")
+    assert failed["exitCode"] == 2 and not failed["outputFile"]
+    print("Real JSON/text findings, renumber, SSE, provenance and invalid PDB passed")
+    api(root + "/rename", "PATCH", {"name": "Renamed"})
+    _, jobs2, file2 = workspace("Second")
+    _, jobs3, file3 = workspace("Third")
+    active = submit(jobs, file)
+    # Pause the real worker so the queue test does not depend on execution speed.
+    pause = """
+import os, signal
+from pathlib import Path
+for p in Path('/proc').glob('[0-9]*/cmdline'):
+    if b'diagnose' in p.read_bytes().split(b'\\0'):
+        os.kill(int(p.parent.name), signal.SIGSTOP)
+        print(p.parent.name)
+"""
+    pid = str(int(docker("exec", NAME, "python", "-c", pause).stdout))
+    api(root + "/rename", "PATCH", {"name": "Busy"}, 409)
+    queued = submit(jobs2, file2)
+    overflow = terminal(submit(jobs3, file3), "failed")
+    assert "queue is full" in overflow["error"]
+    api(queued, "DELETE", status=202)
+    api(active, "DELETE", status=202)
+    docker("exec", NAME, "sh", "-c", 'kill -CONT "$1"', "resume", pid)
+    terminal(queued, "cancelled")
+    terminal(active, "cancelled")
+    assert docker("exec", NAME, "test", "-e", "/proc/" + pid, check=False).returncode == 1
+    assert "dvbfixer diagnose" not in docker("top", NAME).stdout
+    interrupted = submit(jobs, file)
+    assert api(interrupted)["status"] == "running"
+    stop()
+    # Mimic a historical ID-named directory on this disposable volume alone.
+    wid = root.rsplit("/", 1)[1]
+    docker("run", "--rm", "--pull=never", "--network=none", "-v", NAME + ":/data",
+           "--entrypoint", "mv", IMAGE, "/data/projects/Renamed", "/data/projects/" + wid)
+    start()
+    docker("exec", NAME, "test", "-f", "/data/projects/Renamed/workspace.json")
+    assert api(interrupted)["status"] in ("failed", "cancelled")
+    assert api(root)["name"] == "Renamed"
+    assert api(root + "/files/" + file, raw=True) == PDB
+    assert api(output, raw=True) == pdb
+    assert api(root + "/files/" + report["outputFile"]) == payload
+    terminal(submit(jobs, file), "succeeded")
+    stop()
+    print("Queue, cancellation, SIGTERM, replacement, stable paths and lock reuse passed")
+
+
+if __name__ == "__main__":
+    docker("volume", "create", NAME)
+    try:
+        exercise()
+    except Exception:
+        print(docker("logs", "--tail", "6", NAME, check=False).stderr, file=sys.stderr)
+        raise
+    finally:
+        docker("rm", "-f", NAME, check=False)
+        docker("volume", "rm", NAME)

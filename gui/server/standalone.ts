@@ -19,6 +19,7 @@ import { parseAccessLogConfig, type AccessLogConfig } from './request-observabil
 import { parseMetricsConfig, type MetricsConfig } from './metrics'
 import { parseAuditLogConfig, type AuditLogConfig } from './audit-log'
 import { assertDvbfixerAvailable } from './cli-preflight'
+import { assertPilotMount, type ServerProfile } from './pilot'
 
 export interface StandaloneConfig {
   host: string
@@ -28,6 +29,7 @@ export interface StandaloneConfig {
   staticRoot: string
   shutdownGraceMs: number
   authConfig: AuthConfig
+  profile?: ServerProfile
   legacyWorkspaceOwner: string
   corsAllowedOrigins: readonly string[]
   storageQuota: StorageQuotaSettings
@@ -76,6 +78,9 @@ export function loadStandaloneConfig(
   const host = (environment.DVBFIXER_HOST || '127.0.0.1').trim()
   if (!host) throw new Error('DVBFIXER_HOST must not be empty')
   const authConfig = parseAuthConfig(environment)
+  const profile = environment.DVBFIXER_SERVER_PROFILE
+  if (profile !== undefined && profile !== 'oneq-pilot') throw new Error('Unknown DVBFIXER_SERVER_PROFILE')
+  if (profile && !authConfig.enabled) throw new Error('oneq-pilot requires DVBFIXER_AUTH_PRINCIPALS')
   if (!LOOPBACK_HOSTS.has(host) && environment.DVBFIXER_ALLOW_INSECURE_REMOTE !== '1') {
     throw new Error('non-loopback DVBFIXER_HOST requires DVBFIXER_ALLOW_INSECURE_REMOTE=1')
   }
@@ -95,6 +100,7 @@ export function loadStandaloneConfig(
       'DVBFIXER_SHUTDOWN_GRACE_MS', environment.DVBFIXER_SHUTDOWN_GRACE_MS, 10_000, 1,
     ),
     authConfig,
+    profile,
     legacyWorkspaceOwner: resolveLegacyWorkspaceOwner(authConfig, environment),
     corsAllowedOrigins: parseCorsAllowedOrigins(environment),
     storageQuota: parseStorageQuotaSettings(environment),
@@ -149,6 +155,7 @@ function canonicalFuturePath(candidate: string): string {
 
 export function createStandaloneApplication(config: StandaloneConfig): connect.Server {
   assertSeparatedRoots(config.staticRoot, config.dataRoot)
+  if (config.profile) assertPilotMount(config.dataRoot)
   assertDeploymentResources(config.dataRoot, config.deploymentResources)
   const indexFile = path.join(config.staticRoot, 'index.html')
   if (!fs.existsSync(indexFile) || !fs.statSync(indexFile).isFile()) {
@@ -182,6 +189,7 @@ export function createStandaloneApplication(config: StandaloneConfig): connect.S
     projectRoot: config.projectRoot,
     dataRoot: config.dataRoot,
     authConfig: config.authConfig,
+    profile: config.profile,
     legacyWorkspaceOwner: config.legacyWorkspaceOwner,
     corsAllowedOrigins: config.corsAllowedOrigins,
     storageQuota: config.storageQuota,
@@ -292,8 +300,9 @@ async function main(): Promise<void> {
   const readyFd = desktopReadyFd()
   // The one-shot descriptor must not leak into later scientific child jobs.
   delete process.env.DVBFIXER_DESKTOP_READY_FD
-  assertDvbfixerAvailable()
-  const instance = createStandaloneServer(loadStandaloneConfig())
+  const config = loadStandaloneConfig()
+  assertDvbfixerAvailable(process.env, config.profile)
+  const instance = createStandaloneServer(config)
   const address = await instance.start()
   console.log(`DVBFixer server listening on http://${address.address}:${address.port}`)
   let stopping = false

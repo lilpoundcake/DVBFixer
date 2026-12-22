@@ -6,6 +6,7 @@ import { Readable } from 'node:stream'
 import zlib from 'node:zlib'
 import { errorStatus, readRequestBody } from './request-body'
 import { localFileManagerRequest, revealInFileManager } from './file-manager'
+import type { ServerProfile } from './pilot'
 import type { ApiRouteHost } from './http-types'
 import {
   assertWorkspaceQuota, storageQuotaSettings, WorkspaceQuotaExceededError,
@@ -1391,6 +1392,7 @@ export function registerWorkspaceApi(
   principalSource: string | ((request: IncomingMessage) => string) = LOCAL_WORKSPACE_PRINCIPAL_ID,
   legacyOwnerPrincipalId = LOCAL_WORKSPACE_PRINCIPAL_ID,
   provisionalLocalOwner = false,
+  profile?: ServerProfile,
 ): void {
   reconcilePendingWorkspaceDeletions(dataRoot)
   ensureRetiredWorkspaceIndexMigration(dataRoot, legacyOwnerPrincipalId, provisionalLocalOwner)
@@ -1464,6 +1466,7 @@ export function registerWorkspaceApi(
         ))
       }
       if (parts[1] === 'reveal' && parts.length === 2 && req.method === 'POST') {
+        if (profile) return sendJson(res, 403, { error: 'PILOT_OPERATION_DENIED' })
         if (!localFileManagerRequest(req)) return sendJson(res, 403, { error: 'Requires a local GUI session' })
         const { artifactId } = JSON.parse((await readRequestBody(req, 4096)).toString('utf8'))
         const workspace = loadWorkspace(dataRoot, id, legacyOwnerPrincipalId)
@@ -1508,6 +1511,7 @@ export function registerWorkspaceApi(
         const encoded = Array.isArray(req.headers['x-file-name']) ? req.headers['x-file-name'][0] : req.headers['x-file-name']
         const original = decodeURIComponent(encoded || '')
         const safe = path.basename(original).replace(/[^a-zA-Z0-9._-]+/g, '_')
+        if (profile && path.extname(safe).toLowerCase() !== '.pdb') return sendJson(res, 422, { error: 'PILOT_OPERATION_DENIED' })
         if (!safe || !ALLOWED.has(path.extname(safe).toLowerCase())) return sendJson(res, 400, { error: `unsupported artifact type: ${original}` })
         if (isProtectedArtifactPath(safe)) return sendJson(res, 400, { error: 'reserved workspace metadata filename' })
         const content = await readRequestBody(req, storageQuotaSettings().maxUploadBytes)

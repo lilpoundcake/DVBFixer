@@ -11,8 +11,10 @@ import LockOutlinedIcon from '@mui/icons-material/LockOutlined'
 import LogoutIcon from '@mui/icons-material/Logout'
 import { apiFetch, clearApiToken, getApiToken, setApiToken } from '../lib/api-client'
 import { useApiToken } from '../hooks/useApiToken'
+import { RestrictedContext } from '../hooks/useRestricted'
 
 interface HealthResponse {
+  restricted?: boolean
   authenticationRequired?: boolean
 }
 
@@ -29,6 +31,7 @@ async function validateSession(signal?: AbortSignal): Promise<Response> {
 
 export function AuthGate({ children, showLogout = true }: AuthGateProps) {
   const storedToken = useApiToken()
+  const [restricted, setRestricted] = useState(false)
   const [phase, setPhase] = useState<GatePhase>('probing')
   const [authenticationRequired, setAuthenticationRequired] = useState<boolean | null>(null)
   const [tokenInput, setTokenInput] = useState('')
@@ -49,6 +52,7 @@ export function AuthGate({ children, showLogout = true }: AuthGateProps) {
         })
         if (!response.ok) throw new Error(`Health check failed: HTTP ${response.status}`)
         const health = await response.json() as HealthResponse
+        setRestricted(health.restricted === true)
         const required = health.authenticationRequired === true
         setAuthenticationRequired(required)
         if (!required) {
@@ -121,7 +125,7 @@ export function AuthGate({ children, showLogout = true }: AuthGateProps) {
   if (phase === 'authenticated') {
     return (
       <>
-        {children}
+        <RestrictedContext.Provider value={restricted}>{children}</RestrictedContext.Provider>
         {authenticationRequired && showLogout && (
           <Button
             aria-label="Sign out"

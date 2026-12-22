@@ -28,10 +28,10 @@ function temp(): string {
   return directory
 }
 
-async function apiRequest(root: string, method: string, url: string, body: unknown, principalId = 'local', localOrigin = false) {
+async function apiRequest(root: string, method: string, url: string, body: unknown, principalId = 'local', localOrigin = false, profile?: 'oneq-pilot') {
   let middleware: ((req: any, res: any, next: () => void) => Promise<void>) | undefined
   const server = { middlewares: { use: (_route: string, handler: typeof middleware) => { middleware = handler } } }
-  registerWorkspaceApi(server as any, root, principalId)
+  registerWorkspaceApi(server as any, root, principalId, 'local', false, profile)
   const request = Readable.from([JSON.stringify(body)]) as Readable & {
     method: string; url: string; headers: Record<string, string>
   }
@@ -119,6 +119,14 @@ afterEach(() => {
 })
 
 describe('workspace storage', () => {
+  it('denies local file manager access even behind a local pilot proxy', async () => {
+    const root = temp()
+    const workspace = createWorkspace(root, 'Pilot')
+    const reveal = vi.spyOn(fileManager, 'revealInFileManager').mockResolvedValue(undefined)
+    const response = await apiRequest(root, 'POST', `/${workspace.id}/reveal`, {}, 'local', true, 'oneq-pilot')
+    expect(response.status).toBe(403)
+    expect(reveal).not.toHaveBeenCalled()
+  })
   it('migrates ID folders and keeps files, stable IDs and distinct names through rename and restart', async () => {
     const root = temp()
     const project = createWorkspace(root, 'Untitled workspace')

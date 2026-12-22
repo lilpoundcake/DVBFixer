@@ -31,6 +31,7 @@ import { v1Client } from '../lib/v1-client'
 import { workflowOptionActive, workflowValues } from '../lib/workflow-backend-options'
 import { ToolOutput } from './ToolOutput'
 import { AltlocPanel } from './AltlocPanel'
+import { useRestricted } from '../hooks/useRestricted'
 import { ToolGroupMenu } from './ToolGroupMenu'
 import { loadToolReports, type ToolReportPreview } from '../lib/tool-output'
 import { orderToolTabs } from '../lib/tool-tab-order'
@@ -273,6 +274,7 @@ function HighlightedFastaInput({
 }
 
 export function DVBFixerPanel() {
+  const restricted = useRestricted()
   const [commands, setCommands] = useState<CommandDef[]>([])
   const [tabIdx, setTabIdx] = useState(0)
   const [category, setCategory] = useState('')
@@ -528,8 +530,9 @@ export function DVBFixerPanel() {
   useEffect(() => { fetchSpec() }, [fetchSpec])
 
   useEffect(() => {
-    setStructures((workspace?.artifacts || []).filter(item => !item.hidden).map(item => ({ id: item.id, file: item.file, name: item.name, kind: item.kind, artifactType: item.artifactType })))
-  }, [workspace, workspaceRevision])
+    setStructures((workspace?.artifacts || []).filter(item => !item.hidden && (!restricted || /\.pdb$/i.test(item.file)))
+      .map(item => ({ id: item.id, file: item.file, name: item.name, kind: item.kind, artifactType: item.artifactType })))
+  }, [workspace, workspaceRevision, restricted])
 
   useEffect(() => {
     const state = workspace?.toolState?.dvbfixer as any

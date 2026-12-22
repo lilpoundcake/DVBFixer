@@ -15,6 +15,7 @@ import {
   workspaceLogicalBytes,
 } from './storage-quota'
 import { resetDvbfixerProcessAdmission } from './dvbfixer-runner'
+import { pilotRequest } from './pilot'
 
 const directories: string[] = []
 const originalEnvironment = {
@@ -86,6 +87,24 @@ afterEach(() => {
 })
 
 describe('managed DVBfixer jobs', () => {
+  it('rejects pilot overrides before reservation and normalizes duplicate UI input and defaults', () => {
+    const data = root()
+    const workspaceId = createWorkspace(data, 'Pilot').id
+    const inputFile = 'files/imports/test.pdb'
+    const request = { workspaceId, command: 'renumber', inputFile, inputs: { input: inputFile }, fastaContent: '' }
+    expect(pilotRequest({ ...request, values: { '--chain-scheme': [], '--scheme': 'seqres', '--rename': false } }))
+      .toEqual({ workspaceId, command: 'renumber', inputFile, values: {} })
+    for (const change of [
+      { command: 'model' }, { inputs: { input: '../test.pdb' } }, { inputs: { input: [inputFile] } },
+      { values: { '--scheme': 'imgt' } }, { values: { '--chain-scheme': ['A:kabat'] } },
+      { values: { '--input-dir': '/data' } }, { fastaContent: '>A\nA' },
+      { command: 'diagnose', values: { '--format': ['json'] } },
+    ]) {
+      expect(() => createManagedJob(data, { ...request, ...change }, 'local', 'test', 'oneq-pilot'))
+        .toThrow(expect.objectContaining({ statusCode: 422, code: 'PILOT_OPERATION_DENIED' }))
+    }
+    expect(fs.readdirSync(path.join(workspaceRoot(data, workspaceId), 'runs'))).toEqual([])
+  })
   it('finishes diagnosis of B while model A remains running in the same workspace', async () => {
     resetDvbfixerProcessAdmission(2)
     const dataRoot = root(), workspace = listWorkspaces(dataRoot)[0]

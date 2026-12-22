@@ -45,6 +45,7 @@ import { SettingsPanel } from './components/SettingsPanel'
 import { TextFileViewer } from './components/TextFileViewer'
 import { AltlocTable } from './components/AltlocTable'
 import { useAltlocViewer } from './hooks/useAltlocViewer'
+import { useRestricted } from './hooks/useRestricted'
 import { focusAltlocTable, focusAltlocViewer } from './lib/focus-altloc-table'
 import { useStructureStore } from './stores/structureStore'
 import { useSelectionStore } from './stores/selectionStore'
@@ -71,7 +72,11 @@ const PANEL_TYPES = PANEL_DEFINITIONS.map(panel => {
 
 let tabCounter = 0
 
-const layoutJson: IJsonModel = {
+function visible(component: string, restricted: boolean) {
+  return !restricted || !['homology', 'altlocs'].includes(component)
+}
+
+const layoutJson = (restricted: boolean): IJsonModel => ({
   global: {
     tabEnableRename: false,
     tabSetEnableMaximize: true,
@@ -114,7 +119,7 @@ const layoutJson: IJsonModel = {
           {
             type: 'tabset',
             weight: 65,
-            children: DEFAULT_MAIN_PANELS.map(panel => ({ type: 'tab' as const, ...panel })),
+            children: DEFAULT_MAIN_PANELS.filter(p => visible(p.component, restricted)).map(panel => ({ type: 'tab' as const, ...panel })),
           },
           {
             type: 'row',
@@ -135,7 +140,7 @@ const layoutJson: IJsonModel = {
                   { type: 'tab', name: 'Elements', component: 'elements' },
                   { type: 'tab', name: 'Interactions', component: 'interactions' },
                   { type: 'tab', name: 'Clashes', component: 'clashes' },
-                  PINNED_ALTLOC_TAB,
+                  ...(restricted ? [] : [PINNED_ALTLOC_TAB]),
                 ],
               },
             ],
@@ -144,10 +149,11 @@ const layoutJson: IJsonModel = {
       },
     ],
   },
-}
+})
 
 function App() { // @dsp obj-a1000002
-  const modelRef = useRef(Model.fromJson(layoutJson))
+  const restricted = useRestricted()
+  const modelRef = useRef(Model.fromJson(layoutJson(restricted)))
   const plugin = useStructureStore((s) => s.plugin)
   const secondaryPlugin = useStructureStore((s) => s.secondaryPlugin)
   const cameraSyncEnabled = useStructureStore((s) => s.cameraSyncEnabled)
@@ -177,6 +183,7 @@ function App() { // @dsp obj-a1000002
   }, [])
 
   useEffect(() => {
+    if (restricted) return
     const review = () => { focusAltlocTable(modelRef.current); focusAltlocViewer(modelRef.current) }
     const focus = () => focusAltlocViewer(modelRef.current)
     window.addEventListener('dvbfixer:open-altlocs', review)
@@ -185,7 +192,7 @@ function App() { // @dsp obj-a1000002
       window.removeEventListener('dvbfixer:open-altlocs', review)
       window.removeEventListener('dvbfixer:focus-altloc-viewer', focus)
     }
-  }, [])
+  }, [restricted])
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -343,7 +350,7 @@ function App() { // @dsp obj-a1000002
         onClose={() => { setMenuAnchor(null); setMenuTabSetId(null) }}
         sx={{ '& .MuiPaper-root': { minWidth: 160 } }}
       >
-        {PANEL_TYPES.map(pt => (
+        {PANEL_TYPES.filter(pt => visible(pt.component, restricted)).map(pt => (
           <MenuItem key={pt.component} onClick={() => handleAddPanel(pt.component, pt.name)} sx={{ fontSize: '0.75rem', py: 0.5 }}>
             <ListItemIcon sx={{ minWidth: 28 }}>{pt.icon}</ListItemIcon>
             <ListItemText sx={{ '& .MuiTypography-root': { fontSize: '0.75rem' } }}>{pt.name}</ListItemText>

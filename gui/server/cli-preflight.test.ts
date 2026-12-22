@@ -20,6 +20,13 @@ describe('GUI CLI startup prerequisite', () => {
     })
   })
 
+  it('does not send registration or deployment settings to the pilot probe', () => {
+    assertDvbfixerAvailable({ DVBFIXER_AUTH_PRINCIPALS: 'marker', PRIVATE_SETTING: 'marker' }, 'oneq-pilot')
+    const options = vi.mocked(spawnSync).mock.calls[0][2]
+    expect(options?.env?.HOME).toBe('/tmp')
+    expect(JSON.stringify(options?.env)).not.toContain('marker')
+  })
+
   it('honors an explicit launcher and JSON argument prefix', () => {
     assertDvbfixerAvailable({ DVBFIXER_EXECUTABLE: '/custom/python', DVBFIXER_ARGS: '["/custom/cli.py"]' })
     expect(spawnSync).toHaveBeenCalledWith('/custom/python', ['/custom/cli.py', '--version'], expect.any(Object))

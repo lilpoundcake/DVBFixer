@@ -7,6 +7,7 @@ import { useSelectionStore } from '../stores/selectionStore'
 import { useWorkspaceStore, workspaceFileUrl, type WorkspaceArtifact } from '../stores/workspaceStore'
 import { structureMetaFromArtifact } from '../lib/workspace-metadata'
 import { apiFetch } from '../lib/api-client'
+import { useRestricted } from '../hooks/useRestricted'
 
 function detectFormat(filename: string): 'pdb' | 'mmcif' {
   const lower = filename.toLowerCase()
@@ -15,6 +16,7 @@ function detectFormat(filename: string): 'pdb' | 'mmcif' {
 }
 
 export function FileLoader() { // @dsp obj-a1000005
+  const restricted = useRestricted()
   const inputRef = useRef<HTMLInputElement>(null)
   const plugin = useStructureStore((s) => s.plugin)
   const secondaryPlugin = useStructureStore((s) => s.secondaryPlugin)
@@ -102,7 +104,7 @@ export function FileLoader() { // @dsp obj-a1000005
       <input
         ref={inputRef}
         type="file"
-        accept=".pdb,.cif,.mmcif"
+        accept={restricted ? '.pdb' : '.pdb,.cif,.mmcif'}
         onChange={handleFileInput}
         style={{ display: 'none' }}
       />

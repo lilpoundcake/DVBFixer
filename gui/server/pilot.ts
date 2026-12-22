@@ -1,0 +1,63 @@
+import fs from 'node:fs'
+import path from 'node:path'
+import { COMMANDS } from './dvbfixer-spec'
+import type { ManagedJobRequest } from './managed-jobs'
+
+export type ServerProfile = 'oneq-pilot'
+
+const choices = new Map<string, Record<string, string[]>>([
+  ['diagnose', { '--format': ['text', 'json'] }],
+  ['renumber', { '--scheme': ['seqres'] }],
+])
+
+export const pilotCommands = COMMANDS.filter(c => choices.has(c.name)).map(command => {
+  const allowed = choices.get(command.name)!
+  const flags = command.flags.filter(f => Object.hasOwn(allowed, f.flag))
+    .map(f => ({ ...f, options: allowed[f.flag] }))
+  const groups = command.groups.map(group => ({
+    ...group, fields: group.fields.filter(key => Object.hasOwn(allowed, key)),
+  })).filter(group => group.fields.length)
+  return { ...command, flags, groups, batch: false }
+})
+
+/** Strip inert UI defaults. Only the canonical result may reach argv construction. */
+export function pilotRequest(request: ManagedJobRequest): ManagedJobRequest {
+  const deny = (): never => {
+    throw Object.assign(new Error('Operation or parameters unavailable in oneq-pilot'), {
+      statusCode: 422, code: 'PILOT_OPERATION_DENIED',
+    })
+  }
+  const command = COMMANDS.find(c => c.name === request.command)
+  const allowed = choices.get(request.command)
+  if (!command || !allowed || request.workflow !== undefined || request.fastaContent) return deny()
+  const file = request.inputs?.input ?? request.inputFile
+  if (typeof file !== 'string' || !/\.pdb$/i.test(file) || /[\\:\0\r\n]/.test(file)
+      || file.split('/').some(part => !part || part === '.' || part === '..')
+      || (request.inputFile && request.inputFile !== file)
+      || Object.keys(request.inputs ?? {}).some(key => key !== 'input')) return deny()
+  const values: Record<string, string> = {}
+  for (const [key, value] of Object.entries(request.values ?? {})) {
+    const field = command.flags.find(f => f.flag === key)
+    if (!field) return deny()
+    if (value === '' || value === field.default || (Array.isArray(field.default)
+        && !field.default.length && Array.isArray(value) && !value.length)) continue
+    if (!Object.hasOwn(allowed, key) || typeof value !== 'string' || !allowed[key].includes(value)) return deny()
+    values[key] = value
+  }
+  return { workspaceId: request.workspaceId, command: command.name, inputFile: file, values }
+}
+
+export function assertPilotMount(root: string): void {
+  // Linux container contract: an exact mount, including bind mounts on the same device.
+  if (root !== '/data' || fs.realpathSync(root) !== root ||
+      !fs.readFileSync('/proc/self/mountinfo', 'utf8').split('\n').some(row => row.split(' ')[4] === root)) {
+    throw new Error('oneq-pilot requires a dedicated mount at /data')
+  }
+  const probe = fs.mkdtempSync(path.join(root, '.startup-'))
+  try {
+    fs.writeFileSync(path.join(probe, 'check'), 'ok', { flag: 'wx' })
+    fs.renameSync(path.join(probe, 'check'), path.join(probe, 'ready'))
+  } finally {
+    fs.rmSync(probe, { recursive: true })
+  }
+}
