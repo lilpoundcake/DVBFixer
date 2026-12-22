@@ -1,0 +1,9 @@
+{
+  "rule": "Historical 263 passing poses, 34 masks. Maximize radial - 4*after + 2*M,\nfirst in original order wins ties. Control M=binary. Primary M=archived linear\ndonor-angle matching weight times sum(binary)/sum(weighted) within mask;\nsecondary same across all poses. Zero denominator uses binary in that scope.\nFreeze every score and winner before archived downstream join by source/index/staged SHA.\nPrimary paired full gains/losses vs control (quality and symmetric RMSD <=1 A).\nAlso quality, broad per ccd_pairs, medians and paired symmetric/exact RMSD changes\n(candidate minus control). No new poses, preparation, tuning or reserved cases.",
+  "pins": {
+    "arg-donor-angle-choices": "bbf009aeb97dfe1f543dbd5df4dd858d9574d9bd88dbf23a1da6af2e25d7017c",
+    "arg-terms-choices": "8a60cb81efb7e2199e465e159089959dbc381fcac3eb503340121b0cd043df31",
+    "shortlist-all": "2a1bdb5dbeaeb6adc0bff15b949dde4b62b183ad03ac4747a7201bbb11765eb3"
+  },
+  "script": "ea53dbe1ccec9a761cd4dd3745f64134456db37c2f9401002130843c79757d42"
+}

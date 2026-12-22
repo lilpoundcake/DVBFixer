@@ -1,5 +1,13 @@
 # Chemical reconstruction — active development handoff
 
+**2026-12-22 [ARG score limits](../research/arg-score-limits-2026-12-22.md).**
+At ten fixed starts, 12/34 is the maximum full count for any nonnegative
+reweighting of the three original terms with stable ties. In 1A32, 1IHB
+and 1GVP an earlier start dominates the only full pose. Restoring the total
+donor bonus changed no winners. A scalar crystal increment cannot recover
+1GVP without worsening 1A19. Historical score replay only; no new H runs,
+public changes or access to the reserved 24.
+
 **2026-12-22 [ARG distal search](../research/arg-distal-search-2026-12-22.md).**
 Keep ten steric starts. Distinct χ1–3 dropped full hits 12→9/34;
 bounded diversity and paired χ3/χ4 alternatives stayed at 12. All

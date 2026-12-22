@@ -1,0 +1,10 @@
+{
+  "rule": "Historical 263 passing fits. Exact decimal control + 2*x*(after-before),\nx>=0, original order ties. Distinct slopes differ by at least 2, so all\ncrossings lie below 1 + range of controls. Freeze partitions before joining.\nPost hoc diagnostic; report full changes vs x=0, omit related, quality,\nbroad and 1A19 regression. No tuning or new H.",
+  "source": "a4a53a55c6d7ac3ac90dccdb41f5f28e5aa22fca8daab8fe07398150845c13a1",
+  "archive": "2a1bdb5dbeaeb6adc0bff15b949dde4b62b183ad03ac4747a7201bbb11765eb3",
+  "scripts": {
+    "arg_crystal_weight.py": "c6bf487d23004df73066417dd26ced90a630c5b90d48b023b72b87c94b6829cc",
+    "arg_envelope.py": "d179dede63c4a77b607b6a56f409b31ef7ce41a3667d2bb2ddddcd04dca91dfc",
+    "arg_dominance.py": "a21d297e189da004417e5eb71281cd85f1cce36355b85f20b2e22865327615df"
+  }
+}

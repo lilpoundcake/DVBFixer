@@ -1,0 +1,6 @@
+{
+  "rule": "Archived ten, no replacements. For each of 263 passing starts solve\nall pairwise winner inequalities on [0,1] for x*radial+steric+matching,\nusing exact CSV decimals and earliest position on ties. Check endpoints\nagainst archived scores. Seal ranges before downstream join. Report all\nbreakpoints and open intervals, paired full gains/losses, broad, quality,\nsym/exact, sensitivity omitting related groups. Post hoc upper bound only.",
+  "script": "d179dede63c4a77b607b6a56f409b31ef7ce41a3667d2bb2ddddcd04dca91dfc",
+  "terms": "8a60cb81efb7e2199e465e159089959dbc381fcac3eb503340121b0cd043df31",
+  "outcomes": "2a1bdb5dbeaeb6adc0bff15b949dde4b62b183ad03ac4747a7201bbb11765eb3"
+}

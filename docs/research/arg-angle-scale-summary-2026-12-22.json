@@ -1,0 +1,26 @@
+{
+  "control": {
+    "changed": 0,
+    "full": 12,
+    "quality": 31,
+    "broad": 34,
+    "median_sym": 1.2168368109419503,
+    "median_exact": 1.525684452277329
+  },
+  "mask": {
+    "changed": 0,
+    "full": 12,
+    "quality": 31,
+    "broad": 34,
+    "median_sym": 1.2168368109419503,
+    "median_exact": 1.525684452277329
+  },
+  "global": {
+    "changed": 0,
+    "full": 12,
+    "quality": 31,
+    "broad": 34,
+    "median_sym": 1.2168368109419503,
+    "median_exact": 1.525684452277329
+  }
+}
