@@ -1,0 +1,49 @@
+{
+  "rule": "Historical 34, fresh workers full/narrow then narrow/full, reversed masks\nin pass two. Common warmup on first mask. Primary: absolute process peak RSS\nat completion; useful if >=10% lower in each round with all complete fit\ndigests and winner bytes identical. Secondary: stage RSS, time, modules.\nNo downstream H preparation, no warmup or explicit GC in time summaries.",
+  "generated": {
+    "geometry": "dc8f1647b797d2867187fdddb54977b315173f8ff3eddb731ffdab05ae69e1a6",
+    "panel": "70eda3e328a9a6bb72b9785a82eb11843b4dd1b74be397c5f1db28d8d5c27fab",
+    "light": "f0089b3ebcad82e01f32ebab82880d7832e5ebbde6de54678732cc8ca4de2e23",
+    "baseline": "dc79b5644c8926cf8bcbe7cbf30a08dfd78d7717ce459f6234f92ab3bcccaea2",
+    "ccd_fast": "8ff4e01116846977aa9c3ba03df5f881df3575605d154b9e29a699c84a337c38",
+    "rank": "023cd81a49a4d3e2117adacc31e66b5ec4b209087d254de139b6e023b713b5fe",
+    "contact_rank": "9b587d89213124ad2f50e31216f06e5bedcaaed09ca5d864718c9271cbfd669f",
+    "ten_grid": "aa51af0aa42af3b48ba15ae00005f76c1d8ea89002c7cb0d6c08599541bfa89f",
+    "ten_kernel": "abff44fd89fda6555058c567d253fb83af2adde633b9e907360f66cd2940b73a",
+    "ten_combined": "2f07c4e564bebbb71fa1e667956e4714f3235372911a444ebff58d68467539ed"
+  },
+  "archive": "552eb5faa4baf6cb53937eba9ec2e3420f1ea1253d1e87a8c8fff69780842cde",
+  "sources": {
+    "chemical_reconstruction_pdbfixer_recheck": "bd795cb32f348b053406f1be2330fe2b05a9cc229427273392ea78d91d244884",
+    "chemical_reconstruction_geometry_comparison": "91fe4a7e6e60b1022335777eb73da25f2062d4b6271d62da7a734f27eb82b695",
+    "compare_branched_completion": "899783eb3f37e76608d103566b0b2d1a624d32d7349b812bf9b97fa1c916c6d6",
+    "probe_public_branch_panel": "3398d35f499849070231a15a100019b1e0b7cd8e52f4e789e62292329fe580f0",
+    "probe_crystal_colony": "f4a7f3de59bde93135ff3820567ba8a300f0549b107e84ae1d579652c6b44336",
+    "probe_grid_strict": "9ca8412b1721eee4eab41f0419f5c13450f48c581d7ff18ffb72a05c1664edc7",
+    "probe_arg_coverage": "f7593ebe5548fc3f502783fc7a37fce83c6c0600fc9633d7f7af794f46e542b0",
+    "pilot_arg_plane": "24b6ae67df5e8eb27cf2926f1735ce13db53ee3db6c1e32f71239b8a4674d49a",
+    "trial_transfer": "a48cb5c655f827e3dee4115e2055fcb95cae34395a91ef089c01833af3535cf0",
+    "chemical_reconstruction_backbone_file": "85541f95243dd5da5a98bd1c46a8697e67bd564738ce293313bf6f06cf059934",
+    "pilot_arg_h": "8939d3d75207576773790c587a4d2b42063e01733c79cac87ac803689577485a",
+    "light_arg": "4d9b81cd590b78159d3f472922172acefcd5f9bd812f38b2aae6c8990c7e7e9d",
+    "light_arg_seed": "5fe4bcc64289b977361cd80b8fb9498bd3842f27c0d5d254d3e45e1fa920347e",
+    "ccd_fast": "8ef451823a5e3d0528dc8f02257aef60880071f5467c2649798d470c8b885141",
+    "trial_arg_combined": "cf07e9dc61bf22417f7a17789b3eff1ba9c00d4cf51d02d349587980198c64f0",
+    "pilot_contacts": "27aac04fbf09098e381fcad1513a2b117026d2b33c104242a5ac35072683e183",
+    "contact_rank": "89dfdde4d827053e8358ff74b0c3c7bba75ab7cd50434f509e16e642c325838f",
+    "contact_fast": "d993319b73831cc18af1fecfc79951a9e1ef083c058a40f42b735c047c0143d3",
+    "ten_grid": "1db1a91594b20653129cc8e5af6a407f560512c66481e9d45c566ffbfae98f42",
+    "ten_kernel": "b60196da515808a2399810a962a786f6cc3e898bb41a757e30e9d9cf8fa8f30a",
+    "ten_combined": "69b016e1c6ea98672bfcc9dcc1a3ff34330a1951afbc47268b30a028856c9178"
+  },
+  "python": "3.12.13 | packaged by conda-forge | (main, Mar  5 2026, 17:06:14) [Clang 19.1.7 ]",
+  "load": [
+    4.873046875,
+    4.5576171875,
+    4.5634765625
+  ],
+  "drivers": {
+    "rss_trial.py": "e815ed66ca8a3adb2b114560417b28b606290f8cc28da11b83cbcce609e9996d",
+    "rss_build.py": "39801fe8f35de4b547711b12fb6abbb2b9e9209fbdafcd64c5f7bb524b1e6319"
+  }
+}

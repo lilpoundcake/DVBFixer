@@ -1,5 +1,14 @@
 # Chemical reconstruction — active development handoff
 
+**2026-12-22 [Memory and shared ARG rotations](../research/rss-2026-12-22.md).**
+Isolating the search imports saved 31 MiB peak in both passes (17.1%
+and 16.7%). The generated leaf package is private measurement scaffolding.
+Preserve the checks and avoid importing unrelated ranking/reporting tools
+when integrating later. Shared χ prefixes saved ~41% on the initial grid
+and ~5% overall. Clearing cached authority after each search did not
+consistently reduce peak RSS. Same 34 masks and winners; no qualification,
+public changes or access to the reserved 24.
+
 **2026-12-22 [Ten-start cost study](../research/ten-cost-2026-12-22.md).**
 Combined per-search PDB template, lazy crystal checks and local solver
 scratch saved 39.5% / 34.8% total versus historical ten-start search

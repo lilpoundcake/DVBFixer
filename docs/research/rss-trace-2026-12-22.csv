@@ -1,0 +1,5 @@
+rep,arm,phase,calls,median_peak_MiB,max_peak_MiB,median_temp_MiB,max_temp_MiB,verified
+1,trace,topology,34,2.79644,7.54776,1.18274,2.7951,34
+1,trace,solver,340,0.35329,0.70849,0.22368,0.39426,34
+2,trace,topology,34,2.79566,7.54773,1.17393,2.79508,34
+2,trace,solver,340,0.35239,0.70777,0.22368,0.39426,34
