@@ -1,5 +1,15 @@
 # Chemical reconstruction — active development handoff
 
+**2026-12-22 [Split ARG restraints](../research/arg-split-restraints-2026-12-22.md).**
+Distal-only softening fell to 10/34 full; proximal-only reached 15 vs
+12 control but had large regressions when the index switched. Post hoc
+repeat of just the original winning start with softer χ1–2 kept 15/34,
+no full loss, worst RMSD regression 0.102 Å. Separate repeated setup
+cost 35.5–37% extra. Preserve this as a candidate for independent tests,
+not a qualified change. Local backbone-dependent starts gave 14 heavy
+hits with 35 initial crystal failures. Keep licensed material private,
+ten-start research control, public behavior and the closed 24 unchanged.
+
 **2026-12-22 [ARG torsion scores and restraints](../research/arg-torsion-priors-2026-12-22.md).**
 Keep ten-start control. Local research-only fa_dun addition lost 1TIG;
 periodic rescoring and stronger refinement gave no gains. Soft quadratic

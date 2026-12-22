@@ -1,0 +1,5 @@
+{
+  "rule": "Post hoc after seeing split heavy results. Fix the original ten-start\nwinner, repeat one fit from its original staged coordinates with softened\nchi1-2, no reranking. Demand same start and exact archived proximal fit.\nOn failed extra fit retain admitted original and record rejection. Seal\nbefore downstream; prepare only missing stage hashes. One additional\noptimization, not a ten-attempt arm. No claim of prospective validation.",
+  "script": "290cd83e578ab7405a028649b60b7ed49af384dbdfcd994544d7977d88e3c4ac",
+  "table": "e039d38d27c4682fabcb772818905a6febd86de892bc9d105c9738270818ac0e"
+}

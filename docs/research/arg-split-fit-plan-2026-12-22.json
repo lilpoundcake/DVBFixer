@@ -1,0 +1,26 @@
+{
+  "rule": "Historical 28+6 ARG masks only. Live ten_combined control verified against\narchived ten-runs traces and shortlist attempts. Same ten starts per arm.\nPrimary distal chi3-4, secondary proximal chi1-2: subtract 1.125*x[s]@x[s]\nin radians and 2.25*x[s] from its gradient only during optimization. Keep\noriginal after, gates and stable ranking. Seal plan + choices before parent.\nDirect six-heavy RMSD <=1 A, NH1/NH2 symmetric primary and exact secondary.\nCompare selected and any passing hit paired vs control; no winner counts\nas miss. Report winner medians among selections, indices and refusals.\nNo downstream H, licensed data, reserved cases or qualification.",
+  "arms": {
+    "control": null,
+    "distal": [
+      2,
+      4
+    ],
+    "proximal": [
+      0,
+      2
+    ]
+  },
+  "pins": {
+    "shortlist-attempts": "ecc4f4ccec3ec2c0d9634116b3cf027f4ac7df1f0ba3120b0317e9524371f8ee",
+    "ten-runs": "552eb5faa4baf6cb53937eba9ec2e3420f1ea1253d1e87a8c8fff69780842cde",
+    "shortlist-all": "2a1bdb5dbeaeb6adc0bff15b949dde4b62b183ad03ac4747a7201bbb11765eb3"
+  },
+  "training": "9d44fa82b9b2d62d54389827df21cad6d79ef293e6f95617c013a88f97ddb470",
+  "scripts": {
+    "arg_split_fit.py": "53edbe1f6eabdac0eeeed887f11f97842f4a8c6130072f751642336709c843a9",
+    "arg_curvature.py": "3b9cc99f5319c42111567de0ee558972a551e94d60fa75b782b4a7795999dad9",
+    "ten_combined.py": "69b016e1c6ea98672bfcc9dcc1a3ff34330a1951afbc47268b30a028856c9178",
+    "ten_kernel.py": "b60196da515808a2399810a962a786f6cc3e898bb41a757e30e9d9cf8fa8f30a"
+  }
+}
