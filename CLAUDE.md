@@ -9,7 +9,8 @@ before making changes. If this file and `AGENTS.md` disagree, follow
 
 See [local runbook and acceptance gates](deploy/oneq/README.md). Based on
 `5388b975` (0.10.12), `oneq-pilot` is standalone-only. Require individual
-bearer principals and a new `/data` mount. Only `diagnose` (including exit 1
+bearer principals and a new mount at `/data` or `/data/dvbfixer` matching
+`DVBFIXER_GUI_DATA_DIR`. Only `diagnose` (including exit 1
 with a verified Python report) and `renumber` (`seqres`) are admitted.
 Use `python3 deploy/oneq/smoke.py` after building. OneQ identity, networking,
 resource enforcement, storage durability and restore remain unverified.

@@ -49,15 +49,25 @@ export function pilotRequest(request: ManagedJobRequest): ManagedJobRequest {
 
 export function assertPilotMount(root: string): void {
   // Linux container contract: an exact mount, including bind mounts on the same device.
-  if (root !== '/data' || fs.realpathSync(root) !== root ||
-      !fs.readFileSync('/proc/self/mountinfo', 'utf8').split('\n').some(row => row.split(' ')[4] === root)) {
-    throw new Error('oneq-pilot requires a dedicated mount at /data')
+  if (root !== '/data' && root !== '/data/dvbfixer') {
+    throw new Error('oneq-pilot requires DVBFIXER_GUI_DATA_DIR to match a mount at /data or /data/dvbfixer')
   }
-  const probe = fs.mkdtempSync(path.join(root, '.startup-'))
+  const mounts = fs.readFileSync('/proc/self/mountinfo', 'utf8').split('\n').map(row => row.split(' ')[4])
+  if (!mounts.includes(root) || fs.realpathSync(root) !== root) {
+    const other = root === '/data' ? '/data/dvbfixer' : '/data'
+    const hint = mounts.includes(other) ? `; found ${other}, check DVBFIXER_GUI_DATA_DIR` : ''
+    throw new Error(`oneq-pilot requires a dedicated mount at ${root}${hint}`)
+  }
+  let probe: string | undefined
   try {
+    probe = fs.mkdtempSync(path.join(root, '.startup-'))
     fs.writeFileSync(path.join(probe, 'check'), 'ok', { flag: 'wx' })
     fs.renameSync(path.join(probe, 'check'), path.join(probe, 'ready'))
+  } catch (error) {
+    const stat = fs.statSync(root)
+    throw new Error(`oneq-pilot cannot write to ${root}: uid=${process.getuid?.()} gid=${process.getgid?.()} ` +
+      `owner=${stat.uid}:${stat.gid} mode=${(stat.mode & 0o7777).toString(8)}`, { cause: error })
   } finally {
-    fs.rmSync(probe, { recursive: true })
+    if (probe) fs.rmSync(probe, { recursive: true })
   }
 }

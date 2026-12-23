@@ -86,8 +86,12 @@ The named volume has **no verified hard disk quota**. Never reuse Desktop data.
 data root, queue/concurrency, upload, logical workspace quota, captured output,
 timeout and shutdown grace settings. `DVBFIXER_SERVER_PROFILE=oneq-pilot`
 requires authenticated principals even on loopback. `GET /api/health` exposes
-`restricted: true`. Verify it before routing users. `/data` must be a dedicated
-Linux mount writable by UID/GID 10001; startup checks mountinfo and probes
+`restricted: true`. Verify it before routing users. Set `DVBFIXER_GUI_DATA_DIR`
+to the exact dedicated Linux volume mount path, either `/data` (default) or
+`/data/dvbfixer`. For the latter, set both the container mount path and
+`DVBFIXER_GUI_DATA_DIR=/data/dvbfixer`. A directory inside a parent mount
+does not qualify. The mounted filesystem must allow writes by UID 10001;
+changing the mount path alone does not grant access. Startup checks mountinfo and probes
 creation and rename before workspace initialization. Keep static `/app/dist`
 read-only. HOME, TMPDIR and cache use the bounded `/tmp`. No installation or
 network fetch at startup. Deny external egress.

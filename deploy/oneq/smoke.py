@@ -40,9 +40,10 @@ def docker(*args, check=True):
     )
 
 
-def start():
+def start(mount="/data"):
     global base
-    docker(*RUN, "-d", "--read-only", "--name", NAME, "-v", NAME + ":/data",
+    docker(*RUN, "-d", "--read-only", "--name", NAME, "-v", NAME + ":" + mount,
+           "-e", "DVBFIXER_GUI_DATA_DIR=" + mount,
            "-p", "127.0.0.1::5173", IMAGE)
     base = "http://" + docker("port", NAME, "5173/tcp").stdout.strip()
     for _ in range(80):
@@ -134,7 +135,9 @@ def exercise():
     for mount, reason in [((), "dedicated mount"), (("-v", NAME + ":/data:ro"), "EROFS")]:
         result = docker(*RUN, "--rm", *mount, IMAGE, check=False)
         assert result.returncode and reason in result.stderr, result.stderr[:400]
-    print("Missing mount and read-only mount rejected")
+    mismatch = docker(*RUN, "--rm", "-v", NAME + ":/data/dvbfixer", IMAGE, check=False)
+    assert mismatch.returncode and "found /data/dvbfixer" in mismatch.stderr
+    print("Missing, mismatched and read-only mounts rejected")
     start()
     root, jobs, file = workspace("Pilot")
     assert docker("exec", NAME, "id", "-u").stdout.strip() == "10001"
@@ -206,8 +209,8 @@ for p in Path('/proc').glob('[0-9]*/cmdline'):
     wid = root.rsplit("/", 1)[1]
     docker("run", "--rm", "--pull=never", "--network=none", "-v", NAME + ":/data",
            "--entrypoint", "mv", IMAGE, "/data/projects/Renamed", "/data/projects/" + wid)
-    start()
-    docker("exec", NAME, "test", "-f", "/data/projects/Renamed/workspace.json")
+    start("/data/dvbfixer")
+    docker("exec", NAME, "test", "-f", "/data/dvbfixer/projects/Renamed/workspace.json")
     assert api(interrupted)["status"] in ("failed", "cancelled")
     assert api(root)["name"] == "Renamed"
     assert api(root + "/files/" + file, raw=True) == PDB
