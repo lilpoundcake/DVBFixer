@@ -13,6 +13,10 @@ deploy/rfdiffusion-v1/**
 # Fallback for builders that read the OneQ Dockerfile from stdin or rename it.
 # Keep the GUI allowlist narrow: never send workspaces, .env, .npmrc or node_modules.
 !LICENSE
+!FF/
+FF/**
+!FF/amber19sb.ff/
+!FF/amber19sb.ff/**
 !THIRD_PARTY_NOTICES/
 !THIRD_PARTY_NOTICES/**
 !deploy/oneq/

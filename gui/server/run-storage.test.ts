@@ -36,8 +36,8 @@ describe('shared GUI run storage', () => {
       'result/model.pdb', 'result/model.dat', 'result/bundle.json', 'result/_required.json', 'target_model_1.pdb', 'target_model_1.dat',
     ])
     expect(outputFiles(files, 'result')).toContain('result/_required.json')
-    expect(outputFiles(['final.top', 'posre_Chain_A.itp', 'LIG.itp', 'interchain_ss.itp', 'amber.ff/ff.dat', 'scratch.txt'], 'final.top'))
-      .toEqual(['final.top', 'posre_Chain_A.itp', 'LIG.itp', 'interchain_ss.itp', 'amber.ff/ff.dat'])
+    expect(outputFiles(['final.top', 'conf.pdb', 'posre_Chain_A.itp', 'LIG.itp', 'interchain_ss.itp', 'amber.ff/ff.dat', 'scratch.txt'], 'final.top'))
+      .toEqual(['final.top', 'conf.pdb', 'posre_Chain_A.itp', 'LIG.itp', 'interchain_ss.itp', 'amber.ff/ff.dat'])
   })
 
   it.each(['succeeded', 'failed', 'cancelled', 'validation_failed'] as const)('archives and verifies diagnostics for %s without touching declared outputs or logs', async status => {

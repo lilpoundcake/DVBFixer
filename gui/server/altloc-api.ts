@@ -173,7 +173,7 @@ export async function executeAltlocSelection(
 }
 
 export function registerAltlocApi(server: ApiRouteHost, dataRoot: string,
-  principal: (req: IncomingMessage) => string, legacyOwner: string): void {
+  principal: (req: IncomingMessage) => string, legacyOwner: string, runner = runDvbfixerArgs): void {
   server.middlewares.use('/api/workspaces', async (req, res, next) => {
     const match = (req.url || '').match(/^\/([a-zA-Z0-9_-]+)\/altlocs$/)
     if (!match) return next()
@@ -197,7 +197,7 @@ export function registerAltlocApi(server: ApiRouteHost, dataRoot: string,
         throw new AltlocApiError(400, 'Invalid JSON')
       }
       if (!Value.Check(requestSchema, value)) return send(400, { error: 'Invalid altloc request' })
-      const result = await executeAltlocSelection(dataRoot, match[1], value as AltlocRequest, runDvbfixerArgs, authorize, controller.signal)
+      const result = await executeAltlocSelection(dataRoot, match[1], value as AltlocRequest, runner, authorize, controller.signal)
       return send(result.outputArtifact ? 201 : 200, result)
     } catch (error) {
       return send(error instanceof AltlocApiError ? error.statusCode : errorStatus(error),

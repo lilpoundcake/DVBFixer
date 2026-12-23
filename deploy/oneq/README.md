@@ -16,7 +16,10 @@ DVBFIXER_GUI_DATA_DIR=/tmp/dvbfixer
 ```
 
 See `demo.env.example` for local example values. Keep the existing individual
-principal secret, owner and HTTPS ingress settings. Disconnect the data PVC
+principal secret, owner and HTTPS ingress settings. For TLS termination at
+the ingress, set `DVBFIXER_CORS_ALLOWED_ORIGINS` to a JSON array containing
+the exact browser origin, e.g. `["https://demo.example.org"]` (no trailing
+slash). Disconnect the data PVC
 from the demo; do not delete the claim. Provide writable, size-limited
 ephemeral `/tmp` (e.g. 64 MiB tmpfs locally or a bounded Kubernetes emptyDir
 with appropriate resource limits). No PVC or dedicated mount is required.
@@ -41,6 +44,42 @@ python3 deploy/oneq/smoke.py dvbfixer:oneq-demo
 Local checks on 2026-12-23: both smoke modes passed, including replacement
 with a fresh tmpfs in demo and persistence in pilot. Chrome login, warning
 and Renumber tab passed with UID 10001 and GID 0. GUI: 522 tests passed.
+
+### Expanded CPU demo
+
+The authenticated demo exposes these 17 tools through the DVBFixer group
+menu. The persistent pilot retains its two-command policy. Use small test
+structures and download results before replacing the Pod.
+
+| Group | Tools | Demo constraints |
+|---|---|---|
+| Structure preparation | `split`, `renumber`, `altlocs`, `prepare` | Empirical split, SEQRES numbering, reviewed alternate states, legacy preparation with PROPKA. Prepare defaults to standard atom names. |
+| Refinement | `minimize`, `protonate` | CPU minimization without solvent; legacy protonation with PROPKA. |
+| Utilities | `diagnose`, `rename`, `atom-names`, `conect`, `puppet`, `pull`, `doctor` | Python diagnostics, one atom pair for Pull on a prepared PDB, local environment report. |
+| Topology & chemistry | `top` | Amber19SB only. Run Prepare with standard names first. Download the `.top`, all `.itp` files and `conf.pdb` together. |
+| Glycans | `convert`, `transplant` | Donor and optional graft must be visible PDBs in the same workspace. Supply a selection when omitting the graft. |
+| Pipeline | `zbs` | Always skips modeling; CPU, no solvent, optional minimization. |
+
+`prepare`, `protonate` and `zbs` disable Reduce. No AmberTools, GAFF2,
+MODELLER, MSA engines, GPU, weights or external network lookups are provisioned.
+Use pH 0–14 and 1–1000 iterations where offered. The API rejects unlisted
+flags, batch paths and arbitrary executables. Naming and Altlocs use their
+existing workspace endpoints with the same isolated child environment.
+`doctor` can report absent optional and Standard dependencies.
+
+Additional CLI-only checks in the image used `component-info` and
+`reconstruct-component` with a synthetic local CCD from
+`tests/test_ccd_component_reconstruction.py`, and `cluster` with a three-frame
+XTC repeating `tests/fixtures/hinge_CH3_glycosylated.pdb`. These file types
+remain outside demo uploads. For CLI use override the image entrypoint with
+`dvbfixer` and supply local files and a writable output directory.
+
+Local acceptance: 525 GUI tests, a Chrome Prepare tab check, and both HTTP
+smoke profiles. The expanded smoke uses a five-residue 1FR2 fragment and
+short minimizations; larger workloads still require target-host resource
+testing. CPU commands may exceed the demo's 60-second timeout or 16 MiB
+workspace quota. Roll back by restoring the previous image digest and
+demo settings after downloading results. No workspace migration is needed.
 
 ## Local verification
 
@@ -79,7 +118,7 @@ from a full checkout (Bash):
 
 ```bash
 set -o pipefail
-git archive HEAD LICENSE THIRD_PARTY_NOTICES src/dvbfixer \
+git archive HEAD LICENSE THIRD_PARTY_NOTICES src/dvbfixer FF/amber19sb.ff \
   deploy/oneq/Dockerfile deploy/oneq/OpenMM-Licenses.txt \
   gui/package.json gui/package-lock.json 'gui/tsconfig*.json' \
   gui/openapi.json gui/index.html gui/vite.config.ts \
@@ -129,11 +168,14 @@ to the exact dedicated Linux volume mount path, either `/data` (default) or
 `DVBFIXER_GUI_DATA_DIR=/data/dvbfixer`. A directory inside a parent mount
 does not qualify. The mounted filesystem must allow writes by UID 10001;
 changing the mount path alone does not grant access. Startup checks mountinfo and probes
-creation and rename before workspace initialization. Keep static `/app/dist`
+creation and rename before workspace initialization. The image creates `/data`
+with UID/GID 10001. A mounted PVC hides that directory; a CephFS volume with
+root owner and mode 0755 needs an ACL or storage-side ownership adjustment.
+Keep static `/app/dist`
 read-only. HOME, TMPDIR and cache use the bounded `/tmp`. No installation or
 network fetch at startup. Deny external egress.
 
-The authenticated spec and managed job admission share a command allowlist.
+For `oneq-pilot`, the authenticated spec and managed job admission share a command allowlist.
 POST `/api/v1/workspaces/{id}/jobs` accepts one visible workspace-relative
 PDB in `inputFile` or `inputs.input` (duplicates must agree). `values` may
 select `--format` text/json for diagnose or `--scheme` seqres for renumber.
@@ -155,8 +197,15 @@ The image includes DVBFixer sources and client (BSD-3-Clause), Node 22.24.0
 0.34.52 (MIT), Python 3.12.16 (PSF), NumPy 2.2.6 and SciPy 1.15.3 (BSD plus
 bundled libraries), Biopython 1.85 (Biopython/BSD), OpenMM 8.4.0 (MIT
 CPU/Reference; OpenCL plugins removed), PDBFixer 1.12.0 (MIT), pip 25.0.1, setuptools 80.9.0 and wheel
-0.45.1. The source subset uses a console wrapper; Standard profile dependencies
-are intentionally absent. Probe, MODELLER, MSA executables and model weights
+0.45.1. The expanded image also includes PROPKA 3.5.1, Gemmi 0.7.5,
+Open Babel wheel 3.1.1.23, RDKit 2025.9.6, Pillow 12.2.0, MDAnalysis 2.10.0,
+Plotly 6.5.0 and the unmodified Amber19SB bundle. See `python-inventory.txt`
+for resolved transitive dependencies. Bookworm X11 libraries needed by
+Open Babel plugins are extracted separately with their copyright files;
+see `/app/library-inventory.txt` in addition to the base OS inventory.
+Review GPL and corresponding-source obligations, particularly Open Babel
+and MDAnalysis, before distributing the image. This is a closed local test
+build. Probe, MODELLER, MSA executables and model weights
 are excluded. Inspect `/app/{LICENSE,GUI-LICENSE,NODE-LICENSE,THIRD_PARTY_NOTICES}`,
 `client-notices.tar.gz`, installed package notices, `/usr/share/doc` and
 the inventories above. `OpenMM-Licenses.txt` is from OpenMM commit

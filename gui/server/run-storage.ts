@@ -76,7 +76,7 @@ export function outputFiles(files: string[], declared: string | null, bundleDire
     if (isInternal(file)) return false
     // TOP packages include per-molecule/restraint files whose names need not
     // share the main topology's stem. Never archive those live dependencies.
-    if (/\.top$/i.test(declared) && (/\.itp$/i.test(file) || file.split('/').some(part => part.endsWith('.ff')))) return true
+    if (/\.top$/i.test(declared) && (file === 'conf.pdb' || /\.itp$/i.test(file) || file.split('/').some(part => part.endsWith('.ff')))) return true
     // Prefix outputs and numbered candidates, including their companion files.
     const stem = declared.replace(/\.[^/.]+$/, '')
     if (file.startsWith(`${stem}.`)) return true

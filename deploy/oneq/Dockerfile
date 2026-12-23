@@ -27,6 +27,19 @@ FROM --platform=${PILOT_PLATFORM} ${NODE_IMAGE} AS runtime-node
 
 FROM --platform=${PILOT_PLATFORM} ${PYTHON_IMAGE} AS runtime-python
 
+# Open Babel format plugins link against X11 even for headless PDB reads.
+# Use signed Bookworm indexes and extract amd64 data without running maintainer scripts.
+FROM --platform=$BUILDPLATFORM ${PYTHON_IMAGE} AS libraries
+WORKDIR /debs
+RUN sed -i 's|http://deb.debian.org|https://deb.debian.org|g' /etc/apt/sources.list.d/debian.sources && \
+    apt-get -o APT::Architecture=amd64 update && \
+    apt-get -o APT::Architecture=amd64 download libxrender1 libxext6 libx11-6 libx11-data libxcb1 libxau6 libxdmcp6 libbsd0 && \
+    mkdir -p /extra/app && \
+    for package in *.deb; do \
+      dpkg-deb -x "$package" /extra && \
+      dpkg-deb -W --showformat='${Package}\t${Architecture}\t${Version}\n' "$package" >>/extra/app/library-inventory.txt || exit 1; \
+    done
+
 # PDBFixer is source-only on PyPI. Build its portable wheel natively, then
 # resolve the entire runtime in one transaction using only x86-64 or pure wheels.
 FROM --platform=$BUILDPLATFORM ${PYTHON_IMAGE} AS science
@@ -37,25 +50,32 @@ RUN test "$PILOT_PLATFORM" = linux/amd64 && echo "Preparing amd64 wheels on $BUI
     pip install setuptools==80.9.0 wheel==0.45.1 && \
     pip wheel --no-build-isolation --no-deps --wheel-dir=/wheels pdbfixer==1.12.0
 RUN pip install --target=/packages --no-compile --only-binary=:all: \
-    --platform manylinux_2_34_x86_64 --platform manylinux_2_17_x86_64 \
+    --platform manylinux_2_34_x86_64 --platform manylinux_2_28_x86_64 \
+    --platform manylinux_2_17_x86_64 --platform manylinux2014_x86_64 \
     --implementation cp --python-version 3.12 --abi cp312 \
     setuptools==80.9.0 wheel==0.45.1 numpy==2.2.6 scipy==1.15.3 biopython==1.85 \
+    propka==3.5.1 gemmi==0.7.5 openbabel-wheel==3.1.1.23 rdkit==2025.9.6 pillow==12.2.0 \
+    MDAnalysis==2.10.0 plotly==6.5.0 \
     openmm==8.4.0 /wheels/pdbfixer-1.12.0-py3-none-any.whl && \
     rm /packages/OpenMM.libs/lib/plugins/*OpenCL.so
 COPY --from=runtime-python /var/lib/dpkg/status /target-dpkg/status
 COPY --from=runtime-python /usr/local/lib/python3.12/site-packages/pip-*.dist-info/ /base/pip.dist-info/
 RUN mkdir -p /rootfs/app /rootfs/usr/local/bin && install -d -o 10001 -g 10001 /rootfs/data && \
     printf '#!/usr/local/bin/python\nfrom dvbfixer.cli import main\nraise SystemExit(main())\n' >/rootfs/usr/local/bin/dvbfixer && \
-    chmod 755 /rootfs/usr/local/bin/dvbfixer && \
+    printf '#!/usr/local/bin/python\nfrom dvbfixer.openbabel_cli import obminimize\nobminimize()\n' >/rootfs/usr/local/bin/obminimize && \
+    chmod 755 /rootfs/usr/local/bin/dvbfixer /rootfs/usr/local/bin/obminimize && \
+    install -m 755 /packages/bin/obabel /packages/bin/propka3 /packages/bin/pdbfixer /rootfs/usr/local/bin/ && \
     pip list --format=freeze --path=/base --path=/packages >/rootfs/app/python-inventory.txt && \
     dpkg-query --admindir=/target-dpkg -W -f='${Package}\t${Architecture}\t${Version}\n' >/rootfs/app/os-inventory.txt
 
 # No RUN in any target stage. Verify imports and CLI behavior in the image smoke.
 FROM runtime-python
+COPY --from=libraries /extra/ /
 COPY --from=science /rootfs/ /
 WORKDIR /app
 COPY --from=science /packages/ /usr/local/lib/python3.12/site-packages/
 COPY src/dvbfixer /usr/local/lib/python3.12/site-packages/dvbfixer
+COPY FF/amber19sb.ff/ /usr/local/share/dvbfixer/FF/amber19sb.ff/
 COPY --from=runtime-node /usr/local/bin/node /usr/local/bin/node
 COPY --from=runtime-node /usr/local/LICENSE /app/NODE-LICENSE
 COPY --from=web /runtime/node_modules ./node_modules

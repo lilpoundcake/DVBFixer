@@ -21,6 +21,93 @@ export const pilotCommands = COMMANDS.filter(c => choices.has(c.name)).map(comma
   return { ...command, flags, groups, batch: false }
 })
 
+// Explicit opt-in for each demo control. Never expose a new CLI path, executable
+// or backend merely because it was added to the generated GUI contract.
+const demoFields = new Map<string, string[]>([
+  ['split', ['--keep-water', '--keep-heterogens', '--renumber', '--unique-molecule-chains']],
+  ['renumber', ['--scheme', '--keep-water', '--rename', '--number-from-1']],
+  ['altlocs', []],
+  ['prepare', ['--ph', '--his-default', '--atom-naming', '--keep-water', '--strip-heterogens', '--rename']],
+  ['minimize', ['--ph', '--max-iter', '--atom-naming', '--keep-water', '--strip-heterogens', '--rename']],
+  ['protonate', ['--ph', '--his-default', '--atom-naming', '--keep-water', '--no-hydrogens']],
+  ['diagnose', ['--format', '--severity', '--include-water']],
+  ['rename', ['--verbose']],
+  ['atom-names', ['--target-ff', '--profile', '--infer-protonation', '--dry-run']],
+  ['top', ['--water', '--ignh', '--merge']],
+  ['conect', ['--force', '--include-protein-backbone']],
+  ['puppet', ['--keep']],
+  ['pull', ['--bond', '--max-iter', '--rename']],
+  ['convert', ['--to-amber', '--to-charmm', '--no-roh']],
+  ['transplant', ['--donor', '--graft', '--select', '--superpose']],
+  ['doctor', ['--format']],
+  ['zbs', ['--ph', '--max-iter', '--skip-minimize', '--number-from-1']],
+])
+
+const demoDefaults = new Map<string, Record<string, string | boolean>>([
+  ['prepare', { '--protassign': false, '--atom-naming': 'standard' }],
+  ['protonate', { '--protassign': false }],
+  ['minimize', { '--no-solvent': true, '--platform': 'CPU' }],
+  ['zbs', { '--skip-model': true, '--no-protassign': true, '--no-solvent': true, '--platform': 'CPU' }],
+  ['top', { '--ff': 'amber19sb' }],
+])
+
+export const demoCommands = COMMANDS.filter(c => demoFields.has(c.name)).map(command => {
+  const keys = demoFields.get(command.name)!
+  const flags = command.flags.filter(f => keys.includes(f.flag)).map(f => {
+    if (command.name === 'prepare' && f.flag === '--atom-naming') return { ...f, default: 'standard' }
+    if (f.flag === '--scheme') return { ...f, options: ['seqres'] }
+    if (f.flag === '--water') return { ...f, options: f.options?.filter(option => option !== 'tip4p') }
+    if (f.flag === '--bond') return { ...f, help: 'One pair of atoms, e.g. H:239:SG K:239:SG. Use a prepared PDB.' }
+    if (f.flag === '--keep') return { ...f, help: 'Repeat the chain for each residue or range, e.g. A:100,A:105-110.' }
+    return f
+  })
+  const groups = command.groups.map(group => ({
+    ...group, fields: group.fields.filter(key => keys.includes(key)),
+  })).filter(group => group.fields.length)
+  const description = ({
+    prepare: 'Legacy preparation with PDBFixer and PROPKA, without Reduce.',
+    protonate: 'Legacy protonation with PROPKA, without Reduce.',
+    minimize: 'OpenMM CPU minimization without solvent. Maximum 1000 iterations.',
+    zbs: 'Renumber, prepare and optionally minimize on CPU. No modeling, Reduce or solvent.',
+    top: 'Generate Amber19SB GROMACS topology. Use Prepare with standard atom naming first.',
+  } as Record<string, string>)[command.name] ?? command.description
+  return { ...command, description, flags, groups, batch: false }
+})
+
+function isPdb(file: unknown): file is string {
+  return typeof file === 'string' && /\.pdb$/i.test(file) && !/[\\:\0\r\n]/.test(file)
+    && file.split('/').every(part => part && part !== '.' && part !== '..')
+}
+
+function demoRequest(request: ManagedJobRequest, deny: () => never): ManagedJobRequest {
+  const command = demoCommands.find(c => c.name === request.command)
+  if (!command || ['atom-names', 'altlocs'].includes(command.name)) return deny()
+  const dest = command.inputs[0]?.dest
+  const file = dest ? request.inputs?.[dest] ?? request.inputFile : undefined
+  if (Object.keys(request.inputs ?? {}).some(key => key !== dest)
+      || (dest && (!isPdb(file) || (request.inputFile && request.inputFile !== file)))) return deny()
+  const values: Record<string, string | number | boolean> = { ...demoDefaults.get(command.name) }
+  for (const [key, value] of Object.entries(request.values ?? {})) {
+    const field = command.flags.find(f => f.flag === key)
+    if (!field) return deny()
+    if (value === '' || value === null || (Array.isArray(value) && !value.length)) continue
+    if (field.type === 'bool' && typeof value === 'boolean') values[key] = value
+    else if (field.type === 'select' && typeof value === 'string' && field.options?.includes(value)) values[key] = value
+    else if (key === '--ph' && typeof value === 'number' && value >= 0 && value <= 14) values[key] = value
+    else if (key === '--max-iter' && Number.isInteger(value) && value >= 1 && value <= 1000) values[key] = value
+    else if (field.type === 'artifact' && isPdb(value)) values[key] = value
+    else if (typeof value === 'string' && value.length <= 512 && (
+      (key === '--bond' && /^[A-Za-z0-9]:-?\d+[A-Za-z]?:[A-Za-z0-9]+ +[A-Za-z0-9]:-?\d+[A-Za-z]?:[A-Za-z0-9]+$/.test(value))
+      || (key === '--keep' && value.split(',').every(item => /^[A-Za-z0-9]:\d{1,4}(-\d{1,4})?$/.test(item.trim())))
+      || (key === '--select' && value.split(',').every(item => /^[A-Za-z0-9](:([A-Za-z0-9]{1,4}|\d{1,4}-\d{1,4}))?$/.test(item.trim())))
+    )) values[key] = value
+    else return deny()
+  }
+  if (command.flags.some(f => f.required && !Object.hasOwn(values, f.flag))) return deny()
+  if (command.name === 'transplant' && !values['--graft'] && !values['--select']) return deny()
+  return { workspaceId: request.workspaceId, command: command.name, ...(isPdb(file) && { inputFile: file }), values }
+}
+
 /** Strip inert UI defaults. Only the canonical result may reach argv construction. */
 export function pilotRequest(request: ManagedJobRequest, profile: ServerProfile = 'oneq-pilot'): ManagedJobRequest {
   const deny = (): never => {
@@ -28,12 +115,13 @@ export function pilotRequest(request: ManagedJobRequest, profile: ServerProfile 
       statusCode: 422, code: 'PILOT_OPERATION_DENIED',
     })
   }
+  if (request.workflow !== undefined || request.fastaContent) return deny()
+  if (profile === 'oneq-demo') return demoRequest(request, deny)
   const command = COMMANDS.find(c => c.name === request.command)
   const allowed = choices.get(request.command)
-  if (!command || !allowed || request.workflow !== undefined || request.fastaContent) return deny()
+  if (!command || !allowed) return deny()
   const file = request.inputs?.input ?? request.inputFile
-  if (typeof file !== 'string' || !/\.pdb$/i.test(file) || /[\\:\0\r\n]/.test(file)
-      || file.split('/').some(part => !part || part === '.' || part === '..')
+  if (!isPdb(file)
       || (request.inputFile && request.inputFile !== file)
       || Object.keys(request.inputs ?? {}).some(key => key !== 'input')) return deny()
   const values: Record<string, string> = {}

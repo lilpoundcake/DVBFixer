@@ -11,6 +11,10 @@ before making changes. If this file and `AGENTS.md` disagree, follow
 for disposable testing without PVC. Use `smoke.py --demo` and verify the
 temporary storage warning. The image defaults to `oneq-pilot`; never
 silently substitute demo storage when the pilot mount fails.
+The expanded CPU demo exposes 17 tools via `gui/server/pilot.ts` plus
+workspace-scoped Naming and Altlocs handlers (counted in those 17).
+Keep child environments isolated. See `deploy/oneq/README.md` for the
+fixed backend settings, CLI-only checks and distribution gates.
 
 See [local runbook and acceptance gates](deploy/oneq/README.md). Based on
 `5388b975` (0.10.12), `oneq-pilot` is standalone-only. Require individual

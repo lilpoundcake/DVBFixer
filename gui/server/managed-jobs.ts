@@ -322,6 +322,13 @@ function prepareArgs(
       values[field.flag] = raw.map(item => resolveWorkspaceFile(dataRoot, request.workspaceId, String(item)))
     } else if (typeof raw === 'string' && raw.trim()) {
       const items = field.repeatable ? raw.split(',').map(item => item.trim()).filter(Boolean) : [raw]
+      if (request.command === 'transplant') {
+        const source = resolveWorkspaceFile(dataRoot, request.workspaceId, raw)
+        resolvedInputs.push({
+          artifactId: workspace.artifacts.find(item => item.file === raw)?.id || null,
+          file: raw, sha256: crypto.createHash('sha256').update(fs.readFileSync(source)).digest('hex'),
+        })
+      }
       values[field.flag] = field.repeatable
         ? items.map(item => resolveWorkspaceFile(dataRoot, request.workspaceId, item))
         : resolveWorkspaceFile(dataRoot, request.workspaceId, raw)
@@ -568,10 +575,12 @@ export function createManagedJob(
   const workspace = loadWorkspace(dataRoot, request.workspaceId)
   if (profile) {
     request = pilotRequest(request, profile)
-    const file = request.inputFile!
-    if (!workspace.artifacts.some(item => item.file === file && !item.hidden)
-        || !fs.statSync(resolveWorkspaceFile(dataRoot, workspace.id, file)).isFile()) {
-      throw httpError(422, 'Expected a workspace PDB artifact', 'PILOT_OPERATION_DENIED')
+    for (const file of [request.inputFile, request.values?.['--donor'], request.values?.['--graft']]) {
+      if (file === undefined) continue
+      if (!workspace.artifacts.some(item => item.file === file && !item.hidden)
+          || !fs.statSync(resolveWorkspaceFile(dataRoot, workspace.id, file)).isFile()) {
+        throw httpError(422, 'Expected a workspace PDB artifact', 'PILOT_OPERATION_DENIED')
+      }
     }
   }
   const policy = executionPolicy(request.command)

@@ -497,10 +497,11 @@ export function registerNamingApi(
   principalSource: (request: IncomingMessage) => string = () => 'local',
   legacyOwnerPrincipalId = 'local',
   serviceVersion = 'unknown',
+  exposeOpenApi = true,
 ): void {
   server.middlewares.use('/api/v1', async (req: IncomingMessage, res: ServerResponse, next: () => void) => {
     const route = (req.url || '').split('?')[0]
-    if (req.method === 'GET' && route === '/openapi.json') {
+    if (exposeOpenApi && req.method === 'GET' && route === '/openapi.json') {
       return sendJson(res, 200, NAMING_OPENAPI_DOCUMENT)
     }
     const match = route.match(/^\/workspaces\/([^/]+)\/naming-conversions$/)

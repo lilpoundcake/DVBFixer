@@ -116,13 +116,21 @@ def verify_runtime():
 import platform, subprocess
 from pathlib import Path
 import Bio, numpy, scipy, openmm, pdbfixer
+import gemmi, propka, MDAnalysis, plotly
+from openbabel import openbabel as ob
+from rdkit import Chem
 import dvbfixer.diagnose.pipeline, dvbfixer.renumber
 
 assert platform.machine() == 'x86_64'
+data = Path('/data').stat()
+assert (data.st_uid, data.st_gid) == (10001, 10001)
+assert ob.OBConversion().SetInFormat('pdb') and Chem.MolFromSmiles('CC')
+assert Path('/usr/local/share/dvbfixer/FF/amber19sb.ff/forcefield.itp').is_file()
 def output(*args):
     return subprocess.check_output(args, text=True)
 
 assert output('node', '-p', 'process.arch').strip() == 'x64'
+assert 'Open Babel' in output('obabel', '-V')
 assert output('dvbfixer', '--version').strip() == 'dvbfixer 0.10.12'
 subprocess.run(['python', '-m', 'pip', 'check'], check=True)
 assert output('python', '-m', 'pip', 'list', '--format=freeze') == Path('python-inventory.txt').read_text()
@@ -156,6 +164,60 @@ def check_storage():
     print("Missing, mismatched and read-only mounts rejected")
 
 
+DEMO_TOOLS = set("split renumber altlocs prepare minimize protonate diagnose rename atom-names "
+                 "top conect puppet pull convert transplant doctor zbs".split())
+
+
+def demo_tools(spec):
+    root, jobs, _ = workspace("Tools")
+    fixture = Path(__file__).resolve().parents[2] / "tests/fixtures/regressions/1FR2.pdb"
+    atoms = b"".join(line for line in fixture.read_bytes().splitlines(True)
+                     if line.startswith(b"ATOM  ") and line[21:22] == b"A" and 3 <= int(line[22:26]) <= 7)
+    sample = atoms + b"TER\nEND\n"
+    source = api(root + "/import", "POST", sample, 201, filename="fragment.pdb")
+    donor = api(root + "/import", "POST", sample.replace(b" A   ", b" B   "), 201, filename="donor.pdb")
+    fields = {cmd["name"]: cmd for cmd in spec}
+
+    def run(name, file=source["file"], **overrides):
+        cmd = fields[name]
+        values = {f["flag"]: f["default"] for f in cmd["flags"] if "default" in f}
+        values.update(overrides)
+        inputs = {cmd["inputs"][0]["dest"]: file} if cmd["inputs"] else {}
+        job = api(jobs, "POST", {"command": name, "inputFile": file, "inputs": inputs, "values": values}, 202)
+        result = terminal(jobs + "/" + job["id"], "succeeded")
+        output = result["outputFile"]
+        assert output and api(root + "/files/" + output, raw=True)
+        if name == "transplant":
+            assert len(result["provenance"]["resolvedInputs"]) == 2
+        if name == "top":
+            assert any(o["file"].endswith(".itp") for o in result["provenance"]["outputs"])
+            assert any(o["file"].endswith("/conf.pdb") for o in result["provenance"]["outputs"])
+        print("Demo passed:", name, flush=True)
+        return output
+
+    for route, payload in [
+        (root + "/altlocs", {"action": "apply", "policy": "occupancy", "fallback": "error"}),
+        (jobs.removesuffix("/jobs") + "/naming-conversions", {"target": {"forceField": "amber", "profile": "gromacs"}}),
+    ]:
+        body = {"inputArtifactId": source["id"], **payload}
+        api(route, "POST", body, 404, user="bob")
+        if route.endswith("/altlocs"):
+            report = api(route, "POST", {**body, "action": "analyze"})["report"]
+            body["plan"] = {"schemaVersion": 1, "sourceSha256": report["sourceSha256"],
+                            "selections": {row["key"]: row["selected"] for row in report["residues"]}}
+        artifact = api(route, "POST", body, 201)["outputArtifact"]
+        assert b"ATOM  " in api(root + "/files/" + artifact["file"], raw=True)
+    for name in ("split", "rename", "conect", "puppet", "convert", "protonate", "doctor"):
+        run(name)
+    run("transplant", **{"--donor": donor["file"], "--select": "B"})
+    prepared = run("prepare")
+    run("pull", prepared, **{"--bond": "A:3:CA A:4:CA", "--max-iter": 10})
+    run("minimize", prepared, **{"--max-iter": 10})
+    run("zbs", **{"--max-iter": 10})
+    run("top", prepared)
+    assert api(root + "/files/" + source["file"], raw=True) == sample
+
+
 def exercise():
     verify_runtime()
     check_storage()
@@ -173,13 +235,17 @@ def exercise():
     api(root + "/import", "POST", PDB, 422, filename="pair.cif")
     api(root + "/import", "POST", b"x" * 1048577, 413, filename="large.pdb")
     spec = api("/api/dvbfixer-spec")
-    assert sorted(c["name"] for c in spec) == ["diagnose", "renumber"]
+    assert {c["name"] for c in spec} == (DEMO_TOOLS if DEMO else {"diagnose", "renumber"})
     api("/api/v1/openapi.json", status=404)
     api("/api/homology/engines", status=404)
-    api(jobs.removesuffix("/jobs") + "/naming-conversions", "POST", {}, 404)
+    if not DEMO:
+        api(jobs.removesuffix("/jobs") + "/naming-conversions", "POST", {}, 404)
+        api(root + "/altlocs", "POST", {}, 404)
     api(jobs.removesuffix("/jobs") + "/homology/jobs", "POST", {}, 404)
-    api(root + "/altlocs", "POST", {}, 404)
-    for cmd, values in [("prepare", {}), ("renumber", {"--scheme": "kabat"}),
+    for cmd, values in [("model" if DEMO else "prepare", {}), ("renumber", {"--scheme": "kabat"}),
+                        ("prepare", {"--backend": "tleap-reduce"}), ("top", {"--ff-dir": "/tmp"}),
+                        ("minimize", {"--no-solvent": False}), ("zbs", {"--skip-model": False}),
+                        ("transplant", {"--donor": "missing.pdb", "--select": "B"}),
                         ("diagnose", {"--input-dir": "/data"})]:
         denied = api(jobs, "POST", {"command": cmd, "inputFile": file, "values": values}, 422)
         assert json.loads(denied)["error"]["code"] == "PILOT_OPERATION_DENIED"
@@ -233,6 +299,8 @@ for p in Path('/proc').glob('[0-9]*/cmdline'):
         start()
         assert all(item["id"] != root.rsplit("/", 1)[1] for item in api("/api/workspaces"))
         docker("exec", NAME, "test", "!", "-e", "/tmp/dvbfixer/projects/Renamed")
+        # A separate session keeps both scenarios below the normal API rate limit.
+        demo_tools(spec)
         stop()
         print("Demo queue, cancellation, SIGTERM and clean replacement without PVC passed")
         return

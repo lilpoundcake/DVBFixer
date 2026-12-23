@@ -1,5 +1,6 @@
 **
 !LICENSE
+!FF/amber19sb.ff/**
 !THIRD_PARTY_NOTICES/**
 !deploy/oneq/OpenMM-Licenses.txt
 !gui/package*.json

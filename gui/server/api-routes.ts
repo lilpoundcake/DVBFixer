@@ -12,7 +12,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import path from 'node:path'
 import fs from 'node:fs'
 import { COMMANDS } from './dvbfixer-spec'
-import { pilotCommands, type ServerProfile } from './pilot'
+import { demoCommands, pilotCommands, type ServerProfile } from './pilot'
 import {
   drainManagedJobs, registerManagedJobApi, resetManagedJobAdmission, shutdownManagedJobs,
 } from './managed-jobs'
@@ -153,17 +153,21 @@ export function registerApiRoutes(server: ApiRouteHost, options: ApiRouteOptions
       if (!profile) {
         registerHomologyApi(server, structuresDir, principalId, legacyWorkspaceOwner)
         registerHomologyJobApi(server, structuresDir, principalId, legacyWorkspaceOwner, serviceVersion)
-        registerAltlocApi(server, structuresDir, principalId, legacyWorkspaceOwner)
       }
+      const transforms = !profile || profile === 'oneq-demo'
+      const runner: typeof runDvbfixerArgs = profile
+        ? (command, args, cwd, options) => runDvbfixerArgs(command, args, cwd, { ...options, profile })
+        : runDvbfixerArgs
+      if (transforms) registerAltlocApi(server, structuresDir, principalId, legacyWorkspaceOwner, runner)
       registerManagedJobApi(server, structuresDir, principalId, legacyWorkspaceOwner, serviceVersion, profile)
-      if (!profile) registerNamingApi(
-        server, structuresDir, runDvbfixerArgs, principalId, legacyWorkspaceOwner, serviceVersion,
+      if (transforms) registerNamingApi(
+        server, structuresDir, runner, principalId, legacyWorkspaceOwner, serviceVersion, !profile,
       )
 
       // ── Spec exposure (so frontend doesn't import server/) ────────────
       server.middlewares.use('/api/dvbfixer-spec', async (req, res, next) => {
         if (req.method !== 'GET') return next()
-        sendJson(res, 200, profile ? pilotCommands : COMMANDS)
+        sendJson(res, 200, profile === 'oneq-demo' ? demoCommands : profile ? pilotCommands : COMMANDS)
       })
 
       // ── Health / config ───────────────────────────────────────────────
