@@ -8,10 +8,9 @@ import Paper from '@mui/material/Paper'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined'
-import LogoutIcon from '@mui/icons-material/Logout'
 import { apiFetch, clearApiToken, getApiToken, setApiToken } from '../lib/api-client'
 import { useApiToken } from '../hooks/useApiToken'
-import { RestrictedContext, TemporaryStorageContext } from '../hooks/useRestricted'
+import { LogoutContext, RestrictedContext, TemporaryStorageContext } from '../hooks/useRestricted'
 
 interface HealthResponse {
   restricted?: boolean
@@ -127,27 +126,11 @@ export function AuthGate({ children, showLogout = true }: AuthGateProps) {
 
   if (phase === 'authenticated') {
     return (
-      <>
+      <LogoutContext.Provider value={authenticationRequired && showLogout ? logout : null}>
         <RestrictedContext.Provider value={restricted}>
           <TemporaryStorageContext.Provider value={temporaryStorage}>{children}</TemporaryStorageContext.Provider>
         </RestrictedContext.Provider>
-        {authenticationRequired && showLogout && (
-          <Button
-            aria-label="Sign out"
-            color="inherit"
-            onClick={logout}
-            startIcon={<LogoutIcon />}
-            sx={{
-              position: 'fixed', top: 8, right: 12, zIndex: theme => theme.zIndex.tooltip - 1,
-              color: 'common.white', borderColor: 'rgba(255,255,255,0.4)',
-              '&:hover': { borderColor: 'common.white', backgroundColor: 'rgba(255,255,255,0.1)' },
-            }}
-            variant="outlined"
-          >
-            Sign out
-          </Button>
-        )}
-      </>
+      </LogoutContext.Provider>
     )
   }
 

@@ -45,7 +45,8 @@ import { SettingsPanel } from './components/SettingsPanel'
 import { TextFileViewer } from './components/TextFileViewer'
 import { AltlocTable } from './components/AltlocTable'
 import { useAltlocViewer } from './hooks/useAltlocViewer'
-import { useRestricted, useTemporaryStorage } from './hooks/useRestricted'
+import LogoutIcon from '@mui/icons-material/Logout'
+import { useLogout, useRestricted, useTemporaryStorage } from './hooks/useRestricted'
 import { focusAltlocTable, focusAltlocViewer } from './lib/focus-altloc-table'
 import { useStructureStore } from './stores/structureStore'
 import { useSelectionStore } from './stores/selectionStore'
@@ -153,6 +154,7 @@ const layoutJson = (restricted: boolean): IJsonModel => ({
 
 function App() { // @dsp obj-a1000002
   const restricted = useRestricted()
+  const logout = useLogout()
   const temporaryStorage = useTemporaryStorage()
   const modelRef = useRef(Model.fromJson(layoutJson(restricted)))
   const plugin = useStructureStore((s) => s.plugin)
@@ -334,6 +336,13 @@ function App() { // @dsp obj-a1000002
             </Tooltip>
           )}
           <FileLoader />
+          {logout && (
+            <Tooltip title="Sign out">
+              <IconButton aria-label="Sign out" onClick={logout}>
+                <LogoutIcon />
+              </IconButton>
+            </Tooltip>
+          )}
         </Toolbar>
       </AppBar>
       {temporaryStorage && (
