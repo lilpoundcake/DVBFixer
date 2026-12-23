@@ -20,8 +20,13 @@ On ARM builders add `--platform linux/amd64` to `docker build` to match
 the runtime manifest. The web stage uses BuildKit's `BUILDPLATFORM` so
 Node/V8 and npm run natively. Check `Building GUI on linux/arm64` and
 `arm64` in the build log on an ARM64 worker. A separate target stage supplies
-the x64 Node binary. Python installation and import checks still run on
-the target platform; use an amd64 worker if target emulation is unavailable.
+the x64 Node binary. The Python builder also runs natively and prints
+`Preparing amd64 wheels on linux/arm64` on ARM64. It builds PDBFixer's
+pure Python wheel and installs CPython 3.12 x86-64 or portable wheels into
+a staging directory. No target stage runs commands during the build.
+Run `smoke.py` on an amd64 host or one with working amd64 emulation:
+the finished image still requires linux/amd64. The smoke checks the actual
+imports, `pip check`, inventories and both runtimes before starting HTTP tests.
 
 Use the repository root as the build context. Both Dockerfiles have their
 own ignore files. The root `.dockerignore` includes the required files for
@@ -176,3 +181,10 @@ BuildKit QEMU. With the native web stage, the local stdin build logged
 linux/amd64 image ran Node 22.24.0 x64 and Python x86_64. No ELF binaries
 were found among 1,234 runtime `node_modules` files. Docker build checks
 and the full local HTTP smoke passed. The OneQ builder remains unverified.
+
+After the subsequent QEMU exit 139 during `pip install`, both build stages
+were tested natively on ARM64 with `--no-cache --platform linux/amd64` and
+Dockerfile input via stdin. The resulting image passed the runtime inventory
+and import checks and the complete HTTP smoke. Doctor reported CPU and
+Reference only, with usable PDBFixer resources. Confirm the runtime host
+supports amd64 separately before deployment.

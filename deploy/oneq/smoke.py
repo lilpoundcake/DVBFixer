@@ -102,7 +102,35 @@ def stop():
     docker("rm", NAME)
 
 
+def verify_runtime():
+    """Run target code in the finished image, never in the cross-build."""
+    probe = r"""
+import platform, subprocess
+from pathlib import Path
+import Bio, numpy, scipy, openmm, pdbfixer
+import dvbfixer.diagnose.pipeline, dvbfixer.renumber
+
+assert platform.machine() == 'x86_64'
+def output(*args):
+    return subprocess.check_output(args, text=True)
+
+assert output('node', '-p', 'process.arch').strip() == 'x64'
+assert output('dvbfixer', '--version').strip() == 'dvbfixer 0.10.12'
+subprocess.run(['python', '-m', 'pip', 'check'], check=True)
+assert output('python', '-m', 'pip', 'list', '--format=freeze') == Path('python-inventory.txt').read_text()
+packages = output('dpkg-query', '-W', r'-f=${Package}\t${Architecture}\t${Version}\n')
+assert sorted(packages.splitlines()) == sorted(Path('os-inventory.txt').read_text().splitlines())
+"""
+    result = docker("run", "--rm", "--pull=never", "--read-only", "--network=none",
+                    "--tmpfs", "/tmp:size=64m,mode=1777", "--entrypoint", "python",
+                    IMAGE, "-c", probe, check=False)
+    if result.returncode:
+        raise RuntimeError(result.stderr)
+    print("Target architecture, CLI, imports, pip check and inventories passed")
+
+
 def exercise():
+    verify_runtime()
     for mount, reason in [((), "dedicated mount"), (("-v", NAME + ":/data:ro"), "EROFS")]:
         result = docker(*RUN, "--rm", *mount, IMAGE, check=False)
         assert result.returncode and reason in result.stderr, result.stderr[:400]
