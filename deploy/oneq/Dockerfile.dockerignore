@@ -7,7 +7,6 @@
 !gui/openapi.json
 !gui/index.html
 !gui/vite.config.ts
-!gui/LICENSE
 !gui/scripts/**
 !gui/src/**
 !gui/public/**

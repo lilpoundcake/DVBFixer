@@ -18,6 +18,23 @@ docker run --rm --pull=never --network=none --entrypoint cat dvbfixer:oneq-local
 
 On ARM builders add `--platform linux/amd64` to `docker build` to match
 the manifest platform as well as both pinned stages. Emulation is slower.
+
+Keep `deploy/oneq/Dockerfile.dockerignore` beside the Dockerfile and use
+the repository root as the build context. The root `.dockerignore` is for
+RFdiffusion and excludes the GUI. If a CI adapter renames the Dockerfile
+or ignores its companion file, build from this explicit archive of the
+committed inputs instead (Bash, from the repository root):
+
+```bash
+set -o pipefail
+git archive HEAD LICENSE THIRD_PARTY_NOTICES src/dvbfixer \
+  deploy/oneq/Dockerfile deploy/oneq/OpenMM-Licenses.txt \
+  gui/package.json gui/package-lock.json 'gui/tsconfig*.json' \
+  gui/openapi.json gui/index.html gui/vite.config.ts \
+  gui/scripts gui/src gui/public gui/server |
+  docker build --platform linux/amd64 -f deploy/oneq/Dockerfile -t dvbfixer:oneq-local -
+```
+
 The smoke creates and deletes a unique test volume and containers, publishes
 on a random loopback port, and generates two in-memory test credentials.
 It exercises actual CLI work, including a deliberately invalid PDB. The

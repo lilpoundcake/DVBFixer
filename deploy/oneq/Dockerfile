@@ -1,4 +1,5 @@
-FROM --platform=linux/amd64 node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e AS web
+ARG PILOT_PLATFORM=linux/amd64
+FROM --platform=${PILOT_PLATFORM} node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e AS web
 WORKDIR /app
 ENV npm_config_legacy_peer_deps=true
 COPY gui/package*.json ./
@@ -14,7 +15,7 @@ COPY gui/package*.json ./
 RUN node -e "const p=require('./package.json'); const dependencies=Object.fromEntries(['connect','serve-static','@sinclair/typebox'].map(k=>[k,p.dependencies[k]]));require('fs').writeFileSync('package.json',JSON.stringify({dependencies}))" && \
     npm ci --omit=dev --ignore-scripts --no-audit --no-fund && npm ls --all --json >node-inventory.json
 
-FROM --platform=linux/amd64 python:3.12-slim-bookworm@sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae7809f096f50e36311ac3d0b2
+FROM --platform=${PILOT_PLATFORM} python:3.12-slim-bookworm@sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae7809f096f50e36311ac3d0b2
 WORKDIR /app
 RUN pip install --no-cache-dir setuptools==80.9.0 wheel==0.45.1 && \
     pip install --no-cache-dir --no-build-isolation numpy==2.2.6 scipy==1.15.3 biopython==1.85 openmm==8.4.0 pdbfixer==1.12.0 && \
@@ -35,7 +36,8 @@ COPY --from=web /app/dist-server ./dist-server
 COPY gui/package.json LICENSE ./
 COPY THIRD_PARTY_NOTICES ./THIRD_PARTY_NOTICES
 COPY deploy/oneq/OpenMM-Licenses.txt ./THIRD_PARTY_NOTICES/
-COPY gui/LICENSE GUI-LICENSE
+# The GUI and CLI share the same BSD-3-Clause text in 0.10.12.
+COPY LICENSE GUI-LICENSE
 ENV DVBFIXER_SERVER_PROFILE=oneq-pilot DVBFIXER_GUI_DATA_DIR=/data HOME=/tmp TMPDIR=/tmp XDG_CACHE_HOME=/tmp/cache
 USER 10001:10001
 ENTRYPOINT ["node","dist-server/server.js"]
