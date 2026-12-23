@@ -3,7 +3,36 @@
 !src/
 !src/**
 !deploy/
+deploy/**
 !deploy/rfdiffusion-v1/
+deploy/rfdiffusion-v1/**
 !deploy/rfdiffusion-v1/environment.yml
 !deploy/rfdiffusion-v1/adapter-environment.yml
 !deploy/rfdiffusion-v1/container-entrypoint.sh
+
+# Fallback for builders that read the OneQ Dockerfile from stdin or rename it.
+# Keep the GUI allowlist narrow: never send workspaces, .env, .npmrc or node_modules.
+!LICENSE
+!THIRD_PARTY_NOTICES/
+!THIRD_PARTY_NOTICES/**
+!deploy/oneq/
+deploy/oneq/**
+!deploy/oneq/OpenMM-Licenses.txt
+!gui/
+gui/**
+!gui/package.json
+!gui/package-lock.json
+!gui/tsconfig*.json
+!gui/openapi.json
+!gui/index.html
+!gui/vite.config.ts
+!gui/scripts/
+!gui/scripts/**
+!gui/src/
+!gui/src/**
+!gui/public/
+!gui/public/**
+!gui/server/
+!gui/server/**
+**/__pycache__/**
+**/*.pyc

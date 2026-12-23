@@ -19,11 +19,17 @@ docker run --rm --pull=never --network=none --entrypoint cat dvbfixer:oneq-local
 On ARM builders add `--platform linux/amd64` to `docker build` to match
 the manifest platform as well as both pinned stages. Emulation is slower.
 
-Keep `deploy/oneq/Dockerfile.dockerignore` beside the Dockerfile and use
-the repository root as the build context. The root `.dockerignore` is for
-RFdiffusion and excludes the GUI. If a CI adapter renames the Dockerfile
-or ignores its companion file, build from this explicit archive of the
-committed inputs instead (Bash, from the repository root):
+Use the repository root as the build context. Both Dockerfiles have their
+own ignore files. The root `.dockerignore` includes the required files for
+both builds when CI passes Dockerfile contents through stdin or renames the
+file. Test this fallback from the repository root:
+
+```sh
+docker build -f - -t dvbfixer:oneq-local . < deploy/oneq/Dockerfile
+```
+
+If CI filters the checkout before Docker runs, use this explicit archive
+from a full checkout (Bash):
 
 ```bash
 set -o pipefail
