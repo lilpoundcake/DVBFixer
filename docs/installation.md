@@ -168,7 +168,7 @@ prefix in each new terminal; choose the matching block:
 ```bash
 micromamba activate "$HOME/micromamba/envs/dvbfixer-standard"
 dvbfixer --version
-# dvbfixer 0.10.12
+# dvbfixer 0.10.13
 dvbfixer doctor --profile standard
 dvbfixer msa --list-engines
 ```

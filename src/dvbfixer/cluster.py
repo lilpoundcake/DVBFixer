@@ -681,6 +681,32 @@ def _align_to_reference(universe, ref_positions, align_select):
     universe.atoms.positions = all_pos
 
 
+def _representative_topology(atoms):
+    """Prepare a private export copy, leaving trajectory selections unchanged."""
+    import MDAnalysis as mda
+
+    export = mda.Merge(atoms)
+    for attr in ("altLocs", "icodes", "tempfactors", "elements", "formalcharges"):
+        if not hasattr(export.atoms, attr):
+            export.add_TopologyAttr(attr)
+    if not hasattr(export.atoms, "occupancies"):
+        export.add_TopologyAttr("occupancies", np.ones(len(atoms)))
+    if not hasattr(export.atoms, "record_types"):
+        records = {name: "HETATM" if _is_sugar(name) else "ATOM"
+                   for name in set(atoms.resnames)}
+        export.add_TopologyAttr("record_types", [records[name] for name in atoms.resnames])
+
+    # PDBWriter replaces both absent and blank chains with X. Track blanks by
+    # atom, so that a genuine X (or a lower-case chain ID) survives unchanged.
+    if not hasattr(export.atoms, "chainIDs"):
+        export.add_TopologyAttr("chainIDs")
+    chains = export.atoms.chainIDs
+    blank = (chains == "") | (chains == " ")
+    chains[blank] = "X"
+    export.atoms.chainIDs = chains
+    return export, blank
+
+
 def write_representative_pdbs(universe, prefix, representatives,
                               frame_indices, linkages=None,
                               select=None, separate=False,
@@ -710,49 +736,47 @@ def write_representative_pdbs(universe, prefix, representatives,
         if len(ref_atoms) > 0:
             ref_positions = ref_atoms.positions.copy()
 
-    def _write_atom_lines(f_out, atoms):
-        for atom in atoms:
-            r = atom.residue
-            aname = atom.name
-            if len(aname) < 4:
-                aname_fmt = f" {aname:<3s}"
-            else:
-                aname_fmt = f"{aname:<4s}"
-            resname = r.resname[:4]
-            chain = r.segid[0] if r.segid else ' '
-            x, y, z = atom.position
-            f_out.write(
-                f"ATOM  {atom.index + 1:5d} {aname_fmt}"
-                f"{resname:>4s}{chain:1s}{r.resid:4d}    "
-                f"{x:8.3f}{y:8.3f}{z:8.3f}"
-                f"  1.00  0.00\n")
+    from MDAnalysis.coordinates.PDB import PDBWriter
+    from MDAnalysis.lib.util import NamedStream
+
+    export, blank = _representative_topology(ag)
+
+    class RepresentativeStream(NamedStream):
+        """Keep PDBWriter's coordinate checks, unit cell and CONECT output."""
+
+        def write(self, line):
+            if line.startswith(("ATOM  ", "HETATM")):
+                if blank[self.atom_index]:
+                    line = line[:21] + " " + line[22:]
+                self.atom_index += 1
+            elif line.startswith("MODEL "):
+                line += self.remarks
+            return self.stream.write(line)
+
+    def write_file(path, entries):
+        with open(path, "w") as out:
+            stream = RepresentativeStream(out, path)
+            with PDBWriter(stream, multiframe=not separate) as writer:
+                for cid, rep_idx in entries:
+                    frame_idx = frame_indices[rep_idx]
+                    universe.trajectory[frame_idx]
+                    if ref_positions is not None and cid > 0:
+                        _align_to_reference(universe, ref_positions, align_select)
+                    export.atoms.positions = ag.positions
+                    export.dimensions = universe.dimensions
+                    stream.atom_index = 0
+                    stream.remarks = f"REMARK   Cluster {cid}, frame {frame_idx}\n"
+                    if ref_positions is not None:
+                        stream.remarks += f"REMARK   Aligned on resid {ref_resid}\n"
+                    if separate:
+                        out.write(stream.remarks)
+                    writer.write(export.atoms)
+        return path
 
     if separate:
-        paths = []
-        for cid, rep_idx in enumerate(representatives):
-            universe.trajectory[frame_indices[rep_idx]]
-            if ref_positions is not None and cid > 0:
-                _align_to_reference(universe, ref_positions, align_select)
-            path = f"{prefix}_cluster_{cid}.pdb"
-            ag.write(path)
-            paths.append(path)
-        return paths
-    else:
-        path = f"{prefix}_representatives.pdb"
-        with open(path, 'w') as f:
-            for cid, rep_idx in enumerate(representatives):
-                frame_idx = frame_indices[rep_idx]
-                universe.trajectory[frame_idx]
-                if ref_positions is not None and cid > 0:
-                    _align_to_reference(universe, ref_positions, align_select)
-                f.write(f"MODEL     {cid + 1:>4d}\n")
-                f.write(f"REMARK   Cluster {cid}, frame {frame_idx}\n")
-                if ref_resid is not None:
-                    f.write(f"REMARK   Aligned on resid {ref_resid}\n")
-                _write_atom_lines(f, ag)
-                f.write("ENDMDL\n")
-            f.write("END\n")
-        return [path]
+        return [write_file(f"{prefix}_cluster_{cid}.pdb", [(cid, rep_idx)])
+                for cid, rep_idx in enumerate(representatives)]
+    return [write_file(f"{prefix}_representatives.pdb", enumerate(representatives))]
 
 
 # ---------------------------------------------------------------------------
