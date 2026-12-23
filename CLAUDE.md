@@ -7,6 +7,11 @@ before making changes. If this file and `AGENTS.md` disagree, follow
 
 ## OneQ pilot branch
 
+`feat/oneq-demo` adds explicit `oneq-demo` with `DVBFIXER_GUI_DATA_DIR=/tmp/dvbfixer`
+for disposable testing without PVC. Use `smoke.py --demo` and verify the
+temporary storage warning. The image defaults to `oneq-pilot`; never
+silently substitute demo storage when the pilot mount fails.
+
 See [local runbook and acceptance gates](deploy/oneq/README.md). Based on
 `5388b975` (0.10.12), `oneq-pilot` is standalone-only. Require individual
 bearer principals and a new mount at `/data` or `/data/dvbfixer` matching

@@ -40,6 +40,23 @@ afterEach(() => temporaryDirectories.splice(0).forEach(directory =>
   fs.rmSync(directory, { recursive: true, force: true })))
 
 describe('standalone configuration', () => {
+  it('keeps demo opt-in, authenticated, temporary and quota limited', () => {
+    const profile = { DVBFIXER_SERVER_PROFILE: 'oneq-demo' }
+    expect(() => loadStandaloneConfig(profile)).toThrow(/AUTH_PRINCIPALS/)
+    const env = { ...profile, DVBFIXER_AUTH_PRINCIPALS: JSON.stringify({
+      version: 1, principals: [{ id: 'alice', tokenSha256: 'a'.repeat(64) }],
+    }) }
+    for (const root of ['/data', '/data/dvbfixer', '/tmp', '/tmp/dvbfixer/sub']) {
+      expect(() => loadStandaloneConfig({ ...env, DVBFIXER_GUI_DATA_DIR: root })).toThrow(/GUI_DATA_DIR/)
+    }
+    expect(loadStandaloneConfig({ ...env, DVBFIXER_GUI_WORKSPACE_QUOTA_BYTES: '0' })).toMatchObject({
+      profile: 'oneq-demo', dataRoot: '/tmp/dvbfixer',
+      storageQuota: { maxUploadBytes: 1048576, workspaceQuotaBytes: 16777216 },
+    })
+    expect(loadStandaloneConfig({ ...env, DVBFIXER_GUI_MAX_UPLOAD_BYTES: '512',
+      DVBFIXER_GUI_WORKSPACE_QUOTA_BYTES: '2048' }).storageQuota)
+      .toEqual({ maxUploadBytes: 512, workspaceQuotaBytes: 2048 })
+  })
   it('rejects unknown profiles, anonymous loopback and an ordinary writable directory', () => {
     expect(() => loadStandaloneConfig({ DVBFIXER_SERVER_PROFILE: 'typo' })).toThrow(/SERVER_PROFILE/)
     expect(() => loadStandaloneConfig({ DVBFIXER_SERVER_PROFILE: 'oneq-pilot' })).toThrow(/AUTH_PRINCIPALS/)

@@ -1,5 +1,6 @@
 """Disposable local Linux/amd64 image test. Requires Docker and Python 3.11+."""
 
+import argparse
 import hashlib
 import json
 import os
@@ -14,8 +15,13 @@ from urllib.request import Request, urlopen
 if not __debug__:
     raise RuntimeError("Run without -O: assertions check the smoke results")
 
-IMAGE = sys.argv[1] if len(sys.argv) > 1 else "dvbfixer:oneq-local"
-ENV = Path(__file__).with_name("pilot.env.example")
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("image", nargs="?", default="dvbfixer:oneq-local")
+parser.add_argument("--demo", action="store_true", help="Run without any persistent volume")
+args = parser.parse_args()
+IMAGE = args.image
+DEMO = args.demo
+ENV = Path(__file__).with_name("demo.env.example" if DEMO else "pilot.env.example")
 NAME = "oneq-smoke-" + secrets.token_hex(8)
 TOKENS = {user: secrets.token_urlsafe(32) for user in ("alice", "bob")}
 PDB = b"""SEQRES   1 A    2  ALA GLY
@@ -42,8 +48,8 @@ def docker(*args, check=True):
 
 def start(mount="/data"):
     global base
-    docker(*RUN, "-d", "--read-only", "--name", NAME, "-v", NAME + ":" + mount,
-           "-e", "DVBFIXER_GUI_DATA_DIR=" + mount,
+    storage = [] if DEMO else ["-v", NAME + ":" + mount, "-e", "DVBFIXER_GUI_DATA_DIR=" + mount]
+    docker(*RUN, "-d", "--read-only", "--name", NAME, *storage,
            "-p", "127.0.0.1::5173", IMAGE)
     base = "http://" + docker("port", NAME, "5173/tcp").stdout.strip()
     for _ in range(80):
@@ -51,6 +57,7 @@ def start(mount="/data"):
             health = api("/api/health", user=None)
             if health["status"] == "ready":
                 assert health["restricted"] and health["authenticationRequired"]
+                assert health.get("temporaryStorage", False) is DEMO
                 assert health["version"] == "0.10.12"
                 return
         except (URLError, ConnectionError):
@@ -130,17 +137,34 @@ assert sorted(packages.splitlines()) == sorted(Path('os-inventory.txt').read_tex
     print("Target architecture, CLI, imports, pip check and inventories passed")
 
 
-def exercise():
-    verify_runtime()
+def check_storage():
+    if DEMO:
+        for invalid in ("DVBFIXER_GUI_DATA_DIR=/data", "DVBFIXER_AUTH_PRINCIPALS="):
+            result = docker(*RUN, "--rm", "-e", invalid, IMAGE, check=False)
+            assert result.returncode and invalid.split("=")[0] in result.stderr, result.stderr[:400]
+        for setup in ("ln -s /data /tmp/dvbfixer", "mkdir -m 755 /tmp/dvbfixer"):
+            result = docker(*RUN, "--rm", "--entrypoint", "sh", IMAGE, "-ec",
+                            setup + "\nexec node dist-server/server.js", check=False)
+            assert result.returncode and "mode 0700" in result.stderr, result.stderr[:400]
+        print("Demo rejected persistent path, empty credentials, symlink and shared directory")
+        return
     for mount, reason in [((), "dedicated mount"), (("-v", NAME + ":/data:ro"), "EROFS")]:
         result = docker(*RUN, "--rm", *mount, IMAGE, check=False)
         assert result.returncode and reason in result.stderr, result.stderr[:400]
     mismatch = docker(*RUN, "--rm", "-v", NAME + ":/data/dvbfixer", IMAGE, check=False)
     assert mismatch.returncode and "found /data/dvbfixer" in mismatch.stderr
     print("Missing, mismatched and read-only mounts rejected")
+
+
+def exercise():
+    verify_runtime()
+    check_storage()
     start()
     root, jobs, file = workspace("Pilot")
     assert docker("exec", NAME, "id", "-u").stdout.strip() == "10001"
+    if DEMO:
+        assert docker("exec", NAME, "stat", "-c", "%a", "/tmp/dvbfixer").stdout.strip() == "700"
+        docker("exec", NAME, "test", "!", "-e", "/data/projects")
     api(root, status=401, user=None)
     api(root, status=404, user="bob")
     api(jobs, status=404, user="bob")
@@ -205,6 +229,13 @@ for p in Path('/proc').glob('[0-9]*/cmdline'):
     interrupted = submit(jobs, file)
     assert api(interrupted)["status"] == "running"
     stop()
+    if DEMO:
+        start()
+        assert all(item["id"] != root.rsplit("/", 1)[1] for item in api("/api/workspaces"))
+        docker("exec", NAME, "test", "!", "-e", "/tmp/dvbfixer/projects/Renamed")
+        stop()
+        print("Demo queue, cancellation, SIGTERM and clean replacement without PVC passed")
+        return
     # Mimic a historical ID-named directory on this disposable volume alone.
     wid = root.rsplit("/", 1)[1]
     docker("run", "--rm", "--pull=never", "--network=none", "-v", NAME + ":/data",
@@ -222,7 +253,8 @@ for p in Path('/proc').glob('[0-9]*/cmdline'):
 
 
 if __name__ == "__main__":
-    docker("volume", "create", NAME)
+    if not DEMO:
+        docker("volume", "create", NAME)
     try:
         exercise()
     except Exception:
@@ -230,4 +262,5 @@ if __name__ == "__main__":
         raise
     finally:
         docker("rm", "-f", NAME, check=False)
-        docker("volume", "rm", NAME)
+        if not DEMO:
+            docker("volume", "rm", NAME)

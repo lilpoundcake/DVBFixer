@@ -89,7 +89,7 @@ export function registerApiRoutes(server: ApiRouteHost, options: ApiRouteOptions
       const serviceVersion = readServiceVersion(options.projectRoot)
       const authConfig = options.authConfig || parseAuthConfig(process.env)
       const { profile } = options
-      if (profile && !authConfig.enabled) throw new Error('oneq-pilot requires DVBFIXER_AUTH_PRINCIPALS')
+      if (profile && !authConfig.enabled) throw new Error(`${profile} requires DVBFIXER_AUTH_PRINCIPALS`)
       const legacyWorkspaceOwner = options.legacyWorkspaceOwner || resolveLegacyWorkspaceOwner(authConfig)
       const corsAllowedOrigins = options.corsAllowedOrigins || parseCorsAllowedOrigins(process.env)
       const rateLimit = options.rateLimit || parseRateLimitConfig(process.env)
@@ -141,6 +141,7 @@ export function registerApiRoutes(server: ApiRouteHost, options: ApiRouteOptions
           status: storageWritable ? 'ready' : 'degraded', version: serviceVersion, storageWritable,
           authenticationRequired: authConfig.enabled,
           ...(profile && { restricted: true }),
+          ...(profile === 'oneq-demo' && { temporaryStorage: true }),
         })
       })
       server.middlewares.use('/api/session', (req, res, next) => {

@@ -19,7 +19,7 @@ import { parseAccessLogConfig, type AccessLogConfig } from './request-observabil
 import { parseMetricsConfig, type MetricsConfig } from './metrics'
 import { parseAuditLogConfig, type AuditLogConfig } from './audit-log'
 import { assertDvbfixerAvailable } from './cli-preflight'
-import { assertPilotMount, type ServerProfile } from './pilot'
+import { assertPilotMount, DEMO_ROOT, prepareDemoStorage, type ServerProfile } from './pilot'
 
 export interface StandaloneConfig {
   host: string
@@ -79,8 +79,8 @@ export function loadStandaloneConfig(
   if (!host) throw new Error('DVBFIXER_HOST must not be empty')
   const authConfig = parseAuthConfig(environment)
   const profile = environment.DVBFIXER_SERVER_PROFILE
-  if (profile !== undefined && profile !== 'oneq-pilot') throw new Error('Unknown DVBFIXER_SERVER_PROFILE')
-  if (profile && !authConfig.enabled) throw new Error('oneq-pilot requires DVBFIXER_AUTH_PRINCIPALS')
+  if (profile !== undefined && profile !== 'oneq-pilot' && profile !== 'oneq-demo') throw new Error('Unknown DVBFIXER_SERVER_PROFILE')
+  if (profile && !authConfig.enabled) throw new Error(`${profile} requires DVBFIXER_AUTH_PRINCIPALS`)
   if (!LOOPBACK_HOSTS.has(host) && environment.DVBFIXER_ALLOW_INSECURE_REMOTE !== '1') {
     throw new Error('non-loopback DVBFIXER_HOST requires DVBFIXER_ALLOW_INSECURE_REMOTE=1')
   }
@@ -89,7 +89,14 @@ export function loadStandaloneConfig(
   }
   const port = integerSetting('DVBFIXER_PORT', environment.DVBFIXER_PORT, 5173, 0)
   if (port > 65535) throw new Error('DVBFIXER_PORT must be at most 65535')
-  const dataRoot = resolveSetting(projectRoot, environment.DVBFIXER_GUI_DATA_DIR, 'structures')
+  const demo = profile === 'oneq-demo'
+  const dataRoot = resolveSetting(projectRoot, environment.DVBFIXER_GUI_DATA_DIR, demo ? DEMO_ROOT : 'structures')
+  const storageQuota = parseStorageQuotaSettings(environment)
+  if (demo) {
+    if (dataRoot !== DEMO_ROOT) throw new Error(`oneq-demo requires DVBFIXER_GUI_DATA_DIR=${DEMO_ROOT}`)
+    storageQuota.maxUploadBytes = Math.min(storageQuota.maxUploadBytes, 1024 * 1024)
+    storageQuota.workspaceQuotaBytes = Math.min(storageQuota.workspaceQuotaBytes || Infinity, 16 * 1024 * 1024)
+  }
   return {
     host,
     port,
@@ -103,7 +110,7 @@ export function loadStandaloneConfig(
     profile,
     legacyWorkspaceOwner: resolveLegacyWorkspaceOwner(authConfig, environment),
     corsAllowedOrigins: parseCorsAllowedOrigins(environment),
-    storageQuota: parseStorageQuotaSettings(environment),
+    storageQuota,
     maxConcurrentProcesses: parseDvbfixerMaxConcurrentProcesses(
       environment.DVBFIXER_MAX_CONCURRENT_PROCESSES,
     ),
@@ -155,7 +162,12 @@ function canonicalFuturePath(candidate: string): string {
 
 export function createStandaloneApplication(config: StandaloneConfig): connect.Server {
   assertSeparatedRoots(config.staticRoot, config.dataRoot)
-  if (config.profile) assertPilotMount(config.dataRoot)
+  if (config.profile === 'oneq-pilot') assertPilotMount(config.dataRoot)
+  if (config.profile === 'oneq-demo') {
+    if (!config.authConfig.enabled) throw new Error('oneq-demo requires DVBFIXER_AUTH_PRINCIPALS')
+    prepareDemoStorage(config.dataRoot)
+    console.warn('oneq-demo: temporary storage only. Download results before the container is replaced.')
+  }
   assertDeploymentResources(config.dataRoot, config.deploymentResources)
   const indexFile = path.join(config.staticRoot, 'index.html')
   if (!fs.existsSync(indexFile) || !fs.statSync(indexFile).isFile()) {

@@ -3,7 +3,8 @@ import path from 'node:path'
 import { COMMANDS } from './dvbfixer-spec'
 import type { ManagedJobRequest } from './managed-jobs'
 
-export type ServerProfile = 'oneq-pilot'
+export type ServerProfile = 'oneq-pilot' | 'oneq-demo'
+export const DEMO_ROOT = '/tmp/dvbfixer'
 
 const choices = new Map<string, Record<string, string[]>>([
   ['diagnose', { '--format': ['text', 'json'] }],
@@ -21,9 +22,9 @@ export const pilotCommands = COMMANDS.filter(c => choices.has(c.name)).map(comma
 })
 
 /** Strip inert UI defaults. Only the canonical result may reach argv construction. */
-export function pilotRequest(request: ManagedJobRequest): ManagedJobRequest {
+export function pilotRequest(request: ManagedJobRequest, profile: ServerProfile = 'oneq-pilot'): ManagedJobRequest {
   const deny = (): never => {
-    throw Object.assign(new Error('Operation or parameters unavailable in oneq-pilot'), {
+    throw Object.assign(new Error(`Operation or parameters unavailable in ${profile}`), {
       statusCode: 422, code: 'PILOT_OPERATION_DENIED',
     })
   }
@@ -58,6 +59,26 @@ export function assertPilotMount(root: string): void {
     const hint = mounts.includes(other) ? `; found ${other}, check DVBFIXER_GUI_DATA_DIR` : ''
     throw new Error(`oneq-pilot requires a dedicated mount at ${root}${hint}`)
   }
+  probeStorage(root, 'oneq-pilot')
+}
+
+export function prepareDemoStorage(root: string): void {
+  if (root !== DEMO_ROOT || fs.realpathSync('/tmp') !== '/tmp') {
+    throw new Error(`oneq-demo requires a private directory at ${DEMO_ROOT}`)
+  }
+  try {
+    fs.mkdirSync(root, { mode: 0o700 })
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error
+  }
+  const stat = fs.lstatSync(root)
+  if (!stat.isDirectory() || stat.uid !== process.getuid?.() || (stat.mode & 0o077) !== 0) {
+    throw new Error(`oneq-demo requires ${DEMO_ROOT} owned by the service user with mode 0700`)
+  }
+  probeStorage(root, 'oneq-demo')
+}
+
+function probeStorage(root: string, profile: ServerProfile): void {
   let probe: string | undefined
   try {
     probe = fs.mkdtempSync(path.join(root, '.startup-'))
@@ -65,7 +86,7 @@ export function assertPilotMount(root: string): void {
     fs.renameSync(path.join(probe, 'check'), path.join(probe, 'ready'))
   } catch (error) {
     const stat = fs.statSync(root)
-    throw new Error(`oneq-pilot cannot write to ${root}: uid=${process.getuid?.()} gid=${process.getgid?.()} ` +
+    throw new Error(`${profile} cannot write to ${root}: uid=${process.getuid?.()} gid=${process.getgid?.()} ` +
       `owner=${stat.uid}:${stat.gid} mode=${(stat.mode & 0o7777).toString(8)}`, { cause: error })
   } finally {
     if (probe) fs.rmSync(probe, { recursive: true })

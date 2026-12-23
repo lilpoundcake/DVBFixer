@@ -567,7 +567,7 @@ export function createManagedJob(
   }
   const workspace = loadWorkspace(dataRoot, request.workspaceId)
   if (profile) {
-    request = pilotRequest(request)
+    request = pilotRequest(request, profile)
     const file = request.inputFile!
     if (!workspace.artifacts.some(item => item.file === file && !item.hidden)
         || !fs.statSync(resolveWorkspaceFile(dataRoot, workspace.id, file)).isFile()) {

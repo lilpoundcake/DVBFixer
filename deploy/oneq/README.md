@@ -5,6 +5,43 @@ users and ordinary low-risk PDBs. No platform manifest or registry publication.
 Keep the Node port private. The application version stays at 0.10.12; record
 `git rev-parse HEAD` and the registry digest together in the operator release log.
 
+## Temporary demo without a PVC (`feat/oneq-demo`)
+
+Use the same Dockerfile and a separate test Application with one replica.
+The image still defaults to the persistent pilot. Override **both** variables:
+
+```dotenv
+DVBFIXER_SERVER_PROFILE=oneq-demo
+DVBFIXER_GUI_DATA_DIR=/tmp/dvbfixer
+```
+
+See `demo.env.example` for local example values. Keep the existing individual
+principal secret, owner and HTTPS ingress settings. Disconnect the data PVC
+from the demo; do not delete the claim. Provide writable, size-limited
+ephemeral `/tmp` (e.g. 64 MiB tmpfs locally or a bounded Kubernetes emptyDir
+with appropriate resource limits). No PVC or dedicated mount is required.
+`/tmp/dvbfixer` is created privately by the service; symlinks, another owner
+and group/other access are rejected. Demo limits are 1 MiB per upload and
+16 MiB logical bytes per workspace, or lower configured limits. They do
+not bound total disk usage. Leave OS enforcement settings intact.
+
+Use disposable PDBs only. Check `temporaryStorage: true` and `restricted: true`
+on `/api/health` and the warning after sign-in. Download outputs immediately.
+Workspaces, job history and local logs may disappear on restart. Kubernetes
+emptyDir can survive container restarts within a Pod; replace the Pod to
+discard it. There is no automatic fallback or data migration between profiles.
+This test cannot establish CephFS readiness or durable audit retention.
+
+```sh
+docker build --platform linux/amd64 -f deploy/oneq/Dockerfile -t dvbfixer:oneq-demo .
+python3 deploy/oneq/smoke.py --demo dvbfixer:oneq-demo
+python3 deploy/oneq/smoke.py dvbfixer:oneq-demo
+```
+
+Local checks on 2026-12-23: both smoke modes passed, including replacement
+with a fresh tmpfs in demo and persistence in pilot. Chrome login, warning
+and Renumber tab passed with UID 10001 and GID 0. GUI: 522 tests passed.
+
 ## Local verification
 
 From the clean pilot worktree with Docker, Python 3.11+ and Node ≥22:

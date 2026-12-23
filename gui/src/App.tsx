@@ -45,7 +45,7 @@ import { SettingsPanel } from './components/SettingsPanel'
 import { TextFileViewer } from './components/TextFileViewer'
 import { AltlocTable } from './components/AltlocTable'
 import { useAltlocViewer } from './hooks/useAltlocViewer'
-import { useRestricted } from './hooks/useRestricted'
+import { useRestricted, useTemporaryStorage } from './hooks/useRestricted'
 import { focusAltlocTable, focusAltlocViewer } from './lib/focus-altloc-table'
 import { useStructureStore } from './stores/structureStore'
 import { useSelectionStore } from './stores/selectionStore'
@@ -153,6 +153,7 @@ const layoutJson = (restricted: boolean): IJsonModel => ({
 
 function App() { // @dsp obj-a1000002
   const restricted = useRestricted()
+  const temporaryStorage = useTemporaryStorage()
   const modelRef = useRef(Model.fromJson(layoutJson(restricted)))
   const plugin = useStructureStore((s) => s.plugin)
   const secondaryPlugin = useStructureStore((s) => s.secondaryPlugin)
@@ -335,6 +336,11 @@ function App() { // @dsp obj-a1000002
           <FileLoader />
         </Toolbar>
       </AppBar>
+      {temporaryStorage && (
+        <Typography role="status" variant="body2" sx={{ bgcolor: 'warning.light', color: 'warning.contrastText', px: 2, py: 0.5 }}>
+          Demo: temporary storage. Download results now. Workspaces may disappear on restart.
+        </Typography>
+      )}
 
       <div style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
         <Layout
