@@ -12,7 +12,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import path from 'node:path'
 import fs from 'node:fs'
 import { COMMANDS } from './dvbfixer-spec'
-import { demoCommands, pilotCommands, type ServerProfile } from './pilot'
+import { demoCommands, fullCommands, modellerReady, pilotCommands, type ServerProfile } from './pilot'
 import {
   drainManagedJobs, registerManagedJobApi, resetManagedJobAdmission, shutdownManagedJobs,
 } from './managed-jobs'
@@ -141,7 +141,8 @@ export function registerApiRoutes(server: ApiRouteHost, options: ApiRouteOptions
           status: storageWritable ? 'ready' : 'degraded', version: serviceVersion, storageWritable,
           authenticationRequired: authConfig.enabled,
           ...(profile && { restricted: true }),
-          ...(profile === 'oneq-demo' && { temporaryStorage: true }),
+          ...(profile && profile !== 'oneq-pilot' && { temporaryStorage: true }),
+          ...(profile === 'oneq-full' && { cpu: { modeller: modellerReady() } }),
         })
       })
       server.middlewares.use('/api/session', (req, res, next) => {
@@ -150,11 +151,12 @@ export function registerApiRoutes(server: ApiRouteHost, options: ApiRouteOptions
       })
       const principalId = (request: IncomingMessage) => getApiPrincipal(request).id
       registerWorkspaceApi(server, structuresDir, principalId, legacyWorkspaceOwner, !authConfig.enabled, profile)
-      if (!profile) {
-        registerHomologyApi(server, structuresDir, principalId, legacyWorkspaceOwner)
-        registerHomologyJobApi(server, structuresDir, principalId, legacyWorkspaceOwner, serviceVersion)
+      if (!profile || profile === 'oneq-full') {
+        const cpu = profile === 'oneq-full'
+        registerHomologyApi(server, structuresDir, principalId, legacyWorkspaceOwner, cpu)
+        if (!cpu || modellerReady()) registerHomologyJobApi(server, structuresDir, principalId, legacyWorkspaceOwner, serviceVersion, cpu)
       }
-      const transforms = !profile || profile === 'oneq-demo'
+      const transforms = profile !== 'oneq-pilot'
       const runner: typeof runDvbfixerArgs = profile
         ? (command, args, cwd, options) => runDvbfixerArgs(command, args, cwd, { ...options, profile })
         : runDvbfixerArgs
@@ -167,7 +169,7 @@ export function registerApiRoutes(server: ApiRouteHost, options: ApiRouteOptions
       // ── Spec exposure (so frontend doesn't import server/) ────────────
       server.middlewares.use('/api/dvbfixer-spec', async (req, res, next) => {
         if (req.method !== 'GET') return next()
-        sendJson(res, 200, profile === 'oneq-demo' ? demoCommands : profile ? pilotCommands : COMMANDS)
+        sendJson(res, 200, profile === 'oneq-full' ? fullCommands() : profile === 'oneq-demo' ? demoCommands : profile ? pilotCommands : COMMANDS)
       })
 
       // ── Health / config ───────────────────────────────────────────────

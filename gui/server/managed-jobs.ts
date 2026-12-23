@@ -480,11 +480,12 @@ async function executeJob(
         throw new Error('Invalid or oversized diagnostic report')
       }
       const content = fs.readFileSync(report, 'utf8')
-      const python = 'dvbfixer-python-steric'
+      const engines = ['dvbfixer-python-steric']
+      if (profile === 'oneq-full') engines.push('molprobity-probe')
       const valid = request.values?.['--format'] === 'json'
-        ? JSON.parse(content)?.steric?.actual_engine === python
-        : content.includes(`Steric engine: ${python} (`)
-      if (!valid) throw new Error('Missing Python diagnostic report')
+        ? engines.includes(JSON.parse(content)?.steric?.actual_engine)
+        : engines.some(engine => content.includes(`Steric engine: ${engine} (`))
+      if (!valid) throw new Error('Missing diagnostic report')
     }
     if (succeeded && definition.outputMode === 'stdout' && result.stdout) {
       const format = request.values?.['--format'] === 'json' ? 'json' : 'txt'
@@ -506,6 +507,11 @@ async function executeJob(
     const declared = definition.outputMode === 'stdout' ? `${record.command}.${request.values?.['--format'] === 'json' ? 'json' : 'txt'}`
       : declaredPath ? path.relative(nativeRoot || directory, declaredPath).split(path.sep).join('/') : null
     let outputs = current.status === 'succeeded' ? outputFiles(files, declared, manifests.map(file => path.dirname(file))) : []
+    // Parametrize writes beside the requested prefix using the fixed molecule name.
+    if (profile === 'oneq-full' && request.command === 'parametrize' && current.status === 'succeeded') {
+      outputs = files.filter(file => ['LIG.itp', 'LIG.gro', 'posre_LIG.itp'].includes(file))
+      if (!outputs.includes('LIG.itp') || !outputs.includes('LIG.gro')) throw new Error('Missing ligand topology or coordinates')
+    }
     const summary = await compactRun(directory, current.command, status, outputs)
     finalized = true
     if (fs.existsSync(cancelFile)) controller.abort()
@@ -579,7 +585,7 @@ export function createManagedJob(
       if (file === undefined) continue
       if (!workspace.artifacts.some(item => item.file === file && !item.hidden)
           || !fs.statSync(resolveWorkspaceFile(dataRoot, workspace.id, file)).isFile()) {
-        throw httpError(422, 'Expected a workspace PDB artifact', 'PILOT_OPERATION_DENIED')
+        throw httpError(422, 'Expected a visible workspace artifact', 'PILOT_OPERATION_DENIED')
       }
     }
   }

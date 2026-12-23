@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react'
 import Alert from '@mui/material/Alert'
+import { useCpu } from '../hooks/useRestricted'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Checkbox from '@mui/material/Checkbox'
@@ -108,6 +109,7 @@ function AlignmentCells({ label, sequence, annotation = false }: { label: ReactN
 }
 
 export function HomologyPanel() {
+  const cpu = useCpu()
   const [project, setProject] = useState<HomologyProject | null>(null)
   const [projects, setProjects] = useState<ProjectSummary[]>([])
   const [engines, setEngines] = useState<Record<string, EngineStatus>>({})
@@ -910,7 +912,7 @@ export function HomologyPanel() {
             <Box sx={{ ...homologyToolbarSx, ...formActionRowSx }}>
               <FormControl size="small" sx={toolbarControlSx}><InputLabel>Backend</InputLabel><Select label="Backend" value={project.modelOptions['--backend'] ?? 'modeller'}
                 onChange={event => setModelBackend(String(event.target.value))}>
-                <MenuItem value="modeller">Modeller</MenuItem><MenuItem value="diffusion">Diffusion</MenuItem>
+                <MenuItem value="modeller">Modeller</MenuItem>{!cpu && <MenuItem value="diffusion">Diffusion</MenuItem>}
               </Select></FormControl>
               {(project.modelOptions['--backend'] ?? 'modeller') === 'modeller' ? <>
                 <TextField sx={toolbarControlSx} size="small" type="number" label="Models" value={project.modelOptions['--num-models'] ?? 5}
@@ -970,7 +972,8 @@ export function HomologyPanel() {
                 </FormControl>}
               </>}
               <Button sx={{ ...primaryActionSx, ml: 'auto' }} variant="contained"
-                 onClick={runModel} disabled={busy !== '' || homologyJob.active || homologyJob.submitting || activeWorkspace?.effectiveRole === 'reader' || !project.alignmentGroups.length}>Run {(project.modelOptions['--backend'] ?? 'modeller') === 'diffusion' ? 'Diffusion' : 'Modeller'}</Button>
+                 onClick={runModel} disabled={cpu?.modeller === false || busy !== '' || homologyJob.active || homologyJob.submitting || activeWorkspace?.effectiveRole === 'reader' || !project.alignmentGroups.length}>
+                 {cpu?.modeller === false ? 'License required' : (project.modelOptions['--backend'] ?? 'modeller') === 'diffusion' ? 'Run Diffusion' : 'Run Modeller'}</Button>
             </Box>
             <Typography variant="caption" color="text.secondary">
               Templates form one fitted model. Earlier templates take priority in overlaps.

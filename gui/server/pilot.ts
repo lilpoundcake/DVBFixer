@@ -3,7 +3,8 @@ import path from 'node:path'
 import { COMMANDS } from './dvbfixer-spec'
 import type { ManagedJobRequest } from './managed-jobs'
 
-export type ServerProfile = 'oneq-pilot' | 'oneq-demo'
+export type ServerProfile = 'oneq-pilot' | 'oneq-demo' | 'oneq-full'
+export const modellerReady = () => Boolean(process.env.DVBFIXER_MODELLER_FILE)
 export const DEMO_ROOT = '/tmp/dvbfixer'
 
 const choices = new Map<string, Record<string, string[]>>([
@@ -51,11 +52,30 @@ const demoDefaults = new Map<string, Record<string, string | boolean>>([
   ['top', { '--ff': 'amber19sb' }],
 ])
 
-export const demoCommands = COMMANDS.filter(c => demoFields.has(c.name)).map(command => {
-  const keys = demoFields.get(command.name)!
+function commands(full: boolean, licensed: boolean) {
+  const fields = new Map(demoFields)
+  if (full) {
+    const add = (name: string, ...flags: string[]) => fields.set(name, [...(fields.get(name) || []), ...flags])
+    add('msa', '--engine', '--format')
+    add('parametrize', '--charge-method', '--net-charge')
+    add('diagnose', '--clash-mode', '--probe-radii')
+    add('prepare', '--backend', '--protassign')
+    add('protonate', '--protassign')
+    add('minimize', '--parametrize-ligands')
+    add('zbs', '--backend', '--no-protassign')
+    if (licensed) {
+      add('model', '--no-terminal', '--number-from-1', '--md-level')
+      add('zbs', '--skip-model', '--no-terminal', '--md-level')
+    }
+  }
+  return COMMANDS.filter(c => fields.has(c.name)).map(command =>
+    restrictCommand(command, fields.get(command.name)!, full, licensed))
+}
+
+function restrictCommand(command: typeof COMMANDS[number], keys: string[], full: boolean, licensed: boolean) {
   const flags = command.flags.filter(f => keys.includes(f.flag)).map(f => {
     if (command.name === 'prepare' && f.flag === '--atom-naming') return { ...f, default: 'standard' }
-    if (f.flag === '--scheme') return { ...f, options: ['seqres'] }
+    if (!full && f.flag === '--scheme') return { ...f, options: ['seqres'] }
     if (f.flag === '--water') return { ...f, options: f.options?.filter(option => option !== 'tip4p') }
     if (f.flag === '--bond') return { ...f, help: 'One pair of atoms, e.g. H:239:SG K:239:SG. Use a prepared PDB.' }
     if (f.flag === '--keep') return { ...f, help: 'Repeat the chain for each residue or range, e.g. A:100,A:105-110.' }
@@ -64,29 +84,43 @@ export const demoCommands = COMMANDS.filter(c => demoFields.has(c.name)).map(com
   const groups = command.groups.map(group => ({
     ...group, fields: group.fields.filter(key => keys.includes(key)),
   })).filter(group => group.fields.length)
-  const description = ({
-    prepare: 'Legacy preparation with PDBFixer and PROPKA, without Reduce.',
-    protonate: 'Legacy protonation with PROPKA, without Reduce.',
+  const descriptions: Record<string, string> = {
+    prepare: full ? command.description : 'Legacy preparation with PDBFixer and PROPKA, without Reduce.',
+    protonate: full ? command.description : 'Legacy protonation with PROPKA, without Reduce.',
     minimize: 'OpenMM CPU minimization without solvent. Maximum 1000 iterations.',
-    zbs: 'Renumber, prepare and optionally minimize on CPU. No modeling, Reduce or solvent.',
+    zbs: full ? `CPU pipeline without solvent. ${licensed ? 'MODELLER enabled.' : 'Modeling skipped.'}`
+      : 'Renumber, prepare and optionally minimize on CPU. No modeling, Reduce or solvent.',
     top: 'Generate Amber19SB GROMACS topology. Use Prepare with standard atom naming first.',
-  } as Record<string, string>)[command.name] ?? command.description
+  }
+  const description = descriptions[command.name] ?? command.description
   return { ...command, description, flags, groups, batch: false }
-})
+}
 
-function isPdb(file: unknown): file is string {
-  return typeof file === 'string' && /\.pdb$/i.test(file) && !/[\\:\0\r\n]/.test(file)
+export const demoCommands = commands(false, false)
+export const fullCommands = () => commands(true, modellerReady())
+
+function isArtifact(file: unknown, extensions = /\.pdb$/i): file is string {
+  return typeof file === 'string' && extensions.test(file) && !/[\\:\0\r\n]/.test(file)
     && file.split('/').every(part => part && part !== '.' && part !== '..')
 }
 
-function demoRequest(request: ManagedJobRequest, deny: () => never): ManagedJobRequest {
-  const command = demoCommands.find(c => c.name === request.command)
+function demoRequest(request: ManagedJobRequest, deny: () => never, full: boolean): ManagedJobRequest {
+  const command = (full ? fullCommands() : demoCommands).find(c => c.name === request.command)
   if (!command || ['atom-names', 'altlocs'].includes(command.name)) return deny()
   const dest = command.inputs[0]?.dest
   const file = dest ? request.inputs?.[dest] ?? request.inputFile : undefined
+  const extensions = command.name === 'msa' ? /\.(fa|faa|fasta)$/i
+    : command.name === 'parametrize' ? /\.(pdb|cif|mmcif|mol2|sdf)$/i : /\.(pdb|cif|mmcif)$/i
+  const valid = isArtifact(file, full ? extensions : undefined)
   if (Object.keys(request.inputs ?? {}).some(key => key !== dest)
-      || (dest && (!isPdb(file) || (request.inputFile && request.inputFile !== file)))) return deny()
+      || (dest && (!valid || (request.inputFile && request.inputFile !== file)))) return deny()
   const values: Record<string, string | number | boolean> = { ...demoDefaults.get(command.name) }
+  if (full) {
+    delete values['--protassign']
+    delete values['--no-protassign']
+    if (modellerReady()) delete values['--skip-model']
+    if (command.name === 'parametrize') values['--name'] = 'LIG'
+  }
   for (const [key, value] of Object.entries(request.values ?? {})) {
     const field = command.flags.find(f => f.flag === key)
     if (!field) return deny()
@@ -94,8 +128,9 @@ function demoRequest(request: ManagedJobRequest, deny: () => never): ManagedJobR
     if (field.type === 'bool' && typeof value === 'boolean') values[key] = value
     else if (field.type === 'select' && typeof value === 'string' && field.options?.includes(value)) values[key] = value
     else if (key === '--ph' && typeof value === 'number' && value >= 0 && value <= 14) values[key] = value
+    else if (key === '--net-charge' && Number.isInteger(value) && Math.abs(value) <= 10) values[key] = value
     else if (key === '--max-iter' && Number.isInteger(value) && value >= 1 && value <= 1000) values[key] = value
-    else if (field.type === 'artifact' && isPdb(value)) values[key] = value
+    else if (field.type === 'artifact' && isArtifact(value)) values[key] = value
     else if (typeof value === 'string' && value.length <= 512 && (
       (key === '--bond' && /^[A-Za-z0-9]:-?\d+[A-Za-z]?:[A-Za-z0-9]+ +[A-Za-z0-9]:-?\d+[A-Za-z]?:[A-Za-z0-9]+$/.test(value))
       || (key === '--keep' && value.split(',').every(item => /^[A-Za-z0-9]:\d{1,4}(-\d{1,4})?$/.test(item.trim())))
@@ -105,7 +140,9 @@ function demoRequest(request: ManagedJobRequest, deny: () => never): ManagedJobR
   }
   if (command.flags.some(f => f.required && !Object.hasOwn(values, f.flag))) return deny()
   if (command.name === 'transplant' && !values['--graft'] && !values['--select']) return deny()
-  return { workspaceId: request.workspaceId, command: command.name, ...(isPdb(file) && { inputFile: file }), values }
+  if (command.name === 'parametrize' && values['--charge-method'] === 'resp') values['--qm-engine'] = 'pyscf'
+  return { workspaceId: request.workspaceId, command: command.name, ...(typeof file === 'string' && { inputFile: file }),
+    ...(request.fastaContent && { fastaContent: request.fastaContent }), values }
 }
 
 /** Strip inert UI defaults. Only the canonical result may reach argv construction. */
@@ -115,13 +152,14 @@ export function pilotRequest(request: ManagedJobRequest, profile: ServerProfile 
       statusCode: 422, code: 'PILOT_OPERATION_DENIED',
     })
   }
-  if (request.workflow !== undefined || request.fastaContent) return deny()
-  if (profile === 'oneq-demo') return demoRequest(request, deny)
+  if (request.workflow !== undefined || (request.fastaContent && !(profile === 'oneq-full' && request.command === 'model'
+    && modellerReady() && typeof request.fastaContent === 'string' && request.fastaContent.length <= 65536))) return deny()
+  if (profile !== 'oneq-pilot') return demoRequest(request, deny, profile === 'oneq-full')
   const command = COMMANDS.find(c => c.name === request.command)
   const allowed = choices.get(request.command)
   if (!command || !allowed) return deny()
   const file = request.inputs?.input ?? request.inputFile
-  if (!isPdb(file)
+  if (!isArtifact(file)
       || (request.inputFile && request.inputFile !== file)
       || Object.keys(request.inputs ?? {}).some(key => key !== 'input')) return deny()
   const values: Record<string, string> = {}

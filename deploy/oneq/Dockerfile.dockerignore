@@ -3,6 +3,8 @@
 !FF/amber19sb.ff/**
 !THIRD_PARTY_NOTICES/**
 !deploy/oneq/OpenMM-Licenses.txt
+!deploy/oneq/cpu-linux-64.lock
+!deploy/oneq/cpu-start.py
 !gui/package*.json
 !gui/tsconfig*.json
 !gui/openapi.json

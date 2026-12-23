@@ -79,7 +79,7 @@ export function loadStandaloneConfig(
   if (!host) throw new Error('DVBFIXER_HOST must not be empty')
   const authConfig = parseAuthConfig(environment)
   const profile = environment.DVBFIXER_SERVER_PROFILE
-  if (profile !== undefined && profile !== 'oneq-pilot' && profile !== 'oneq-demo') throw new Error('Unknown DVBFIXER_SERVER_PROFILE')
+  if (profile !== undefined && profile !== 'oneq-pilot' && profile !== 'oneq-demo' && profile !== 'oneq-full') throw new Error('Unknown DVBFIXER_SERVER_PROFILE')
   if (profile && !authConfig.enabled) throw new Error(`${profile} requires DVBFIXER_AUTH_PRINCIPALS`)
   if (!LOOPBACK_HOSTS.has(host) && environment.DVBFIXER_ALLOW_INSECURE_REMOTE !== '1') {
     throw new Error('non-loopback DVBFIXER_HOST requires DVBFIXER_ALLOW_INSECURE_REMOTE=1')
@@ -89,11 +89,11 @@ export function loadStandaloneConfig(
   }
   const port = integerSetting('DVBFIXER_PORT', environment.DVBFIXER_PORT, 5173, 0)
   if (port > 65535) throw new Error('DVBFIXER_PORT must be at most 65535')
-  const demo = profile === 'oneq-demo'
+  const demo = profile === 'oneq-demo' || profile === 'oneq-full'
   const dataRoot = resolveSetting(projectRoot, environment.DVBFIXER_GUI_DATA_DIR, demo ? DEMO_ROOT : 'structures')
   const storageQuota = parseStorageQuotaSettings(environment)
   if (demo) {
-    if (dataRoot !== DEMO_ROOT) throw new Error(`oneq-demo requires DVBFIXER_GUI_DATA_DIR=${DEMO_ROOT}`)
+    if (dataRoot !== DEMO_ROOT) throw new Error(`${profile} requires DVBFIXER_GUI_DATA_DIR=${DEMO_ROOT}`)
     storageQuota.maxUploadBytes = Math.min(storageQuota.maxUploadBytes, 1024 * 1024)
     storageQuota.workspaceQuotaBytes = Math.min(storageQuota.workspaceQuotaBytes || Infinity, 16 * 1024 * 1024)
   }
@@ -163,10 +163,10 @@ function canonicalFuturePath(candidate: string): string {
 export function createStandaloneApplication(config: StandaloneConfig): connect.Server {
   assertSeparatedRoots(config.staticRoot, config.dataRoot)
   if (config.profile === 'oneq-pilot') assertPilotMount(config.dataRoot)
-  if (config.profile === 'oneq-demo') {
-    if (!config.authConfig.enabled) throw new Error('oneq-demo requires DVBFIXER_AUTH_PRINCIPALS')
+  if (config.profile === 'oneq-demo' || config.profile === 'oneq-full') {
+    if (!config.authConfig.enabled) throw new Error(`${config.profile} requires DVBFIXER_AUTH_PRINCIPALS`)
     prepareDemoStorage(config.dataRoot)
-    console.warn('oneq-demo: temporary storage only. Download results before the container is replaced.')
+    console.warn(`${config.profile}: temporary storage only. Download results before the container is replaced.`)
   }
   assertDeploymentResources(config.dataRoot, config.deploymentResources)
   const indexFile = path.join(config.staticRoot, 'index.html')

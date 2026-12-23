@@ -154,9 +154,12 @@ export interface DvbfixerRunOptions {
 }
 
 export function childEnvironment(environment: NodeJS.ProcessEnv, profile?: ServerProfile): NodeJS.ProcessEnv {
-  if (!profile) return { ...environment }
+  const cpu = profile === 'oneq-full' || environment.DVBFIXER_SERVER_PROFILE === 'oneq-full'
+  if (!profile && !cpu) return { ...environment }
   return {
     PATH: '/usr/local/bin:/usr/bin:/bin', LANG: 'C.UTF-8', LC_ALL: 'C.UTF-8',
+    ...(cpu && { PATH: '/opt/cpu/bin:/usr/local/bin:/usr/bin:/bin', AMBERHOME: '/opt/cpu',
+      DVBFIXER_MODELLER_FILE: environment.DVBFIXER_MODELLER_FILE }),
     HOME: '/tmp', TMPDIR: '/tmp', XDG_CACHE_HOME: '/tmp/cache',
     PYTHONNOUSERSITE: '1', PYTHONDONTWRITEBYTECODE: '1',
     OPENBLAS_NUM_THREADS: '1', OMP_NUM_THREADS: '1', OPENMM_CPU_THREADS: '1',

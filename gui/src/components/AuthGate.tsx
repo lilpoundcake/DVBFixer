@@ -10,10 +10,11 @@ import Typography from '@mui/material/Typography'
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined'
 import { apiFetch, clearApiToken, getApiToken, setApiToken } from '../lib/api-client'
 import { useApiToken } from '../hooks/useApiToken'
-import { LogoutContext, RestrictedContext, TemporaryStorageContext } from '../hooks/useRestricted'
+import { CpuContext, LogoutContext, RestrictedContext, TemporaryStorageContext } from '../hooks/useRestricted'
 
 interface HealthResponse {
   restricted?: boolean
+  cpu?: { modeller: boolean }
   temporaryStorage?: boolean
   authenticationRequired?: boolean
 }
@@ -32,6 +33,7 @@ async function validateSession(signal?: AbortSignal): Promise<Response> {
 export function AuthGate({ children, showLogout = true }: AuthGateProps) {
   const storedToken = useApiToken()
   const [restricted, setRestricted] = useState(false)
+  const [cpu, setCpu] = useState<{ modeller: boolean }>()
   const [temporaryStorage, setTemporaryStorage] = useState(false)
   const [phase, setPhase] = useState<GatePhase>('probing')
   const [authenticationRequired, setAuthenticationRequired] = useState<boolean | null>(null)
@@ -54,6 +56,7 @@ export function AuthGate({ children, showLogout = true }: AuthGateProps) {
         if (!response.ok) throw new Error(`Health check failed: HTTP ${response.status}`)
         const health = await response.json() as HealthResponse
         setRestricted(health.restricted === true)
+        setCpu(health.cpu)
         setTemporaryStorage(health.temporaryStorage === true)
         const required = health.authenticationRequired === true
         setAuthenticationRequired(required)
@@ -128,7 +131,9 @@ export function AuthGate({ children, showLogout = true }: AuthGateProps) {
     return (
       <LogoutContext.Provider value={authenticationRequired && showLogout ? logout : null}>
         <RestrictedContext.Provider value={restricted}>
-          <TemporaryStorageContext.Provider value={temporaryStorage}>{children}</TemporaryStorageContext.Provider>
+          <CpuContext.Provider value={cpu}>
+            <TemporaryStorageContext.Provider value={temporaryStorage}>{children}</TemporaryStorageContext.Provider>
+          </CpuContext.Provider>
         </RestrictedContext.Provider>
       </LogoutContext.Provider>
     )

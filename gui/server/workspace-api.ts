@@ -1511,7 +1511,8 @@ export function registerWorkspaceApi(
         const encoded = Array.isArray(req.headers['x-file-name']) ? req.headers['x-file-name'][0] : req.headers['x-file-name']
         const original = decodeURIComponent(encoded || '')
         const safe = path.basename(original).replace(/[^a-zA-Z0-9._-]+/g, '_')
-        if (profile && path.extname(safe).toLowerCase() !== '.pdb') return sendJson(res, 422, { error: 'PILOT_OPERATION_DENIED' })
+        const allowed = profile === 'oneq-full' ? /\.(pdb|cif|mmcif|fasta|fa|faa|mol2|sdf)$/i : /\.pdb$/i
+        if (profile && !allowed.test(safe)) return sendJson(res, 422, { error: 'PILOT_OPERATION_DENIED' })
         if (!safe || !ALLOWED.has(path.extname(safe).toLowerCase())) return sendJson(res, 400, { error: `unsupported artifact type: ${original}` })
         if (isProtectedArtifactPath(safe)) return sendJson(res, 400, { error: 'reserved workspace metadata filename' })
         const content = await readRequestBody(req, storageQuotaSettings().maxUploadBytes)

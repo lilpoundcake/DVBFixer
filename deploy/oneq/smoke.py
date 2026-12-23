@@ -18,10 +18,12 @@ if not __debug__:
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("image", nargs="?", default="dvbfixer:oneq-local")
 parser.add_argument("--demo", action="store_true", help="Run without any persistent volume")
+parser.add_argument("--full", action="store_true", help="Run CPU image without a license")
 args = parser.parse_args()
 IMAGE = args.image
-DEMO = args.demo
-ENV = Path(__file__).with_name("demo.env.example" if DEMO else "pilot.env.example")
+FULL = args.full
+DEMO = args.demo or FULL
+ENV = Path(__file__).with_name("full.env.example" if FULL else "demo.env.example" if DEMO else "pilot.env.example")
 NAME = "oneq-smoke-" + secrets.token_hex(8)
 TOKENS = {user: secrets.token_urlsafe(32) for user in ("alice", "bob")}
 PDB = b"""SEQRES   1 A    2  ALA GLY
@@ -34,22 +36,22 @@ REGISTRATION = json.dumps({"version": 1, "principals": [
     {"id": user, "tokenSha256": hashlib.sha256(token.encode()).hexdigest()}
     for user, token in TOKENS.items()
 ]})
-RUN = ("run", "--pull=never", "--env-file", str(ENV), "-e", "DVBFIXER_AUTH_PRINCIPALS",
-       "--tmpfs", "/tmp:rw,noexec,nosuid,size=64m,mode=1777", "--memory=1g", "--cpus=1",
+RUN = ("run", "--platform=linux/amd64", "--pull=never", "--env-file", str(ENV), "-e", "DVBFIXER_AUTH_PRINCIPALS",
+       "--tmpfs", "/tmp:rw,noexec,nosuid,size=256m,mode=1777", "--memory=3g" if FULL else "--memory=1g", "--cpus=1",
        "--pids-limit=128", "--cap-drop=ALL", "--security-opt=no-new-privileges")
 
 
 def docker(*args, check=True):
     return subprocess.run(
         ["docker", *args], env={**os.environ, "DVBFIXER_AUTH_PRINCIPALS": REGISTRATION},
-        capture_output=True, text=True, timeout=60, check=check,
+        capture_output=True, text=True, timeout=240 if FULL else 60, check=check,
     )
 
 
-def start(mount="/data"):
+def start(mount="/data", extra=()):
     global base
     storage = [] if DEMO else ["-v", NAME + ":" + mount, "-e", "DVBFIXER_GUI_DATA_DIR=" + mount]
-    docker(*RUN, "-d", "--read-only", "--name", NAME, *storage,
+    docker(*RUN, "-d", "--read-only", "--name", NAME, *storage, *extra,
            "-p", "127.0.0.1::5173", IMAGE)
     base = "http://" + docker("port", NAME, "5173/tcp").stdout.strip()
     for _ in range(80):
@@ -59,6 +61,8 @@ def start(mount="/data"):
                 assert health["restricted"] and health["authenticationRequired"]
                 assert health.get("temporaryStorage", False) is DEMO
                 assert health["version"] == "0.10.12"
+                if FULL:
+                    assert health["cpu"] == {"modeller": False}
                 return
         except (URLError, ConnectionError):
             time.sleep(0.15)
@@ -122,10 +126,22 @@ from rdkit import Chem
 import dvbfixer.diagnose.pipeline, dvbfixer.renumber
 
 assert platform.machine() == 'x86_64'
-data = Path('/data').stat()
-assert (data.st_uid, data.st_gid) == (10001, 10001)
+import sys
+full = sys.prefix == '/opt/cpu'
+if full:
+    import anarci, parmed, openff.toolkit, openmmforcefields, pyscf, acpype, netCDF4
+    assert {openmm.Platform.getPlatform(i).getName() for i in range(openmm.Platform.getNumPlatforms())} == {'CPU', 'Reference'}
+    from dvbfixer.antibody import require_anarci
+    require_anarci()
+    from openff.toolkit import Molecule
+    from openmmforcefields.generators import GAFFTemplateGenerator
+    assert GAFFTemplateGenerator(molecules=Molecule.from_smiles('CCO')).forcefield.startswith('gaff')
+    assert Path('cpu-linux-64.lock').is_file() and Path('wheel-inventory.txt').is_file()
+else:
+    data = Path('/data').stat()
+    assert (data.st_uid, data.st_gid) == (10001, 10001)
 assert ob.OBConversion().SetInFormat('pdb') and Chem.MolFromSmiles('CC')
-assert Path('/usr/local/share/dvbfixer/FF/amber19sb.ff/forcefield.itp').is_file()
+assert (Path(sys.prefix) / 'share/dvbfixer/FF/amber19sb.ff/forcefield.itp').is_file()
 def output(*args):
     return subprocess.check_output(args, text=True)
 
@@ -133,15 +149,16 @@ assert output('node', '-p', 'process.arch').strip() == 'x64'
 assert 'Open Babel' in output('obabel', '-V')
 assert output('dvbfixer', '--version').strip() == 'dvbfixer 0.10.12'
 subprocess.run(['python', '-m', 'pip', 'check'], check=True)
-assert output('python', '-m', 'pip', 'list', '--format=freeze') == Path('python-inventory.txt').read_text()
+if not full:
+    assert output('python', '-m', 'pip', 'list', '--format=freeze') == Path('python-inventory.txt').read_text()
 packages = output('dpkg-query', '-W', r'-f=${Package}\t${Architecture}\t${Version}\n')
 assert sorted(packages.splitlines()) == sorted(Path('os-inventory.txt').read_text().splitlines())
 """
-    result = docker("run", "--rm", "--pull=never", "--read-only", "--network=none",
+    result = docker("run", "--platform=linux/amd64", "--rm", "--pull=never", "--read-only", "--network=none",
                     "--tmpfs", "/tmp:size=64m,mode=1777", "--entrypoint", "python",
                     IMAGE, "-c", probe, check=False)
     if result.returncode:
-        raise RuntimeError(result.stderr)
+        raise RuntimeError(result.stdout + result.stderr)
     print("Target architecture, CLI, imports, pip check and inventories passed")
 
 
@@ -215,12 +232,41 @@ def demo_tools(spec):
     run("minimize", prepared, **{"--max-iter": 10})
     run("zbs", **{"--max-iter": 10})
     run("top", prepared)
+    if FULL:
+        run("prepare", **{"--backend": "tleap-reduce"})
+        fasta = api(root + "/import", "POST", b">A\nHSKLI\n>B\nHSKLV\n", 201, filename="pair.fa")
+        for engine in ("mafft", "muscle", "clustalo"):
+            run("msa", fasta["file"], **{"--engine": engine})
+        wid = root.split("/")[-1]
+        project = api("/api/homology/projects", "POST", {"workspaceId": wid}, 201)
+        project.update(workspaceId=wid, targetFasta=">A\nHSKLI\n", templates=[
+            {"id": chain, "file": artifact["file"], "chain": chain, "targetChain": "A"}
+            for chain, artifact in [("A", source), ("B", donor)]])
+        assert api("/api/homology/align", "POST", project)["alignmentGroups"]
+        assert api("/api/homology/salign", "POST", project)["structuralAlignment"]
+        ligand = docker("exec", NAME, "python", "-c", """
+from rdkit import Chem
+from rdkit.Chem import AllChem
+m = Chem.AddHs(Chem.MolFromSmiles('CCO'))
+assert AllChem.EmbedMolecule(m, randomSeed=7) == 0
+print(Chem.MolToPDBBlock(m))
+""").stdout.encode()
+        ethanol = api(root + "/import", "POST", ligand, 201, filename="ethanol.pdb")
+        run("parametrize", ethanol["file"])
+        run("parametrize", ethanol["file"], **{"--charge-method": "resp"})
     assert api(root + "/files/" + source["file"], raw=True) == sample
 
 
 def exercise():
     verify_runtime()
     check_storage()
+    if FULL:
+        fake = "invalid-smoke-key-" + secrets.token_hex(8)
+        start(extra=("-e", "KEY_MODELLER=" + fake))
+        logs = docker("logs", NAME)
+        assert fake not in logs.stdout + logs.stderr
+        assert not docker("exec", NAME, "find", "/tmp", "-name", "license").stdout
+        stop()
     start()
     root, jobs, file = workspace("Pilot")
     assert docker("exec", NAME, "id", "-u").stdout.strip() == "10001"
@@ -232,18 +278,18 @@ def exercise():
     api(jobs, status=404, user="bob")
     api(root + "/files/" + file, status=404, user="bob")
     api(root + "/reveal", "POST", {}, 403)
-    api(root + "/import", "POST", PDB, 422, filename="pair.cif")
+    api(root + "/import", "POST", PDB, 422, filename="pair.sh" if FULL else "pair.cif")
     api(root + "/import", "POST", b"x" * 1048577, 413, filename="large.pdb")
     spec = api("/api/dvbfixer-spec")
-    assert {c["name"] for c in spec} == (DEMO_TOOLS if DEMO else {"diagnose", "renumber"})
+    assert {c["name"] for c in spec} == (DEMO_TOOLS | {"msa", "parametrize"} if FULL else DEMO_TOOLS if DEMO else {"diagnose", "renumber"})
     api("/api/v1/openapi.json", status=404)
-    api("/api/homology/engines", status=404)
+    api("/api/homology/engines", status=200 if FULL else 404)
     if not DEMO:
         api(jobs.removesuffix("/jobs") + "/naming-conversions", "POST", {}, 404)
         api(root + "/altlocs", "POST", {}, 404)
     api(jobs.removesuffix("/jobs") + "/homology/jobs", "POST", {}, 404)
-    for cmd, values in [("model" if DEMO else "prepare", {}), ("renumber", {"--scheme": "kabat"}),
-                        ("prepare", {"--backend": "tleap-reduce"}), ("top", {"--ff-dir": "/tmp"}),
+    for cmd, values in [("model" if DEMO else "prepare", {}), ("renumber", {"--scheme": "unknown" if FULL else "kabat"}),
+                        ("prepare", {"--backend": "unknown" if FULL else "tleap-reduce"}), ("top", {"--ff-dir": "/tmp"}),
                         ("minimize", {"--no-solvent": False}), ("zbs", {"--skip-model": False}),
                         ("transplant", {"--donor": "missing.pdb", "--select": "B"}),
                         ("diagnose", {"--input-dir": "/data"})]:
@@ -254,10 +300,11 @@ def exercise():
     report = terminal(submit(jobs, file, **{"--format": "json"}), "succeeded")
     assert report["exitCode"] == 1
     payload = api(root + "/files/" + report["outputFile"])
-    assert payload["steric"]["actual_engine"] == "dvbfixer-python-steric"
+    engine = payload["steric"]["actual_engine"]
+    assert engine == "dvbfixer-python-steric" or (FULL and engine == "molprobity-probe")
     assert payload["summary"]["ERROR"] > 0
     text = terminal(submit(jobs, file), "succeeded")
-    assert b"Steric engine: dvbfixer-python-steric" in api(root + "/files/" + text["outputFile"], raw=True)
+    assert f"Steric engine: {engine}".encode() in api(root + "/files/" + text["outputFile"], raw=True)
     result = terminal(submit(jobs, file, "renumber", **{"--scheme": "seqres"}), "succeeded")
     output = root + "/files/" + result["outputFile"]
     pdb = api(output, raw=True)

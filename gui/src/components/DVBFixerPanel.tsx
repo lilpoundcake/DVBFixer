@@ -31,7 +31,7 @@ import { v1Client } from '../lib/v1-client'
 import { workflowOptionActive, workflowValues } from '../lib/workflow-backend-options'
 import { ToolOutput } from './ToolOutput'
 import { AltlocPanel } from './AltlocPanel'
-import { useRestricted } from '../hooks/useRestricted'
+import { useCpu, useRestricted } from '../hooks/useRestricted'
 import { ToolGroupMenu } from './ToolGroupMenu'
 import { loadToolReports, type ToolReportPreview } from '../lib/tool-output'
 import { orderToolTabs } from '../lib/tool-tab-order'
@@ -274,7 +274,8 @@ function HighlightedFastaInput({
 }
 
 export function DVBFixerPanel() {
-  const restricted = useRestricted()
+  const cpu = useCpu()
+  const restricted = useRestricted() && !cpu
   const [commands, setCommands] = useState<CommandDef[]>([])
   const [tabIdx, setTabIdx] = useState(0)
   const [category, setCategory] = useState('')

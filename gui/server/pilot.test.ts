@@ -1,8 +1,42 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { buildArgs } from './command-args'
-import { demoCommands, pilotRequest } from './pilot'
+import { demoCommands, fullCommands, pilotRequest } from './pilot'
+import { childEnvironment } from './dvbfixer-runner'
 
 const request = { workspaceId: 'w', inputFile: 'files/a.pdb' }
+
+describe('OneQ full CPU', () => {
+  it('only enables modeling after runtime validation and rejects GPU overrides', () => {
+    try {
+      vi.stubEnv('DVBFIXER_MODELLER_FILE', undefined)
+      const cpu = (command: string, values = {}, inputFile = request.inputFile) =>
+        pilotRequest({ ...request, command, inputFile, values }, 'oneq-full')
+      expect(fullCommands()).toHaveLength(19)
+      expect(() => cpu('model')).toThrow()
+      expect(cpu('zbs').values?.['--skip-model']).toBe(true)
+      expect(() => cpu('zbs', { '--skip-model': false })).toThrow()
+      expect(() => cpu('msa', {}, '../bad.fa')).toThrow()
+      expect(cpu('msa', {}, 'files/seq.fa').inputFile).toBe('files/seq.fa')
+      expect(cpu('parametrize', { '--charge-method': 'resp' }).values?.['--qm-engine']).toBe('pyscf')
+      expect(() => cpu('parametrize', { '--psi4-env': 'arbitrary' })).toThrow()
+      vi.stubEnv('DVBFIXER_MODELLER_FILE', '/tmp/runtime/license')
+      expect(fullCommands()).toHaveLength(20)
+      expect(cpu('model').command).toBe('model')
+      expect(cpu('zbs').values?.['--skip-model']).toBeUndefined()
+      expect(() => cpu('model', { '--backend': 'diffusion' })).toThrow()
+      expect(() => cpu('minimize', { '--platform': 'CUDA' })).toThrow()
+      expect(() => pilotRequest({ ...request, command: 'model' }, 'oneq-demo')).toThrow()
+    } finally { vi.unstubAllEnvs() }
+  })
+
+  it('isolates Homology subprocesses as well as managed commands', () => {
+    const child = childEnvironment({ DVBFIXER_SERVER_PROFILE: 'oneq-full', KEY_MODELLER: 'secret',
+      DVBFIXER_AUTH_PRINCIPALS: 'private', DVBFIXER_MODELLER_FILE: '/tmp/runtime/license' })
+    expect(child.AMBERHOME).toBe('/opt/cpu')
+    expect(child.KEY_MODELLER).toBeUndefined()
+    expect(child.DVBFIXER_AUTH_PRINCIPALS).toBeUndefined()
+  })
+})
 function demo(command: string, values: Record<string, unknown> = {}) {
   return pilotRequest({ ...request, command, values }, 'oneq-demo')
 }

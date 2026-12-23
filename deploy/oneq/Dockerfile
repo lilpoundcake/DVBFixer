@@ -27,6 +27,19 @@ FROM --platform=${PILOT_PLATFORM} ${NODE_IMAGE} AS runtime-node
 
 FROM --platform=${PILOT_PLATFORM} ${PYTHON_IMAGE} AS runtime-python
 
+FROM --platform=$BUILDPLATFORM mambaorg/micromamba:2.9.0@sha256:7b93def90e48d6d7744938e31c29172e03b19bc9f56f0db512039f18efd21529 AS mamba
+FROM --platform=$BUILDPLATFORM ${PYTHON_IMAGE} AS cpu
+ARG PILOT_PLATFORM
+COPY --from=mamba /bin/micromamba /bin/micromamba
+COPY deploy/oneq/cpu-linux-64.lock /
+RUN test "$PILOT_PLATFORM" = linux/amd64 && micromamba create -y --no-rc --platform linux-64 --no-pyc --skip-run-link-scripts \
+    -r /mamba -p /opt/cpu -f /cpu-linux-64.lock >/tmp/install.log && \
+    test "$(find /opt/cpu -name '*post-link*' -printf '%f\n' | sort | xargs)" = ".modeller-post-link.sh .openmpi-post-link.sh" && \
+    rm -rf /mamba
+RUN config=/opt/cpu/lib/modeller-10.8/modlib/modeller/config.py && \
+    grep -q '^license = ' "$config" && \
+    printf '\nimport os\nfrom pathlib import Path\nif os.getenv("DVBFIXER_MODELLER_FILE"):\n    license = Path(os.environ["DVBFIXER_MODELLER_FILE"]).read_text()\n' >>"$config"
+
 # Open Babel format plugins link against X11 even for headless PDB reads.
 # Use signed Bookworm indexes and extract amd64 data without running maintainer scripts.
 FROM --platform=$BUILDPLATFORM ${PYTHON_IMAGE} AS libraries
@@ -69,7 +82,7 @@ RUN mkdir -p /rootfs/app /rootfs/usr/local/bin && install -d -o 10001 -g 10001 /
     dpkg-query --admindir=/target-dpkg -W -f='${Package}\t${Architecture}\t${Version}\n' >/rootfs/app/os-inventory.txt
 
 # No RUN in any target stage. Verify imports and CLI behavior in the image smoke.
-FROM runtime-python
+FROM runtime-python AS demo
 COPY --from=libraries /extra/ /
 COPY --from=science /rootfs/ /
 WORKDIR /app
@@ -91,3 +104,48 @@ COPY LICENSE GUI-LICENSE
 ENV DVBFIXER_SERVER_PROFILE=oneq-pilot DVBFIXER_GUI_DATA_DIR=/data HOME=/tmp TMPDIR=/tmp XDG_CACHE_HOME=/tmp/cache
 USER 10001:10001
 ENTRYPOINT ["node","dist-server/server.js"]
+
+FROM --platform=$BUILDPLATFORM ${PYTHON_IMAGE} AS cpu-wheels
+RUN pip wheel --no-deps -w /wheels openmmforcefields==0.15.1 && \
+    pip install --no-deps --no-compile --only-binary=:all: --target=/extras \
+    --platform manylinux_2_35_x86_64 --platform manylinux_2_34_x86_64 \
+    --platform manylinux_2_28_x86_64 --platform manylinux_2_17_x86_64 --platform manylinux2014_x86_64 \
+    --implementation cp --python-version 3.12 --abi cp312 \
+    /wheels/*.whl openmm==8.4.0 openbabel-wheel==3.1.1.23 propka==3.5.1 \
+    acpype==2026.10.15 typer==0.20.0 click==8.2.1 shellingham==1.5.4 \
+    pdb2pqr==3.8.0 mmcif-pdbx==2.1.0 && \
+    rm /extras/OpenMM.libs/lib/plugins/*OpenCL.so && \
+    sed -i '1s|^#!.*python.*|#!/opt/cpu/bin/python|' /extras/bin/* && \
+    mv /extras/bin /scripts && \
+    printf '#!/opt/cpu/bin/python\nfrom dvbfixer.cli import main\nraise SystemExit(main())\n' >/scripts/dvbfixer && \
+    printf '#!/opt/cpu/bin/python\nfrom dvbfixer.openbabel_cli import obminimize\nobminimize()\n' >/scripts/obminimize && \
+    chmod 755 /scripts/*
+COPY --from=runtime-python /var/lib/dpkg/status /target-dpkg/status
+RUN dpkg-query --admindir=/target-dpkg -W -f='${Package}\t${Architecture}\t${Version}\n' >/os-inventory.txt && \
+    pip list --format=freeze --path=/extras >/wheel-inventory.txt
+
+FROM runtime-python AS full
+COPY --from=libraries /extra/ /
+COPY --from=cpu /opt/cpu /opt/cpu
+COPY --from=cpu-wheels /extras/ /opt/cpu/lib/python3.12/site-packages/
+COPY --from=cpu-wheels /scripts/ /opt/cpu/bin/
+COPY src/dvbfixer /opt/cpu/lib/python3.12/site-packages/dvbfixer
+COPY FF/amber19sb.ff/ /opt/cpu/share/dvbfixer/FF/amber19sb.ff/
+COPY --from=runtime-node /usr/local/bin/node /usr/local/bin/node
+WORKDIR /app
+COPY --from=runtime-node /usr/local/LICENSE ./NODE-LICENSE
+COPY --from=web /runtime/node_modules ./node_modules
+COPY --from=web /runtime/node-inventory.json ./
+COPY --from=cpu-wheels /os-inventory.txt /wheel-inventory.txt ./
+COPY --from=web /app/client-notices.tar.gz ./
+COPY --from=web /app/dist ./dist
+COPY --from=web /app/dist-server ./dist-server
+COPY gui/package.json LICENSE deploy/oneq/cpu-start.py deploy/oneq/cpu-linux-64.lock ./
+COPY THIRD_PARTY_NOTICES ./THIRD_PARTY_NOTICES
+COPY deploy/oneq/OpenMM-Licenses.txt ./THIRD_PARTY_NOTICES/
+COPY LICENSE GUI-LICENSE
+ENV PATH=/opt/cpu/bin:$PATH AMBERHOME=/opt/cpu PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 \
+    DVBFIXER_SERVER_PROFILE=oneq-full DVBFIXER_GUI_DATA_DIR=/tmp/dvbfixer HOME=/tmp TMPDIR=/tmp XDG_CACHE_HOME=/tmp/cache \
+    OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 OPENMM_CPU_THREADS=1
+USER 10001:10001
+ENTRYPOINT ["/opt/cpu/bin/python","-I","/app/cpu-start.py"]

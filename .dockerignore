@@ -22,6 +22,8 @@ FF/**
 !deploy/oneq/
 deploy/oneq/**
 !deploy/oneq/OpenMM-Licenses.txt
+!deploy/oneq/cpu-linux-64.lock
+!deploy/oneq/cpu-start.py
 !gui/
 gui/**
 !gui/package.json

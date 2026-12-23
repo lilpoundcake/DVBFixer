@@ -5,9 +5,58 @@ users and ordinary low-risk PDBs. No platform manifest or registry publication.
 Keep the Node port private. The application version stays at 0.10.12; record
 `git rev-parse HEAD` and the registry digest together in the operator release log.
 
+## Full CPU image (`feat/oneq-full`, default build target)
+
+```sh
+docker build --platform linux/amd64 -t dvbfixer:oneq-full -f deploy/oneq/Dockerfile .
+python3 deploy/oneq/smoke.py --full dvbfixer:oneq-full
+```
+
+Use the repository root as the build context, including `deploy/oneq/cpu-start.py`
+and `deploy/oneq/cpu-linux-64.lock`. Keep the demo's private HTTPS ingress,
+exact CORS origin, individual principal secret and one replica. Change
+`DVBFIXER_SERVER_PROFILE` to `oneq-full` and keep
+`DVBFIXER_GUI_DATA_DIR=/tmp/dvbfixer`. See `full.env.example`. Use an isolated,
+writable, ephemeral `/tmp`. Download outputs before replacing the container.
+Start with 4 CPUs and 8 GiB RAM for evaluation; size disk, memory, time and
+quotas from observed jobs. The example uses one concurrent worker.
+
+**Optional MODELLER:** inject `KEY_MODELLER` as a runtime environment variable
+from OneQ Secrets. Never put its value in the build context, Docker arguments,
+an env file, or source control. The key applies to the whole service, including
+all authenticated users. Confirm the right to install and host MODELLER for
+those users before building or running this private image. No redistribution
+permission follows from a working key. Do not publish without separate review.
+The entrypoint removes the variable before starting Node and checks MODELLER
+10.8 with suppressed output. An accepted key lives in a mode-0600 file in a
+private mode-0700 directory under `/tmp`; protect that volume and the container
+runtime configuration. Replace the Pod and discard its temporary storage on
+rotation. Missing or rejected keys leave Model and Homology modeling disabled
+and force ZBS to skip modeling. No valid license was used in the unlicensed smoke.
+
+The full profile adds FASTA MSA (MAFFT, MUSCLE 5, Clustal Omega), Homology
+alignment and Biopython structural fitting, CIF/mmCIF uploads, ANARCI/HMMER
+numbering, Reduce, Probe, the `tleap-reduce` preparation option, and ligand
+parameterization (GAFF2 with BCC or PySCF RESP; output molecule name `LIG`).
+Use the Library for FASTA, SDF and MOL2 uploads. `top` still uses Amber19SB;
+minimization uses CPU without solvent. No diffusion weights, GPU, external
+GROMACS executable or PSI4 environment. Model and ZBS use MODELLER only
+when authorized and validated. No change to desktop defaults.
+
+The Linux-64 explicit lock uses SHA-256 package digests, Python 3.12,
+NumPy 1.26 and Biopython 1.85. It pins OpenFF Toolkit Base 0.18.1 with
+its matching constraint and XML dependencies; newer 0.19.1 pip metadata
+requires extra NAGL packages. Micromamba links on the native builder without
+executing target Python. The two skipped post-link scripts print MPI guidance
+and initialize MODELLER licensing, handled here at runtime. CPU OpenMM and
+Open Babel come from wheels. Review `/app/cpu-linux-64.lock`,
+`wheel-inventory.txt`, `library-inventory.txt`, `os-inventory.txt` and
+`node-inventory.json` inside the image. Keep the corresponding sources,
+licenses and notices for all components as required by their terms.
+
 ## Temporary demo without a PVC (`feat/oneq-demo`)
 
-Use the same Dockerfile and a separate test Application with one replica.
+Use `--target demo` on the full branch for the earlier image and a separate test Application with one replica.
 The image still defaults to the persistent pilot. Override **both** variables:
 
 ```dotenv
@@ -36,7 +85,7 @@ discard it. There is no automatic fallback or data migration between profiles.
 This test cannot establish CephFS readiness or durable audit retention.
 
 ```sh
-docker build --platform linux/amd64 -f deploy/oneq/Dockerfile -t dvbfixer:oneq-demo .
+docker build --target demo --platform linux/amd64 -f deploy/oneq/Dockerfile -t dvbfixer:oneq-demo .
 python3 deploy/oneq/smoke.py --demo dvbfixer:oneq-demo
 python3 deploy/oneq/smoke.py dvbfixer:oneq-demo
 ```
@@ -86,7 +135,7 @@ demo settings after downloading results. No workspace migration is needed.
 From the clean pilot worktree with Docker, Python 3.11+ and Node ≥22:
 
 ```sh
-docker build -f deploy/oneq/Dockerfile -t dvbfixer:oneq-local .
+docker build --target demo -f deploy/oneq/Dockerfile -t dvbfixer:oneq-local .
 python3 deploy/oneq/smoke.py
 docker run --rm --pull=never --network=none --entrypoint dvbfixer dvbfixer:oneq-local doctor --format json
 docker run --rm --pull=never --network=none --entrypoint cat dvbfixer:oneq-local python-inventory.txt node-inventory.json os-inventory.txt
@@ -110,7 +159,7 @@ both builds when CI passes Dockerfile contents through stdin or renames the
 file. Test this fallback from the repository root:
 
 ```sh
-docker build -f - -t dvbfixer:oneq-local . < deploy/oneq/Dockerfile
+docker build --target demo -f - -t dvbfixer:oneq-local . < deploy/oneq/Dockerfile
 ```
 
 If CI filters the checkout before Docker runs, use this explicit archive
@@ -123,7 +172,7 @@ git archive HEAD LICENSE THIRD_PARTY_NOTICES src/dvbfixer FF/amber19sb.ff \
   gui/package.json gui/package-lock.json 'gui/tsconfig*.json' \
   gui/openapi.json gui/index.html gui/vite.config.ts \
   gui/scripts gui/src gui/public gui/server |
-  docker build --platform linux/amd64 -f deploy/oneq/Dockerfile -t dvbfixer:oneq-local -
+  docker build --target demo --platform linux/amd64 -f deploy/oneq/Dockerfile -t dvbfixer:oneq-local -
 ```
 
 The smoke creates and deletes a unique test volume and containers, publishes
