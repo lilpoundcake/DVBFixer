@@ -1,10 +1,14 @@
 ARG PILOT_PLATFORM=linux/amd64
-FROM --platform=${PILOT_PLATFORM} node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e AS web
+ARG NODE_IMAGE=node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e
+
+# Run npm, V8, Rollup and esbuild natively even on ARM BuildKit workers.
+FROM --platform=$BUILDPLATFORM ${NODE_IMAGE} AS web
+ARG BUILDPLATFORM
 WORKDIR /app
 ENV npm_config_legacy_peer_deps=true
 COPY gui/package*.json ./
 COPY gui/scripts ./scripts
-RUN npm ci --no-audit --no-fund
+RUN echo "Building GUI on $BUILDPLATFORM" && node -p 'process.arch' && npm ci --no-audit --no-fund
 COPY gui/ .
 RUN npm run build
 RUN find node_modules -type f \( -iname 'license*' -o -iname 'notice*' -o -iname 'copying*' \) \
@@ -14,6 +18,11 @@ WORKDIR /runtime
 COPY gui/package*.json ./
 RUN node -e "const p=require('./package.json'); const dependencies=Object.fromEntries(['connect','serve-static','@sinclair/typebox'].map(k=>[k,p.dependencies[k]]));require('fs').writeFileSync('package.json',JSON.stringify({dependencies}))" && \
     npm ci --omit=dev --ignore-scripts --no-audit --no-fund && npm ls --all --json >node-inventory.json
+# Only portable JS dependencies can cross from the builder to the runtime.
+RUN test -z "$(find node_modules -type f \( -name '*.node' -o -name '*.so*' -o -perm /111 \) -print -quit)"
+
+# Copy the target binary without executing it under the builder's QEMU.
+FROM --platform=${PILOT_PLATFORM} ${NODE_IMAGE} AS runtime-node
 
 FROM --platform=${PILOT_PLATFORM} python:3.12-slim-bookworm@sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae7809f096f50e36311ac3d0b2
 WORKDIR /app
@@ -26,8 +35,8 @@ RUN printf '#!/usr/local/bin/python\nfrom dvbfixer.cli import main\nraise System
     python -c "import pdbfixer, openmm, dvbfixer.diagnose.pipeline, dvbfixer.renumber" && \
     pip freeze --all >python-inventory.txt && dpkg-query -W >os-inventory.txt && \
     install -d -o 10001 -g 10001 /data
-COPY --from=web /usr/local/bin/node /usr/local/bin/node
-COPY --from=web /usr/local/LICENSE /app/NODE-LICENSE
+COPY --from=runtime-node /usr/local/bin/node /usr/local/bin/node
+COPY --from=runtime-node /usr/local/LICENSE /app/NODE-LICENSE
 COPY --from=web /runtime/node_modules ./node_modules
 COPY --from=web /runtime/node-inventory.json ./
 COPY --from=web /app/client-notices.tar.gz ./

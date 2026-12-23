@@ -17,7 +17,11 @@ docker run --rm --pull=never --network=none --entrypoint cat dvbfixer:oneq-local
 ```
 
 On ARM builders add `--platform linux/amd64` to `docker build` to match
-the manifest platform as well as both pinned stages. Emulation is slower.
+the runtime manifest. The web stage uses BuildKit's `BUILDPLATFORM` so
+Node/V8 and npm run natively. Check `Building GUI on linux/arm64` and
+`arm64` in the build log on an ARM64 worker. A separate target stage supplies
+the x64 Node binary. Python installation and import checks still run on
+the target platform; use an amd64 worker if target emulation is unavailable.
 
 Use the repository root as the build context. Both Dockerfiles have their
 own ignore files. The root `.dockerignore` includes the required files for
@@ -163,3 +167,12 @@ Silicon, Linux/amd64 emulation. No registry or OneQ access was used.
 
 Changed files: `git diff --name-only 5388b975df466d93ba04a51c398707b762725d64 HEAD`.
 The shared CLI and generated OpenAPI/argparse artifacts are unchanged.
+
+### Cross-build check — 2026-12-23
+
+The reported `npm ci` exit 133 was a V8 executable-memory failure under
+BuildKit QEMU. With the native web stage, the local stdin build logged
+`linux/arm64` and Node `arm64` during npm installation. The resulting
+linux/amd64 image ran Node 22.24.0 x64 and Python x86_64. No ELF binaries
+were found among 1,234 runtime `node_modules` files. Docker build checks
+and the full local HTTP smoke passed. The OneQ builder remains unverified.
