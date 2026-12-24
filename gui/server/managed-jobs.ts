@@ -15,7 +15,7 @@ import type { ApiRouteHost } from './http-types'
 import { ensureRequestId } from './request-observability'
 import { acquireWorkspaceRunLock, WorkspaceRunLockError } from './workspace-lock'
 import { ManagedJobRequestSchema } from './managed-jobs-schema'
-import type { JobProgress } from './job-progress'
+import type { JobProgress, JobTimings } from './job-progress'
 import { relocateDiffusionOutcomes, type DiffusionOutcomes } from './diffusion-outcomes'
 import { executionPolicy } from './execution-policy'
 import { compactRun, copyNativeRun, outputFiles, RUN_ARCHIVE, RUN_SUMMARY, type RunStatus } from './run-storage'
@@ -45,6 +45,7 @@ export interface ManagedJobRecord {
   requestedByPrincipalId: string
   error?: string
   progress?: JobProgress
+  timings?: JobTimings
   diffusion?: DiffusionOutcomes
   workflow?: { kind: 'homology'; projectId: string; projectName: string; snapshotSha256?: string }
   modelStatus?: 'success' | 'failed' | 'validation_failed'
@@ -182,8 +183,14 @@ function persistJob(dataRoot: string, record: ManagedJobRecord): void {
 
 function loadJob(dataRoot: string, workspaceId: string, jobId: string): ManagedJobRecord {
   const file = recordPath(dataRoot, workspaceId, jobId)
-  if (!fs.existsSync(file)) throw httpError(404, `job not found: ${jobId}`)
-  const record = JSON.parse(fs.readFileSync(file, 'utf8')) as ManagedJobRecord
+  let contents: string
+  try {
+    contents = fs.readFileSync(file, 'utf8')
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') throw httpError(404, `job not found: ${jobId}`)
+    throw error
+  }
+  const record = JSON.parse(contents) as ManagedJobRecord
   if (record.status === 'queued' || record.status === 'running') {
     const cancelledAt = readCancellationRequest(cancellationPath(dataRoot, workspaceId, jobId))
     if (cancelledAt) record.cancellationRequestedAt = cancelledAt
@@ -451,6 +458,7 @@ async function executeJob(
         current = { ...current, progress }
         persistJob(dataRoot, current)
       },
+      onTimings: timings => { current = { ...current, timings } },
     })
     if (nativeRoot) {
       assertWorkspaceAccess(loadWorkspace(dataRoot, record.workspaceId), record.requestedByPrincipalId, 'writer')
@@ -662,7 +670,7 @@ export interface ManagedWorkflowContext {
   directory: string
   signal: AbortSignal
   isCancelled(): boolean
-  processOptions: Pick<DvbfixerRunOptions, 'onStart' | 'onProgress'>
+  processOptions: Pick<DvbfixerRunOptions, 'onStart' | 'onProgress' | 'onTimings'>
   setArguments(args: string[], resolvedInputs: ManagedJobProvenance['resolvedInputs']): void
 }
 
@@ -704,6 +712,7 @@ export function createManagedWorkflowJob(
             update({ status: 'running', startedAt: new Date().toISOString() })
           },
           onProgress: progress => update({ progress }),
+          onTimings: timings => { current = { ...current, timings } },
         },
         setArguments: (args, resolvedInputs) => update({ args, provenance: current.provenance && { ...current.provenance, resolvedInputs } }),
       })

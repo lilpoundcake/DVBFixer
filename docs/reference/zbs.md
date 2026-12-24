@@ -33,9 +33,9 @@ usage: dvbfixer zbs [-h] [-o OUTPUT] [--ph PH] [--ff FF [FF ...]]
                     [--postflight-report POSTFLIGHT_REPORT]
                     [--strict-postflight]
                     [--align-to-input | --no-align-to-input]
-                    [--platform {CPU,CUDA,OpenCL,Reference}] [-v]
-                    [--log-file PATH] [--input-dir DIR] [--output-dir DIR]
-                    [--recursive] [--fail-fast]
+                    [--platform {CPU,CUDA,OpenCL,Reference}] [-v] [--timings]
+                    [--timings-json PATH] [--log-file PATH] [--input-dir DIR]
+                    [--output-dir DIR] [--recursive] [--fail-fast]
                     input
 
 Run the full preparation pipeline: renumber -> model -> prepare -> minimize.
@@ -217,6 +217,8 @@ Runtime:
   -v, --verbose         Print detailed progress for all steps
 
 Global logging:
+  --timings             Show stage timings on stderr
+  --timings-json PATH   Write stage timings to a new JSON file
   --log-file PATH       Append all stdout/stderr (including child tools) to
                         PATH while still printing it
 

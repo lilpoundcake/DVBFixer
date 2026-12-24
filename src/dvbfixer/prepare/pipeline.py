@@ -30,6 +30,7 @@ from dvbfixer.prepare.smiles import (
     add_hydrogens_from_smiles,
     parse_smiles_mappings,
 )
+from dvbfixer.timings import stage
 
 # ---------------------------------------------------------------------------
 # .dat file: records what PDBFixer added
@@ -107,6 +108,7 @@ _VARIANT_TO_STANDARD = {
 }
 
 
+@stage("prepare.variants")
 def _run_propka_reduce_variants(
     pdb_path,
     ph: float,
@@ -145,7 +147,8 @@ def _run_propka_reduce_variants(
                 get_pka_results,
                 run_propka,
             )
-            pka_results = get_pka_results(run_propka(str(pdb_path)))
+            with stage("prepare.propka"):
+                pka_results = get_pka_results(run_propka(str(pdb_path)))
             n_pka = len(pka_results)
             propka_map = decide_protonation(
                 pka_results, ph, his_default=his_default,
@@ -184,8 +187,9 @@ def _run_propka_reduce_variants(
             import shutil as _sh
             _sh.copy(_step1, _step2)
             _rename_all_his_variants_to_his(_step2)
-            run_reduce(_step2, _step3, build=True, nuclear=True,
-                       verbose=verbose)
+            with stage("prepare.reduce"):
+                run_reduce(_step2, _step3, build=True, nuclear=True,
+                           verbose=verbose)
             reduce_his = _infer_his_tautomers_from_atoms(_step3)
             states["reduce"] = "completed"
         except (ImportError, MissingPrepToolError) as e:
@@ -352,6 +356,7 @@ def _canonicalize_conect_records(input_path, verbose=False):
     return tmp_path
 
 
+@stage("prepare.pdbfixer")
 def run_pdbfixer(input_path, ph, keep_water, keep_heterogens, verbose,
                  mutations=None, heterogen_h=True, removed_residues_meta=None,
                  ff_xmls=None, his_default='HIE', cys_ss_pka=99.99,
@@ -699,7 +704,8 @@ def run_pdbfixer(input_path, ph, keep_water, keep_heterogens, verbose,
     # unsafe to call directly (its clash-escape fallback is genuine
     # unseeded stochastic MD).
     from dvbfixer.ffutils.geometry import rebuild_missing_atoms_with_retry as _rebuild
-    _rebuild(fixer, verbose=verbose, log_prefix="[prepare] ")
+    with stage("prepare.rebuild"):
+        _rebuild(fixer, verbose=verbose, log_prefix="[prepare] ")
 
     # Belt-and-braces: on branched-Cβ residues (VAL/ILE/THR) template
     # alignment can still occasionally pick the D configuration even in a
@@ -862,7 +868,8 @@ def run_pdbfixer(input_path, ph, keep_water, keep_heterogens, verbose,
             )
             _saved = _rename_variants_to_parent(modeller.topology)
             try:
-                modeller.addHydrogens(ff, pH=ph, variants=variants)
+                with stage("prepare.add_hydrogens"):
+                    modeller.addHydrogens(ff, pH=ph, variants=variants)
                 from dvbfixer.ffutils.geometry import repair_misplaced_hydrogens
                 repair_misplaced_hydrogens(modeller.topology, modeller.positions, verbose=verbose)
             finally:
@@ -910,7 +917,8 @@ def run_pdbfixer(input_path, ph, keep_water, keep_heterogens, verbose,
             modeller = Modeller(fixer.topology, fixer.positions)
             _saved = _rename_variants_to_parent(modeller.topology)
             try:
-                modeller.addHydrogens(pH=ph, variants=variants)
+                with stage("prepare.add_hydrogens_fallback"):
+                    modeller.addHydrogens(pH=ph, variants=variants)
                 from dvbfixer.ffutils.geometry import repair_misplaced_hydrogens
                 repair_misplaced_hydrogens(modeller.topology, modeller.positions, verbose=verbose)
             finally:
@@ -920,7 +928,8 @@ def run_pdbfixer(input_path, ph, keep_water, keep_heterogens, verbose,
         # Legacy: protein-only H addition
         _saved = _rename_variants_to_parent(modeller.topology)
         try:
-            modeller.addHydrogens(pH=ph, variants=variants)
+            with stage("prepare.add_hydrogens"):
+                modeller.addHydrogens(pH=ph, variants=variants)
             from dvbfixer.ffutils.geometry import repair_misplaced_hydrogens
             repair_misplaced_hydrogens(modeller.topology, modeller.positions, verbose=verbose)
         finally:
@@ -965,6 +974,7 @@ def run_pdbfixer(input_path, ph, keep_water, keep_heterogens, verbose,
 # Main
 # ---------------------------------------------------------------------------
 
+@stage("prepare.tleap_reduce")
 def _main_tleap_reduce_backend(args, input_path, output_path, dat_path):
     """Deterministic prep pipeline via `dvbfixer.prep_backend.run_prep`
     (tleap + reduce + PROPKA-driven variant renames).

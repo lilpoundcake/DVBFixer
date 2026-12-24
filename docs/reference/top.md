@@ -11,7 +11,8 @@ usage: dvbfixer top [-h] [-o OUTPUT] [--pdb PDB]
                     [--ion-set {auto,jc-tip3p,jc-spce,jc-tip4pew,lm-hfe-opc,lm-iod-opc,dang-legacy,amber19sb-opc,amber19sb-opc3,amber19sb-spc,amber19sb-spce,amber19sb-tip3p,amber19sb-tip4pew}]
                     [--ss SS] [--his HIS] [--protonate PROTONATE] [--ignh]
                     [--keep-all-hydrogens] [--no-infer-conect] [--merge]
-                    [--acpype] [-v] [--log-file PATH]
+                    [--acpype] [-v] [--timings] [--timings-json PATH]
+                    [--log-file PATH]
                     input
 
 Generate GROMACS topology files from PDB
@@ -73,6 +74,8 @@ Diagnostics:
   -v, --verbose         Verbose output
 
 Global logging:
+  --timings             Show stage timings on stderr
+  --timings-json PATH   Write stage timings to a new JSON file
   --log-file PATH       Append all stdout/stderr (including child tools) to
                         PATH while still printing it
 

@@ -39,6 +39,7 @@ export interface ManagedJobRecord {
   workflow?: components['schemas']['ManagedJobRecord']['workflow']
   modelStatus?: components['schemas']['ManagedJobRecord']['modelStatus']
   progress?: JobProgress
+  timings?: components['schemas']['ManagedJobRecord']['timings']
 }
 
 /** Counts are stage-local, not whole-job readiness or scientific acceptance. */

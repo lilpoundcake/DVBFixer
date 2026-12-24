@@ -68,6 +68,21 @@ def align_observed_to_reference(
                 continue
             if second == first + 1 or (second == first and left[1].strip() != right[1].strip()):
                 penalties[boundary] += 1
+    # A contiguous exact hit attains the per-residue upper bound. Only
+    # other exact hits (including overlapping ones) can tie under these
+    # strict inequalities. None can incur a boundary penalty.
+    if ("X" not in observed and match_score > max(0, mismatch_score)
+            and gap_open_score < 0 and gap_extend_score <= 0):
+        start = reference.find(observed)
+        if start >= 0:
+            return SequenceAlignment(
+                positions=tuple(range(start, start + q_len)),
+                score=q_len * match_score,
+                ambiguous=reference.find(observed, start + 1) >= 0,
+                substitutions=(),
+                internal_gaps=(),
+            )
+
     baseline = None
     if any(penalties):
         baseline = align_observed_to_reference(observed, reference,
@@ -80,72 +95,59 @@ def align_observed_to_reference(
     # encoding therefore implements exact lexicographic ranking, not a change
     # to biological sequence scores or an approximate floating-point epsilon.
     scale = (q_len + 1) ** 2 if baseline is not None else 1
-    neg = -10**30
-    m = [[neg] * (r_len + 1) for _ in range(q_len + 1)]
-    gap = [[neg] * (r_len + 1) for _ in range(q_len + 1)]
-    count_m = [[0] * (r_len + 1) for _ in range(q_len + 1)]
-    count_gap = [[0] * (r_len + 1) for _ in range(q_len + 1)]
-    back_m = [[""] * (r_len + 1) for _ in range(q_len + 1)]
-    back_gap = [[""] * (r_len + 1) for _ in range(q_len + 1)]
-
-    for j in range(r_len + 1):
-        m[0][j] = 0  # free reference prefix
-        count_m[0][j] = 1
-
-    for i in range(1, q_len + 1):
-        for j in range(1, r_len + 1):
-            q, r = observed[i - 1], reference[j - 1]
+    # Offset k places observed[i] at reference[i+k]. It can only increase,
+    # and every remaining observed residue needs a reference position.
+    # Thus 0..r_len-q_len covers every feasible path, even with custom scores.
+    width = r_len - q_len + 1
+    scores = [0] * width  # free reference prefix
+    multiple = [False] * width
+    trace: list[bytearray] = []
+    extend = gap_extend_score * scale
+    for i, q in enumerate(observed):
+        # Fold the preceding row's gaps into the current match. Before
+        # overwriting scores[k], save its contribution to the next gap.
+        back = bytearray(width)
+        trace.append(back)
+        opening = gap_open_score * scale - penalties[i - 1] if i else 0
+        gap = 0
+        gap_multiple = False
+        for k in range(width):
+            previous, tied = scores[k], multiple[k]
+            best = previous
+            if i and k:
+                # Bit 0: match came from a gap. Prefer match on equality.
+                if gap > previous:
+                    best = gap
+                    multiple[k] = gap_multiple
+                    back[k] |= 1
+                elif gap == previous:
+                    multiple[k] = True
+            r = reference[i + k]
             sub = (0 if q == "X" or r == "X" else
                    match_score if q == r else mismatch_score)
+            scores[k] = best + sub * scale
+            if i and k + 1 < width:
+                opened = previous + opening
+                extended = gap + extend
+                # Bit 1: gap extended. At offset zero only opening is legal.
+                if k and extended > opened:
+                    gap = extended
+                    back[k + 1] = 2
+                else:
+                    gap = opened
+                    gap_multiple = tied or (k > 0 and extended == opened)
 
-            from_m = m[i - 1][j - 1]
-            from_gap = gap[i - 1][j - 1]
-            best = max(from_m, from_gap)
-            m[i][j] = best + sub * scale
-            back_m[i][j] = "M" if from_m >= from_gap else "G"
-            paths = 0
-            if from_m == best:
-                paths += count_m[i - 1][j - 1]
-            if from_gap == best:
-                paths += count_gap[i - 1][j - 1]
-            count_m[i][j] = min(2, paths)
-
-            opened = m[i][j - 1] + gap_open_score * scale - penalties[i - 1]
-            extended = gap[i][j - 1] + gap_extend_score * scale
-            best_gap = max(opened, extended)
-            gap[i][j] = best_gap
-            back_gap[i][j] = "M" if opened >= extended else "G"
-            paths = 0
-            if opened == best_gap:
-                paths += count_m[i][j - 1]
-            if extended == best_gap:
-                paths += count_gap[i][j - 1]
-            count_gap[i][j] = min(2, paths)
-
-    best_score = max(m[q_len][1:])  # free reference suffix
-    best_ends = [j for j in range(1, r_len + 1) if m[q_len][j] == best_score]
-    if not best_ends:
-        return None
-    best_j = best_ends[0]
-    ambiguous = len(best_ends) > 1 or sum(
-        count_m[q_len][j] for j in best_ends
-    ) > 1
-
-    positions = [-1] * q_len
-    i, j, state = q_len, best_j, "M"
-    while i > 0:
-        if j <= 0:
-            return None
-        if state == "M":
-            positions[i - 1] = j - 1
-            state = back_m[i][j]
-            i -= 1
-            j -= 1
-        else:
-            state = back_gap[i][j]
-            j -= 1
-    if any(p < 0 for p in positions):
-        return None
+    best_score = max(scores)
+    k = scores.index(best_score)  # earliest end, free reference suffix
+    ambiguous = multiple[k] or scores.count(best_score) > 1
+    positions = [0] * q_len
+    for i in reversed(range(q_len)):
+        positions[i] = i + k
+        back = trace[i]
+        if back[k] & 1:
+            while back[k] & 2:
+                k -= 1
+            k -= 1
 
     substitutions = tuple(
         (i, pos, observed[i], reference[pos])

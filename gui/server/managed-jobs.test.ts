@@ -105,6 +105,27 @@ describe('managed DVBfixer jobs', () => {
     }
     expect(fs.readdirSync(path.join(workspaceRoot(data, workspaceId), 'runs'))).toEqual([])
   })
+
+  it('reads fresh history across directory moves and skips unpublished records', () => {
+    const dataRoot = root()
+    const { id: workspaceId } = listWorkspaces(dataRoot)[0]
+    const id = '00000000-0000-4000-8000-000000000001'
+    const original = workspaceRoot(dataRoot, workspaceId)
+    const relative = path.join('runs', `job_${id}`)
+    fs.mkdirSync(path.join(original, relative), { recursive: true })
+    expect(listManagedJobs(dataRoot, workspaceId)).toEqual([])
+    expect(() => getManagedJob(dataRoot, workspaceId, id)).toThrowError(expect.objectContaining({ statusCode: 404 }))
+
+    const moved = `${original}-moved`
+    fs.renameSync(original, moved)
+    const file = path.join(moved, relative, 'job.json')
+    const record = { id, workspaceId, status: 'succeeded', createdAt: new Date().toISOString() }
+    fs.writeFileSync(file, JSON.stringify(record))
+    expect(listManagedJobs(dataRoot, workspaceId)).toEqual([record])
+    fs.writeFileSync(file, '{')
+    expect(() => getManagedJob(dataRoot, workspaceId, id)).toThrow(SyntaxError)
+  })
+
   it('finishes diagnosis of B while model A remains running in the same workspace', async () => {
     resetDvbfixerProcessAdmission(2)
     const dataRoot = root(), workspace = listWorkspaces(dataRoot)[0]
@@ -130,6 +151,8 @@ describe('managed DVBfixer jobs', () => {
     fs.writeFileSync(path.join(workspaceRoot(dataRoot, workspace.id), 'input.pdb'), 'END\n')
     useNode(`const fs=require('node:fs');
       fs.writeSync(Number(process.env.DVBFIXER_JOB_PROGRESS_FD), '{"version":1,"stage":"validation"}\\n');
+      if (process.env.DVBFIXER_JOB_TIMINGS === '1') fs.writeSync(Number(process.env.DVBFIXER_JOB_PROGRESS_FD),
+        '{"version":1,"timings":{"total":3,"stages":[{"name":"prepare.rebuild","seconds":2,"calls":1}]}}\\n');
       fs.writeFileSync(process.argv[process.argv.indexOf('-o')+1], 'END\\n');`)
     const created = createManagedJob(dataRoot, { workspaceId: workspace.id, command: 'prepare', inputFile: 'input.pdb' })
     const finished = await terminal(dataRoot, workspace.id, created.id)
@@ -138,6 +161,7 @@ describe('managed DVBfixer jobs', () => {
     const response = await apiRequest(dataRoot, 'GET', `/workspaces/${workspace.id}/jobs/${created.id}`)
     expect(response.status).toBe(200)
     expect(response.body.progress).toEqual(finished.progress)
+    expect(response.body.timings).toEqual({ total: 3, stages: [{ name: 'prepare.rebuild', seconds: 2, calls: 1 }] })
   })
   it('pages newest completed jobs across readable workspaces without leaking private workspaces', async () => {
     const dataRoot = root()

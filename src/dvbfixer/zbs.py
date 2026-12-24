@@ -22,6 +22,7 @@ import sys
 from pathlib import Path
 
 from dvbfixer.cli_types import nonnegative_float, nonnegative_int, positive_int
+from dvbfixer.timings import stage
 
 
 class PostflightError(RuntimeError):
@@ -427,7 +428,8 @@ def _run_pipeline(args, input_path):
             renumber_argv.append("--keep-water")
         if args.verbose:
             renumber_argv.append("-v")
-        renumber_main(renumber_argv)
+        with stage("zbs.renumber"):
+            renumber_main(renumber_argv)
         _maybe_align(out)
         current = out
 
@@ -479,7 +481,8 @@ def _run_pipeline(args, input_path):
             model_argv.append("--no-infer-conect")
         if args.verbose:
             model_argv.append("-v")
-        model_main(model_argv)
+        with stage("zbs.model"):
+            model_main(model_argv)
         if args.model_backend == "diffusion":
             from dvbfixer.model.diffusion.publication import copy_selected_candidate
 
@@ -540,7 +543,8 @@ def _run_pipeline(args, input_path):
             prepare_argv.append("--no-infer-conect")
         if args.verbose:
             prepare_argv.append("-v")
-        prepare_main(prepare_argv)
+        with stage("zbs.prepare"):
+            prepare_main(prepare_argv)
         if args.model_backend == "diffusion":
             from dvbfixer.ffutils.dat import DatRecord
 
@@ -601,7 +605,8 @@ def _run_pipeline(args, input_path):
             minimize_argv.extend(["--platform", args.platform])
         if args.verbose:
             minimize_argv.append("-v")
-        minimize_main(minimize_argv)
+        with stage("zbs.minimize"):
+            minimize_main(minimize_argv)
         _maybe_align(out)
         current = out
 
@@ -624,10 +629,11 @@ def _run_pipeline(args, input_path):
         from dvbfixer.diagnose import main as diagnose_main
 
         try:
-            diagnose_main([
-                str(final_output), "--format", "json", "--severity", "ERROR",
-                "-o", str(report_path),
-            ])
+            with stage("zbs.postflight"):
+                diagnose_main([
+                    str(final_output), "--format", "json", "--severity", "ERROR",
+                    "-o", str(report_path),
+                ])
         except SystemExit as exc:
             code = exc.code if isinstance(exc.code, int) else 1
             if code == 1 and not args.strict_postflight:

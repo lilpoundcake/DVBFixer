@@ -458,7 +458,13 @@ fatal and publish nothing.
 2. Builds a target PIR with protein chains from SEQRES and non-protein chains as `'.'` (BLK residues)
 3. Reorders chains so disjoint file-order blocks sharing a chain ID (e.g. protein + HETATM glycans on the same chain split by other chains) are grouped into one contiguous segment before Modeller runs
 4. Reads the full PDB with `env.io.hetatm=True` so non-protein atoms are included
-5. Creates a PIR alignment between the structure (with gaps as `-`) and the target sequence using Modeller's `align2d`
+5. Creates a PIR alignment with `-` for gaps. For canonical protein chains with
+   exact, unambiguous placement, the shared affine alignment supplies the positions
+   directly. MODELLER still reads the structure and writes the PIR headers.
+   Ambiguous alignments, substitutions, BLK slots, nonprotein chains, locked
+   benchmark placements and segment discrepancies retain `align2d`. With
+   `--keep-workdir`, the direct path retains `alignment_unaligned.pir` instead
+   of `alignment_raw.pir`. Both paths pass `alignment.pir` to `LoopModel`.
 6. Runs `LoopModel` to generate initial model(s) filling the gaps
 7. Refines loop regions with configurable MD level
 8. Selects the best model by lowest `molpdf` score
@@ -467,6 +473,7 @@ fatal and publish nothing.
 
 ## See also
 
+- [MODELLER performance measurements and reproduction](../research/modeller-performance.md)
 - [`renumber`](renumber.md) — run before `model` when input has insertion codes
 - [`prepare`](prepare.md) — next step after `model`, merges the `.dat` file
 - [`homology`](homology.md) — multi-template alternative
@@ -481,7 +488,12 @@ The notes below preserve implementation history. For current user behavior,
 follow the defaults and limits above; for engineering contracts, see
 [architecture](../../ARCHITECTURE.md).
 
-Rebuilds missing loops/gaps using Modeller's LoopModel. Takes SEQRES (or --fasta) as complete sequence, aligns to ATOM records via `align2d`, runs loop modeling with configurable MD refinement. Non-protein chains (glycans, ligands) are included in the Modeller pipeline via `env.io.hetatm=True` with `'.'` (BLK) entries in the target PIR sequence so Modeller keeps them through loop modeling. Post-processing restores: (1) original chain IDs from Modeller's A,B,C,..., (2) original residue numbering with insertion codes using the alignment. `--no-terminal` first aligns the observed chain to the complete reference, trims outside the first and last observed anchors, and retains genuine internal gaps between those anchors for modeling. Terminal alignment is auto-fixed after `align2d` with the same shared mapping. Writes a `.dat` file recording all atoms in rebuilt gap residues — prepare merges this with its own additions. Water removed by default (`--keep-water` to preserve). Protonation variant names (HIE/HID/HIP/ASH/GLH etc.) are renamed to standard (HIS/ASP/GLU) before Modeller reads the PDB (Modeller only knows standard names), then restored in the output.
+MODELLER's LoopModel rebuilds gaps against SEQRES or `--fasta` with configurable
+MD refinement. `--no-terminal` trims outside the first and last observed anchors
+and retains internal gaps. The `.dat` sidecar records atoms in rebuilt gap
+residues for `prepare`. Use `--keep-water` to retain water. Protonation variants
+(HIE/HID/HIP, ASH/GLH, etc.) are converted to standard names before MODELLER
+reads the PDB and restored in the output.
 
 **Fast Python-only no-gap pre-check** (runs before Modeller loads the PDB): compares each protein chain's ATOM-derived sequence to its SEQRES via string equality. If every chain matches, no gaps → skip Modeller entirely, copy input verbatim + write empty `.dat`. Runtime drops from ~2 min (align2d on a 5-chain × 829-residue TCR/MHC complex is O(N²) DP) to ~0.25 s. The old `run_modeller` no-gap shortcut still exists as defensive fallback and now returns `[(str(input_path), 0.0)]` (list-of-one-tuple, same shape as the normal-path return) so the caller's `first_path, _ = candidates[0]` unpacking works uniformly. Prior bug: the shortcut returned raw `str(input_path)` → caller tried to unpack the first char of the path → `ValueError: not enough values to unpack (expected 2, got 1)`.
 

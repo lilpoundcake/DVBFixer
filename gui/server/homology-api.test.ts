@@ -95,6 +95,18 @@ describe('homology project materialization', () => {
     expect(fs.readdirSync(directory)).toEqual(['homology-project.json'])
   })
 
+  it('keeps loop preferences dormant for AutoModel and ignores them for diffusion', () => {
+    const options = { '--num-models': 5, '--num-loops': 2, '--no-loop-refine': true, '--md-level': 'slow' }
+    expect(validatedModelArgs(options)).toEqual(['--num-models', '5', '--no-loop-refine'])
+    expect(validatedModelArgs({ ...options, '--no-loop-refine': false })).toEqual([
+      '--num-models', '5', '--num-loops', '2', '--md-level', 'slow',
+    ])
+    expect(validatedModelArgs({ ...options, '--backend': 'diffusion' })).toEqual(
+      validatedModelArgs({ '--backend': 'diffusion' }),
+    )
+    expect(() => validatedModelArgs({ '--no-loop-refine': 'false' })).toThrow(/boolean/)
+  })
+
   it('accepts only bounded, supported model options', () => {
     expect(validatedModelArgs({ '--num-models': 8, '--md-level': 'slow' })).toEqual([
       '--num-models', '8', '--md-level', 'slow',
@@ -104,6 +116,9 @@ describe('homology project materialization', () => {
     ])
     expect(() => validatedModelArgs({ '-o': '/tmp/escape' })).toThrow(/unsupported homology model option/)
     expect(() => validatedModelArgs({ '--num-models': 0 })).toThrow(/integer from 1 to 1000/)
+    expect(validatedModelArgs({ '--num-models': 3, '--num-loops': 1 })).toEqual(['--num-models', '3', '--num-loops', '1'])
+    expect(validatedModelArgs({ '--num-loops': '' })).toEqual([])
+    expect(() => validatedModelArgs({ '--num-loops': 1.5 })).toThrow(/integer from 1 to 1000/)
     expect(() => validatedModelArgs({ '--md-level': 'arbitrary' })).toThrow(/unsupported value/)
     expect(() => validatedModelArgs({ '--diffusion-seed': 7 })).toThrow(/require --backend diffusion/)
     expect(validatedModelArgs({ '--backend': 'diffusion', '--diffusion-context': 'local', '--diffusion-regenerate-covered': true })).toEqual([

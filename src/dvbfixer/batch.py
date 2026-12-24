@@ -58,14 +58,15 @@ _ANSI_ESCAPE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
 
 def _last_reported_error(output: str) -> str | None:
     """Return the last useful command error, without runtime decoration."""
-    candidates: list[str] = []
-    for raw_line in output.splitlines():
+    # Failures often follow a long progress log. Stop at the last match
+    # while preserving splitlines() semantics and stdout/stderr precedence.
+    for raw_line in reversed(output.splitlines()):
         line = _ANSI_ESCAPE.sub("", raw_line).strip()
         line = re.sub(r"^!!!\s+ERROR\s+!!!\s*", "", line, flags=re.IGNORECASE)
         match = re.match(r"(?:Error|ERROR):\s*(.+)", line)
         if match:
-            candidates.append(match.group(1).strip())
-    return candidates[-1] if candidates else None
+            return match.group(1).strip()
+    return None
 
 
 def _failure_advice(reason: str) -> str:
@@ -106,12 +107,16 @@ def extract_batch_options(argv: Sequence[str]) -> tuple[argparse.Namespace, list
     parser.add_argument("--recursive", action="store_true")
     parser.add_argument("--fail-fast", action="store_true")
     parser.add_argument("--log-file")
+    parser.add_argument("--timings", action="store_true")
+    parser.add_argument("--timings-json", metavar="PATH")
     return parser.parse_known_args(list(argv))
 
 
 def add_runtime_help(parser: argparse.ArgumentParser, *, batch: bool = False) -> None:
     """Expose unified-CLI options and this tool's batch status in its help."""
     runtime = parser.add_argument_group("Global logging")
+    runtime.add_argument("--timings", action="store_true", help="Show stage timings on stderr")
+    runtime.add_argument("--timings-json", metavar="PATH", help="Write stage timings to a new JSON file")
     runtime.add_argument(
         "--log-file", metavar="PATH",
         help="Append all stdout/stderr (including child tools) to PATH while still printing it",

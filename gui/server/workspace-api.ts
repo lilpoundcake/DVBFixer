@@ -348,8 +348,12 @@ function existingRealPathInside(root: string, candidate: string): string | null 
   return relative.startsWith('..') || path.isAbsolute(relative) ? null : realCandidate
 }
 
+function projectsPath(dataRoot: string): string {
+  return path.join(dataRoot, 'projects')
+}
+
 export function workspacesRoot(dataRoot: string): string {
-  const root = path.join(dataRoot, 'projects')
+  const root = projectsPath(dataRoot)
   fs.mkdirSync(root, { recursive: true })
   return root
 }
@@ -383,7 +387,9 @@ function workspaceDirectories(dataRoot: string) {
 }
 
 export function workspaceRoot(dataRoot: string, id: string): string {
-  const legacy = path.join(workspacesRoot(dataRoot), safeId(id))
+  // A validated directory hit already proves the parent exists. On a miss
+  // workspaceDirectories still creates the projects root before scanning.
+  const legacy = path.join(projectsPath(dataRoot), safeId(id))
   const cached = directoryCache.get(legacy)
   if (cached) {
     const stat = fs.lstatSync(cached.root, { throwIfNoEntry: false })

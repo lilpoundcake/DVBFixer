@@ -5,9 +5,9 @@
 > For prose about how to use `rename`, see [`docs/commands/rename.md`](../commands/rename.md).
 
 ```
-usage: dvbfixer rename [-h] [-o OUTPUT] [-v] [--log-file PATH]
-                       [--input-dir DIR] [--output-dir DIR] [--recursive]
-                       [--fail-fast]
+usage: dvbfixer rename [-h] [-o OUTPUT] [-v] [--timings] [--timings-json PATH]
+                       [--log-file PATH] [--input-dir DIR] [--output-dir DIR]
+                       [--recursive] [--fail-fast]
                        input
 
 Rename non-canonical residue names to standard PDB names. Converts AMBER
@@ -26,6 +26,8 @@ Diagnostics:
   -v, --verbose         Print each rename
 
 Global logging:
+  --timings             Show stage timings on stderr
+  --timings-json PATH   Write stage timings to a new JSON file
   --log-file PATH       Append all stdout/stderr (including child tools) to
                         PATH while still printing it
 

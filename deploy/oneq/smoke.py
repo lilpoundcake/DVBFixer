@@ -132,6 +132,7 @@ import gemmi, propka, MDAnalysis, plotly
 from openbabel import openbabel as ob
 from rdkit import Chem
 import dvbfixer.diagnose.pipeline, dvbfixer.renumber
+import dvbfixer.timings
 
 assert platform.machine() == 'x86_64'
 import sys
@@ -156,6 +157,9 @@ def output(*args):
 assert output('node', '-p', 'process.arch').strip() == 'x64'
 assert 'Open Babel' in output('obabel', '-V')
 assert output('dvbfixer', '--version').strip() == 'dvbfixer 0.10.14'
+if full:
+    help_text = output('dvbfixer', 'homology', '--help')
+    assert '--num-loops' in help_text and '--no-loop-refine' in help_text
 subprocess.run(['python', '-m', 'pip', 'check'], check=True)
 if not full:
     assert output('python', '-m', 'pip', 'list', '--format=freeze') == Path('python-inventory.txt').read_text()
@@ -211,6 +215,8 @@ def demo_tools(spec):
         inputs = {cmd["inputs"][0]["dest"]: file} if cmd["inputs"] else {}
         job = api(jobs, "POST", {"command": name, "inputFile": file, "inputs": inputs, "values": values}, 202)
         result = terminal(jobs + "/" + job["id"], "succeeded")
+        if name in ("prepare", "minimize"):
+            assert any(row["name"].startswith(name + ".") for row in result["timings"]["stages"])
         output = result["outputFile"]
         assert output and api(root + "/files/" + output, raw=True)
         if name == "transplant":
@@ -311,12 +317,14 @@ def exercise():
                         ("prepare", {"--backend": "unknown" if FULL else "tleap-reduce"}), ("top", {"--ff-dir": "/tmp"}),
                         ("minimize", {"--no-solvent": False}), ("zbs", {"--skip-model": False}),
                         ("transplant", {"--donor": "missing.pdb", "--select": "B"}),
+                        ("diagnose", {"--timings-json": "/tmp/report.json"}),
                         ("diagnose", {"--input-dir": "/data"})]:
         denied = api(jobs, "POST", {"command": cmd, "inputFile": file, "values": values}, 422)
         assert json.loads(denied)["error"]["code"] == "PILOT_OPERATION_DENIED"
     assert not api(jobs)
     print("Authentication, ACL, upload limit, capabilities and admission passed")
     report = terminal(submit(jobs, file, **{"--format": "json"}), "succeeded")
+    assert report["timings"]["total"] > 0 and 1 <= len(report["timings"]["stages"]) <= 8
     assert report["exitCode"] == 1
     payload = api(root + "/files/" + report["outputFile"])
     engine = payload["steric"]["actual_engine"]
@@ -387,6 +395,7 @@ for p in Path('/proc').glob('[0-9]*/cmdline'):
     assert api(root + "/files/" + file, raw=True) == PDB
     assert api(output, raw=True) == pdb
     assert api(root + "/files/" + report["outputFile"]) == payload
+    assert api(jobs + "/" + report["id"])["timings"] == report["timings"]
     terminal(submit(jobs, file), "succeeded")
     if FULL:
         demo_tools(spec)

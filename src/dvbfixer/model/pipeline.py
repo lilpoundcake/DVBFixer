@@ -26,6 +26,7 @@ from dvbfixer.model.modeller_run import (
     run_modeller,
 )
 from dvbfixer.model.renumber import build_resnum_mapping
+from dvbfixer.timings import stage
 
 
 def parse_seqres(lines):
@@ -902,8 +903,9 @@ def main(
     # AFTER modeling is already too late for this specific failure mode.
     if not args.no_infer_conect:
         from dvbfixer.pdbutils import _materialise_inferred_pdb
-        input_path = Path(_materialise_inferred_pdb(
-            input_path, verbose=args.verbose))
+        with stage("model.connectivity"):
+            input_path = Path(_materialise_inferred_pdb(
+                input_path, verbose=args.verbose))
 
     with open(input_path) as f:
         lines = f.readlines()

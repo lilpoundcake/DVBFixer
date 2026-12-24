@@ -4,7 +4,17 @@ import io
 
 import pytest
 
-from dvbfixer.batch import _Mirror
+from dvbfixer.batch import _last_reported_error, _Mirror
+
+
+def test_last_reported_error_skips_trailing_noise_and_strips_decoration():
+    output = (
+        "Error: first\r\n" + "progress\r" * 500
+        + "\x1b[31m!!! ERROR !!! ERROR: final Å\x1b[0m\u2028"
+        "Error:   \nWARNING: trailing message\n"
+    )
+    assert _last_reported_error(output) == "final Å"
+    assert _last_reported_error("progress\nError:\n") is None
 
 
 def test_mirror_can_close_after_borrowed_capture_target():

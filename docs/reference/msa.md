@@ -7,7 +7,8 @@
 ```
 usage: dvbfixer msa [-h] [-o OUTPUT] [--engine {auto,mafft,muscle,clustalo}]
                     [--format {fasta,pir}] [--template TEMPLATE]
-                    [--list-engines] [-v] [--log-file PATH]
+                    [--list-engines] [-v] [--timings] [--timings-json PATH]
+                    [--log-file PATH]
                     [input]
 
 Align protein FASTA records with MAFFT, MUSCLE 5, or Clustal Omega.
@@ -32,6 +33,8 @@ Diagnostics:
   -v, --verbose         Print the alignment command and progress details
 
 Global logging:
+  --timings             Show stage timings on stderr
+  --timings-json PATH   Write stage timings to a new JSON file
   --log-file PATH       Append all stdout/stderr (including child tools) to
                         PATH while still printing it
 

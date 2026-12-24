@@ -13,8 +13,20 @@ export const JobProgressSchema = Type.Union([
 ])
 export type JobProgress = Static<typeof JobProgressSchema>
 
+const seconds = Type.Number({ minimum: 0, maximum: Number.MAX_SAFE_INTEGER })
+export const JobTimingsSchema = Type.Object({
+  total: seconds,
+  stages: Type.Array(Type.Object({
+    name: Type.String({ pattern: '^[a-z][a-z0-9_.]{0,47}$' }),
+    seconds, calls: Type.Integer({ minimum: 1, maximum: Number.MAX_SAFE_INTEGER }),
+  }, { additionalProperties: false }), { minItems: 1, maxItems: 8 }),
+}, { additionalProperties: false })
+export type JobTimings = Static<typeof JobTimingsSchema>
+const timingFrame = Type.Object({ version: Type.Literal(1), timings: JobTimingsSchema }, { additionalProperties: false })
+
 /** Bounded NDJSON decoder on a dedicated pipe, never free-text log matching. */
-export function createJobProgressDecoder(onProgress: (event: JobProgress) => void): (chunk: Buffer) => void {
+export function createJobProgressDecoder(onProgress: (event: JobProgress) => void,
+  onTimings?: (timings: JobTimings) => void): (chunk: Buffer) => void {
   let pending = ''
   let discarding = false
   let delivered = 0
@@ -30,6 +42,10 @@ export function createJobProgressDecoder(onProgress: (event: JobProgress) => voi
               (!('completed' in event) || event.completed <= event.total) && delivered < 4096) {
               delivered += 1
               onProgress(event)
+            } else if (onTimings && delivered < 4096 && Value.Check(timingFrame, event) &&
+              event.timings.stages.reduce((sum, stage) => sum + stage.seconds, 0) <= event.timings.total + 1e-6) {
+              delivered += 1
+              onTimings(event.timings)
             }
           } catch { /* Invalid telemetry cannot fail scientific execution. */ }
         }

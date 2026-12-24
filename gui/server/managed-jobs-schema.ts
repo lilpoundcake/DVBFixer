@@ -1,5 +1,5 @@
 import { Type, type Static } from '@sinclair/typebox'
-import { JobProgressSchema } from './job-progress'
+import { JobProgressSchema, JobTimingsSchema } from './job-progress'
 import { DiffusionOutcomesSchema } from './diffusion-outcomes'
 
 const InputValueSchema = Type.Union([
@@ -39,6 +39,7 @@ export const ManagedJobRecordSchema = Type.Object({
   requestedByPrincipalId: Type.String(),
   error: Type.Optional(Type.String()),
   progress: Type.Optional(JobProgressSchema),
+  timings: Type.Optional(JobTimingsSchema),
   diffusion: Type.Optional(DiffusionOutcomesSchema),
   workflow: Type.Optional(Type.Object({
     kind: Type.Literal('homology'), projectId: Type.String(), projectName: Type.String(),

@@ -1,5 +1,35 @@
 import { describe, expect, it } from 'vitest'
-import { bestMatchingChainId, chainIdentityLabel, pairwiseIdentityPercent, targetSequences } from './homology-templates'
+import { bestMatchingChainId, chainIdentityLabel, moveTemplate, orderAlignmentGroups, pairwiseIdentityPercent, targetSequences } from './homology-templates'
+
+describe('template priority', () => {
+  const templates = [
+    { id: 'a', file: 'one', targetChain: 'H' },
+    { id: 'b', file: 'one', targetChain: 'h' },
+    { id: 'c', file: 'two', targetChain: 'H' },
+    { id: 'd', file: 'two', targetChain: 'h' },
+  ]
+
+  it('moves within the same target, retaining edited gaps and masks by ID', () => {
+    const next = moveTemplate(templates, 'c', -1)
+    if (!Array.isArray(next)) throw new Error('Expected a valid move')
+    expect(next.map(t => t.id)).toEqual(['c', 'b', 'a', 'd'])
+    expect(moveTemplate(next, 'c', 1)).toEqual(templates)
+    const rows = [
+      { kind: 'target' as const, sequence: 'ABC' },
+      { kind: 'template' as const, templateId: 'a', sequence: 'A-C' },
+      { kind: 'template' as const, templateId: 'c', sequence: '-BC' },
+    ]
+    const group = { rows, masks: { a: [{ start: 2, end: 3 }] }, maskModes: { a: 'ranges', c: 'all' } }
+    expect(orderAlignmentGroups([group], next)).toEqual([{ ...group, rows: [rows[0], rows[2], rows[1]] }])
+    expect(rows[1].templateId).toBe('a')
+  })
+
+  it('stops at chain boundaries and requires a shared first structure', () => {
+    expect(moveTemplate(templates, 'b', -1)).toBeNull()
+    expect(moveTemplate(templates, 'c', 1)).toBeNull()
+    expect(moveTemplate(templates.slice(0, 3), 'a', 1)).toBe('incompatible')
+  })
+})
 
 describe('homology template helpers', () => {
   it('parses target chains and removes alignment/stop markers', () => {

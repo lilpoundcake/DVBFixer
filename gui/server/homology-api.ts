@@ -106,7 +106,7 @@ const MD_LEVELS = new Set(['none', 'fast', 'slow', 'very_slow', 'slow_large'])
 import { diffusionSeeds } from '../src/lib/diffusion-seeds'
 
 const MODEL_OPTION_FLAGS = new Set([
-  '--num-models', '--md-level', '--backend', '--diffusion-model', '--diffusion-seed',
+  '--num-models', '--num-loops', '--no-loop-refine', '--md-level', '--backend', '--diffusion-model', '--diffusion-seed',
   '--diffusion-context',
   '--diffusion-regenerate-covered',
   '--diffusion-edit-flanks',
@@ -154,20 +154,26 @@ export function validatedModelArgs(options: Record<string, unknown> | null | und
   } else if (values['--diffusion-model'] !== undefined || values['--diffusion-seed'] !== undefined || values['--diffusion-context'] !== undefined || values['--diffusion-regenerate-covered'] !== undefined || values['--diffusion-edit-flanks'] !== undefined || values['--no-relax-anchors'] !== undefined || values['--no-anchor-bfactor-weighting'] !== undefined) {
     throw new Error('diffusion model options require --backend diffusion')
   }
-  if (backend === 'modeller' && values['--num-models'] !== undefined && values['--num-models'] !== '') {
-    const count = values['--num-models']
+  const skipLoops = values['--no-loop-refine']
+  if (skipLoops !== undefined && typeof skipLoops !== 'boolean') {
+    throw new Error('--no-loop-refine must be boolean')
+  }
+  for (const flag of ['--num-models', '--num-loops']) {
+    const count = values[flag]
+    if (backend !== 'modeller' || count === undefined || count === '') continue
     if (typeof count !== 'number' || !Number.isInteger(count) || count < 1 || count > 1000) {
-      throw new Error('--num-models must be an integer from 1 to 1000')
+      throw new Error(`${flag} must be an integer from 1 to 1000`)
     }
-    args.push('--num-models', String(count))
+    if (flag !== '--num-loops' || !skipLoops) args.push(flag, String(count))
   }
   if (backend === 'modeller' && values['--md-level'] !== undefined && values['--md-level'] !== '') {
     const level = values['--md-level']
     if (typeof level !== 'string' || !MD_LEVELS.has(level)) {
       throw new Error('--md-level has an unsupported value')
     }
-    args.push('--md-level', level)
+    if (!skipLoops) args.push('--md-level', level)
   }
+  if (backend === 'modeller' && skipLoops) args.push('--no-loop-refine')
   return args
 }
 
@@ -414,6 +420,10 @@ async function alignProject(
       if (!template) throw new Error(`cannot map aligned template row ${row.id}`)
       return { ...row, id: template.id, kind: 'template' as const, templateId: template.id }
     })
+    // MSA engines may return rows in tree order. Preserve the user's template priority.
+    const priority = new Map(templates.map((template, index) => [template.id, index]))
+    const rank = (row: AlignmentRow) => row.kind === 'target' ? -1 : priority.get(row.id)!
+    rows.sort((a, b) => rank(a) - rank(b))
     groups.push({ chainId: record.id, rows, masks: {}, maskModes: Object.fromEntries(rows.filter(row => row.kind === 'template').map(row => [row.id, 'all'])) })
   }
   authorizePublication()

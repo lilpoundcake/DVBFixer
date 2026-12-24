@@ -15,10 +15,8 @@ from __future__ import annotations
 
 import sys
 from functools import lru_cache
-from importlib.resources import files
 from pathlib import Path
 from typing import Any
-from xml.etree import ElementTree
 
 from dvbfixer.diagnose._common import HBOND_HEAVY_ELEMENTS, is_water
 from dvbfixer.diagnose.geometry import (
@@ -105,6 +103,9 @@ def _find_binary(name: str) -> str | None:
 @lru_cache(maxsize=1)
 def _intra_residue_templates() -> dict[str, tuple[tuple[str, str], ...]]:
     """Read OpenMM's bond definitions, never a coordinate-derived graph."""
+    from importlib.resources import files
+    from xml.etree import ElementTree
+
     root = ElementTree.parse(str(files("openmm.app") / "data" / "residues.xml")).getroot()
     return {
         residue.attrib["name"]: tuple(

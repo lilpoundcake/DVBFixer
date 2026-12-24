@@ -18,7 +18,7 @@ export function alignmentSelectionSx(selected: boolean, inspecting: boolean, ove
   return {
     ...(selected ? { bgcolor: '#dbeafe', boxShadow: 'inset 0 2px #60a5fa' } : {}),
     ...(overlap ? { backgroundImage: 'repeating-linear-gradient(135deg,transparent 0 4px,#64748b30 4px 6px)' } : {}),
-    ...(inspecting ? { outline: '1px solid #d97706', outlineOffset: -1 } : {}),
+    ...(inspecting && !selected ? { bgcolor: '#ede9fe' } : {}),
     '&:hover': { outline: '1px solid #60a5fa', outlineOffset: -1 },
   } as const
 }

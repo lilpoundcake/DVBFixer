@@ -2,6 +2,17 @@ import { describe, expect, it } from 'vitest'
 import { createJobProgressDecoder, type JobProgress } from './job-progress'
 
 describe('versioned job progress pipe', () => {
+  it('accepts a bounded timing summary independently of progress and ignores inconsistent data', () => {
+    const reports: unknown[] = []
+    const progress: JobProgress[] = []
+    const decode = createJobProgressDecoder(event => progress.push(event), report => reports.push(report))
+    const row = { name: 'modeller.initial', seconds: 1.25, calls: 2 }
+    for (const stages of [[row], Array(9).fill(row), [{ ...row, seconds: 4 }], [{ ...row, name: '../path' }]]) {
+      decode(Buffer.from(JSON.stringify({ version: 1, timings: { total: 2, stages } }) + '\n'))
+    }
+    expect(progress).toEqual([])
+    expect(reports).toEqual([{ total: 2, stages: [row] }])
+  })
   it('decodes fragmented frames and multiple events independently of logs', () => {
     const events: JobProgress[] = []
     const decode = createJobProgressDecoder(event => events.push(event))
