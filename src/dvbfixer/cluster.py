@@ -358,25 +358,34 @@ def gromos_cluster(dist_matrix, cutoff=30.0, max_clusters=100, verbose=False):
     populations = []
     cluster_id = 0
 
-    while np.any(available) and cluster_id < max_clusters:
-        avail_idx = np.where(available)[0]
-        sub_dist = dist_matrix[np.ix_(avail_idx, avail_idx)]
-        neighbor_counts = np.sum(sub_dist <= cutoff, axis=1)
+    if not n or max_clusters <= 0:
+        return cluster_ids, centers, populations
 
-        best_local = np.argmax(neighbor_counts)
-        neighbor_mask = sub_dist[best_local] <= cutoff
-        members = avail_idx[neighbor_mask]
+    # Each removed frame stops contributing one column to the row counts.
+    # Compare only once, keeping the original dtype and inclusive cutoff.
+    neighbors = dist_matrix <= cutoff
+    neighbor_counts = neighbors.sum(axis=1)
+    while np.any(available) and cluster_id < max_clusters:
+        # Ascending frame order preserves the first-maximum tie break.
+        avail_idx = np.flatnonzero(available)
+        center = int(avail_idx[np.argmax(neighbor_counts[avail_idx])])
+        members = np.flatnonzero(neighbors[center] & available)
 
         cluster_ids[members] = cluster_id
-        centers.append(int(avail_idx[best_local]))
+        centers.append(center)
         populations.append(len(members))
         available[members] = False
 
         if verbose:
-            print(f"  Cluster {cluster_id}: center={avail_idx[best_local]}, "
+            print(f"  Cluster {cluster_id}: center={center}, "
                   f"members={len(members)}, remaining={np.sum(available)}")
 
         cluster_id += 1
+        if cluster_id < max_clusters and len(members) < len(avail_idx):
+            # One column at a time avoids a second quadratic temporary and
+            # does not assume symmetry of a caller-supplied matrix.
+            for member in members:
+                neighbor_counts -= neighbors[:, member]
 
     return cluster_ids, centers, populations
 

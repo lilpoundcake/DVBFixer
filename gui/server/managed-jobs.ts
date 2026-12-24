@@ -182,8 +182,14 @@ function persistJob(dataRoot: string, record: ManagedJobRecord): void {
 
 function loadJob(dataRoot: string, workspaceId: string, jobId: string): ManagedJobRecord {
   const file = recordPath(dataRoot, workspaceId, jobId)
-  if (!fs.existsSync(file)) throw httpError(404, `job not found: ${jobId}`)
-  const record = JSON.parse(fs.readFileSync(file, 'utf8')) as ManagedJobRecord
+  let contents: string
+  try {
+    contents = fs.readFileSync(file, 'utf8')
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') throw httpError(404, `job not found: ${jobId}`)
+    throw error
+  }
+  const record = JSON.parse(contents) as ManagedJobRecord
   if (record.status === 'queued' || record.status === 'running') {
     const cancelledAt = readCancellationRequest(cancellationPath(dataRoot, workspaceId, jobId))
     if (cancelledAt) record.cancellationRequestedAt = cancelledAt

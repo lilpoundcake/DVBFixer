@@ -58,14 +58,15 @@ _ANSI_ESCAPE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
 
 def _last_reported_error(output: str) -> str | None:
     """Return the last useful command error, without runtime decoration."""
-    candidates: list[str] = []
-    for raw_line in output.splitlines():
+    # Failures often follow a long progress log. Stop at the last match
+    # while preserving splitlines() semantics and stdout/stderr precedence.
+    for raw_line in reversed(output.splitlines()):
         line = _ANSI_ESCAPE.sub("", raw_line).strip()
         line = re.sub(r"^!!!\s+ERROR\s+!!!\s*", "", line, flags=re.IGNORECASE)
         match = re.match(r"(?:Error|ERROR):\s*(.+)", line)
         if match:
-            candidates.append(match.group(1).strip())
-    return candidates[-1] if candidates else None
+            return match.group(1).strip()
+    return None
 
 
 def _failure_advice(reason: str) -> str:
