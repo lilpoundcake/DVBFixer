@@ -86,7 +86,9 @@ def api(route, method="GET", data=None, status=200, user="alice", filename=None,
         headers["Content-Type"] = "application/json"
         data = json.dumps(data).encode()
     try:
-        response = urlopen(Request(base + route, data, headers, method=method), timeout=30)
+        # Loading CHARMM36 XML under amd64 emulation can leave SSE idle for >30s.
+        timeout = 180 if FULL and route.endswith("/events") else 30
+        response = urlopen(Request(base + route, data, headers, method=method), timeout=timeout)
     except HTTPError as exc:
         response = exc
     with response:
@@ -142,6 +144,12 @@ if full:
     import anarci, parmed, openff.toolkit, openmmforcefields, pyscf, acpype, netCDF4
     assert {openmm.Platform.getPlatform(i).getName() for i in range(openmm.Platform.getNumPlatforms())} == {'CPU', 'Reference'}
     from dvbfixer.antibody import require_anarci
+    from dvbfixer.ffutils import FF_ALIASES, load_forcefield
+    from dvbfixer.top.capabilities import TOPOLOGY_FORCE_FIELDS
+    for field in TOPOLOGY_FORCE_FIELDS.values():
+        assert (Path(sys.prefix) / 'share/dvbfixer/FF' / field.bundle / 'forcefield.itp').is_file()
+    for files in {tuple(paths) for paths in FF_ALIASES.values()}:
+        load_forcefield(*files)
     require_anarci()
     from openff.toolkit import Molecule
     from openmmforcefields.generators import GAFFTemplateGenerator
@@ -223,6 +231,9 @@ def demo_tools(spec):
         if name == "transplant":
             assert len(result["provenance"]["resolvedInputs"]) == 2
         if name == "top":
+            bundle = {"amber19sb": "amber19sb.ff", "amber": "amber99sb-ildn-lipid21.ff",
+                      "charmm": "charmm36_ljpme-jul2022.ff"}[values.get("--ff", "amber19sb")]
+            assert f"; Force field: {bundle}".encode() in api(root + "/files/" + output, raw=True)
             assert any(o["file"].endswith(".itp") for o in result["provenance"]["outputs"])
             assert any(o["file"].endswith("/conf.pdb") for o in result["provenance"]["outputs"])
         print("Demo passed:", name, flush=True)
@@ -253,6 +264,9 @@ def demo_tools(spec):
     run("zbs", **{"--max-iter": 10})
     run("top", prepared)
     if FULL:
+        for field in ("amber", "charmm"):
+            run("top", prepared, **{"--ff": field})
+        run("minimize", prepared, **{"--ff": "charmm2024", "--max-iter": 10})
         run("prepare", **{"--backend": "tleap-reduce"})
         fasta = api(root + "/import", "POST", b">A\nHSKLI\n>B\nHSKLV\n", 201, filename="pair.fa")
         for engine in ("mafft", "muscle", "clustalo"):

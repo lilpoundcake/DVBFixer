@@ -163,13 +163,15 @@ See [host requirements](../../docs/deployment.md) and [API settings](../../docs/
 
 | Tool | Available choices |
 |---|---|
-| Top | GROMACS topology generation is fixed to `amber19sb`. Use Prepare with standard atom naming first. |
-| Minimize → Force field | `auto`, `amber` / `amber19` (ff19SB), `amber14` (ff14SB), `amber+glycam` / `amber14+glycam` (Amber14 with GLYCAM), `charmm` / `charmm36` (CHARMM36). |
-| Prepare and ZBS | The OneQ forms leave `--ff` at the CLI default `auto`. The preparation backend is a separate choice. |
+| Top | `amber19sb` (default, protein only), `amber` (Amber99SB-ILDN + Lipid21), `charmm` (CHARMM36 LJ-PME, July 2022). Use Prepare with standard atom naming first. |
+| Prepare, Protonate, Minimize, Pull and ZBS | `auto` (default), `amber` / `amber19` (ff19SB), `amber14` (ff14SB), `amber+glycam` / `amber14+glycam` (Amber14 with GLYCAM), `amber+lipid` / `amber+nucleic` (Amber14-all with TIP3P), `charmm` / `charmm36` (CHARMM36), `charmm2024` (CHARMM36 2024). |
 | Atom Names | Naming conventions only. Choosing a target does not install a topology bundle. |
 
-Top uses the `FF/amber19sb.ff` directory packaged by the [Dockerfile](Dockerfile).
-Minimize uses OpenMM XML resources and accepts only approved aliases.
+Top uses three GROMACS directories packaged by the [Dockerfile](Dockerfile).
+`amber` has a different meaning in Top and OpenMM. OpenMM steps accept
+approved aliases only. Check the job log for automatic adjustments to the
+requested field. The `tleap-reduce` preparation backend uses its own AMBER
+parameters; ZBS still applies the OpenMM choice during minimization.
 The [server policy](../../gui/server/pilot.ts) controls both the GUI and job
 admission. No environment variable adds topology bundles. The broader
 [CLI matrix](../../docs/force-fields.md) includes options outside OneQ.
@@ -202,7 +204,7 @@ admission. No environment variable adds topology bundles. The broader
 | 401, 403 or hidden workspace | Check the token, principal ID, forwarded authorization, browser origin and workspace ACL. Unlisted users receive 404. |
 | 413 or quota error | Check ingress limits, storage mode, explicit byte limits and workspace usage. |
 | Job Monitor stalls | Check SSE buffering, proxy timeouts and shared rate limits. |
-| Only Amber19SB appears | Expected in Top. For Minimize, verify the full profile, authenticated spec and deployed digest, then reload the GUI. |
+| Only Amber19SB appears | Check the full profile, authenticated spec and deployed digest, then reload the GUI. Older builds and the demo restrict Top to Amber19SB. |
 
 For upgrades and rollback, stop new submissions, drain or cancel jobs,
 snapshot the PVC and stop the old replica. Verify manifest compatibility

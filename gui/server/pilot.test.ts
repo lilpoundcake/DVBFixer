@@ -6,6 +6,28 @@ import { childEnvironment } from './dvbfixer-runner'
 const request = { workspaceId: 'w', inputFile: 'files/a.pdb' }
 
 describe('OneQ full CPU', () => {
+  it('keeps topology and OpenMM force fields separate and rejects custom paths', () => {
+    for (const command of ['top', 'prepare', 'protonate', 'minimize', 'pull', 'zbs']) {
+      const field = fullCommands().find(c => c.name === command)!.flags.find(f => f.flag === '--ff')!
+      const expected = command === 'top' ? ['amber', 'amber19sb', 'charmm'] :
+        ['auto', 'amber', 'amber19', 'amber14', 'amber+glycam', 'amber14+glycam',
+          'amber+lipid', 'amber+nucleic', 'charmm', 'charmm36', 'charmm2024']
+      expect(field).toMatchObject({ type: 'select', multi: false, options: expected,
+        default: command === 'top' ? 'amber19sb' : 'auto' })
+      const select = (ff: unknown) => pilotRequest({ ...request, command, values: {
+        '--ff': ff, ...(command === 'pull' && { '--bond': 'A:3:CA A:4:CA' }),
+      } }, 'oneq-full')
+      for (const ff of expected) {
+        const args = buildArgs(command, select(ff).values!)
+        expect(args.slice(args.indexOf('--ff'), args.indexOf('--ff') + 2)).toEqual(['--ff', ff])
+      }
+      for (const ff of ['custom.xml', ['amber'], command === 'top' ? 'amber19' : 'amber19sb']) {
+        expect(() => select(ff)).toThrow()
+      }
+      expect(demoCommands.find(c => c.name === command)!.flags.some(f => f.flag === '--ff')).toBe(false)
+    }
+  })
+
   it('passes validated Minimize controls to the CLI and keeps paths and GPU choices restricted', () => {
     const command = fullCommands().find(c => c.name === 'minimize')!
     const flags = command.flags.map(f => f.flag)

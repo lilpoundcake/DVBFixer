@@ -82,13 +82,13 @@ FF_ALIASES = {
                        'amber14/tip3pfb.xml'],
     'amber14+glycam': ['amber14-all.xml', 'amber14/GLYCAM_06j-1.xml',
                        'amber14/tip3pfb.xml'],
-    'amber+lipid':    ['amber14-all.xml', 'amber14/lipid17.xml',
-                       'amber14/tip3p.xml'],
-    'amber+nucleic':  ['amber14-all.xml', 'amber14/DNA.OL15.xml',
-                       'amber14/RNA.OL3.xml', 'amber14/tip3p.xml'],
+    # amber14-all already includes Lipid17, DNA.OL15 and RNA.OL3.
+    # A second include at the same override level duplicates templates.
+    'amber+lipid':    ['amber14-all.xml', 'amber14/tip3p.xml'],
+    'amber+nucleic':  ['amber14-all.xml', 'amber14/tip3p.xml'],
     'charmm':         ['charmm36.xml', 'charmm36/water.xml'],
     'charmm36':       ['charmm36.xml', 'charmm36/water.xml'],
-    'charmm2024':     ['charmm36_2024.xml', 'charmm36/water.xml'],
+    'charmm2024':     ['charmm36_2024.xml', 'charmm36_2024/water.xml'],
 }
 
 # Marker residue names that unambiguously identify a force field.

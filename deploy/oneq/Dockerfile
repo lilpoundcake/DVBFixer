@@ -133,6 +133,8 @@ COPY --from=cpu-wheels /extras/ /opt/cpu/lib/python3.12/site-packages/
 COPY --from=cpu-wheels /scripts/ /opt/cpu/bin/
 COPY src/dvbfixer /opt/cpu/lib/python3.12/site-packages/dvbfixer
 COPY FF/amber19sb.ff/ /opt/cpu/share/dvbfixer/FF/amber19sb.ff/
+COPY FF/amber99sb-ildn-lipid21.ff/ /opt/cpu/share/dvbfixer/FF/amber99sb-ildn-lipid21.ff/
+COPY FF/charmm36_ljpme-jul2022.ff/ /opt/cpu/share/dvbfixer/FF/charmm36_ljpme-jul2022.ff/
 COPY --from=runtime-node /usr/local/bin/node /usr/local/bin/node
 WORKDIR /app
 COPY --from=runtime-node /usr/local/LICENSE ./NODE-LICENSE

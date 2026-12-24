@@ -61,7 +61,8 @@ function commands(full: boolean, licensed: boolean) {
     add('diagnose', '--clash-mode', '--probe-radii')
     add('prepare', '--backend', '--protassign')
     add('protonate', '--protassign')
-    add('minimize', '--dat', '--ff', '--parametrize-ligands', '--restraint-k', '--weak-k',
+    for (const name of ['top', 'prepare', 'protonate', 'pull', 'minimize', 'zbs']) add(name, '--ff')
+    add('minimize', '--dat', '--parametrize-ligands', '--restraint-k', '--weak-k',
       '--rebuild-h', '--no-infer-conect', '--obminimize-refine', '--obminimize-ff',
       '--obminimize-steps', '--refine-heterogens-only', '--platform', '--verbose')
     add('zbs', '--backend', '--no-protassign')
@@ -76,10 +77,15 @@ function commands(full: boolean, licensed: boolean) {
 
 function restrictCommand(command: typeof COMMANDS[number], keys: string[], full: boolean, licensed: boolean) {
   const flags = command.flags.filter(f => keys.includes(f.flag)).map(f => {
+    if (f.flag === '--ff') {
+      if (command.name === 'top') return { ...f, label: 'Force field', default: 'amber19sb',
+        help: 'GROMACS: amber19sb (protein only), amber (Amber99SB-ILDN/Lipid21), charmm (CHARMM36 LJ-PME).' }
+      return { ...f, type: 'select' as const, label: 'Force field', multi: false,
+        default: 'auto', options: ['auto', 'amber', 'amber19', 'amber14', 'amber+glycam', 'amber14+glycam',
+          'amber+lipid', 'amber+nucleic', 'charmm', 'charmm36', 'charmm2024'],
+        help: 'OpenMM: auto detects residue names. Amber uses ff19SB; CHARMM uses CHARMM36. The tleap-reduce preparation step uses its own AMBER parameters.' }
+    }
     if (command.name === 'minimize') {
-      if (f.flag === '--ff') return { ...f, type: 'select' as const, label: 'Force field', multi: false,
-        default: 'auto', options: ['auto', 'amber', 'amber19', 'amber14', 'amber+glycam', 'amber14+glycam', 'charmm', 'charmm36'],
-        help: 'Auto detects the force field from residue names. Amber uses ff19SB; CHARMM uses CHARMM36.' }
       if (f.flag === '--platform') return { ...f, default: 'CPU', options: ['CPU', 'Reference'],
         help: 'OpenMM platform. Reference is slower and intended for comparisons.' }
       if (f.flag === '--dat') return { ...f, label: 'Restraint data', help: 'Use a matching workspace .dat file or detect it beside the input.' }
@@ -102,7 +108,8 @@ function restrictCommand(command: typeof COMMANDS[number], keys: string[], full:
     minimize: 'OpenMM CPU minimization without solvent. Maximum 1000 iterations.',
     zbs: full ? `CPU pipeline without solvent. ${licensed ? 'MODELLER enabled.' : 'Modeling skipped.'}`
       : 'Renumber, prepare and optionally minimize on CPU. No modeling, Reduce or solvent.',
-    top: 'Generate Amber19SB GROMACS topology. Use Prepare with standard atom naming first.',
+    top: full ? 'Generate a GROMACS topology using the selected force field.'
+      : 'Generate Amber19SB GROMACS topology. Use Prepare with standard atom naming first.',
   }
   const description = descriptions[command.name] ?? command.description
   return { ...command, description, flags, groups, batch: false }

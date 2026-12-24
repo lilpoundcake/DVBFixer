@@ -20,11 +20,11 @@ Applies to: `prepare`, `minimize`, `protonate`, `pull`, `zbs`.
 | `amber14`        | `amber14/protein.ff14SB.xml`, `amber14/tip3p.xml`                                                     | Older ff14SB. Needed as base for GLYCAM.                                                             |
 | `amber+glycam`   | `amber14-all.xml`, `amber14/GLYCAM_06j-1.xml`, `amber14/tip3pfb.xml`                                  | Glycoproteins with GLYCAM-named residues (NLN/OLS/OLT, 3-char sugar codes like UYB/4YB/VMB).         |
 | `amber14+glycam` | same as `amber+glycam`                                                                                 | Alias.                                                                                               |
-| `amber+lipid`    | `amber14-all.xml`, `amber14/lipid17.xml`, `amber14/tip3p.xml`                                         | Membrane proteins (Lipid17 phospholipids).                                                           |
-| `amber+nucleic`  | `amber14-all.xml`, `amber14/DNA.OL15.xml`, `amber14/RNA.OL3.xml`, `amber14/tip3p.xml`                 | Protein-nucleic acid complexes (OL15 DNA, OL3 RNA).                                                  |
+| `amber+lipid`    | `amber14-all.xml`, `amber14/tip3p.xml` | The aggregate already includes Lipid17 phospholipids. |
+| `amber+nucleic`  | `amber14-all.xml`, `amber14/tip3p.xml` | The same aggregate includes OL15 DNA and OL3 RNA. |
 | `charmm`         | `charmm36.xml`, `charmm36/water.xml`                                                                  | CHARMM36 (covers protein + carbohydrates + lipids + nucleic acids natively). Same as `charmm36`.     |
 | `charmm36`       | `charmm36.xml`, `charmm36/water.xml`                                                                  | Explicit CHARMM36.                                                                                   |
-| `charmm2024`     | `charmm36_2024.xml`, `charmm36/water.xml`                                                             | Newer CHARMM36 release (2024).                                                                       |
+| `charmm2024`     | `charmm36_2024.xml`, `charmm36_2024/water.xml` | CHARMM36 release (2024) with matching water parameters. |
 
 Neutral peptide caps are supported as explicit `ACE` and `NME` residues.
 AMBER XML files provide these templates directly. For CHARMM, dvbfixer loads

@@ -64,7 +64,10 @@ parameterization (GAFF2 with BCC or PySCF RESP; output molecule name `LIG`).
 Use the Library for FASTA, SDF and MOL2 uploads.
 The optional **Fetch from PDB** action needs outbound HTTPS to `files.rcsb.org`
 and uses the same upload limit. Pilot and demo retain local imports only.
-`top` still uses Amber19SB; minimization uses CPU without solvent. No diffusion weights, GPU, external
+`top` defaults to Amber19SB and also offers Amber99SB-ILDN/Lipid21 and
+CHARMM36 LJ-PME. Include all three tracked `FF/*.ff` directories in the
+full build context. See [force field choices](DEPLOYMENT.md#5-force-fields-in-the-full-image).
+Minimization uses CPU without solvent. No diffusion weights, GPU, external
 GROMACS executable or PSI4 environment. Model and ZBS use MODELLER only
 when authorized and validated. No change to desktop defaults.
 

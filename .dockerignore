@@ -17,6 +17,10 @@ deploy/rfdiffusion-v1/**
 FF/**
 !FF/amber19sb.ff/
 !FF/amber19sb.ff/**
+!FF/amber99sb-ildn-lipid21.ff/
+!FF/amber99sb-ildn-lipid21.ff/**
+!FF/charmm36_ljpme-jul2022.ff/
+!FF/charmm36_ljpme-jul2022.ff/**
 !THIRD_PARTY_NOTICES/
 !THIRD_PARTY_NOTICES/**
 !deploy/oneq/
