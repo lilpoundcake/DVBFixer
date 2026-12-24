@@ -240,7 +240,10 @@ for the complete plan-key table.
 
 ### 6. Modeling and results
 
-Choose the number of models and Modeller refinement level, then run the build.
+Choose the number of initial models and Modeller refinement level. Leave
+**Loops per model** empty to match the initial model count (five by default).
+For a shorter exploratory run, setting it to one samples up to five loop
+variants across five initial models. This can change the best candidate.
 When real uncovered loops exist, DVBfixer uses `LoopModel`. A fully covered
 target legitimately has no loops; DVBfixer catches that exact Modeller
 condition and retries with ordinary `automodel`. Other alignment and PDB

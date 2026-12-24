@@ -9,7 +9,7 @@ usage: dvbfixer transplant [-h] --donor DONOR [--graft GRAFT] [-o OUTPUT]
                            [--select SELECT] [--align ALIGN] [--superpose]
                            [--relax] [--relax-stages RELAX_STAGES]
                            [--gromacs DIR] [--no-infer-conect] [-v]
-                           [--log-file PATH]
+                           [--timings] [--timings-json PATH] [--log-file PATH]
                            acceptor
 
 Transplant molecules from graft PDB into acceptor PDB. Supports GLYCAM-Web and
@@ -61,6 +61,8 @@ Diagnostics:
   -v, --verbose         Print detailed transplant progress and diagnostics
 
 Global logging:
+  --timings             Show stage timings on stderr
+  --timings-json PATH   Write stage timings to a new JSON file
   --log-file PATH       Append all stdout/stderr (including child tools) to
                         PATH while still printing it
 

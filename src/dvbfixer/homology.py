@@ -23,6 +23,7 @@ from dvbfixer.model import (
     parse_pir_sequence,
     remove_water_lines,
 )
+from dvbfixer.timings import stage
 
 # ---------------------------------------------------------------------------
 # FASTA parsing
@@ -389,7 +390,7 @@ def _build_per_chain_alignment(env, target_chains, template_names,
 
 def _make_model_with_loop_fallback(env, automodel_cls, loopmodel_cls,
                                    alnfile, knowns, sequence, num_models,
-                                   no_loop_refine, md_level):
+                                   no_loop_refine, md_level, num_loops=None):
     """Build with LoopModel, retrying with automodel when no loops exist."""
     use_loops = not no_loop_refine
     model_cls = loopmodel_cls if use_loops else automodel_cls
@@ -400,22 +401,25 @@ def _make_model_with_loop_fallback(env, automodel_cls, loopmodel_cls,
         model.ending_model = num_models
         if configure_loops:
             model.loop.starting_model = 1
-            model.loop.ending_model = num_models
+            model.loop.ending_model = num_models if num_loops is None else num_loops
             model.loop.md_level = md_level
         return model
 
     model = configured(model_cls, use_loops)
     try:
-        model.make()
+        with stage("modeller.make"):
+            model.make()
     except Exception as exc:
         if not use_loops or "No loops detected for refinement" not in str(exc):
             raise
         print("INFO: alignment contains no modelable loops; retrying with automodel")
         model = configured(automodel_cls, False)
-        model.make()
+        with stage("modeller.no_loop_retry"):
+            model.make()
         use_loops = False
     return model, use_loops
 
+@stage("homology.modeller")
 def run_homology_modeller(target_chains, template_paths, chain_mapping,
                           args, workdir='.'):
     """Run Modeller multi-template homology modeling.
@@ -424,7 +428,16 @@ def run_homology_modeller(target_chains, template_paths, chain_mapping,
     """
     from modeller import Alignment, Environ, Model, log
     from modeller import automodel as am
-    from modeller.automodel import LoopModel, automodel
+    from modeller.automodel import LoopModel as BaseLoopModel
+    from modeller.automodel import automodel as BaseAutoModel
+
+    from dvbfixer.model.modeller_run import ModellerTimingMixin
+
+    class LoopModel(ModellerTimingMixin, BaseLoopModel):
+        pass
+
+    class automodel(ModellerTimingMixin, BaseAutoModel):
+        pass
 
     if args.verbose:
         log.verbose()
@@ -461,7 +474,7 @@ def run_homology_modeller(target_chains, template_paths, chain_mapping,
         a, used_loops = _make_model_with_loop_fallback(
             env, automodel, LoopModel, aln_path, tuple(template_names),
             'target', args.num_models, args.no_loop_refine,
-            md_levels[args.md_level],
+            md_levels[args.md_level], args.num_loops,
         )
         models = _get_best_models(a, not used_loops)
         best = min(models, key=lambda x: x['molpdf'])
@@ -503,11 +516,12 @@ def run_homology_modeller(target_chains, template_paths, chain_mapping,
         aln.append_model(mdl, align_codes=chain_code, atom_files=chain_pdb)
         aln.append(file=chain_target_pir, align_codes=f'target_{tgt_chain_id}')
 
-        if args.salign:
-            aln.salign(auto_overhang=True, gap_penalties_1d=(-450, -50),
-                       alignment_type='tree', output='')
-        else:
-            aln.align2d(max_gap_length=50)
+        with stage("modeller.salign" if args.salign else "modeller.align2d"):
+            if args.salign:
+                aln.salign(auto_overhang=True, gap_penalties_1d=(-450, -50),
+                           alignment_type='tree', output='')
+            else:
+                aln.align2d(max_gap_length=50)
 
         chain_aln_path = os.path.join(workdir, f'_aln_{tgt_chain_id}.pir')
         aln.write(file=chain_aln_path, alignment_format='PIR')
@@ -520,7 +534,7 @@ def run_homology_modeller(target_chains, template_paths, chain_mapping,
         a, used_loops = _make_model_with_loop_fallback(
             env, automodel, LoopModel, chain_aln_path, chain_code,
             f'target_{tgt_chain_id}', args.num_models,
-            args.no_loop_refine, md_levels[args.md_level],
+            args.no_loop_refine, md_levels[args.md_level], args.num_loops,
         )
         models = _get_best_models(a, not used_loops)
         best = min(models, key=lambda x: x['molpdf'])
@@ -668,7 +682,9 @@ def parse_args(argv=None):
 
     modelling = p.add_argument_group('Modelling parameters')
     modelling.add_argument('-n', '--num-models', type=positive_int, default=5,
-                           help='Number of models to generate (default: 5)')
+                           help='Number of initial models (default: 5)')
+    modelling.add_argument('--num-loops', type=positive_int,
+                           help='Loop variants per initial model (default: same as --num-models)')
     modelling.add_argument('--md-level',
                            choices=['none', 'fast', 'slow', 'very_slow', 'slow_large'],
                            default='fast',
@@ -697,6 +713,8 @@ def parse_args(argv=None):
     from dvbfixer.batch import add_runtime_help
     add_runtime_help(p)
     args = p.parse_args(argv)
+    if args.num_loops is not None and (args.no_loop_refine or args.backend != 'modeller'):
+        p.error('--num-loops requires MODELLER with loop refinement enabled')
     raw_args = list(sys.argv[1:] if argv is None else argv)
     provided = {token.split('=', 1)[0] for token in raw_args if token.startswith('-')}
     diffusion_flags = {
@@ -764,8 +782,9 @@ def main(argv=None):
     try:
         if args.template_plan:
             from dvbfixer.homology_plan import materialize_template_plan
-            template_paths, args.alignment = materialize_template_plan(
-                Path(args.template_plan).resolve(), Path(workdir), verbose=args.verbose)
+            with stage("homology.mosaic"):
+                template_paths, args.alignment = materialize_template_plan(
+                    Path(args.template_plan).resolve(), Path(workdir), verbose=args.verbose)
         else:
             template_paths = [str(Path(t).resolve()) for t in args.template]
     except Exception:
@@ -864,7 +883,8 @@ def main(argv=None):
 
     try:
         os.chdir(workdir)
-        print(f"\nRunning Modeller ({args.num_models} models, "
+        loops = 0 if args.no_loop_refine else (args.num_loops or args.num_models)
+        print(f"\nRunning Modeller ({args.num_models} models, {loops} loop variants per model, "
               f"md_level={args.md_level})...")
 
         best_model_path, aln_path = run_homology_modeller(

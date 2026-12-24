@@ -6,8 +6,9 @@
 
 ```
 usage: dvbfixer conect [-h] [-o OUTPUT] [--force] [--include-protein-backbone]
-                       [-v] [--log-file PATH] [--input-dir DIR]
-                       [--output-dir DIR] [--recursive] [--fail-fast]
+                       [-v] [--timings] [--timings-json PATH]
+                       [--log-file PATH] [--input-dir DIR] [--output-dir DIR]
+                       [--recursive] [--fail-fast]
                        input
 
 Infer and write CONECT records for a PDB file.
@@ -30,6 +31,8 @@ Diagnostics:
   -v, --verbose         Print bond counts and source breakdown
 
 Global logging:
+  --timings             Show stage timings on stderr
+  --timings-json PATH   Write stage timings to a new JSON file
   --log-file PATH       Append all stdout/stderr (including child tools) to
                         PATH while still printing it
 

@@ -69,6 +69,41 @@ def test_no_terminal_keeps_real_internal_gap_while_trimming_ends() -> None:
     assert reference[alignment.start:alignment.end] == "ACDEFGHIKLMNPQ"
 
 
+@pytest.mark.parametrize(("chains", "proteins", "templates", "targets"), [
+    (["A"], {"A"}, ["AAA"], ["AAAA"]),  # multiple optimal placements
+    (["A"], {"A"}, ["ACD"], ["ACE"]),  # substitution
+    (["A"], {"A"}, ["ACX"], ["ACDX"]),
+    (["A"], {"A"}, ["AC."], ["ACD."]),
+    (["A", "B"], {"A"}, ["AC", "."], ["ACD", "."]),
+    (["A", "A"], {"A"}, ["AC", "DE"], ["AC", "DE"]),
+    (["A"], {"A"}, ["AC", "DE"], ["AC"]),
+])
+def test_direct_placement_defers_to_align2d(chains, proteins, templates, targets):
+    from dvbfixer.model.modeller_run import _direct_placements
+
+    assert _direct_placements(chains, proteins, templates, targets) is None
+
+
+def test_direct_placement_preserves_fixed_pir_across_chain_boundaries(tmp_path):
+    from dvbfixer.model.modeller_run import _direct_placements, _fix_terminal_alignment
+
+    chains = ["D", "d"]
+    templates = ["ACDEFGHIKL", "STVWY"]
+    targets = ["ACDEMNFGHIKL", "RSTVWY"]
+    positions = _direct_placements(chains, set(chains), templates, targets)
+    assert positions == {"D": (0, 1, 2, 3, 6, 7, 8, 9, 10, 11), "d": (1, 2, 3, 4, 5)}
+    for arm, raw, locked in [
+        ("legacy", "ACDE--FGHIKL/-STVWY", None),
+        ("direct", "ACDEFGHIKL/STVWY---", positions),
+    ]:
+        source = tmp_path / "source.pir"
+        source.write_text(f">P1;template\nstructureX:template::::::::\n{raw}*\n"
+                          ">P1;target\nsequence:target::::::::\nACDEMNFGHIKL/RSTVWY*\n")
+        _fix_terminal_alignment(source, tmp_path / arm, "template", set(chains), chains,
+                                templates, targets, observed_target_indices_by_chain=locked)
+    assert (tmp_path / "legacy").read_bytes() == (tmp_path / "direct").read_bytes()
+
+
 def test_locked_placement_preserves_internal_gap(tmp_path: Path) -> None:
     from dvbfixer.model.modeller_run import _fix_terminal_alignment, parse_alignment
 

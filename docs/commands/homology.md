@@ -147,7 +147,8 @@ dvbfixer homology target.fasta --template-plan template-plan.json \
 | `--diffusion-edit-flanks` | `1` | Explicit covered-edit flanks per side, 1–5; requires covered regeneration and retains the maximum 12-residue window. |
 | `--alignment PIR` | auto | Use a pre-built PIR alignment instead of automatic alignment. |
 | `--salign` | off | Use Modeller structure-based SALIGN rather than pairwise `align2d`. |
-| `-n`, `--num-models N` | `5` | Number of candidate models to generate. |
+| `-n`, `--num-models N` | `5` | Number of initial models. |
+| `--num-loops N` | same as `--num-models` | Loop variants per successful initial model. Defaults yield up to 25 variants per run. `-n 5 --num-loops 1` reduces this to five and may change the selected structure. Incompatible with `--no-loop-refine` and diffusion. |
 | `--md-level LEVEL` | `fast` | Refinement level: `none`, `fast`, `slow`, `very_slow`, or `slow_large`. |
 | `--no-loop-refine` | off | Use ordinary `automodel`; useful when no loops need rebuilding. |
 | `--antibody` | off | Enable ANARCI-based antibody domain/CDR analysis. |

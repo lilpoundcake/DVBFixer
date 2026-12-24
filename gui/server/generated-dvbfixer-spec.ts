@@ -4007,11 +4007,22 @@ export const GENERATED_COMMANDS = [
         "label": "Num Models",
         "type": "number",
         "group": "Modelling parameters",
-        "help": "Number of models to generate (default: 5)",
+        "help": "Number of initial models (default: 5)",
         "required": false,
         "repeatable": false,
         "multi": false,
         "default": 5
+      },
+      {
+        "flag": "--num-loops",
+        "dest": "num_loops",
+        "label": "Num Loops",
+        "type": "number",
+        "group": "Modelling parameters",
+        "help": "Loop variants per initial model (default: same as --num-models)",
+        "required": false,
+        "repeatable": false,
+        "multi": false
       },
       {
         "flag": "--md-level",
@@ -4162,6 +4173,7 @@ export const GENERATED_COMMANDS = [
         "name": "Modelling parameters",
         "fields": [
           "--num-models",
+          "--num-loops",
           "--md-level",
           "--no-loop-refine",
           "--antibody"

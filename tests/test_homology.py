@@ -16,6 +16,28 @@ class _BaseModel:
         self.loop = SimpleNamespace()
 
 
+@pytest.mark.parametrize(("loops", "expected"), [(None, 5), (2, 2)])
+def test_independent_loop_count(loops, expected):
+    class LoopModel(_BaseModel):
+        def make(self):
+            assert self.ending_model == 5
+            assert self.loop.ending_model == expected
+
+    _, used = _make_model_with_loop_fallback(
+        object(), _BaseModel, LoopModel, "alignment.pir", ("template",),
+        "target", 5, False, "fast", loops,
+    )
+    assert used
+
+
+@pytest.mark.parametrize("flags", [["--no-loop-refine"], ["--backend", "diffusion"]])
+def test_loop_count_requires_loop_refinement(flags):
+    from dvbfixer.homology import parse_args
+
+    with pytest.raises(SystemExit):
+        parse_args(["target.fa", "--num-loops", "2", *flags])
+
+
 def test_no_loop_alignment_falls_back_to_automodel():
     class NoLoopModel(_BaseModel):
         def make(self):

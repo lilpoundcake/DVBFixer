@@ -106,7 +106,7 @@ const MD_LEVELS = new Set(['none', 'fast', 'slow', 'very_slow', 'slow_large'])
 import { diffusionSeeds } from '../src/lib/diffusion-seeds'
 
 const MODEL_OPTION_FLAGS = new Set([
-  '--num-models', '--md-level', '--backend', '--diffusion-model', '--diffusion-seed',
+  '--num-models', '--num-loops', '--md-level', '--backend', '--diffusion-model', '--diffusion-seed',
   '--diffusion-context',
   '--diffusion-regenerate-covered',
   '--diffusion-edit-flanks',
@@ -154,12 +154,13 @@ export function validatedModelArgs(options: Record<string, unknown> | null | und
   } else if (values['--diffusion-model'] !== undefined || values['--diffusion-seed'] !== undefined || values['--diffusion-context'] !== undefined || values['--diffusion-regenerate-covered'] !== undefined || values['--diffusion-edit-flanks'] !== undefined || values['--no-relax-anchors'] !== undefined || values['--no-anchor-bfactor-weighting'] !== undefined) {
     throw new Error('diffusion model options require --backend diffusion')
   }
-  if (backend === 'modeller' && values['--num-models'] !== undefined && values['--num-models'] !== '') {
-    const count = values['--num-models']
+  for (const flag of ['--num-models', '--num-loops']) {
+    const count = values[flag]
+    if (backend !== 'modeller' || count === undefined || count === '') continue
     if (typeof count !== 'number' || !Number.isInteger(count) || count < 1 || count > 1000) {
-      throw new Error('--num-models must be an integer from 1 to 1000')
+      throw new Error(`${flag} must be an integer from 1 to 1000`)
     }
-    args.push('--num-models', String(count))
+    args.push(flag, String(count))
   }
   if (backend === 'modeller' && values['--md-level'] !== undefined && values['--md-level'] !== '') {
     const level = values['--md-level']

@@ -988,6 +988,12 @@ export function HomologyPanel() {
               {(project.modelOptions['--backend'] ?? 'modeller') === 'modeller' ? <>
                 <TextField sx={toolbarControlSx} size="small" type="number" label="Models" value={project.modelOptions['--num-models'] ?? 5}
                   onChange={event => update({ modelOptions: { ...project.modelOptions, '--num-models': Number(event.target.value) } })} />
+                <TextField sx={toolbarControlSx} size="small" type="number" label="Loops per model"
+                  value={project.modelOptions['--num-loops'] ?? ''}
+                  placeholder={`Auto: ${project.modelOptions['--num-models'] ?? 5}`}
+                  slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: 1, max: 1000 } }}
+                  onChange={event => update({ modelOptions: { ...project.modelOptions,
+                    '--num-loops': event.target.value === '' ? '' : Number(event.target.value) } })} />
                 <FormControl size="small" sx={toolbarControlSx}><InputLabel>MD refinement</InputLabel><Select label="MD refinement" value={project.modelOptions['--md-level'] ?? 'fast'}
                   onChange={event => update({ modelOptions: { ...project.modelOptions, '--md-level': event.target.value } })}>
                   {['none', 'fast', 'slow', 'very_slow', 'slow_large'].map(level => <MenuItem key={level} value={level}>{level}</MenuItem>)}

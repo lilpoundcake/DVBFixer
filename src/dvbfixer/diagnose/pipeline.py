@@ -32,6 +32,7 @@ from dvbfixer.diagnose.report import (
     format_report,
     sev_at_least,
 )
+from dvbfixer.timings import stage
 
 
 def _detect_multi_model(pdb_path: Path) -> int:
@@ -100,6 +101,7 @@ def _extract_first_model(pdb_path: Path, work_dir: Path) -> Path:
     return out
 
 
+@stage("diagnose.load")
 def _load_topology_and_fixer(pdb_path: Path) -> tuple[Any, Any, Any]:
     """Load the input via OpenMM ``PDBFile`` (for topology + positions)
     and via ``PDBFixer`` (for missing-atom / missing-terminals checks).
@@ -137,11 +139,11 @@ def _run_family(
     fn: Any,
     verbose: bool,
 ) -> list[Finding]:
-    if not verbose:
-        return list(fn())
-    t0 = time.time()
-    out = list(fn())
-    print(f"[diagnose] {name}: {len(out)} findings in {(time.time() - t0):.2f}s", file=sys.stderr)
+    t0 = time.perf_counter()
+    with stage(f"diagnose.{name}"):
+        out = list(fn())
+    if verbose:
+        print(f"[diagnose] {name}: {len(out)} findings in {(time.perf_counter() - t0):.2f}s", file=sys.stderr)
     return out
 
 

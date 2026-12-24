@@ -106,12 +106,16 @@ def extract_batch_options(argv: Sequence[str]) -> tuple[argparse.Namespace, list
     parser.add_argument("--recursive", action="store_true")
     parser.add_argument("--fail-fast", action="store_true")
     parser.add_argument("--log-file")
+    parser.add_argument("--timings", action="store_true")
+    parser.add_argument("--timings-json", metavar="PATH")
     return parser.parse_known_args(list(argv))
 
 
 def add_runtime_help(parser: argparse.ArgumentParser, *, batch: bool = False) -> None:
     """Expose unified-CLI options and this tool's batch status in its help."""
     runtime = parser.add_argument_group("Global logging")
+    runtime.add_argument("--timings", action="store_true", help="Show stage timings on stderr")
+    runtime.add_argument("--timings-json", metavar="PATH", help="Write stage timings to a new JSON file")
     runtime.add_argument(
         "--log-file", metavar="PATH",
         help="Append all stdout/stderr (including child tools) to PATH while still printing it",

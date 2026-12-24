@@ -9,7 +9,8 @@ usage: dvbfixer doctor [-h] [--format {text,json}]
                        [--profile {standard,desktop}]
                        [--addon {msa-alternatives,ambertools-compat,probe}]
                        [--diffusion-model {protpardelle,protenix}]
-                       [--diffusion-timeout SECONDS] [--log-file PATH]
+                       [--diffusion-timeout SECONDS] [--timings]
+                       [--timings-json PATH] [--log-file PATH]
 
 Report optional packages, executables, OpenMM platforms, and diffusion
 profiles.
@@ -31,6 +32,8 @@ Diffusion options:
                         Preflight handshake timeout in seconds (default: 30)
 
 Global logging:
+  --timings             Show stage timings on stderr
+  --timings-json PATH   Write stage timings to a new JSON file
   --log-file PATH       Append all stdout/stderr (including child tools) to
                         PATH while still printing it
 

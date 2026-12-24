@@ -111,6 +111,8 @@ describe('managed DVBfixer jobs', () => {
     fs.writeFileSync(path.join(workspaceRoot(dataRoot, workspace.id), 'input.pdb'), 'END\n')
     useNode(`const fs=require('node:fs');
       fs.writeSync(Number(process.env.DVBFIXER_JOB_PROGRESS_FD), '{"version":1,"stage":"validation"}\\n');
+      if (process.env.DVBFIXER_JOB_TIMINGS === '1') fs.writeSync(Number(process.env.DVBFIXER_JOB_PROGRESS_FD),
+        '{"version":1,"timings":{"total":3,"stages":[{"name":"prepare.rebuild","seconds":2,"calls":1}]}}\\n');
       fs.writeFileSync(process.argv[process.argv.indexOf('-o')+1], 'END\\n');`)
     const created = createManagedJob(dataRoot, { workspaceId: workspace.id, command: 'prepare', inputFile: 'input.pdb' })
     const finished = await terminal(dataRoot, workspace.id, created.id)
@@ -119,6 +121,7 @@ describe('managed DVBfixer jobs', () => {
     const response = await apiRequest(dataRoot, 'GET', `/workspaces/${workspace.id}/jobs/${created.id}`)
     expect(response.status).toBe(200)
     expect(response.body.progress).toEqual(finished.progress)
+    expect(response.body.timings).toEqual({ total: 3, stages: [{ name: 'prepare.rebuild', seconds: 2, calls: 1 }] })
   })
   it('pages newest completed jobs across readable workspaces without leaking private workspaces', async () => {
     const dataRoot = root()

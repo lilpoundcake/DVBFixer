@@ -6,7 +6,8 @@
 
 ```
 usage: dvbfixer convert [-h] [-o OUTPUT] [--to-amber | --to-charmm] [--no-roh]
-                        [--no-infer-conect] [-v] [--log-file PATH]
+                        [--no-infer-conect] [-v] [--timings]
+                        [--timings-json PATH] [--log-file PATH]
                         [--input-dir DIR] [--output-dir DIR] [--recursive]
                         [--fail-fast]
                         input
@@ -50,6 +51,8 @@ Diagnostics:
   -v, --verbose         Print conversion details
 
 Global logging:
+  --timings             Show stage timings on stderr
+  --timings-json PATH   Write stage timings to a new JSON file
   --log-file PATH       Append all stdout/stderr (including child tools) to
                         PATH while still printing it
 

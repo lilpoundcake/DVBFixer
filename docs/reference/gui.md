@@ -7,7 +7,7 @@
 ```
 usage: dvbfixer gui [-h] [--no-browser] [--port PORT] [--data-dir DATA_DIR]
                     [--startup-timeout STARTUP_TIMEOUT] [--stop | --check]
-                    [--log-file PATH]
+                    [--timings] [--timings-json PATH] [--log-file PATH]
 
 Launch the installed Desktop GUI without manager/npm command composition.
 
@@ -25,6 +25,8 @@ options:
                         starting
 
 Global logging:
+  --timings             Show stage timings on stderr
+  --timings-json PATH   Write stage timings to a new JSON file
   --log-file PATH       Append all stdout/stderr (including child tools) to
                         PATH while still printing it
 

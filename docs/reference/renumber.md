@@ -8,7 +8,8 @@
 usage: dvbfixer renumber [-h] [-o OUTPUT] [--fasta FASTA]
                          [--scheme {seqres,kabat,chothia,imgt,martin,eu,aho}]
                          [--chain-scheme CHAIN:SCHEME] [--keep-water]
-                         [--rename] [--number-from-1] [-v] [--log-file PATH]
+                         [--rename] [--number-from-1] [-v] [--timings]
+                         [--timings-json PATH] [--log-file PATH]
                          [--input-dir DIR] [--output-dir DIR] [--recursive]
                          [--fail-fast]
                          input
@@ -56,6 +57,8 @@ Diagnostics:
   -v, --verbose         Print alignment details and gap positions
 
 Global logging:
+  --timings             Show stage timings on stderr
+  --timings-json PATH   Write stage timings to a new JSON file
   --log-file PATH       Append all stdout/stderr (including child tools) to
                         PATH while still printing it
 

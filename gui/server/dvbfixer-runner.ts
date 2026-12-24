@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process'
-import { createJobProgressDecoder, type JobProgress } from './job-progress'
+import { createJobProgressDecoder, type JobProgress, type JobTimings } from './job-progress'
 
 const DEFAULT_MAX_CONCURRENT_PROCESSES = 2
 const MAX_CONCURRENT_PROCESSES = 64
@@ -149,6 +149,7 @@ export interface DvbfixerRunOptions {
   signal?: AbortSignal
   onStart?: () => void
   onProgress?: (event: JobProgress) => void
+  onTimings?: (timings: JobTimings) => void
 }
 
 export function commandConfiguration(environment: NodeJS.ProcessEnv = process.env): { executable: string; prefix: string[] } {
@@ -297,7 +298,9 @@ export function runDvbfixerArgs(
         if (settled) return
         const environment = { ...process.env }
         delete environment.DVBFIXER_JOB_PROGRESS_FD
+        delete environment.DVBFIXER_JOB_TIMINGS
         if (options.onProgress) environment.DVBFIXER_JOB_PROGRESS_FD = '3'
+        if (options.onProgress && options.onTimings) environment.DVBFIXER_JOB_TIMINGS = '1'
         child = spawn(executable, commandArgs, {
           cwd, detached: process.platform !== 'win32', env: environment,
           stdio: options.onProgress ? ['pipe', 'pipe', 'pipe', 'pipe'] : ['pipe', 'pipe', 'pipe'],
@@ -309,7 +312,7 @@ export function runDvbfixerArgs(
       }
       child.stdout?.on('data', (data: Buffer) => { stdout = appendBounded(stdout, data, maxOutputBytes) })
       child.stderr?.on('data', (data: Buffer) => { stderr = appendBounded(stderr, data, maxOutputBytes) })
-      if (options.onProgress) child.stdio[3]?.on('data', createJobProgressDecoder(options.onProgress))
+      if (options.onProgress) child.stdio[3]?.on('data', createJobProgressDecoder(options.onProgress, options.onTimings))
       child.on('error', error => {
         terminationReason = spawnErrorMessage(error)
         finish(-1, 'spawn-error')

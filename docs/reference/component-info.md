@@ -7,8 +7,8 @@
 ```
 usage: dvbfixer component-info [-h] (--ccd-cif CCD_CIF | --online)
                                [--structure STRUCTURE] [--cache-dir CACHE_DIR]
-                               [--timeout TIMEOUT] [--json PATH]
-                               [--log-file PATH]
+                               [--timeout TIMEOUT] [--json PATH] [--timings]
+                               [--timings-json PATH] [--log-file PATH]
                                component
 
 Query one authoritative wwPDB CCD component and optionally compare its heavy-
@@ -30,6 +30,8 @@ options:
   --json PATH           Write machine-readable JSON; use '-' for stdout
 
 Global logging:
+  --timings             Show stage timings on stderr
+  --timings-json PATH   Write stage timings to a new JSON file
   --log-file PATH       Append all stdout/stderr (including child tools) to
                         PATH while still printing it
 

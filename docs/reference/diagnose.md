@@ -13,7 +13,8 @@ usage: dvbfixer diagnose [-h] [-o OUTPUT]
                          [--probe-radii {electron,nuclear}]
                          [--scope-residue CHAIN:RESID[:ICODE]]
                          [--scope-boundary LEFT,RIGHT] [--format {text,json}]
-                         [-v] [--log-file PATH] [--input-dir DIR]
+                         [-v] [--timings] [--timings-json PATH]
+                         [--log-file PATH] [--input-dir DIR]
                          [--output-dir DIR] [--recursive] [--fail-fast]
                          input
 
@@ -72,6 +73,8 @@ Diagnostics:
   -v, --verbose         Include per-check timing on stderr.
 
 Global logging:
+  --timings             Show stage timings on stderr
+  --timings-json PATH   Write stage timings to a new JSON file
   --log-file PATH       Append all stdout/stderr (including child tools) to
                         PATH while still printing it
 

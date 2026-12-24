@@ -10,8 +10,8 @@ usage: dvbfixer reconstruct-component [-h] --ccd-cif CCD_CIF --ccd-sha256
                                       RESIDUE [--icode ICODE] [--model MODEL]
                                       [--occurrence OCCURRENCE] [--ph PH]
                                       [--output-root OUTPUT_ROOT]
-                                      --bundle-name BUNDLE_NAME
-                                      [--log-file PATH]
+                                      --bundle-name BUNDLE_NAME [--timings]
+                                      [--timings-json PATH] [--log-file PATH]
                                       input component
 
 Reconstruct missing heavy atoms in one isolated Class A HETATM component from
@@ -40,6 +40,8 @@ options:
                         Name of the new atomic output bundle directory
 
 Global logging:
+  --timings             Show stage timings on stderr
+  --timings-json PATH   Write stage timings to a new JSON file
   --log-file PATH       Append all stdout/stderr (including child tools) to
                         PATH while still printing it
 

@@ -19,6 +19,25 @@ import sys
 from collections.abc import Mapping
 from pathlib import Path
 
+from dvbfixer.timings import stage
+
+
+class ModellerTimingMixin:
+    """Time MODELLER's synchronous phases without changing its optimization schedule."""
+
+    def homcsr(self, *args, **kwargs):
+        with stage("modeller.restraints"):
+            return super().homcsr(*args, **kwargs)
+
+    def single_model(self, *args, **kwargs):
+        with stage("modeller.initial"):
+            return super().single_model(*args, **kwargs)
+
+    def build_seq(self, *args, **kwargs):
+        # One call for the full loop ensemble of each successful initial model.
+        with stage("modeller.loops"):
+            return super().build_seq(*args, **kwargs)
+
 
 def _explain_modeller_error(exc, protein_chains, protein_seq_map):
     """Translate a Modeller exception into a useful diagnostic.
@@ -229,6 +248,34 @@ def count_gaps(aln_path):
     return parse_alignment(aln_path).count('-')
 
 
+@stage("model.direct_placement")
+def _direct_placements(chains, protein_set, templates, targets):
+    """Only skip align2d if the existing PIR fixer replaces every chain.
+
+    The fixer discards all raw gap columns for a successfully placed protein.
+    Preserve the original MODELLER path for BLK slots, unknown residues,
+    sequence differences, ambiguous placements and segment discrepancies.
+    """
+    from dvbfixer.sequence_alignment import align_observed_to_reference
+
+    if (not chains or len(set(chains)) != len(chains) or set(chains) != protein_set
+            or len(templates) != len(chains) or len(targets) != len(chains)):
+        return None
+    placements = {}
+    for chain, template, target in zip(chains, templates, targets, strict=True):
+        if not template or not target or not re.fullmatch("[ACDEFGHIKLMNPQRSTVWY]+", template + target):
+            return None
+        if template == target:
+            placements[chain] = tuple(range(len(template)))
+            continue
+        result = align_observed_to_reference(template, target)
+        if result is None or result.ambiguous or result.substitutions:
+            return None
+        placements[chain] = result.positions
+    return placements
+
+
+@stage("model.pir_placement")
 def _fix_terminal_alignment(
     raw_aln_path,
     fixed_aln_path,
@@ -526,6 +573,7 @@ def _add_chirality_restraints(model, verbose: bool = False) -> tuple[int, int]:
     return n_added, n_skipped
 
 
+@stage("model.modeller")
 def run_modeller(
     input_path,
     protein_chains,
@@ -549,7 +597,7 @@ def run_modeller(
 
     _verbose_restraints = bool(getattr(args, 'verbose', False))
 
-    class _LoopModelWithChirality(LoopModel):
+    class _LoopModelWithChirality(ModellerTimingMixin, LoopModel):
         """LoopModel with a Gaussian improper restraint on N-CA-C-CB for
         every non-GLY residue (target +34°, stdev 5°). Prevents loop MD
         refinement from settling into the D basin — the root cause of the
@@ -649,17 +697,33 @@ def run_modeller(
     aln2 = Alignment(env)
     aln2.append_model(mdl, align_codes=pdb_name, atom_files=f'{pdb_name}.pdb')
     aln2.append(file='target.pir', align_codes='target')
-    aln2.align2d()
-    aln2.write(file='alignment_raw.pir', alignment_format='PIR')
+    placements = None
+    if observed_target_indices_by_chain is None:
+        placements = _direct_placements(all_chains, protein_set, template_chain_seqs, target_chain_seqs)
+    if placements is not None:
+        # Let MODELLER serialize both metadata records. Before align2d it
+        # pads the shorter sequence; verify the ungapped round-trip first.
+        source = 'alignment_unaligned.pir'
+        aln2.write(file=source, alignment_format='PIR')
+        if (parse_pir_sequence(source, pdb_name).replace('-', '') != template_seq
+                or parse_pir_sequence(source, 'target').replace('-', '') != target_seq[:-1]):
+            placements = None
+    if placements is None:
+        source = 'alignment_raw.pir'
+        with stage("modeller.align2d"):
+            aln2.align2d()
+        aln2.write(file=source, alignment_format='PIR')
+    elif args.verbose:
+        print("Using exact protein placement for all chains; skipping MODELLER align2d")
 
     # Fix terminal gap placement: align2d can misplace terminal gaps
     # (e.g. matching last template residue to last target residue even when
     # they're different). Rewrite alignment with gaps forced to termini.
     _fix_terminal_alignment(
-        'alignment_raw.pir', 'alignment.pir',
+        source, 'alignment.pir',
         pdb_name, protein_set, all_chains, template_chain_seqs,
         target_chain_seqs, args.verbose,
-        observed_target_indices_by_chain=observed_target_indices_by_chain,
+        observed_target_indices_by_chain=placements if placements is not None else observed_target_indices_by_chain,
     )
 
     aln_path = os.path.join(os.getcwd(), 'alignment.pir')
@@ -698,7 +762,8 @@ def run_modeller(
     a.loop.md_level = md_levels[args.md_level]
 
     try:
-        a.make()
+        with stage("modeller.make"):
+            a.make()
     except Exception as e:
         diag = _explain_modeller_error(e, protein_chains, protein_seq_map)
         print(f"\nERROR: Modeller failed during model building:\n  {e}\n",

@@ -28,6 +28,31 @@ Positive/non-negative numeric constraints and structured selector syntax are
 validated once by each subcommand's parser before batch processing begins, so
 an invalid shared invocation cannot fail differently from file to file.
 
+## Measuring elapsed time
+
+Use `--timings` for a table on stderr, `--timings-json PATH` for a new JSON
+file, or both. Choose a separate report path in an existing directory.
+
+```bash
+dvbfixer model input.pdb --timings --timings-json model-times.json
+dvbfixer zbs input.pdb --no-solvent --timings
+```
+
+The timer starts just before command-module import. It excludes Python startup,
+GUI queue time, final log draining and writing the timing report. `execute`
+includes input normalization. Repeated calls are aggregated across the invocation,
+including all files in a batch. **Self** excludes timed child stages; **Incl.**
+includes them. Sum self times to recover the total. The JSON fields are
+`total_seconds` and `stages[]` (`name`, `calls`, `self_seconds`,
+`inclusive_seconds`). Reports can include partial work after a command fails.
+
+All commands report import and execution time. Detailed stages cover MODELLER,
+ZBS, preparation, minimization and diagnostics. `modeller.initial` counts initial
+models; each `modeller.loops` call covers one initial model's loop ensemble.
+Homology reports retries separately under `modeller.no_loop_retry`.
+For managed GUI jobs, expand **CLI timings** in Job Monitor to see up to eight
+stages with the highest self time. Older jobs may have no timing data.
+
 ## Support by tool
 
 | Tool | Batch input | Notes |

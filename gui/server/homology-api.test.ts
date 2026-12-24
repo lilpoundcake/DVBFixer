@@ -104,6 +104,9 @@ describe('homology project materialization', () => {
     ])
     expect(() => validatedModelArgs({ '-o': '/tmp/escape' })).toThrow(/unsupported homology model option/)
     expect(() => validatedModelArgs({ '--num-models': 0 })).toThrow(/integer from 1 to 1000/)
+    expect(validatedModelArgs({ '--num-models': 3, '--num-loops': 1 })).toEqual(['--num-models', '3', '--num-loops', '1'])
+    expect(validatedModelArgs({ '--num-loops': '' })).toEqual([])
+    expect(() => validatedModelArgs({ '--num-loops': 1.5 })).toThrow(/integer from 1 to 1000/)
     expect(() => validatedModelArgs({ '--md-level': 'arbitrary' })).toThrow(/unsupported value/)
     expect(() => validatedModelArgs({ '--diffusion-seed': 7 })).toThrow(/require --backend diffusion/)
     expect(validatedModelArgs({ '--backend': 'diffusion', '--diffusion-context': 'local', '--diffusion-regenerate-covered': true })).toEqual([

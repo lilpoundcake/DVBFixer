@@ -18,10 +18,12 @@ usage: dvbfixer homology [-h] [--template TEMPLATE]
                          [--diffusion-regenerate-covered]
                          [--diffusion-edit-flanks {1,2,3,4,5}]
                          [--alignment ALIGNMENT] [--salign] [-n NUM_MODELS]
+                         [--num-loops NUM_LOOPS]
                          [--md-level {none,fast,slow,very_slow,slow_large}]
                          [--no-loop-refine] [--antibody] [--prepare]
                          [--minimize] [--ph PH] [--no-solvent]
-                         [--keep-workdir] [-v] [--log-file PATH]
+                         [--keep-workdir] [-v] [--timings]
+                         [--timings-json PATH] [--log-file PATH]
                          fasta
 
 Multi-template homology modeling with Modeller or explicit experimental mosaic
@@ -82,7 +84,10 @@ Alignment:
 
 Modelling parameters:
   -n NUM_MODELS, --num-models NUM_MODELS
-                        Number of models to generate (default: 5)
+                        Number of initial models (default: 5)
+  --num-loops NUM_LOOPS
+                        Loop variants per initial model (default: same as
+                        --num-models)
   --md-level {none,fast,slow,very_slow,slow_large}
                         MD refinement level (default: fast)
   --no-loop-refine      Use automodel instead of LoopModel (faster, no loop
@@ -100,6 +105,8 @@ Diagnostics:
   -v, --verbose         Verbose output
 
 Global logging:
+  --timings             Show stage timings on stderr
+  --timings-json PATH   Write stage timings to a new JSON file
   --log-file PATH       Append all stdout/stderr (including child tools) to
                         PATH while still printing it
 

@@ -21,9 +21,10 @@ usage: dvbfixer model [-h] [-o OUTPUT] [--fasta FASTA]
                       [--md-level {none,fast,slow,very_slow,slow_large}]
                       [--pin-input | --no-pin-input] [--no-terminal]
                       [--number-from-1] [--keep-water] [--strip-heterogens]
-                      [--no-infer-conect] [--keep-workdir] [-v]
-                      [--log-file PATH] [--input-dir DIR] [--output-dir DIR]
-                      [--recursive] [--fail-fast]
+                      [--no-infer-conect] [--keep-workdir] [-v] [--timings]
+                      [--timings-json PATH] [--log-file PATH]
+                      [--input-dir DIR] [--output-dir DIR] [--recursive]
+                      [--fail-fast]
                       input
 
 Rebuild missing loops and gaps in a PDB structure. Identifies gaps from SEQRES
@@ -142,6 +143,8 @@ Diagnostics:
   -v, --verbose         Print Modeller progress
 
 Global logging:
+  --timings             Show stage timings on stderr
+  --timings-json PATH   Write stage timings to a new JSON file
   --log-file PATH       Append all stdout/stderr (including child tools) to
                         PATH while still printing it
 
