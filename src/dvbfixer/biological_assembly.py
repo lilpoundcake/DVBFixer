@@ -181,7 +181,7 @@ def _atom_models(lines: list[str]) -> list[tuple[str | None, list[str]]]:
             models.append((label, current))
             current = []
             label = None
-        elif line.startswith(("ATOM  ", "HETATM", "ANISOU", "CONECT")):
+        elif line.startswith(("ATOM  ", "HETATM", "ANISOU", "CONECT", "TER")):
             current.append(line)
     if not saw_model:
         return [(None, current)]
@@ -280,7 +280,18 @@ def render_biological_assembly(
     for label, records in _atom_models(lines):
         if label is not None:
             output.append(f"MODEL     {int(label):4d}\n" if label.isdigit() else f"MODEL     {label}\n")
-        atoms = [line for line in records if line.startswith(("ATOM  ", "HETATM"))]
+        atoms = []
+        terminated_atoms: set[int] = set()
+        last_by_chain: dict[str, int] = {}
+        for line in records:
+            if line.startswith(("ATOM  ", "HETATM")):
+                atoms.append(line)
+                last_by_chain[line[21]] = int(line[6:11])
+            elif line.startswith("TER") and atoms:
+                # Minimal TER has no chain field and terminates the preceding atom.
+                chain = line[21] if len(line.rstrip()) > 21 else atoms[-1][21]
+                if chain in last_by_chain:
+                    terminated_atoms.add(last_by_chain[chain])
         anisou = {
             int(line[6:11]): line for line in records if line.startswith("ANISOU")
         }
@@ -293,7 +304,6 @@ def render_biological_assembly(
             zip(copies, copy_ids)
         ):
             residue_map: dict[tuple[str, str], int] = {}
-            last_atom: str | None = None
             for line in atoms:
                 if line[21] != source_chain:
                     continue
@@ -313,14 +323,13 @@ def render_biological_assembly(
                     output.append(_set_serial_chain_resid(
                         transformed_anisou, next_serial, output_chain, residue_number
                     ))
-                last_atom = transformed
                 next_serial += 1
-            if last_atom is not None:
-                output.append(
-                    f"TER   {next_serial:5d}      {last_atom[17:20]} {output_chain}"
-                    f"{last_atom[22:26]}{last_atom[26]}\n"
-                )
-                next_serial += 1
+                if source_serial in terminated_atoms or source_serial == last_by_chain[source_chain]:
+                    output.append(
+                        f"TER   {next_serial:5d}      {transformed[17:20]} {output_chain}"
+                        f"{transformed[22:26]}{transformed[26]}\n"
+                    )
+                    next_serial += 1
         for copy_index in range(len(copies)):
             for line in conect:
                 values = [int(value) for value in line[6:].split()]

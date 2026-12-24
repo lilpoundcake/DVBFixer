@@ -25,6 +25,8 @@ must be new and different from the source. Inspect the result before modeling.
 | `prefer` | Prefer one label, with explicit missing-label fallback |
 | `manual` | Every alternate residue needs an explicit selection |
 
+If only hydrogens have alternate locations, `occupancy` uses their measured
+occupancies. Otherwise only labeled heavy atoms contribute to the mean.
 Every automatic policy accepts manual overrides. Occupancy ties choose the first
 encountered state and warn. Missing occupancies remain unresolved. Different atom
 inventories are reported; no claim of conformer completeness is made. Matching
