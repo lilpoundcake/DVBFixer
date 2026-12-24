@@ -25,6 +25,7 @@ from dvbfixer.ffutils.geometry import collect_ss_pairs as _collect_ss_pairs
 from dvbfixer.ffutils.geometry import (
     drop_spurious_inter_aa_bonds as _drop_spurious_inter_aa_bonds,
 )
+from dvbfixer.ffutils.pdb_output import write_pdb
 from dvbfixer.ffutils.variants import AMBER_VARIANTS, scan_variant_names
 from dvbfixer.ffutils.water import WATER_NAMES, select_input_waters
 from dvbfixer.minimize.cli import BACKBONE_NAMES, parse_args
@@ -244,6 +245,21 @@ def _strip_hetatm(topology, positions):
     return modeller.topology, modeller.positions
 
 
+def _report_template_failure(forcefield, topology):
+    """Diagnose strict matches only after actual matching (including generators) failed."""
+    print("WARNING: FF coverage: OpenMM could not parameterize the requested topology.")
+    try:
+        missing = forcefield.getUnmatchedResidues(topology)
+    except (ValueError, KeyError) as error:
+        print(f"WARNING: FF coverage: strict template check failed: {error}")
+        return
+    if missing:
+        sample = ", ".join(
+            f"{r.chain.id}/{r.name}{r.id}{r.insertionCode.strip()}" for r in missing[:10]
+        )
+        print(f"WARNING: FF coverage: {len(missing)} residues without a strict template match: {sample}")
+
+
 @stage("minimize.setup_and_run")
 def minimize(topology, positions, new_atom_indices, args, amber_renames=None):
     """Set up system with solvent, apply selective restraints, minimize.
@@ -258,7 +274,12 @@ def minimize(topology, positions, new_atom_indices, args, amber_renames=None):
       before parametrization and restore with original coordinates
       afterward.
     """
-    from dvbfixer.ffutils import PROTEIN_RESIDUES, SOLVENT_IONS
+    from dvbfixer.ffutils import (
+        PROTEIN_RESIDUES,
+        SOLVENT_IONS,
+        component_summary,
+        report_ff_exclusions,
+    )
 
     if args.keep_heterogens:
         stripped_top = topology
@@ -270,6 +291,8 @@ def minimize(topology, positions, new_atom_indices, args, amber_renames=None):
         stripped_top, stripped_pos = _strip_hetatm(topology, positions)
         n_stripped = sum(1 for _ in topology.residues()) - sum(1 for _ in stripped_top.residues())
         if n_stripped > 0:
+            known = PROTEIN_RESIDUES | SOLVENT_IONS
+            report_ff_exclusions(r for r in topology.residues() if r.name not in known)
             print(f"Stripped {n_stripped} non-protein residues for minimization")
             # The stripped heterogens will be spliced back at their ORIGINAL
             # coords after the protein-only minimize. Warn about the
@@ -527,8 +550,7 @@ def minimize(topology, positions, new_atom_indices, args, amber_renames=None):
         from pdbfixer import PDBFixer as _PDBFixer
         with _tf.NamedTemporaryFile(mode='w', suffix='.pdb',
                                     delete=False) as _tmp:
-            PDBFile.writeFile(modeller.topology, modeller.positions,
-                              _tmp, keepIds=True)
+            write_pdb(modeller.topology, modeller.positions, _tmp)
             _tmp_path = _tmp.name
         try:
             with open(_tmp_path) as _f:
@@ -673,7 +695,7 @@ def minimize(topology, positions, new_atom_indices, args, amber_renames=None):
 
         from pdbfixer import PDBFixer as _PDBFixer
         with _tf.NamedTemporaryFile(mode='w', suffix='.pdb', delete=False) as _tmp:
-            PDBFile.writeFile(modeller.topology, modeller.positions, _tmp, keepIds=True)
+            write_pdb(modeller.topology, modeller.positions, _tmp)
             _tmp_path = _tmp.name
         try:
             with open(_tmp_path) as _f:
@@ -862,6 +884,7 @@ def minimize(topology, positions, new_atom_indices, args, amber_renames=None):
             from dvbfixer.ffutils import explain_template_error
             diag = explain_template_error(e, modeller.topology, forcefield)
             print(f"\nWARNING: pre-solvent parametrization failed:\n  {e}\n")
+            _report_template_failure(forcefield, modeller.topology)
             if diag:
                 for line in diag.split('\n'):
                     print(f"  {line}")
@@ -914,6 +937,7 @@ def minimize(topology, positions, new_atom_indices, args, amber_renames=None):
         # AttributeError, say) silently masqueraded as an expected
         # template mismatch and got the fallback/diagnostic treatment
         # below instead of surfacing as a crash.
+        _report_template_failure(forcefield, modeller.topology)
         if not has_heterogens:
             # Protein-only path — no auto-fallback available. Surface
             # `explain_template_error` so the user sees the specific
@@ -969,6 +993,15 @@ def minimize(topology, positions, new_atom_indices, args, amber_renames=None):
         # overwrite that with stale coordinates, breaking the bond to the
         # rigid-tracked glycan — don't add one.
         return out_top, out_pos
+
+    # createSystem checks all residues with the actual template overrides,
+    # patches and registered generators. Check the resulting particle mapping
+    # before building restraints or starting any optimization.
+    if system.getNumParticles() != modeller.topology.getNumAtoms():
+        raise ValueError("FF coverage: OpenMM particle count differs from the final topology")
+    summary = component_summary({res.name for res in modeller.topology.residues()})
+    print(f"FF coverage: OpenMM system built for {modeller.topology.getNumResidues()} residues "
+          f"and {system.getNumParticles()} particles ({summary})")
 
     # Re-resolve by identity against the FINAL topology — `stripped_new_indices`
     # (raw ints captured at function entry) no longer correspond to the same
@@ -1446,7 +1479,7 @@ def main(argv=None):
                   f"(NLN/OLS/OLT) renamed during legacy fallback")
 
     with open(output_path, 'w') as f:
-        PDBFile.writeFile(final_topology, final_positions, f, keepIds=True)
+        write_pdb(final_topology, final_positions, f)
     # Rewrite HETATM→ATOM for AMBER protonation variants (HID/HIE/HIP/ASH/
     # GLH/CYX/CYM/LYN) and GLYCAM glycoprotein residues (NLN/OLS/OLT) that
     # PDBFile.writeFile emits as HETATM.

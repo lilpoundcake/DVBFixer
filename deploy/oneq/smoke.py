@@ -226,14 +226,19 @@ def demo_tools(spec):
         result = terminal(jobs + "/" + job["id"], "succeeded")
         if name in ("prepare", "minimize"):
             assert any(row["name"].startswith(name + ".") for row in result["timings"]["stages"])
+        if name == "minimize":
+            log = api(root + "/files/" + result["stdoutLog"], raw=True)
+            assert b"FF: " in log and b"FF coverage: OpenMM system built for" in log
         output = result["outputFile"]
-        assert output and api(root + "/files/" + output, raw=True)
+        assert output
+        content = api(root + "/files/" + output, raw=True)
+        assert content
         if name == "transplant":
             assert len(result["provenance"]["resolvedInputs"]) == 2
         if name == "top":
             bundle = {"amber19sb": "amber19sb.ff", "amber": "amber99sb-ildn-lipid21.ff",
                       "charmm": "charmm36_ljpme-jul2022.ff"}[values.get("--ff", "amber19sb")]
-            assert f"; Force field: {bundle}".encode() in api(root + "/files/" + output, raw=True)
+            assert f"; Force field: {bundle}".encode() in content
             assert any(o["file"].endswith(".itp") for o in result["provenance"]["outputs"])
             assert any(o["file"].endswith("/conf.pdb") for o in result["provenance"]["outputs"])
         print("Demo passed:", name, flush=True)

@@ -41,7 +41,30 @@ Any argument containing `.xml` or a path separator is treated as an explicit lis
 
 ### Auto-detection rules
 
-When you say `--ff auto` (the default) or don't pass `--ff`, dvbfixer scans the input PDB's residue names once and picks the FF from these markers:
+With `--ff auto` (the default), DVBFixer scans ATOM and HETATM residue names
+and reports the detected components. The first matching row selects the bundle:
+
+| Input evidence | Selection | Parameters available |
+|---|---|---|
+| CHARMM-specific markers | `charmm` | CHARMM36 and matching water |
+| GLYCAM or recognized PDB sugars | `amber+glycam` | Amber14-all, GLYCAM 06j-1 and TIP3P-FB |
+| Lipid17 residue, including a lipid plus DNA or RNA | `amber+lipid` | Amber14-all and TIP3P |
+| DNA or RNA | `amber+nucleic` | Amber14-all and TIP3P |
+| Otherwise | `amber` | ff19SB and TIP3P |
+
+For example, `ALA`, `NAG`, `DA`, `U` and `POPC` together select
+`amber+glycam`. Amber14-all already contains **ff14SB, DNA.OL15, RNA.OL3
+and Lipid17**. Supplying the individual XML files again can cause duplicate
+template errors. Glycan detection changes the protein field from the usual
+ff19SB to ff14SB. Loading these resources does not add a solvent box.
+
+DNA markers are `DA`, `DC`, `DG`, `DT`; RNA markers are `A`, `C`, `G`, `U`.
+Both accept AMBER `3` and `5` suffixes. Lipid17 markers include `CHL1` and
+the phospholipid names in [the residue registry](../src/dvbfixer/residue_registry.py).
+Preserve all four letters (e.g. `POPC`): a truncated `POP` is ambiguous.
+The scan does not infer a membrane from geometry. Unknown names are listed
+as possible ligands. They can also be modified residues or unsupported ions.
+Template matching and any ligand parameterization happen separately.
 
 **CHARMM markers** (any hit → `charmm`, unambiguous FF-prep signal):
 
@@ -58,10 +81,9 @@ When you say `--ff auto` (the default) or don't pass `--ff`, dvbfixer scans the 
 **PDB Chemical Component Dictionary sugar names** (since 0.7.6): `NAG`, `NDG`, `BMA`, `MAN`, `FUC`, `FUL`, `GAL`, `BGC`, `GLC`, `SIA` (etc.). These appear in raw crystal PDBs, in GLYCAM output *before* renaming, and in CHARMM-GUI output *before* CHARMM renaming. Neither `amber14+GLYCAM` nor `charmm36.xml` has templates for these bare PDB names — but rather than surrendering to the plain `amber` default, `detect_ff_from_pdb` now auto-selects `amber+glycam` and the pipeline auto-converts the sugar names to GLYCAM canonical naming (via `dvbfixer convert`'s machinery) before the FF is applied:
 
 ```text
-FF: amber+glycam  (PDB-standard sugar name(s) detected (FUC, GAL, MAN) —
-  will auto-convert to GLYCAM canonical naming before FF apply. Pass
-  --ff charmm to force CHARMM instead)
+FF: amber+glycam  (PDB-standard sugar name(s) detected (NAG); GLYCAM required; protein: ALA; glycan: NAG; DNA: DA; RNA: U; lipid: POPC)
   → amber14-all.xml amber14/GLYCAM_06j-1.xml amber14/tip3pfb.xml
+FF bundle: amber14-all includes ff14SB, DNA.OL15, RNA.OL3 and Lipid17
 ```
 
 Pass `--ff charmm` explicitly if you actually want the CHARMM path for
@@ -81,12 +103,24 @@ Downgrading (e.g. `--ff charmm` on a plain-protein input) is respected — no au
 
 ### The startup banner
 
-Every OpenMM-using tool prints two lines at startup so you always know what FF is in play:
+The OpenMM selection banner shows the resolved choice:
 
 ```text
-FF: <alias>  (<reason if auto-selected or upgraded>)
+FF: <alias>  (<reason or explicit selection>)
   → <expanded XML list>
 ```
+
+The GUI summarizes these messages in **Force field selection and coverage**
+after the job. Before optimization, Minimize uses OpenMM system construction
+to check the final topology with its actual patches and ligand generators.
+It checks the particle count and reports the residues included. On failure,
+a separate strict template diagnostic lists up to ten unmatched residues.
+Strict matching checks external bonds and may differ from the run's matching
+policy. A warning about excluded residues means those components did not
+participate in that minimization, even if they are present in the final PDB.
+Pull excludes non-protein heterogens by design. Check warnings as well as
+the final job status. Successful system construction alone does not validate
+the input chemistry, membrane geometry or suitability of simulation conditions.
 
 ### Overriding
 
@@ -96,7 +130,7 @@ FF: <alias>  (<reason if auto-selected or upgraded>)
 
 ### Adding a new short name
 
-Edit `FF_ALIASES` in `src/dvbfixer/ffutils.py`:
+Edit `FF_ALIASES` in `src/dvbfixer/ffutils/__init__.py`:
 
 ```python
 FF_ALIASES = {

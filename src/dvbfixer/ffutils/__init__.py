@@ -18,11 +18,15 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
+from dvbfixer.ffutils.water import WATER_NAMES
 from dvbfixer.residue_registry import (
     CHARMM_SUGAR_RESNAMES,
+    DNA_RESNAMES,
     GLYCAM_CAP_RESNAMES,
     GLYCAM_PROTEIN_RESNAMES,
+    LIPID17_RESNAMES,
     PDB_SUGAR_RESNAMES,
+    RNA_RESNAMES,
 )
 from dvbfixer.residue_registry import (
     is_glycam_sugar as _registry_is_glycam_sugar,
@@ -108,8 +112,9 @@ _CHARMM_MARKERS = (_CHARMM_PROTONATION_MARKERS
 # Present in raw crystal PDBs / GLYCAM-pre-rename / CHARMM-pre-rename inputs.
 # Neither amber14+GLYCAM (needs 3-char linkage codes like UYB, VMB) nor
 # charmm36 (needs BGLCNA, BMAN, ...) has templates for these bare names.
-# Detected only to emit a "convert first" warning, NOT to auto-pick an FF.
-_AMBIGUOUS_SUGAR_MARKERS = frozenset(_PDB_SUGAR_NAMES)
+_WATER = WATER_NAMES | {'SPC', 'SPCE', 'TIP4', 'TIP5'}
+_IONS = (SOLVENT_IONS - _WATER) | {'SOD', 'CLA', 'POT', 'CAL', 'BR', 'LI', 'CS'}
+_EXTENDED_NAMES = _CHARMM_MARKERS | LIPID17_RESNAMES | GLYCAM_CAPS | _WATER | _IONS
 
 
 def _scan_resnames(pdb_path: str | Path) -> set[str]:
@@ -128,9 +133,7 @@ def _scan_resnames(pdb_path: str | Path) -> set[str]:
                 # known CHARMM 4-char name we take it, otherwise fall back
                 # to the standard 3-char slice.
                 cand4 = line[17:21].strip() if len(line) >= 21 else ''
-                if (cand4 in _CHARMM_SUGAR_MARKERS
-                        or cand4 in _CHARMM_CERAMIDE_MARKERS
-                        or cand4 in _CHARMM_PROTONATION_MARKERS):
+                if cand4 in _EXTENDED_NAMES:
                     names.add(cand4)
                     continue
                 cand3 = line[17:20].strip()
@@ -141,23 +144,33 @@ def _scan_resnames(pdb_path: str | Path) -> set[str]:
     return names
 
 
+def component_summary(names: set[str]) -> str:
+    """Classify names for reporting only. A name cannot prove template coverage."""
+    groups = {
+        'protein': names & (PROTEIN_RESIDUES | _CHARMM_PROTONATION_MARKERS),
+        'glycan': {n for n in names if is_glycam_sugar(n)} |
+                  names & (_PDB_SUGAR_NAMES | _CHARMM_SUGAR_MARKERS | GLYCAM_PROTEIN_RESIDUES),
+        'DNA': names & DNA_RESNAMES,
+        'RNA': names & RNA_RESNAMES,
+        'lipid': names & (LIPID17_RESNAMES | _CHARMM_CERAMIDE_MARKERS),
+        'water': names & _WATER,
+        'ion': names & _IONS,
+    }
+    groups['other/possible ligand'] = names.difference(*groups.values())
+    return '; '.join(
+        f"{kind}: {', '.join(sorted(hits)[:3])}{', …' if len(hits) > 3 else ''}"
+        for kind, hits in groups.items() if hits
+    ) or 'no recognized coordinate records'
+
+
 def detect_ff_from_pdb(pdb_path: str | Path) -> tuple[str, str]:
-    """Scan a PDB file and return (alias, reason).
-
-    - `('charmm', reason)` if any CHARMM-specific marker is found.
-    - `('amber+glycam', reason)` if any GLYCAM-specific marker is found.
-    - `('amber', reason)` otherwise (with a warning-worthy reason if only
-      ambiguous PDB sugar names are present).
-
-    CHARMM wins over GLYCAM when both markers appear (CHARMM protonation
-    names are unambiguous FF-prep signals).
-    """
+    """Choose one compatible XML bundle, retaining CHARMM and GLYCAM precedence."""
     names = _scan_resnames(pdb_path)
-
+    summary = component_summary(names)
     charmm_hits = names & _CHARMM_MARKERS
     if charmm_hits:
         sample = ', '.join(sorted(charmm_hits)[:3])
-        return 'charmm', f'CHARMM residue(s) detected ({sample})'
+        return 'charmm', f'CHARMM residue(s) detected ({sample}); {summary}'
 
     glycam_protein = names & GLYCAM_PROTEIN_RESIDUES
     glycam_caps = names & GLYCAM_CAPS
@@ -165,18 +178,21 @@ def detect_ff_from_pdb(pdb_path: str | Path) -> tuple[str, str]:
     glycam_hits = glycam_protein | glycam_caps | glycam_sugars
     if glycam_hits:
         sample = ', '.join(sorted(glycam_hits)[:3])
-        return 'amber+glycam', f'GLYCAM residue(s) detected ({sample})'
+        return 'amber+glycam', f'GLYCAM residue(s) detected ({sample}); {summary}'
 
-    ambig_hits = names & _AMBIGUOUS_SUGAR_MARKERS
+    ambig_hits = names & _PDB_SUGAR_NAMES
     if ambig_hits:
         sample = ', '.join(sorted(ambig_hits)[:3])
         return 'amber+glycam', (
-            f'PDB-standard sugar name(s) detected ({sample}) — will '
-            f'auto-convert to GLYCAM canonical naming before FF apply. '
-            f'Pass --ff charmm to force CHARMM instead.'
+            f'PDB-standard sugar name(s) detected ({sample}); GLYCAM required; {summary}'
         )
 
-    return 'amber', 'no non-standard residues detected'
+    # Both aliases include ff14SB, DNA.OL15, RNA.OL3 and Lipid17 once.
+    if names & LIPID17_RESNAMES:
+        return 'amber+lipid', f'Amber14-all for Lipid17; {summary}'
+    if names & (DNA_RESNAMES | RNA_RESNAMES):
+        return 'amber+nucleic', f'Amber14-all for nucleic acids; {summary}'
+    return 'amber', f'default ff19SB; {summary}'
 
 
 def _looks_like_xml_path(item: str) -> bool:
@@ -245,7 +261,7 @@ def resolve_ff(
         alias, reason = detect_ff_from_pdb(pdb_path)
         if alias not in FF_ALIASES:
             alias = 'amber'
-        return FF_ALIASES[alias], alias, reason
+        return list(FF_ALIASES[alias]), alias, reason
 
     if tok not in FF_ALIASES:
         raise ValueError(
@@ -263,20 +279,30 @@ def resolve_ff(
         if tok in ('amber', 'amber19', 'amber14'):
             reason = (f"upgraded from '{tok}' → '{detected}' because "
                       f"{detect_reason}")
-            return FF_ALIASES[detected], detected, reason
+            return list(FF_ALIASES[detected]), detected, reason
 
-    return FF_ALIASES[tok], tok, None
+    return list(FF_ALIASES[tok]), tok, None
 
 
 def print_ff_selection(
     alias: str, reason: str | None, xml_list: list[str], prefix: str = ""
 ) -> None:
-    """Emit the standard two-line FF selection banner used by every tool."""
+    """Report the choice and expand the umbrella file for human readers."""
     tag = f"{prefix}FF: {alias}"
-    if reason:
-        tag += f"  ({reason})"
+    tag += f"  ({reason or 'explicit selection'})"
     print(tag)
     print(f"{prefix}  → {' '.join(xml_list)}")
+    if 'amber14-all.xml' in xml_list:
+        print(f"{prefix}FF bundle: amber14-all includes ff14SB, DNA.OL15, RNA.OL3 and Lipid17")
+
+
+def report_ff_exclusions(residues: Iterable[Any]) -> None:
+    """Report residues omitted from the energy calculation, even if restored later."""
+    excluded = list(residues)
+    if excluded:
+        summary = component_summary({res.name for res in excluded})
+        unit = 'residue' if len(excluded) == 1 else 'residues'
+        print(f"WARNING: FF coverage: excluded {len(excluded)} {unit} from minimization ({summary})")
 
 
 def is_glycam_sugar(name: str) -> bool:

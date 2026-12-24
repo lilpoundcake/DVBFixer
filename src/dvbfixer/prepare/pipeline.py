@@ -8,9 +8,10 @@ selective restraints.
 import sys
 from pathlib import Path
 
-from openmm.app import Modeller, PDBFile
+from openmm.app import Modeller
 from pdbfixer import PDBFixer
 
+from dvbfixer.ffutils.pdb_output import write_pdb
 from dvbfixer.prepare.cli import parse_args
 from dvbfixer.prepare.glycan import (
     _write_heterogen_conects,
@@ -523,7 +524,7 @@ def run_pdbfixer(input_path, ph, keep_water, keep_heterogens, verbose,
             print(f"Stripped {len(h_atoms)} H + {len(extra_to_strip)} coincident heavy atom(s) for clean template matching (will re-add)")
         import tempfile as _tf
         with _tf.NamedTemporaryFile(mode='w', suffix='.pdb', delete=False) as _tmp:
-            PDBFile.writeFile(modeller.topology, modeller.positions, _tmp, keepIds=True)
+            write_pdb(modeller.topology, modeller.positions, _tmp)
             _tmp_path = _tmp.name
         try:
             with open(_tmp_path) as _f:
@@ -723,7 +724,7 @@ def run_pdbfixer(input_path, ph, keep_water, keep_heterogens, verbose,
     if use_propka or use_reduce:
         import tempfile as _tf
         with _tf.NamedTemporaryFile(mode='w', suffix='.pdb', delete=False) as _tmp:
-            PDBFile.writeFile(fixer.topology, fixer.positions, _tmp, keepIds=True)
+            write_pdb(fixer.topology, fixer.positions, _tmp)
             _propka_input_path = _tmp.name
         try:
             from dvbfixer.acpype_export import detect_ss_bonds
@@ -860,6 +861,7 @@ def run_pdbfixer(input_path, ph, keep_water, keep_heterogens, verbose,
         _ff_xmls = ff_xmls or ['amber14-all.xml',
                                'amber14/GLYCAM_06j-1.xml',
                                'amber14/tip3pfb.xml']
+        ff = None
         try:
             from dvbfixer.ffutils import build_glycam_system
             ff = build_glycam_system(
@@ -882,6 +884,8 @@ def run_pdbfixer(input_path, ph, keep_water, keep_heterogens, verbose,
                 explain_template_error,
             )
             diag = explain_template_error(e, modeller.topology, ff)
+            print("WARNING: FF coverage: Prepare could not use the selected force field "
+                  "for whole-system hydrogen placement; retrying without it.")
             # Classify: was the failed residue an unknown ligand (expected —
             # OpenBabel/RDKit will place its H below) or something else
             # (real problem)?
@@ -1325,7 +1329,7 @@ def main(argv=None):
 
     # Write PDB with standard names first (OpenMM writes HETATM for non-standard)
     with open(output_path, 'w') as f:
-        PDBFile.writeFile(fixer.topology, fixer.positions, f, keepIds=True)
+        write_pdb(fixer.topology, fixer.positions, f)
 
     def _restore_variants(path):
         if not variant_overrides:
@@ -1376,7 +1380,7 @@ def main(argv=None):
             print(f"Error: {exc}", file=sys.stderr)
             raise SystemExit(2) from exc
         with open(output_path, 'w') as f:
-            PDBFile.writeFile(fixer.topology, fixer.positions, f, keepIds=True)
+            write_pdb(fixer.topology, fixer.positions, f)
         _restore_variants(output_path)
         _write_heterogen_conects(output_path, fixer.topology)
         new_atom_indices = set()
@@ -1435,7 +1439,7 @@ def main(argv=None):
                 fixer.topology = new_top
                 fixer.positions = new_pos
                 with open(output_path, 'w') as f:
-                    PDBFile.writeFile(fixer.topology, fixer.positions, f, keepIds=True)
+                    write_pdb(fixer.topology, fixer.positions, f)
                 _restore_variants(output_path)
                 _write_heterogen_conects(output_path, fixer.topology)
                 for atom in fixer.topology.atoms():

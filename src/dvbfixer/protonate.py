@@ -20,6 +20,7 @@ import io
 import sys
 from pathlib import Path
 
+from dvbfixer.ffutils.pdb_output import write_pdb
 from dvbfixer.ffutils.variants import (
     fix_lyn_hz_naming as _fix_lyn_hz_naming_shared,
 )
@@ -515,7 +516,7 @@ def _add_hydrogens_to_output(input_path, output_path, args, renames):
 
     from pdbfixer import PDBFixer
     with _tempfile.NamedTemporaryFile(mode='w', suffix='.pdb', delete=False) as _tmp:
-        PDBFile.writeFile(modeller.topology, modeller.positions, _tmp, keepIds=True)
+        write_pdb(modeller.topology, modeller.positions, _tmp)
         _tmp_path = _tmp.name
     try:
         with open(_tmp_path) as _f:
@@ -653,7 +654,7 @@ def _add_hydrogens_to_output(input_path, output_path, args, renames):
 
     if has_hetatm:
         with open(output_path, 'w') as f:
-            PDBFile.writeFile(modeller.topology, modeller.positions, f, keepIds=True)
+            write_pdb(modeller.topology, modeller.positions, f)
 
         # Read back and insert original HETATM/CONECT before END
         with open(output_path) as f:
@@ -672,7 +673,7 @@ def _add_hydrogens_to_output(input_path, output_path, args, renames):
                 f.write(line)
     else:
         with open(output_path, 'w') as f:
-            PDBFile.writeFile(modeller.topology, modeller.positions, f, keepIds=True)
+            write_pdb(modeller.topology, modeller.positions, f)
 
     # Rewrite HETATM→ATOM for AMBER protonation variants (HID/HIE/HIP/ASH/
     # GLH/CYX/CYM/LYN) and GLYCAM glycoprotein residues (NLN/OLS/OLT).

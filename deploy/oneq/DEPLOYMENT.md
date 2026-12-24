@@ -172,6 +172,10 @@ Top uses three GROMACS directories packaged by the [Dockerfile](Dockerfile).
 approved aliases only. Check the job log for automatic adjustments to the
 requested field. The `tleap-reduce` preparation backend uses its own AMBER
 parameters; ZBS still applies the OpenMM choice during minimization.
+For a protein with glycans, nucleic acids and Lipid17 lipids, leave OpenMM
+on `auto` and review **Force field selection and coverage** after the run.
+Check for excluded residues even on a successful job. See the
+[selection rules](../../docs/force-fields.md#auto-detection-rules).
 The [server policy](../../gui/server/pilot.ts) controls both the GUI and job
 admission. No environment variable adds topology bundles. The broader
 [CLI matrix](../../docs/force-fields.md) includes options outside OneQ.

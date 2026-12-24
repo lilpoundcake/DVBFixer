@@ -23,6 +23,27 @@ export function diagnosticLine(raw: string): { text: string; severity?: 'error' 
   return { text }
 }
 
+/** Show the CLI's actual choices. Do not infer template matches from names in the browser. */
+export function forceFieldNotices(...streams: string[]): { lines: string[]; warning: boolean } {
+  const lines = new Set<string>()
+  let warning = false
+  for (const stream of streams) {
+    let afterSelection = false
+    for (const raw of stream.split('\n')) {
+      const text = diagnosticLine(raw).text.trim().replace(/^!!! WARNING !!!\s*|^\[WARNING\]\s*/, '')
+      const selection = text.startsWith('FF: ')
+      const problem = text.startsWith('WARNING: FF coverage:')
+      if (selection || problem || /^(FF (coverage|bundle): |Using force field: )/.test(text)
+          || (afterSelection && text.startsWith('→ '))) {
+        warning ||= problem
+        if (lines.size < 16 || (problem && lines.size < 24)) lines.add(text.slice(0, 512))
+      }
+      afterSelection = selection
+    }
+  }
+  return { lines: [...lines], warning }
+}
+
 /** Presentation only: surface explicit Python errors, never infer geometry. */
 export function outputErrors(...streams: string[]): string[] {
   const errors = new Set<string>()

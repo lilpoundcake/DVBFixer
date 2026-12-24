@@ -1,9 +1,22 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import { ToolOutput } from './ToolOutput'
-import { anchorRefinementNotices, outputErrors } from '../lib/tool-output'
+import { anchorRefinementNotices, forceFieldNotices, outputErrors } from '../lib/tool-output'
 
 describe('tool output presentation', () => {
+  it('distinguishes selected XMLs from actual coverage and retains exclusions after fallback', () => {
+    const selection = 'FF: amber+lipid  (Amber14-all for Lipid17; lipid: POPC)'
+    const warning = 'WARNING: FF coverage: excluded 2 residues from minimization (lipid: POPC)'
+    const coverage = 'FF coverage: OpenMM system built for 5 residues and 84 particles (protein: ALA)'
+    const stdout = `${selection}\n  → amber14-all.xml\n${warning}\n${coverage}`
+    expect(forceFieldNotices(stdout, `!!! WARNING !!! ${warning}`)).toEqual({
+      lines: [selection, '→ amber14-all.xml', warning, coverage], warning: true,
+    })
+    expect(forceFieldNotices('→ unrelated\nWARNING: other').lines).toEqual([])
+    const html = renderToStaticMarkup(<ToolOutput stdout={stdout} stderr="" />)
+    expect(html).toContain('Force field selection and coverage')
+    expect(html.indexOf(warning)).toBeLessThan(html.indexOf('Output &amp; diagnostics'))
+  })
   it('puts actual errors above warnings and highlights only error lines', () => {
     const error = 'ERROR: W/ASP28: N–CA–C bond angle = 79.1°; allowed range: 95–125°.'
     const stdout = `WARNING: experimental profile\n${error}`

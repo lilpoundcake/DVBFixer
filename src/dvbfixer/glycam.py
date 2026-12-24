@@ -530,10 +530,12 @@ def _parse_pdb(path):
         'CER2', 'CER200', 'CER220', 'CER240', 'CER241', 'CER3E',
     }
 
+    from dvbfixer.residue_registry import LIPID17_RESNAMES
+
     def _read_resname_chain(line):
         """Return (resname, chain) handling both 3-char and CHARMM 4-char layouts."""
         candidate4 = line[17:21].strip()
-        if candidate4 in _CHARMM_4CHAR_RESNAMES:
+        if candidate4 in _CHARMM_4CHAR_RESNAMES or candidate4 in LIPID17_RESNAMES:
             return candidate4, line[21]
         return line[17:20].strip(), line[21] if len(line) > 21 else ' '
 
