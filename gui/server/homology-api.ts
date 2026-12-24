@@ -106,7 +106,7 @@ const MD_LEVELS = new Set(['none', 'fast', 'slow', 'very_slow', 'slow_large'])
 import { diffusionSeeds } from '../src/lib/diffusion-seeds'
 
 const MODEL_OPTION_FLAGS = new Set([
-  '--num-models', '--num-loops', '--md-level', '--backend', '--diffusion-model', '--diffusion-seed',
+  '--num-models', '--num-loops', '--no-loop-refine', '--md-level', '--backend', '--diffusion-model', '--diffusion-seed',
   '--diffusion-context',
   '--diffusion-regenerate-covered',
   '--diffusion-edit-flanks',
@@ -154,21 +154,26 @@ export function validatedModelArgs(options: Record<string, unknown> | null | und
   } else if (values['--diffusion-model'] !== undefined || values['--diffusion-seed'] !== undefined || values['--diffusion-context'] !== undefined || values['--diffusion-regenerate-covered'] !== undefined || values['--diffusion-edit-flanks'] !== undefined || values['--no-relax-anchors'] !== undefined || values['--no-anchor-bfactor-weighting'] !== undefined) {
     throw new Error('diffusion model options require --backend diffusion')
   }
+  const skipLoops = values['--no-loop-refine']
+  if (skipLoops !== undefined && typeof skipLoops !== 'boolean') {
+    throw new Error('--no-loop-refine must be boolean')
+  }
   for (const flag of ['--num-models', '--num-loops']) {
     const count = values[flag]
     if (backend !== 'modeller' || count === undefined || count === '') continue
     if (typeof count !== 'number' || !Number.isInteger(count) || count < 1 || count > 1000) {
       throw new Error(`${flag} must be an integer from 1 to 1000`)
     }
-    args.push(flag, String(count))
+    if (flag !== '--num-loops' || !skipLoops) args.push(flag, String(count))
   }
   if (backend === 'modeller' && values['--md-level'] !== undefined && values['--md-level'] !== '') {
     const level = values['--md-level']
     if (typeof level !== 'string' || !MD_LEVELS.has(level)) {
       throw new Error('--md-level has an unsupported value')
     }
-    args.push('--md-level', level)
+    if (!skipLoops) args.push('--md-level', level)
   }
+  if (backend === 'modeller' && skipLoops) args.push('--no-loop-refine')
   return args
 }
 

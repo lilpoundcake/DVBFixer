@@ -988,13 +988,22 @@ export function HomologyPanel() {
               {(project.modelOptions['--backend'] ?? 'modeller') === 'modeller' ? <>
                 <TextField sx={toolbarControlSx} size="small" type="number" label="Models" value={project.modelOptions['--num-models'] ?? 5}
                   onChange={event => update({ modelOptions: { ...project.modelOptions, '--num-models': Number(event.target.value) } })} />
+                <FormControl size="small" sx={toolbarControlSx}><InputLabel id="homology-loop-label">Loop refinement</InputLabel>
+                  <Select labelId="homology-loop-label" label="Loop refinement"
+                    value={project.modelOptions['--no-loop-refine'] ? 'off' : 'on'}
+                    onChange={event => update({ modelOptions: { ...project.modelOptions, '--no-loop-refine': event.target.value === 'off' } })}>
+                    <MenuItem value="on">On (LoopModel)</MenuItem>
+                    <MenuItem value="off">Off (AutoModel)</MenuItem>
+                  </Select>
+                </FormControl>
                 <TextField sx={toolbarControlSx} size="small" type="number" label="Loops per model"
+                  disabled={!!project.modelOptions['--no-loop-refine']}
                   value={project.modelOptions['--num-loops'] ?? ''}
                   placeholder={`Auto: ${project.modelOptions['--num-models'] ?? 5}`}
                   slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: 1, max: 1000 } }}
                   onChange={event => update({ modelOptions: { ...project.modelOptions,
                     '--num-loops': event.target.value === '' ? '' : Number(event.target.value) } })} />
-                <FormControl size="small" sx={toolbarControlSx}><InputLabel>MD refinement</InputLabel><Select label="MD refinement" value={project.modelOptions['--md-level'] ?? 'fast'}
+                <FormControl size="small" sx={toolbarControlSx} disabled={!!project.modelOptions['--no-loop-refine']}><InputLabel>MD refinement</InputLabel><Select label="MD refinement" value={project.modelOptions['--md-level'] ?? 'fast'}
                   onChange={event => update({ modelOptions: { ...project.modelOptions, '--md-level': event.target.value } })}>
                   {['none', 'fast', 'slow', 'very_slow', 'slow_large'].map(level => <MenuItem key={level} value={level}>{level}</MenuItem>)}
                 </Select></FormControl>

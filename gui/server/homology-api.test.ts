@@ -95,6 +95,18 @@ describe('homology project materialization', () => {
     expect(fs.readdirSync(directory)).toEqual(['homology-project.json'])
   })
 
+  it('keeps loop preferences dormant for AutoModel and ignores them for diffusion', () => {
+    const options = { '--num-models': 5, '--num-loops': 2, '--no-loop-refine': true, '--md-level': 'slow' }
+    expect(validatedModelArgs(options)).toEqual(['--num-models', '5', '--no-loop-refine'])
+    expect(validatedModelArgs({ ...options, '--no-loop-refine': false })).toEqual([
+      '--num-models', '5', '--num-loops', '2', '--md-level', 'slow',
+    ])
+    expect(validatedModelArgs({ ...options, '--backend': 'diffusion' })).toEqual(
+      validatedModelArgs({ '--backend': 'diffusion' }),
+    )
+    expect(() => validatedModelArgs({ '--no-loop-refine': 'false' })).toThrow(/boolean/)
+  })
+
   it('accepts only bounded, supported model options', () => {
     expect(validatedModelArgs({ '--num-models': 8, '--md-level': 'slow' })).toEqual([
       '--num-models', '8', '--md-level', 'slow',

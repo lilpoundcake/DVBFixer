@@ -244,7 +244,12 @@ Choose the number of initial models and Modeller refinement level. Leave
 **Loops per model** empty to match the initial model count (five by default).
 For a shorter exploratory run, setting it to one samples up to five loop
 variants across five initial models. This can change the best candidate.
-When real uncovered loops exist, DVBfixer uses `LoopModel`. A fully covered
+**Loop refinement** defaults to **On (LoopModel)**. Choose **Off (AutoModel)**
+to pass `--no-loop-refine` and skip the separate loop ensemble. This can
+change the coordinates even for fully covered targets. The GUI preserves
+the loop count and MD level for when refinement is enabled again.
+
+With refinement enabled, DVBfixer uses `LoopModel`. A fully covered
 target legitimately has no loops; DVBfixer catches that exact Modeller
 condition and retries with ordinary `automodel`. Other alignment and PDB
 errors are not hidden.
