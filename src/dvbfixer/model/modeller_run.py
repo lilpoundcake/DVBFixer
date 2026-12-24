@@ -29,12 +29,14 @@ class ModellerTimingMixin:
         with stage("modeller.restraints"):
             return super().homcsr(*args, **kwargs)
 
-    def single_model(self, *args, **kwargs):
-        if kwargs.get("parallel") or (len(args) > 2 and args[2]):
+    def single_model(self, atmsel, num, parallel=False):
+        if parallel:
             # AutoModel normally writes a shared .sch for every initial model.
-            self.schfile = f"{self.schfile}.{args[1]}"
+            self.schfile = f"{self.schfile}.{num}"
         with stage("modeller.initial"):
-            return super().single_model(*args, **kwargs)
+            if parallel:
+                return super().single_model(atmsel, num, True)
+            return super().single_model(atmsel, num)
 
     def build_seq(self, *args, **kwargs):
         # One call for the full loop ensemble of each successful initial model.

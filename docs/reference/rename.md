@@ -7,7 +7,7 @@
 ```
 usage: dvbfixer rename [-h] [-o OUTPUT] [-v] [--timings] [--timings-json PATH]
                        [--log-file PATH] [--input-dir DIR] [--output-dir DIR]
-                       [--recursive] [--fail-fast]
+                       [--recursive] [--fail-fast] [--batch-workers {1,2,3,4}]
                        input
 
 Rename non-canonical residue names to standard PDB names. Converts AMBER
@@ -39,4 +39,8 @@ Batch mode:
   --output-dir DIR      Write batch results under DIR
   --recursive           Include input subdirectories
   --fail-fast           Stop after the first failed structure
+  --batch-workers {1,2,3,4}
+                        Default 1; 2–4 on POSIX for flat PDB/ENT input, new
+                        output directory, no command options, --recursive or
+                        --fail-fast
 ```

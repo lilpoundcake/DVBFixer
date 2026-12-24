@@ -86,9 +86,9 @@ Diffusion options:
                         (Protpardelle fixed geometric context only)
 
 Modelling parameters:
-  --modeller-workers N  Local MODELLER processes (1–8, default: 1). Parallel
-                        sampling changes the random stream and can change
-                        scores and coordinates.
+  --modeller-workers N  Local MODELLER processes (1–8, default: 1; parallel
+                        requires 10.8). Parallel sampling changes the random
+                        stream and can change scores and coordinates.
   -n NUM_MODELS, --num-models NUM_MODELS
                         Number of initial models to generate (default: 1)
   --num-loops NUM_LOOPS

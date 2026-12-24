@@ -33,9 +33,22 @@ modeller_workers = _numeric_type(int, lambda value: 1 <= value <= 8, "an integer
 def add_modeller_workers(group: argparse._ActionsContainer) -> None:
     group.add_argument(
         "--modeller-workers", type=modeller_workers, default=1, metavar="N",
-        help="Local MODELLER processes (1–8, default: 1). Parallel sampling changes "
+        help="Local MODELLER processes (1–8, default: 1; parallel requires 10.8). Parallel sampling changes "
              "the random stream and can change scores and coordinates.",
     )
+
+
+def modelling_flags(argv: list[str]) -> set[str]:
+    """Track explicit model/homology options, including -n2 and -vn2."""
+    flags = set()
+    for token in argv:
+        if token == "--":
+            break
+        if token.startswith("-"):
+            flags.add(token.partition("=")[0])
+            if token[1:].lstrip("v").startswith("n"):
+                flags.add("-n")
+    return flags
 
 
 nonnegative_int = _numeric_type(int, lambda value: value >= 0, "a non-negative integer")

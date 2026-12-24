@@ -77,6 +77,9 @@ Local artifacts: `tmp/performance-wp2/`.
 
 ## Opt-in local processes
 
+See the [three-structure comparison](performance-comparison.md) for peak
+memory, default counts and the failed all-rank clash check.
+
 `model`, `homology` and `zbs` accept `--modeller-workers 1` (default)
 through `8`. When a batch can have multiple candidates and the requested
 limit exceeds one, MODELLER 10.8 supplies ModelTask and LoopTask objects.

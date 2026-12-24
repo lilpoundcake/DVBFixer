@@ -25,8 +25,16 @@ def test_workers_cli(parser, backend):
     for bad in ("0", "9", "2.5"):
         with pytest.raises(SystemExit):
             parser(["input", "--modeller-workers", bad])
-    with pytest.raises(SystemExit):
-        parser(["input", backend, "diffusion", "--modeller-workers=2"])
+    for option in ("--modeller-workers=2", "--modeller-w=2", "-n2", "-vn2"):
+        with pytest.raises(SystemExit):
+            parser(["input", backend, "diffusion", option])
+
+
+def test_unsupported_version_only_blocks_parallel(monkeypatch):
+    monkeypatch.setitem(sys.modules, "modeller", object())
+    configure_workers(object(), 1, 2, 2)
+    with pytest.raises(RuntimeError, match="10.8"):
+        configure_workers(object(), 2, 2, 2)
 
 
 class _Task:
@@ -70,6 +78,25 @@ def test_worker_failure_reaps_siblings(failure):
 
 
 @pytest.mark.skipif(os.name != "posix", reason="POSIX cancellation")
+@pytest.mark.parametrize("sig", [signal.SIGTERM, signal.SIGINT])
+def test_signal_during_start_reaps_new_child(monkeypatch, sig):
+    cls = multiprocessing.get_context("spawn").Process
+    start = cls.start
+    children = set(multiprocessing.active_children())
+
+    def interrupt(process):
+        start(process)
+        signal.raise_signal(sig)
+
+    monkeypatch.setattr(cls, "start", interrupt)
+    job = LocalModellerJob(2)
+    job.queue_task(_Task(20))
+    with pytest.raises(SystemExit if sig == signal.SIGTERM else KeyboardInterrupt):
+        job.run_all_tasks()
+    assert set(multiprocessing.active_children()) <= children
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX cancellation")
 def test_cancel_reaps_workers_and_restores_handler(monkeypatch):
     def cancel(active):
         assert len(active) == 2
@@ -106,13 +133,31 @@ def test_parallel_model_cli_drains_log_and_ranks_all_outputs(tmp_path):
     subprocess.run(
         [sys.executable, "-m", "dvbfixer.cli", "model", str(gapped), "-n", "2",
          "--num-loops", "2", "--modeller-workers", "2", "--num-output", "4",
-         "--log-file", "model.log", "--timings", "-o", "result.pdb"],
-        cwd=tmp_path, env=dict(os.environ, PYTHONPATH=os.pathsep.join(
+         "--log-file", "model.log", "--timings", "--keep-workdir", "-o", "result.pdb"],
+        cwd=tmp_path, env=dict(os.environ, TMPDIR=str(tmp_path), PYTHONPATH=os.pathsep.join(
             os.path.abspath(p) for p in sys.path
         )), check=True, timeout=120,
     )
     log = (tmp_path / "model.log").read_text()
     assert "modeller.parallel_initial" in log and "modeller.parallel_loops" in log
+    workdir, = tmp_path.glob("dvbfixer_model_*")
+
+    def coordinates(path):
+        return {line[12:27]: line[30:54] for line in path.read_text().splitlines()
+                if line.startswith("ATOM  ")}
+
+    loops = list(workdir.glob("target.BL*.pdb"))
+    assert len(loops) == 4
+    for loop in loops:
+        initial = coordinates(workdir / f"target.B9999{loop.stem[-4:]}.pdb")
+        refined = coordinates(loop)
+        assert refined.keys() == initial.keys()
+        moved = {int(key[-5:]) for key, xyz in refined.items() if xyz != initial[key]}
+        assert moved == {10, 11, 12, 13}
+    assert len({tuple(coordinates(path).items()) for path in loops}) == 4
+    scores = [float(line.split("molpdf=")[1].split(")")[0])
+              for line in log.splitlines() if line.startswith("Wrote ") and "molpdf=" in line]
+    assert len(scores) == 4 and scores == sorted(scores)
     for rank in range(1, 5):
         pdb = PDBFile(str(tmp_path / f"result_{rank}.pdb"))
         assert not find_d_residues(pdb.topology, pdb.positions)

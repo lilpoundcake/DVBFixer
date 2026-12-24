@@ -16,7 +16,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from dvbfixer.cli_types import add_modeller_workers, positive_int
+from dvbfixer.cli_types import add_modeller_workers, modelling_flags, positive_int
 from dvbfixer.model import (
     AA3TO1,
     WATER_RESNAMES,
@@ -628,6 +628,7 @@ def restore_chain_ids(model_path, target_chains):
 
 def parse_args(argv=None):
     p = argparse.ArgumentParser(
+        allow_abbrev=False,
         prog='dvbfixer homology',
         description='Multi-template homology modeling with Modeller or explicit '
                     'experimental mosaic diffusion.',
@@ -712,7 +713,7 @@ def parse_args(argv=None):
     if args.num_loops is not None and (args.no_loop_refine or args.backend != 'modeller'):
         p.error('--num-loops requires MODELLER with loop refinement enabled')
     raw_args = list(sys.argv[1:] if argv is None else argv)
-    provided = {token.split('=', 1)[0] for token in raw_args if token.startswith('-')}
+    provided = modelling_flags(raw_args)
     diffusion_flags = {
         '--diffusion-model', '--diffusion-seed', '--diffusion-timeout',
         '--diffusion-work-parent', '--diffusion-resume', '--diffusion-context', '--diffusion-regenerate-covered', '--diffusion-edit-flanks',

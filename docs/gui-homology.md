@@ -249,7 +249,7 @@ to pass `--no-loop-refine` and skip the separate loop ensemble. This can
 change the coordinates even for fully covered targets. The GUI preserves
 the loop count and MD level for when refinement is enabled again.
 
-**CPU workers** defaults to **1 (serial)**. Select 2–8 to run MODELLER
+**CPU workers** defaults to **1 (serial)**. Select 2–8 to run MODELLER 10.8
 candidates concurrently on the server. Initial models run as one batch;
 loop variants run in a separate batch per successful initial model.
 Parallel sampling changes the random stream and may select a different

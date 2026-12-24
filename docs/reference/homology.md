@@ -84,9 +84,9 @@ Alignment:
   --salign              Use structure-based alignment instead of align2d
 
 Modelling parameters:
-  --modeller-workers N  Local MODELLER processes (1–8, default: 1). Parallel
-                        sampling changes the random stream and can change
-                        scores and coordinates.
+  --modeller-workers N  Local MODELLER processes (1–8, default: 1; parallel
+                        requires 10.8). Parallel sampling changes the random
+                        stream and can change scores and coordinates.
   -n NUM_MODELS, --num-models NUM_MODELS
                         Number of initial models (default: 5)
   --num-loops NUM_LOOPS

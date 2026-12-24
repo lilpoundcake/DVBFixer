@@ -165,6 +165,19 @@ class CoincidentAtoms:
     distance_nm: float          # d(hydrogen, heavy_atom) in nm
 
 
+def native_nm_snapshot(positions: Any) -> Any:
+    """Unwrap a native OpenMM position array once for a dense read-only scan.
+
+    Keep per-atom conversion for sequences of quantities and other units,
+    where bulk scaling can change the arithmetic (e.g. float32 arrays).
+    """
+    from openmm.unit import Quantity, nanometer
+
+    if isinstance(positions, Quantity) and positions.unit == nanometer:
+        return positions.value_in_unit(nanometer)
+    return None
+
+
 def _pos(positions: Any, atom: Any) -> tuple[float, float, float]:
     """Extract atom coordinates in nm as a plain 3-tuple."""
     from openmm.unit import nanometer
@@ -283,10 +296,15 @@ def detect_misplaced_hydrogens(
     parents: dict[int, Any] | None = None
     bonded: dict[int, list[Any]] = {}
     coords: dict[int, tuple[float, float, float]] = {}
+    snapshot = None
 
     def position(atom: Any) -> tuple[float, float, float]:
         if atom.index not in coords:
-            coords[atom.index] = _pos(positions, atom)
+            if snapshot is None:
+                coords[atom.index] = _pos(positions, atom)
+            else:
+                p = snapshot[atom.index]
+                coords[atom.index] = float(p[0]), float(p[1]), float(p[2])
         return coords[atom.index]
 
     for res in topology.residues():
@@ -299,6 +317,7 @@ def detect_misplaced_hydrogens(
 
             if parents is None:
                 parents, bonded = _hydrogen_bonds(topology)
+                snapshot = native_nm_snapshot(positions)
             parent = parents.get(h_atom.index)
             if parent is None:
                 continue

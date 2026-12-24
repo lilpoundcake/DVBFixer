@@ -14,7 +14,8 @@ import { useStructureStore } from '../stores/structureStore'
 import { useWorkspaceStore } from '../stores/workspaceStore'
 import { workspaceArtifactNameMap } from '../lib/workspace-metadata'
 import { threeToOne } from '../lib/residue-codes'
-import { alignSequences, chainToSequence } from '../lib/alignment'
+import { chainToSequence } from '../lib/alignment'
+import { usePairwiseAlignment } from '../hooks/usePairwiseAlignment'
 import { actionGroupSx, controlSx, panelToolbarSx } from '../ui/layout'
 import {
   selectResiduesInViewer,
@@ -127,13 +128,9 @@ export function AlignmentPanel() {
   const optA = options.find(o => o.key === keyA)
   const optB = options.find(o => o.key === keyB)
 
-  const alignment = useMemo(() => {
-    if (!optA || !optB) return null
-    const seqA = chainToSequence(optA.residues)
-    const seqB = chainToSequence(optB.residues)
-    if (!seqA || !seqB) return null
-    return alignSequences(seqA, seqB)
-  }, [optA, optB])
+  const seqA = useMemo(() => optA ? chainToSequence(optA.residues) : '', [optA])
+  const seqB = useMemo(() => optB ? chainToSequence(optB.residues) : '', [optB])
+  const { alignment, pending, error } = usePairwiseAlignment(seqA, seqB)
 
   const colMapA = useMemo(
     () => (alignment && optA ? buildColumnMap(alignment.alignedA, optA.residues) : []),
@@ -434,8 +431,9 @@ export function AlignmentPanel() {
         onMouseLeave={handleMouseLeave}
       >
         {!alignment && (
-          <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-            Select two chains to align (each can come from structure A or B)
+          <Typography role={error ? 'alert' : 'status'} variant="caption" sx={{ color: error ? 'error.main' : 'text.secondary' }}>
+            {pending ? 'Aligning chains…' : error ? `Alignment failed: ${error}`
+              : 'Select two chains to align (each can come from structure A or B)'}
           </Typography>
         )}
         {alignment && optA && optB && (

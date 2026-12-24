@@ -9,6 +9,7 @@ from __future__ import annotations
 import multiprocessing
 import signal
 import threading
+from contextlib import contextmanager
 from multiprocessing.connection import wait
 
 from dvbfixer.timings import stage
@@ -68,6 +69,33 @@ def _cancel(signum, frame):
     raise SystemExit(128 + signum)
 
 
+@contextmanager
+def _registering_worker():
+    """Deliver cancellation only after the new child is reachable by cleanup.
+
+    Blocking signals with pthread_sigmask would also block them in the child.
+    """
+    if threading.current_thread() is not threading.main_thread():
+        yield
+        return
+    pending = []
+
+    def defer(signum, frame):
+        pending.append(signum)
+
+    handlers = {}
+    try:
+        for sig in (signal.SIGTERM, signal.SIGINT):
+            if signal.getsignal(sig) in (_cancel, signal.default_int_handler):
+                handlers[sig] = signal.signal(sig, defer)
+        yield
+    finally:
+        for sig, previous in handlers.items():
+            signal.signal(sig, previous)
+        if pending:
+            handlers[pending[0]](pending[0], None)
+
+
 def _run_batch(tasks, limit):
     ctx = multiprocessing.get_context("spawn")
     results = [None] * len(tasks)
@@ -79,13 +107,14 @@ def _run_batch(tasks, limit):
                 reader, writer = ctx.Pipe(duplex=False)
                 process = ctx.Process(target=_run_candidate, args=(tasks[next_index], writer))
                 try:
-                    process.start()
+                    with _registering_worker():
+                        process.start()
+                        active[reader] = (next_index, process)
                 except BaseException:
                     reader.close()
                     raise
                 finally:
                     writer.close()
-                active[reader] = (next_index, process)
                 next_index += 1
             for reader in wait(active):
                 index, process = active[reader]
@@ -119,8 +148,10 @@ def _run_batch(tasks, limit):
 def configure_workers(model, workers, models, loops):
     if workers == 1 or max(models, loops) <= 1:
         return
+    import modeller
+
+    if getattr(modeller, "__version__", None) != "10.8":
+        raise RuntimeError("Parallel MODELLER tasks require MODELLER 10.8; use --modeller-workers 1")
     print("MODELLER parallel sampling uses a different random stream; "
           "scores and selected coordinates can differ from serial runs.", flush=True)
-    from modeller import log
-
-    model.use_parallel_job(LocalModellerJob(workers, bool(log.output)))
+    model.use_parallel_job(LocalModellerJob(workers, bool(modeller.log.output)))

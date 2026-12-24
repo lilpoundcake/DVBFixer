@@ -107,9 +107,9 @@ Model step:
   --fasta FASTA         FASTA file with complete sequence(s) for model step
   --no-terminal         Do not model missing N/C terminal residues; rebuild
                         only gaps between observed anchors
-  --modeller-workers N  Local MODELLER processes (1–8, default: 1). Parallel
-                        sampling changes the random stream and can change
-                        scores and coordinates.
+  --modeller-workers N  Local MODELLER processes (1–8, default: 1; parallel
+                        requires 10.8). Parallel sampling changes the random
+                        stream and can change scores and coordinates.
   --num-loops NUM_LOOPS
                         Number of loop models (default: 2)
   --md-level {none,fast,slow,very_slow,slow_large}

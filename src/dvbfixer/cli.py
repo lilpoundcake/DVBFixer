@@ -26,6 +26,7 @@ def print_help() -> None:
     print("  --output-dir DIR     Batch output directory")
     print("  --recursive          Include subdirectories")
     print("  --fail-fast          Stop after the first failed structure")
+    print("  --batch-workers N    Local file workers (2–4 for POSIX rename/puppet; default 1)")
     print("\nRun 'dvbfixer <command> --help' for command-specific options.")
 
 
@@ -75,7 +76,7 @@ def main() -> None:
 
     informational = any(arg in ("-h", "--help") for arg in argv)
     if not informational and command in {"model", "homology", "zbs"} and any(
-        arg.startswith("--m") and "--modeller-workers".startswith(arg.partition("=")[0])
+        arg.partition("=")[0] == "--modeller-workers"
         for arg in argv
     ):
         # POSIX spawn's process-wide resource tracker outlives tee_output.

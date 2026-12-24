@@ -4,6 +4,25 @@ Local macOS arm64 measurements, December 2026. Each comparison applies to the
 named workload. Stage timings overlap when a stage calls another stage. The
 speedups below cannot be added or applied to an entire workflow.
 
+## Second pass: CPU, GUI and automated comparisons
+
+- [MODELLER cost and quality comparison](performance-comparison.md): 18
+  runs against `main` and two sampling modes. All selected models passed
+  diagnostics. The all-candidate check failed on 1TIM parallel rank four.
+- [CG and MD](performance-modeller-optimizer.md): no redundant pass identified.
+  Keep the original schedules and serial default.
+- [OpenMM](performance-openmm.md): on 1TIM, restraint construction fell
+  from 40.3 to 10.1 ms with identical serialized forces. Whole-command
+  performance still depends heavily on hydrogen placement.
+- [Pairwise Web Worker](performance-web-worker.md): asynchronous calculation
+  at 250,000 residue pairs or more keeps the UI responsive during traceback.
+- [Mol*](performance-molstar.md): faster chain extraction during structure
+  loading. Browser painting and contact computation remain separate costs.
+- [File workers](performance-batch-workers.md): bounded POSIX parallelism
+  for default `rename` and `puppet`, with ordered publication and logs.
+
+## First pass
+
 | Area | Measured result | Decision |
 |---|---|---|
 | WP0 [Instrumentation](../batch-mode.md#measuring-elapsed-time) | CLI self/inclusive times and call counts; managed jobs retain the eight largest self times | Use the same options on each comparison arm. |
