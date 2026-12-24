@@ -85,8 +85,10 @@ through `8`. When a batch can have multiple candidates and the requested
 limit exceeds one, MODELLER 10.8 supplies ModelTask and LoopTask objects.
 Each candidate runs in a fresh spawned interpreter with private pipes,
 without a listening socket. The parent collects results in submission
-order. It waits for the initial models, then processes one loop batch per
-successful initial model. One worker limit applies to each invocation.
+order. It waits for the initial models, then runs loop refinement.
+If each model has fewer loop variants than available workers, the parent
+groups variants from successive models, preserving each model's restraints
+in a private snapshot. One worker limit applies to each invocation.
 Allow for concurrent jobs and the memory of independent MODELLER processes.
 Small batches can lose time to interpreter startup.
 

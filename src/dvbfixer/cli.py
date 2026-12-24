@@ -26,7 +26,7 @@ def print_help() -> None:
     print("  --output-dir DIR     Batch output directory")
     print("  --recursive          Include subdirectories")
     print("  --fail-fast          Stop after the first failed structure")
-    print("  --batch-workers N    Local file workers (2–4 for POSIX rename/puppet; default 1)")
+    print("  --batch-workers N    Local file workers (2–4 for POSIX diagnose/rename/puppet; default 1)")
     print("\nRun 'dvbfixer <command> --help' for command-specific options.")
 
 

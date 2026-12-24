@@ -149,11 +149,16 @@ def add_runtime_help(parser: argparse.ArgumentParser, *, batch: bool = False) ->
         group.add_argument("--output-dir", metavar="DIR", help="Write batch results under DIR")
         group.add_argument("--recursive", action="store_true", help="Include input subdirectories")
         group.add_argument("--fail-fast", action="store_true", help="Stop after the first failed structure")
-        if parser.prog in {"dvbfixer rename", "dvbfixer puppet"}:
+        if parser.prog in {"dvbfixer rename", "dvbfixer puppet", "dvbfixer diagnose"}:
+            restrictions = (
+                "report options and --fail-fast allowed; no --recursive"
+                if parser.prog == "dvbfixer diagnose"
+                else "no command options, --recursive or --fail-fast"
+            )
             group.add_argument(
                 "--batch-workers", type=int, choices=range(1, 5),
                 help="Default 1; 2–4 on POSIX for flat PDB/ENT input, new output directory, "
-                     "no command options, --recursive or --fail-fast",
+                     + restrictions,
             )
 
 
@@ -169,14 +174,23 @@ def run_directory(
         raise SystemExit(
             f"dvbfixer {command} does not support --input-dir. Supported commands: {supported}"
         )
+    suffix = OUTPUT_SUFFIXES[command]
+    if command == "diagnose":
+        for pos, arg in enumerate(command_argv):
+            if arg == "--format" and pos + 1 < len(command_argv):
+                arg = "--format=" + command_argv[pos + 1]
+            if arg.startswith("--format="):
+                suffix = "_diagnose.json" if arg == "--format=json" else "_diagnose.txt"
     if getattr(options, "batch_workers", 1) > 1:
         from dvbfixer.batch_workers import run_parallel
         from dvbfixer.timings import stage
 
         with stage("execute"):
-            total, errors = run_parallel(command, OUTPUT_SUFFIXES[command], options, command_argv)
-        _summary(total, total - len(errors),
-                 [(path, reason, _failure_advice(reason)) for path, reason in errors], [])
+            total, successes, errors, findings = run_parallel(
+                command, suffix, options, command_argv,
+            )
+        _summary(total, successes,
+                 [(path, reason, _failure_advice(reason)) for path, reason in errors], findings)
         return
     if command == "model" and any(
         token == "--backend=diffusion"
@@ -214,11 +228,6 @@ def run_directory(
         relative = input_path.relative_to(input_dir)
         destination_dir = output_dir / relative.parent
         destination_dir.mkdir(parents=True, exist_ok=True)
-        suffix = OUTPUT_SUFFIXES[command]
-        if command == "diagnose" and "--format" in command_argv:
-            pos = command_argv.index("--format")
-            if pos + 1 < len(command_argv) and command_argv[pos + 1] == "json":
-                suffix = "_diagnose.json"
         output_path = destination_dir / f"{input_path.stem}{suffix}"
         print(f"[{index}/{len(inputs)}] {relative}")
         stdout_capture = _Mirror(sys.stdout)

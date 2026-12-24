@@ -14,13 +14,24 @@ dvbfixer zbs --input-dir structures --output-dir fixed --recursive --no-solvent
 The shared keys are `--input-dir DIR`, `--output-dir DIR`, `--recursive`, and
 `--fail-fast`.
 
-For `rename` and `puppet` on POSIX, `--batch-workers 2` through `4` can
+For `diagnose`, `rename` and `puppet` on POSIX, `--batch-workers 2` through `4` can
 process a flat directory of regular PDB/ENT files in parallel. Use the
-default command options and a new output directory outside the input
+default command options for `rename` and `puppet` and a new output directory outside the input
 tree. Its parent must exist and support hard links. Keep logs outside
-both trees. Use one worker (the default) for recursion, `--fail-fast`,
-CIF, custom options and other commands. See [worker constraints and
+both trees. Use one worker (the default) for recursion, CIF and other
+commands. See [worker constraints and
 measurements](research/performance-batch-workers.md).
+
+`diagnose` accepts report options and `--fail-fast` with multiple workers:
+
+```bash
+dvbfixer diagnose --input-dir structures --output-dir reports --format json --batch-workers 2
+```
+
+Reports are published in input order. With `--fail-fast`, the first report
+with errors is retained and later speculative results are discarded.
+Use one worker to prevent later files from starting. See
+[parallel diagnostics](research/performance-scientific-batch.md).
 
 Shared keys use exact option matching. In particular, `-o` and `--output`
 remain subcommand output options and are not accepted as abbreviations for
@@ -58,7 +69,9 @@ All commands report import and execution time. Detailed stages cover MODELLER,
 ZBS, preparation, minimization, diagnostics and the diffusion pipeline.
 See the [performance review](research/performance.md) for measurements and limits.
 `modeller.initial` counts serial initial models; each `modeller.loops` call
-covers one initial model's loop ensemble. With parallel sampling,
+covers preparation for one successful initial model and any refinement
+batches dispatched during that call. A batch can include variants from
+several initial models. With parallel sampling,
 `modeller.parallel_initial` and `modeller.parallel_loops` measure the
 parent's elapsed time per batch, including worker startup. Their call
 counts refer to batches, and the log gives candidate counts.

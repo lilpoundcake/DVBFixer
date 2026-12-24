@@ -310,6 +310,17 @@ def _circ_diff_rad(a_deg, b_deg):
     return np.arctan2(np.sin(a - b), np.cos(a - b))
 
 
+def _circular_rmsd(diff):
+    """Consume a temporary array of radian differences, torsions last."""
+    sine = np.sin(diff)
+    np.cos(diff, out=diff)
+    np.arctan2(sine, diff, out=sine)
+    np.square(sine, out=sine)
+    rmsd = np.mean(sine, axis=-1)
+    np.sqrt(rmsd, out=rmsd)
+    return np.degrees(rmsd, out=rmsd)
+
+
 def compute_distance_matrix(torsion_data, chunk_size=5000, verbose=False):
     """Compute pairwise circular-RMSD distance matrix in degrees.
 
@@ -324,17 +335,44 @@ def compute_distance_matrix(torsion_data, chunk_size=5000, verbose=False):
 
     data_rad = np.radians(torsion_data)
     dist = np.zeros((n, n), dtype=np.float32)
+    if n == 1:
+        return dist
 
-    for i in range(n):
-        if i < n - 1:
-            diff = data_rad[i] - data_rad[i + 1:]
-            circ_diff = np.arctan2(np.sin(diff), np.cos(diff))
-            rmsd = np.degrees(np.sqrt(np.mean(circ_diff ** 2, axis=1)))
-            dist[i, i + 1:] = rmsd
-            dist[i + 1:, i] = rmsd
+    # Keep the original ufunc shapes for other precisions (in particular
+    # float32 SIMD tails) and longer axes where layout can change NumPy's
+    # pairwise summation order.
+    if data_rad.dtype != np.float64 or not 1 <= data_rad.shape[1] < 8:
+        for i in range(n):
+            if i < n - 1:
+                diff = data_rad[i] - data_rad[i + 1:]
+                circ_diff = np.arctan2(np.sin(diff), np.cos(diff))
+                rmsd = np.degrees(np.sqrt(np.mean(circ_diff ** 2, axis=1)))
+                dist[i, i + 1:] = rmsd
+                dist[i + 1:, i] = rmsd
+            if verbose and (i + 1) % 2000 == 0:
+                print(f"  {i + 1}/{n} rows...")
+        return dist
 
-        if verbose and (i + 1) % 2000 == 0:
-            print(f"  {i + 1}/{n} rows...")
+    # Short reductions sum sequentially. Vectorize across frame pairs,
+    # limiting each temporary to 64 × 64 × 7 doubles.
+    data_rad = np.asfortranarray(data_rad)
+    tile = min(64, n)
+    upper = np.triu_indices(tile, 1)
+    next_report = 2000
+    for i in range(0, n, tile):
+        x = data_rad[i:i + tile]
+        # Only evaluate the strict upper triangle, including inside tiles.
+        u, v = upper if len(x) == tile else np.triu_indices(len(x), 1)
+        dist[i + u, i + v] = dist[i + v, i + u] = _circular_rmsd(x[u] - x[v])
+        for j in range(i + tile, n, tile):
+            y = data_rad[j:j + tile]
+            rmsd = _circular_rmsd(x[:, None, :] - y[None, :, :])
+            dist[i:i + tile, j:j + tile] = rmsd
+            dist[j:j + tile, i:i + tile] = rmsd.T
+
+        if verbose and i + len(x) >= next_report:
+            print(f"  {next_report}/{n} rows...")
+            next_report += 2000
 
     return dist
 

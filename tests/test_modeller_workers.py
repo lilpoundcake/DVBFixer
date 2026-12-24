@@ -118,10 +118,17 @@ def test_cancel_reaps_workers_and_restores_handler(monkeypatch):
 
 @pytest.mark.slow
 def test_parallel_model_cli_drains_log_and_ranks_all_outputs(tmp_path):
+    baseline = _parallel_outputs(tmp_path / "per_model", 2)
+    grouped = _parallel_outputs(tmp_path / "grouped", 3)
+    assert grouped == baseline
+
+
+def _parallel_outputs(tmp_path, workers):
     from openmm.app import PDBFile
 
     from dvbfixer.ffutils.geometry import find_d_residues
 
+    tmp_path.mkdir()
     root = Path(__file__).resolve().parents[1]
     source = root / "tests/fixtures/protein_context/1UBQ.pdb"
     gapped = tmp_path / "input.pdb"
@@ -132,7 +139,7 @@ def test_parallel_model_cli_drains_log_and_ranks_all_outputs(tmp_path):
     ) + "END\n")
     subprocess.run(
         [sys.executable, "-m", "dvbfixer.cli", "model", str(gapped), "-n", "2",
-         "--num-loops", "2", "--modeller-workers", "2", "--num-output", "4",
+         "--num-loops", "2", "--modeller-workers", str(workers), "--num-output", "4",
          "--log-file", "model.log", "--timings", "--keep-workdir", "-o", "result.pdb"],
         cwd=tmp_path, env=dict(os.environ, TMPDIR=str(tmp_path), PYTHONPATH=os.pathsep.join(
             os.path.abspath(p) for p in sys.path
@@ -140,6 +147,9 @@ def test_parallel_model_cli_drains_log_and_ranks_all_outputs(tmp_path):
     )
     log = (tmp_path / "model.log").read_text()
     assert "modeller.parallel_initial" in log and "modeller.parallel_loops" in log
+    if workers == 3:
+        assert "MODELLER loops: 3 candidates" in log
+        assert "MODELLER loops: 1 candidate," in log
     workdir, = tmp_path.glob("dvbfixer_model_*")
 
     def coordinates(path):
@@ -162,3 +172,8 @@ def test_parallel_model_cli_drains_log_and_ranks_all_outputs(tmp_path):
         pdb = PDBFile(str(tmp_path / f"result_{rank}.pdb"))
         assert not find_d_residues(pdb.topology, pdb.positions)
         assert (tmp_path / f"result_{rank}.dat").stat().st_size
+    return (
+        {p.name: p.read_bytes() for p in tmp_path.glob("result_*.*")},
+        {p.name: coordinates(p) for p in loops},
+        scores,
+    )

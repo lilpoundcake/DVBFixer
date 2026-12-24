@@ -53,7 +53,9 @@ class LocalModellerJob:
             return []
         label = "loops" if hasattr(tasks[0], "id1") else "initial"
         count = min(self.workers, len(tasks))
-        print(f"MODELLER {label}: {len(tasks)} candidates, up to {count} local workers", flush=True)
+        noun = "candidate" if len(tasks) == 1 else "candidates"
+        slots = "worker" if count == 1 else "workers"
+        print(f"MODELLER {label}: {len(tasks)} {noun}, up to {count} local {slots}", flush=True)
         with stage(f"modeller.parallel_{label}"):
             if threading.current_thread() is not threading.main_thread():
                 return _run_batch(tasks, count)

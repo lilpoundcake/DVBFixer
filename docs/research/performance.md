@@ -4,6 +4,22 @@ Local macOS arm64 measurements, December 2026. Each comparison applies to the
 named workload. Stage timings overlap when a stage calls another stage. The
 speedups below cannot be added or applied to an entire workflow.
 
+## Third pass: measurements against `cceae94`
+
+- [MODELLER scheduling](performance-schedules.md): group independent
+  variants when workers would otherwise sit idle. Keep CG and MD settings.
+- [Parallel diagnose](performance-scientific-batch.md): 1.24–2.07× on 24
+  copies of 1UBQ with two workers and Python steric checks.
+- [Mol* contacts](performance-contacts.md): 1A3N row selection fell from
+  29.7 to 1.1 ms with viewer actions stubbed.
+- [Cluster distances](performance-distances.md): mixed 1,200 × 6 torsion
+  matrix construction fell from 154 to 128 ms.
+- [OpenMM contexts](performance-openmm-context.md): platform changes affected
+  coordinates and gave inconsistent timings. [Solvated 1UBQ](performance-solvent.md)
+  spent 57.99 s in the two minimization phases.
+- [Inference](performance-inference.md): CPU refinement accounted for 79.5%
+  of the archived Mac job time. GPU sampling settings remain unchanged.
+
 ## Second pass: CPU, GUI and automated comparisons
 
 - [MODELLER cost and quality comparison](performance-comparison.md): 18

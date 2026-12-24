@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback } from 'react'
+import { memo, useState, useEffect, useCallback, useMemo } from 'react'
+import { filterInteractions, interactionPartners, summarizeInteractions, type InteractionRow } from '../lib/interaction-rows'
 import Box from '@mui/material/Box'
 import { controlWrapperSx, panelToolbarSx } from '../ui/layout'
 import { InspectionBadge, InspectionRow, InspectionTable, ResidueLabel } from './InspectionTable'
@@ -30,17 +31,6 @@ import { SyncRuntimeContext } from 'molstar/lib/mol-task/execution/synchronous'
 const CUSTOM_DISULFIDE = -1
 const CUSTOM_COVALENT = -2
 
-interface InteractionRow {
-  type: number // InteractionType or custom negative
-  typeLabel: string
-  chainA: string
-  resA: string
-  seqIdA: number
-  chainB: string
-  resB: string
-  seqIdB: number
-}
-
 function getTypeLabel(type: number): string {
   if (type === CUSTOM_DISULFIDE) return 'Disulfide Bridge'
   if (type === CUSTOM_COVALENT) return 'Covalent Bond'
@@ -62,6 +52,26 @@ const TYPE_COLORS: Record<number, string> = {
 }
 
 const WATER_COMPS = new Set(['HOH', 'WAT', 'DOD', 'H2O'])
+
+const ContactRow = memo(function ContactRow({ row, selected, onFocus }: {
+  row: InteractionRow
+  selected: boolean
+  onFocus: (row: InteractionRow) => void
+}) {
+  return (
+    <InspectionRow selected={selected} onClick={() => onFocus(row)}>
+      <TableCell>
+        <InspectionBadge label={row.typeLabel} color={TYPE_COLORS[row.type] ?? '#5a607a'} />
+      </TableCell>
+      <TableCell>
+        <ResidueLabel chain={row.chainA} name={row.resA} number={row.seqIdA} />
+      </TableCell>
+      <TableCell>
+        <ResidueLabel chain={row.chainB} name={row.resB} number={row.seqIdB} />
+      </TableCell>
+    </InspectionRow>
+  )
+})
 
 export function InteractionsPanel() {
   const plugin = useStructureStore((s) => s.plugin)
@@ -318,6 +328,7 @@ export function InteractionsPanel() {
   }, [])
 
   const focusInteraction = useCallback((row: InteractionRow) => {
+    setActiveRow(row)
     if (!plugin) return
     const residues = [
       { chainId: row.chainA, seqId: row.seqIdA },
@@ -334,42 +345,14 @@ export function InteractionsPanel() {
     }
   }, [plugin])
 
-  // Collect all chains
-  const allChains = new Set<string>()
-  for (const r of rows) {
-    allChains.add(r.chainA)
-    allChains.add(r.chainB)
-  }
-  const sortedChains = Array.from(allChains).sort()
-
-  const filteredRows = rows.filter(r => {
-    if (!filters.has(r.type)) return false
-    if (chainPairA || chainPairB) {
-      const a = chainPairA || null
-      const b = chainPairB || null
-      const matchForward = (!a || r.chainA === a) && (!b || r.chainB === b)
-      const matchReverse = (!a || r.chainB === a) && (!b || r.chainA === b)
-      if (!matchForward && !matchReverse) return false
-    }
-    if (focusedChainId && r.chainA !== focusedChainId && r.chainB !== focusedChainId) {
-      return false
-    }
-    return true
-  })
-
-  // Per-partner contact counts when an interface is focused
-  const partnerCounts = (() => {
-    if (!focusedChainId) return null
-    const counts = new Map<string, number>()
-    for (const r of rows) {
-      if (r.chainA === focusedChainId && r.chainB !== focusedChainId) {
-        counts.set(r.chainB, (counts.get(r.chainB) ?? 0) + 1)
-      } else if (r.chainB === focusedChainId && r.chainA !== focusedChainId) {
-        counts.set(r.chainA, (counts.get(r.chainA) ?? 0) + 1)
-      }
-    }
-    return Array.from(counts.entries()).sort((a, b) => b[1] - a[1])
-  })()
+  const { sortedChains, typeCounts } = useMemo(() => summarizeInteractions(rows), [rows])
+  const filteredRows = useMemo(
+    () => filterInteractions(rows, filters, chainPairA, chainPairB, focusedChainId),
+    [rows, filters, chainPairA, chainPairB, focusedChainId],
+  )
+  const partnerCounts = useMemo(
+    () => interactionPartners(rows, focusedChainId), [rows, focusedChainId],
+  )
 
   const focusAllFiltered = useCallback(() => {
     if (!plugin || filteredRows.length === 0) return
@@ -390,11 +373,6 @@ export function InteractionsPanel() {
       if (loci) plugin.managers.camera.focusLoci(loci)
     }
   }, [plugin, filteredRows])
-
-  const typeCounts = new Map<number, number>()
-  for (const r of rows) {
-    typeCounts.set(r.type, (typeCounts.get(r.type) ?? 0) + 1)
-  }
 
   if (!fileName) {
     return (
@@ -524,17 +502,7 @@ export function InteractionsPanel() {
           </TableHead>
           <TableBody>
             {filteredRows.map((r, i) => (
-              <InspectionRow key={i} selected={activeRow === r} onClick={() => { setActiveRow(r); focusInteraction(r) }}>
-                <TableCell>
-                  <InspectionBadge label={r.typeLabel} color={TYPE_COLORS[r.type] ?? '#5a607a'} />
-                </TableCell>
-                <TableCell>
-                  <ResidueLabel chain={r.chainA} name={r.resA} number={r.seqIdA} />
-                </TableCell>
-                <TableCell>
-                  <ResidueLabel chain={r.chainB} name={r.resB} number={r.seqIdB} />
-                </TableCell>
-              </InspectionRow>
+              <ContactRow key={i} row={r} selected={activeRow === r} onFocus={focusInteraction} />
             ))}
             {!loading && filteredRows.length === 0 && (
               <TableRow>
