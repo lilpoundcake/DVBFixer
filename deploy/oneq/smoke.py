@@ -19,10 +19,14 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("image", nargs="?", default="dvbfixer:oneq-local")
 parser.add_argument("--demo", action="store_true", help="Run without any persistent volume")
 parser.add_argument("--full", action="store_true", help="Run CPU image without a license")
+parser.add_argument("--persistent", action="store_true", help="Test --full with a disposable /data volume")
 args = parser.parse_args()
+if args.persistent and not args.full:
+    parser.error("--persistent requires --full")
 IMAGE = args.image
 FULL = args.full
 DEMO = args.demo or FULL
+TEMPORARY = DEMO and not args.persistent
 ENV = Path(__file__).with_name("full.env.example" if FULL else "demo.env.example" if DEMO else "pilot.env.example")
 NAME = "oneq-smoke-" + secrets.token_hex(8)
 TOKENS = {user: secrets.token_urlsafe(32) for user in ("alice", "bob")}
@@ -39,6 +43,10 @@ REGISTRATION = json.dumps({"version": 1, "principals": [
 RUN = ("run", "--platform=linux/amd64", "--pull=never", "--env-file", str(ENV), "-e", "DVBFIXER_AUTH_PRINCIPALS",
        "--tmpfs", "/tmp:rw,noexec,nosuid,size=256m,mode=1777", "--memory=3g" if FULL else "--memory=1g", "--cpus=1",
        "--pids-limit=128", "--cap-drop=ALL", "--security-opt=no-new-privileges")
+if FULL and TEMPORARY:
+    RUN += ("-e", "DVBFIXER_GUI_DATA_DIR=/tmp/dvbfixer")
+if args.persistent:
+    RUN += ("--user", "10001:0")
 
 
 def docker(*args, check=True):
@@ -50,7 +58,7 @@ def docker(*args, check=True):
 
 def start(mount="/data", extra=()):
     global base
-    storage = [] if DEMO else ["-v", NAME + ":" + mount, "-e", "DVBFIXER_GUI_DATA_DIR=" + mount]
+    storage = [] if TEMPORARY else ["-v", NAME + ":" + mount, "-e", "DVBFIXER_GUI_DATA_DIR=" + mount]
     docker(*RUN, "-d", "--read-only", "--name", NAME, *storage, *extra,
            "-p", "127.0.0.1::5173", IMAGE)
     base = "http://" + docker("port", NAME, "5173/tcp").stdout.strip()
@@ -59,7 +67,7 @@ def start(mount="/data", extra=()):
             health = api("/api/health", user=None)
             if health["status"] == "ready":
                 assert health["restricted"] and health["authenticationRequired"]
-                assert health.get("temporaryStorage", False) is DEMO
+                assert health.get("temporaryStorage", False) is TEMPORARY
                 assert health["version"] == "0.10.14"
                 if FULL:
                     assert health["cpu"] == {"modeller": False}
@@ -163,15 +171,16 @@ assert sorted(packages.splitlines()) == sorted(Path('os-inventory.txt').read_tex
 
 
 def check_storage():
-    if DEMO:
-        for invalid in ("DVBFIXER_GUI_DATA_DIR=/data", "DVBFIXER_AUTH_PRINCIPALS="):
+    if TEMPORARY:
+        invalid_path = "/data/sub" if FULL else "/data"
+        for invalid in ("DVBFIXER_GUI_DATA_DIR=" + invalid_path, "DVBFIXER_AUTH_PRINCIPALS="):
             result = docker(*RUN, "--rm", "-e", invalid, IMAGE, check=False)
             assert result.returncode and invalid.split("=")[0] in result.stderr, result.stderr[:400]
         for setup in ("ln -s /data /tmp/dvbfixer", "mkdir -m 755 /tmp/dvbfixer"):
             result = docker(*RUN, "--rm", "--entrypoint", "sh", IMAGE, "-ec",
                             setup + "\nexec node dist-server/server.js", check=False)
             assert result.returncode and "mode 0700" in result.stderr, result.stderr[:400]
-        print("Demo rejected persistent path, empty credentials, symlink and shared directory")
+        print("Rejected unsupported path, empty credentials, symlink and shared directory")
         return
     for mount, reason in [((), "dedicated mount"), (("-v", NAME + ":/data:ro"), "EROFS")]:
         result = docker(*RUN, "--rm", *mount, IMAGE, check=False)
@@ -274,7 +283,7 @@ def exercise():
     start()
     root, jobs, file = workspace("Pilot")
     assert docker("exec", NAME, "id", "-u").stdout.strip() == "10001"
-    if DEMO:
+    if TEMPORARY:
         assert docker("exec", NAME, "stat", "-c", "%a", "/tmp/dvbfixer").stdout.strip() == "700"
         docker("exec", NAME, "test", "!", "-e", "/data/projects")
     api(root, status=401, user=None)
@@ -284,7 +293,12 @@ def exercise():
     api(root + "/reveal", "POST", {}, 403)
     api(root + "/fetch-pdb", "POST", {}, 400 if FULL else 403)
     api(root + "/import", "POST", PDB, 422, filename="pair.sh" if FULL else "pair.cif")
-    api(root + "/import", "POST", b"x" * 1048577, 413, filename="large.pdb")
+    if args.persistent:
+        assert "temporary storage only" not in docker("logs", NAME).stderr
+        large = b"REMARK   1 storage check\n" * 45000 + PDB
+        imported = api(root + "/import", "POST", large, 201, filename="large.pdb")
+    else:
+        api(root + "/import", "POST", b"x" * 1048577, 413, filename="large.pdb")
     spec = api("/api/dvbfixer-spec")
     assert {c["name"] for c in spec} == (DEMO_TOOLS | {"msa", "parametrize"} if FULL else DEMO_TOOLS if DEMO else {"diagnose", "renumber"})
     api("/api/v1/openapi.json", status=404)
@@ -347,7 +361,7 @@ for p in Path('/proc').glob('[0-9]*/cmdline'):
     interrupted = submit(jobs, file)
     assert api(interrupted)["status"] == "running"
     stop()
-    if DEMO:
+    if TEMPORARY:
         start()
         assert all(item["id"] != root.rsplit("/", 1)[1] for item in api("/api/workspaces"))
         docker("exec", NAME, "test", "!", "-e", "/tmp/dvbfixer/projects/Renamed")
@@ -356,24 +370,32 @@ for p in Path('/proc').glob('[0-9]*/cmdline'):
         stop()
         print("Demo queue, cancellation, SIGTERM and clean replacement without PVC passed")
         return
-    # Mimic a historical ID-named directory on this disposable volume alone.
-    wid = root.rsplit("/", 1)[1]
-    docker("run", "--rm", "--pull=never", "--network=none", "-v", NAME + ":/data",
-           "--entrypoint", "mv", IMAGE, "/data/projects/Renamed", "/data/projects/" + wid)
-    start("/data/dvbfixer")
-    docker("exec", NAME, "test", "-f", "/data/dvbfixer/projects/Renamed/workspace.json")
+    if FULL:
+        start()
+        api(root, status=404, user="bob")
+        assert api(root + "/files/" + imported["file"], raw=True) == large
+        docker("exec", NAME, "test", "-f", "/data/projects/Renamed/workspace.json")
+    else:
+        # Mimic a historical ID-named directory on this disposable volume alone.
+        wid = root.rsplit("/", 1)[1]
+        docker("run", "--rm", "--pull=never", "--network=none", "-v", NAME + ":/data",
+               "--entrypoint", "mv", IMAGE, "/data/projects/Renamed", "/data/projects/" + wid)
+        start("/data/dvbfixer")
+        docker("exec", NAME, "test", "-f", "/data/dvbfixer/projects/Renamed/workspace.json")
     assert api(interrupted)["status"] in ("failed", "cancelled")
     assert api(root)["name"] == "Renamed"
     assert api(root + "/files/" + file, raw=True) == PDB
     assert api(output, raw=True) == pdb
     assert api(root + "/files/" + report["outputFile"]) == payload
     terminal(submit(jobs, file), "succeeded")
+    if FULL:
+        demo_tools(spec)
     stop()
     print("Queue, cancellation, SIGTERM, replacement, stable paths and lock reuse passed")
 
 
 if __name__ == "__main__":
-    if not DEMO:
+    if not TEMPORARY:
         docker("volume", "create", NAME)
     try:
         exercise()
@@ -382,5 +404,5 @@ if __name__ == "__main__":
         raise
     finally:
         docker("rm", "-f", NAME, check=False)
-        if not DEMO:
+        if not TEMPORARY:
             docker("volume", "rm", NAME)

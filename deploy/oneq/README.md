@@ -10,14 +10,34 @@ Keep the Node port private. The application version is 0.10.14; record
 ```sh
 docker build --platform linux/amd64 -t dvbfixer:oneq-full -f deploy/oneq/Dockerfile .
 python3 deploy/oneq/smoke.py --full dvbfixer:oneq-full
+python3 deploy/oneq/smoke.py --full --persistent dvbfixer:oneq-full
 ```
 
 Use the repository root as the build context, including `deploy/oneq/cpu-start.py`
 and `deploy/oneq/cpu-linux-64.lock`. Keep the demo's private HTTPS ingress,
-exact CORS origin, individual principal secret and one replica. Change
-`DVBFIXER_SERVER_PROFILE` to `oneq-full` and keep
-`DVBFIXER_GUI_DATA_DIR=/tmp/dvbfixer`. See `full.env.example`. Use an isolated,
-writable, ephemeral `/tmp`. Download outputs before replacing the container.
+exact CORS origin, individual principal secret and one replica. Set
+`DVBFIXER_SERVER_PROFILE=oneq-full`. Both modes need isolated, writable,
+ephemeral `/tmp` for runtime secrets and scratch files.
+
+| `DVBFIXER_GUI_DATA_DIR` | Storage | Upload / workspace |
+|---|---|---|
+| `/data` | Dedicated writable PVC, as in `full.env.example` | Defaults: 100 MiB / 5 GiB |
+| `/tmp/dvbfixer` | Temporary, image default | Caps: 1 MiB / 16 MiB |
+
+Mount the PVC at exactly `/data` and grant the service UID 10001 read,
+write and directory traversal access. Startup checks the mount and probes
+creation, rename, readback and cleanup. An inaccessible or missing mount
+stops startup. Only temporary sessions display the temporary-storage banner.
+Before switching from temporary storage, download your files; the service
+does not copy temporary workspaces to the PVC. Keep principal IDs stable
+across replacements so workspace ownership and ACLs continue to match.
+
+`DVBFIXER_GUI_MAX_UPLOAD_BYTES` and `DVBFIXER_GUI_WORKSPACE_QUOTA_BYTES`
+override the persistent defaults in bytes. Replace any smaller values left
+from the demo. Check the ingress request size limit separately. Test the
+actual volume by reopening an uploaded file and a job result after replacing
+the Pod. The local persistent smoke uses a disposable Docker volume.
+
 Start with 4 CPUs and 8 GiB RAM for evaluation; size disk, memory, time and
 quotas from observed jobs. The example uses one concurrent worker.
 

@@ -12,7 +12,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import path from 'node:path'
 import fs from 'node:fs'
 import { COMMANDS } from './dvbfixer-spec'
-import { demoCommands, fullCommands, modellerReady, pilotCommands, type ServerProfile } from './pilot'
+import { demoCommands, fullCommands, modellerReady, pilotCommands, temporaryStorage, type ServerProfile } from './pilot'
 import {
   drainManagedJobs, registerManagedJobApi, resetManagedJobAdmission, shutdownManagedJobs,
 } from './managed-jobs'
@@ -141,7 +141,7 @@ export function registerApiRoutes(server: ApiRouteHost, options: ApiRouteOptions
           status: storageWritable ? 'ready' : 'degraded', version: serviceVersion, storageWritable,
           authenticationRequired: authConfig.enabled,
           ...(profile && { restricted: true }),
-          ...(profile && profile !== 'oneq-pilot' && { temporaryStorage: true }),
+          ...(temporaryStorage(profile, structuresDir) && { temporaryStorage: true }),
           ...(profile === 'oneq-full' && { cpu: { modeller: modellerReady() } }),
         })
       })

@@ -122,9 +122,11 @@ RUN pip wheel --no-deps -w /wheels openmmforcefields==0.15.1 && \
     chmod 755 /scripts/*
 COPY --from=runtime-python /var/lib/dpkg/status /target-dpkg/status
 RUN dpkg-query --admindir=/target-dpkg -W -f='${Package}\t${Architecture}\t${Version}\n' >/os-inventory.txt && \
-    pip list --format=freeze --path=/extras >/wheel-inventory.txt
+    pip list --format=freeze --path=/extras >/wheel-inventory.txt && \
+    install -d -o 10001 -g 10001 /mounts/data
 
 FROM runtime-python AS full
+COPY --from=cpu-wheels /mounts/ /
 COPY --from=libraries /extra/ /
 COPY --from=cpu /opt/cpu /opt/cpu
 COPY --from=cpu-wheels /extras/ /opt/cpu/lib/python3.12/site-packages/

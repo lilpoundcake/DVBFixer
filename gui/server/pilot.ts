@@ -187,8 +187,15 @@ export function pilotRequest(request: ManagedJobRequest, profile: ServerProfile 
   return { workspaceId: request.workspaceId, command: command.name, inputFile: file, values }
 }
 
-export function assertPilotMount(root: string): void {
+export function temporaryStorage(profile: ServerProfile | undefined, root: string): boolean {
+  return profile === 'oneq-demo' || (profile === 'oneq-full' && root === DEMO_ROOT)
+}
+
+export function assertPilotMount(root: string, profile: 'oneq-pilot' | 'oneq-full' = 'oneq-pilot'): void {
   // Linux container contract: an exact mount, including bind mounts on the same device.
+  if (profile === 'oneq-full' && root !== '/data') {
+    throw new Error(`oneq-full requires DVBFIXER_GUI_DATA_DIR=/data or ${DEMO_ROOT}`)
+  }
   if (root !== '/data' && root !== '/data/dvbfixer') {
     throw new Error('oneq-pilot requires DVBFIXER_GUI_DATA_DIR to match a mount at /data or /data/dvbfixer')
   }
@@ -196,14 +203,14 @@ export function assertPilotMount(root: string): void {
   if (!mounts.includes(root) || fs.realpathSync(root) !== root) {
     const other = root === '/data' ? '/data/dvbfixer' : '/data'
     const hint = mounts.includes(other) ? `; found ${other}, check DVBFIXER_GUI_DATA_DIR` : ''
-    throw new Error(`oneq-pilot requires a dedicated mount at ${root}${hint}`)
+    throw new Error(`${profile} requires a dedicated mount at ${root}${hint}`)
   }
-  probeStorage(root, 'oneq-pilot')
+  probeStorage(root, profile)
 }
 
-export function prepareDemoStorage(root: string): void {
+export function prepareDemoStorage(root: string, profile: 'oneq-demo' | 'oneq-full' = 'oneq-demo'): void {
   if (root !== DEMO_ROOT || fs.realpathSync('/tmp') !== '/tmp') {
-    throw new Error(`oneq-demo requires a private directory at ${DEMO_ROOT}`)
+    throw new Error(`${profile} requires a private directory at ${DEMO_ROOT}`)
   }
   try {
     fs.mkdirSync(root, { mode: 0o700 })
@@ -212,9 +219,9 @@ export function prepareDemoStorage(root: string): void {
   }
   const stat = fs.lstatSync(root)
   if (!stat.isDirectory() || stat.uid !== process.getuid?.() || (stat.mode & 0o077) !== 0) {
-    throw new Error(`oneq-demo requires ${DEMO_ROOT} owned by the service user with mode 0700`)
+    throw new Error(`${profile} requires ${DEMO_ROOT} owned by the service user with mode 0700`)
   }
-  probeStorage(root, 'oneq-demo')
+  probeStorage(root, profile)
 }
 
 function probeStorage(root: string, profile: ServerProfile): void {
@@ -223,6 +230,7 @@ function probeStorage(root: string, profile: ServerProfile): void {
     probe = fs.mkdtempSync(path.join(root, '.startup-'))
     fs.writeFileSync(path.join(probe, 'check'), 'ok', { flag: 'wx' })
     fs.renameSync(path.join(probe, 'check'), path.join(probe, 'ready'))
+    if (fs.readFileSync(path.join(probe, 'ready'), 'utf8') !== 'ok') throw new Error('Storage readback failed')
   } catch (error) {
     const stat = fs.statSync(root)
     throw new Error(`${profile} cannot write to ${root}: uid=${process.getuid?.()} gid=${process.getgid?.()} ` +

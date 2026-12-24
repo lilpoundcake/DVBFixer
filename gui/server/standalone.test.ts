@@ -40,6 +40,29 @@ afterEach(() => temporaryDirectories.splice(0).forEach(directory =>
   fs.rmSync(directory, { recursive: true, force: true })))
 
 describe('standalone configuration', () => {
+  it('uses the full CPU profile with either bounded temporary storage or a dedicated /data mount', () => {
+    const env = {
+      DVBFIXER_SERVER_PROFILE: 'oneq-full',
+      DVBFIXER_AUTH_PRINCIPALS: JSON.stringify({
+        version: 1, principals: [{ id: 'alice', tokenSha256: 'a'.repeat(64) }],
+      }),
+    }
+    expect(loadStandaloneConfig(env)).toMatchObject({
+      dataRoot: '/tmp/dvbfixer', storageQuota: { maxUploadBytes: 1048576, workspaceQuotaBytes: 16777216 },
+    })
+    const persistent = { ...env, DVBFIXER_GUI_DATA_DIR: '/data' }
+    expect(loadStandaloneConfig(persistent).storageQuota)
+      .toEqual({ maxUploadBytes: 104857600, workspaceQuotaBytes: 5368709120 })
+    const quotas = { DVBFIXER_GUI_MAX_UPLOAD_BYTES: '2097152', DVBFIXER_GUI_WORKSPACE_QUOTA_BYTES: '33554432' }
+    expect(loadStandaloneConfig({ ...persistent, ...quotas }).storageQuota)
+      .toEqual({ maxUploadBytes: 2097152, workspaceQuotaBytes: 33554432 })
+    expect(loadStandaloneConfig({ ...env, ...quotas, DVBFIXER_GUI_DATA_DIR: '/tmp/dvbfixer' }).storageQuota)
+      .toEqual({ maxUploadBytes: 1048576, workspaceQuotaBytes: 16777216 })
+    expect(() => loadStandaloneConfig({ ...persistent, DVBFIXER_AUTH_PRINCIPALS: '' })).toThrow(/AUTH_PRINCIPALS/)
+    for (const root of ['/data/dvbfixer', '/tmp', '/tmp/dvbfixer/sub']) {
+      expect(() => loadStandaloneConfig({ ...env, DVBFIXER_GUI_DATA_DIR: root })).toThrow(/GUI_DATA_DIR/)
+    }
+  })
   it('keeps demo opt-in, authenticated, temporary and quota limited', () => {
     const profile = { DVBFIXER_SERVER_PROFILE: 'oneq-demo' }
     expect(() => loadStandaloneConfig(profile)).toThrow(/AUTH_PRINCIPALS/)
