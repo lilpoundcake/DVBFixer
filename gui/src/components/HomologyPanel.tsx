@@ -20,6 +20,8 @@ import TextField from '@mui/material/TextField'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import AddIcon from '@mui/icons-material/Add'
+import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward'
+import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward'
 import DeleteIcon from '@mui/icons-material/DeleteOutlined'
 import RedoIcon from '@mui/icons-material/Redo'
 import UndoIcon from '@mui/icons-material/Undo'
@@ -30,7 +32,7 @@ import { useStructureStore } from '../stores/structureStore'
 import { useWorkspaceStore, workspaceFileUrl } from '../stores/workspaceStore'
 import { useSelectionStore } from '../stores/selectionStore'
 import { alignmentColumnsForResidues, alignmentColumnsToSpans, comparisonToReference, consensusFor, maskColumns, paintColumns } from '../lib/homology-alignment'
-import { bestMatchingChainId, chainIdentityLabel, targetSequences } from '../lib/homology-templates'
+import { bestMatchingChainId, chainIdentityLabel, moveTemplate, orderAlignmentGroups, targetSequences } from '../lib/homology-templates'
 import { residueClass, RESIDUE_CLASS_COLORS } from '../lib/residue-codes'
 import { apiFetch } from '../lib/api-client'
 import { structureMetaFromArtifact } from '../lib/workspace-metadata'
@@ -83,6 +85,7 @@ interface HomologyProject {
   updatedAt: string
 }
 interface ProjectSummary { id: string; name: string; updatedAt: string }
+type AlignmentEdit = Pick<HomologyProject, 'templates' | 'alignmentGroups'>
 interface EngineStatus { available: boolean; path: string | null }
 interface ParsedChain { id: string; length: number; sequence: string }
 
@@ -131,8 +134,8 @@ export function HomologyPanel() {
     setAnchors(previous => ({ ...previous, [id]: column }))
     setActiveColumn(column)
   }
-  const [undo, setUndo] = useState<AlignmentGroup[][]>([])
-  const [redo, setRedo] = useState<AlignmentGroup[][]>([])
+  const [undo, setUndo] = useState<AlignmentEdit[]>([])
+  const [redo, setRedo] = useState<AlignmentEdit[]>([])
   const alignmentImportRef = useRef<HTMLInputElement>(null)
   const [nameDraft, setNameDraft] = useState<string | null>(null)
   const [newName, setNewName] = useState<string | null>(null)
@@ -313,6 +316,11 @@ export function HomologyPanel() {
   }, [activeWorkspaceId, project, refreshProjects, saved])
 
   const update = useCallback((patch: Partial<HomologyProject>) => {
+    // Earlier alignment snapshots cannot restore a changed set of template inputs.
+    if ((patch.templates && !patch.alignmentGroups) || patch.targetFasta !== undefined) {
+      setUndo([])
+      setRedo([])
+    }
     setProject(current => current ? { ...current, ...patch } : current)
     setSaved(false)
   }, [])
@@ -531,11 +539,15 @@ export function HomologyPanel() {
     }
   }
 
-  const commitGroups = (next: AlignmentGroup[]) => {
+  const alignmentSnapshot = (current: HomologyProject): AlignmentEdit => ({
+    templates: current.templates, alignmentGroups: cloneGroups(current.alignmentGroups),
+  })
+
+  const commitGroups = (next: AlignmentGroup[], templates?: TemplateSelection[]) => {
     if (!project) return
-    setUndo(history => [...history.slice(-49), cloneGroups(project.alignmentGroups)])
+    setUndo(history => [...history.slice(-49), alignmentSnapshot(project)])
     setRedo([])
-    update({ alignmentGroups: next })
+    update({ alignmentGroups: next, templates: templates ?? project.templates })
   }
 
   const editRow = (groupIndex: number, rowId: string, sequence: string) => {
@@ -576,16 +588,16 @@ export function HomologyPanel() {
     if (!project || !undo.length) return
     const previous = undo[undo.length - 1]
     setUndo(undo.slice(0, -1))
-    setRedo(history => [...history, cloneGroups(project.alignmentGroups)])
-    update({ alignmentGroups: previous })
+    setRedo(history => [...history, alignmentSnapshot(project)])
+    update(previous)
   }
 
   const redoAlignment = () => {
     if (!project || !redo.length) return
     const next = redo[redo.length - 1]
     setRedo(redo.slice(0, -1))
-    setUndo(history => [...history, cloneGroups(project.alignmentGroups)])
-    update({ alignmentGroups: next })
+    setUndo(history => [...history, alignmentSnapshot(project)])
+    update(next)
   }
 
   const exportAlignment = () => {
@@ -675,6 +687,22 @@ export function HomologyPanel() {
   }
 
   if (!project) return <Box sx={{ p: 2 }}><CircularProgress size={20} /> {busy || 'Loading homology workspace…'}</Box>
+
+  const templateArrows = (template: TemplateSelection, compact = false) => ([-1, 1] as const).map(direction => {
+    const next = moveTemplate(project.templates, template.id, direction)
+    const label = `Move template ${direction === -1 ? 'up' : 'down'}`
+    const title = next === 'incompatible'
+      ? 'The first structure must have a template for every target chain.'
+      : label
+    return <Tooltip key={direction} title={title}><span>
+      <IconButton aria-label={`${label}: ${template.file.split('/').pop()} · ${template.chain}`}
+        sx={compact ? compactIconButtonSx : undefined} color="primary"
+        disabled={busy !== '' || !Array.isArray(next)}
+        onClick={() => {
+          if (Array.isArray(next)) commitGroups(orderAlignmentGroups(project.alignmentGroups, next), next)
+        }}>{direction === -1 ? <ArrowUpwardIcon /> : <ArrowDownwardIcon />}</IconButton>
+    </span></Tooltip>
+  })
 
   const rename = () => {
     if (!nameDraft?.trim()) return
@@ -827,7 +855,10 @@ export function HomologyPanel() {
                     {chainIdentityLabel(chain.id, chain.length, targetSequenceByChain[template.targetChain] || '', chain.sequence)}
                   </MenuItem>)}
                 </Select></FormControl>
-                <Tooltip title="Remove template"><IconButton aria-label="Remove template" onClick={() => update({ templates: project.templates.filter(item => item.id !== template.id) })}><DeleteIcon /></IconButton></Tooltip>
+                <Box sx={actionGroupSx}>
+                  {templateArrows(template)}
+                  <Tooltip title="Remove template"><IconButton aria-label="Remove template" onClick={() => update({ templates: project.templates.filter(item => item.id !== template.id) })}><DeleteIcon /></IconButton></Tooltip>
+                </Box>
               </Box>
             ))}
           </Box>
@@ -872,7 +903,7 @@ export function HomologyPanel() {
                   </Box>
                   {lengths.size !== 1 && <Alert severity="warning" sx={{ mb: 1 }}>Rows must have equal lengths before modeling.</Alert>}
                   <Typography variant="caption" color="text.secondary" sx={{ px: 1 }}>
-                    Drag to select template residues · Blue: selected · Stripes: earlier template takes priority · Amber: 3D selection
+                    Drag to select template residues · Blue: selected · Stripes: earlier template takes priority · Lavender: 3D only
                   </Typography>
                   <Box sx={{ overflowX: 'auto', overflowY: 'hidden', fontFamily: 'ui-monospace, "Cascadia Mono", monospace', userSelect: 'none' }}>
                     <Box sx={{ minWidth: 'max-content', py: 1 }}>
@@ -906,6 +937,7 @@ export function HomologyPanel() {
                           <Box sx={{ display: 'flex', alignItems: 'center', minWidth: 'max-content' }}>
                             <Box sx={{ position: 'sticky', left: 0, zIndex: 2, bgcolor: 'background.paper', width: ALIGNMENT_LABEL_WIDTH, flexShrink: 0, px: 1, display: 'flex', alignItems: 'center', gap: 0.25, overflow: 'hidden' }}>
                               <Typography noWrap title={rowLabel} variant="caption" sx={{ flex: 1, fontWeight: 600 }}>{rowLabel}</Typography>
+                              {template && templateArrows(template, true)}
                               <Tooltip title="Move selected gap left"><span><Button aria-label="Move selected gap left" size="small" sx={compactIconButtonSx} onClick={() => moveGap(groupIndex, row, -1)}>←</Button></span></Tooltip>
                               <Tooltip title="Move selected gap right"><span><Button aria-label="Move selected gap right" size="small" sx={compactIconButtonSx} onClick={() => moveGap(groupIndex, row, 1)}>→</Button></span></Tooltip>
                             </Box>

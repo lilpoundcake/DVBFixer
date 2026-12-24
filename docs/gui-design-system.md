@@ -160,7 +160,7 @@ numbering mode or selection. Ordinary toolbar controls keep their standard size.
 
 MSA residue cells retain their 16×22 px scientific grid. Directly painted masks
 use a light-blue fill with a blue top edge. Keep residue colors and mismatch
-underlines visible. Stripes indicate overlap; amber outlines show 3D inspection.
+underlines visible. Stripes indicate overlap; a lavender fill marks 3D-only selections.
 Template-row actions and counts stay inside the 270 px sticky label column.
 Action groups wrap whole buttons if needed and must never paint
 over the residue/comparison grid or change its column alignment.

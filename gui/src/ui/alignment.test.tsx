@@ -11,8 +11,10 @@ describe('MSA residue selection presentation', () => {
     expect(3 * 80 + 2 * 4 + 2 * 8).toBeLessThanOrEqual(ALIGNMENT_LABEL_WIDTH)
   })
   it('keeps the mask visible during 3D inspection and marks overlaps', () => {
-    expect(alignmentSelectionSx(false, true)).not.toHaveProperty('bgcolor')
-    expect(alignmentSelectionSx(true, true)).toMatchObject({ bgcolor: '#dbeafe', outline: '1px solid #d97706' })
+    expect(alignmentSelectionSx(false, true)).toMatchObject({ bgcolor: '#ede9fe' })
+    expect(alignmentSelectionSx(false, true)).not.toHaveProperty('outline')
+    expect(alignmentSelectionSx(true, true)).toEqual(alignmentSelectionSx(true, false))
+    expect(alignmentSelectionSx(true, true)).not.toHaveProperty('outline')
     expect(alignmentSelectionSx(true, false, true).backgroundImage).toContain('repeating-linear-gradient')
   })
 

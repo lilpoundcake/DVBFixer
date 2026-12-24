@@ -62,7 +62,7 @@ describe('Homology shared run storage', () => {
       } else if (command === 'homology') {
         fs.writeFileSync(`${output}.pdb`, 'END\n'); fs.writeFileSync(`${output}.dat`, '{}')
       } else if (command === 'msa') {
-        fs.writeFileSync(output, '>A\nAGS\n>template_1_source\nAGS\n>template_2_source\nAGS\n')
+        fs.writeFileSync(output, '>template_2_source\nAGT\n>A\nAGS\n>template_1_source\nAGS\n')
       } else if (command === 'salign') {
         fs.writeFileSync(output, 'alignment')
         const fit = args[args.indexOf('--fit-dir') + 1]; fs.mkdirSync(fit, { recursive: true })
@@ -78,7 +78,12 @@ describe('Homology shared run storage', () => {
     expect(artifacts.some(item => item.file.endsWith('/diagnostics.tar.gz'))).toBe(true)
     expect(artifacts.some(item => /scientific-intermediate|\/raw\//.test(item.file))).toBe(false)
     if (mode === 'failed-diffusion') expect(artifacts.every(item => item.kind !== 'structure')).toBe(true)
-    else if (mode === 'align') expect(artifacts.some(item => item.file.endsWith('alignment_A.fasta'))).toBe(true)
+    else if (mode === 'align') {
+      expect(artifacts.some(item => item.file.endsWith('alignment_A.fasta'))).toBe(true)
+      expect(response.body.alignmentGroups[0].rows).toMatchObject([
+        { id: 'A' }, { id: 'one', sequence: 'AGS' }, { id: 'two', sequence: 'AGT' },
+      ])
+    }
     else expect(artifacts.some(item => item.kind === 'structure')).toBe(true)
     for (const artifact of artifacts) expect(fs.existsSync(path.join(root, artifact.file))).toBe(true)
   })

@@ -414,6 +414,10 @@ async function alignProject(
       if (!template) throw new Error(`cannot map aligned template row ${row.id}`)
       return { ...row, id: template.id, kind: 'template' as const, templateId: template.id }
     })
+    // MSA engines may return rows in tree order. Preserve the user's template priority.
+    const priority = new Map(templates.map((template, index) => [template.id, index]))
+    const rank = (row: AlignmentRow) => row.kind === 'target' ? -1 : priority.get(row.id)!
+    rows.sort((a, b) => rank(a) - rank(b))
     groups.push({ chainId: record.id, rows, masks: {}, maskModes: Object.fromEntries(rows.filter(row => row.kind === 'template').map(row => [row.id, 'all'])) })
   }
   authorizePublication()

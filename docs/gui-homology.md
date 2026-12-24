@@ -198,13 +198,15 @@ Selecting an alignment residue loads its structure into viewer A when needed
 and highlights the corresponding residue in 3D. Selections made in viewer A
 are synchronized back to the active template row while the link button is
 enabled. Unlinking keeps the alignment and 3D selections independent.
-Amber outlines show 3D inspection. Selecting or clearing residues in the
+Lavender marks positions selected only in 3D. Selecting or clearing residues in the
 viewer leaves the modeling mask intact.
 
 Masks are zero-based, half-open alignment-column ranges internally. Template
 insertions aligned against a target gap cannot contribute a target residue.
-If selections overlap, the earlier template in the Templates tab has
-precedence. Reorder templates before building when that precedence matters.
+Use **↑** and **↓** in Templates or Alignment to move a template within its
+target chain. The higher row wins overlaps. Both tabs update together, keeping
+edited gaps and selections. Undo and Redo in Alignment also cover these moves.
+For multiple targets, the first structure must supply a template for every chain.
 
 ### 5. Structural fitting and mosaic construction
 
