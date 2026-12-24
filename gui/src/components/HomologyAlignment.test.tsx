@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
-import { HomologyAlignmentAnnotation, HomologyAlignmentResidues } from './HomologyAlignment'
+import { visibleColumns } from '../ui/alignment'
+import { HomologyAlignmentAnnotation, HomologyAlignmentResidues, HomologyAlignmentRow, HomologyAlignmentViewport } from './HomologyAlignment'
 
 const row = {
   sequence: 'A-CD', reference: 'AG-E', comparison: '*  ×', label: 'test.pdb · d',
@@ -9,7 +10,48 @@ const row = {
 }
 
 describe('Homology alignment strips', () => {
-  it('retains one keyboard button per column and distinguishes masks, gaps and 3D inspection', () => {
+  it('covers partial cells and clamps overscroll, hidden panels and shorter edits', () => {
+    expect(visibleColumns(0, 0, 0)).toEqual({ start: 0, end: 0 })
+    expect(visibleColumns(-100, 960, 8)).toEqual({ start: 0, end: 8 })
+    expect(visibleColumns(10000, 960, 32)).toEqual({ start: 0, end: 32 })
+    for (const width of [0, 270, 271, 960, 1400]) {
+      for (const left of [0, 255.5, 256, 4095, 9600]) {
+        const { start, end } = visibleColumns(left, width, 600)
+        const span = Math.max(16, width - 270)
+        const offset = Math.min(left, 9600 - span)
+        expect(start).toBeLessThanOrEqual(Math.floor(offset / 16))
+        expect(end).toBeGreaterThanOrEqual(Math.ceil((offset + span) / 16))
+        expect(end - start).toBeLessThanOrEqual(Math.ceil(span / 16) + 64)
+        expect(end).toBeLessThanOrEqual(600)
+      }
+    }
+  })
+
+  it('bounds the initial DOM while preserving the full scroll width and short rows', () => {
+    const html = renderToStaticMarkup(<HomologyAlignmentViewport length={600}>
+      <HomologyAlignmentAnnotation label="consensus" sequence={'*'.repeat(600)} />
+      <HomologyAlignmentResidues {...row} template sequence={'A'.repeat(600)} />
+      <HomologyAlignmentResidues {...row} template={false} />
+    </HomologyAlignmentViewport>)
+    const { end } = visibleColumns(0, 1024, 600)
+    expect(html.match(/data-column=/g)).toHaveLength(end + 4)
+    expect(html.match(/class="match"/g)).toHaveLength(end)
+    expect(html.match(/width:9600px/g)).toHaveLength(2)
+    expect(html).not.toContain('data-column="599"')
+  })
+
+  it('keeps distant row labels and dimensions without mounting their cells before observation', () => {
+    const html = renderToStaticMarkup(<HomologyAlignmentRow index={99} scrollRoot={{ current: null }}>
+      <HomologyAlignmentAnnotation label="template 100" sequence="*  ×" />
+      <HomologyAlignmentResidues {...row} template />
+    </HomologyAlignmentRow>)
+    expect(html).toContain('template 100')
+    expect(html.match(/width:64px/g)).toHaveLength(2)
+    expect(html).not.toContain('data-column=')
+    expect(html).not.toContain('class="match"')
+  })
+
+  it('retains one keyboard button per visible column and distinguishes masks, gaps and 3D inspection', () => {
     const html = renderToStaticMarkup(<HomologyAlignmentResidues {...row} template anchor={1} />)
     const buttons = html.match(/<button[^>]*>[^<]*<\/button>/g)!
     expect(buttons).toHaveLength(4)

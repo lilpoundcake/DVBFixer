@@ -33,7 +33,7 @@ import { useWorkspaceStore, workspaceFileUrl } from '../stores/workspaceStore'
 import { useSelectionStore } from '../stores/selectionStore'
 import { alignmentColumnsForResidues, alignmentColumnsToSpans, comparisonToReference, consensusFor, maskColumns, paintColumns } from '../lib/homology-alignment'
 import { bestMatchingChainId, chainIdentityLabel, moveTemplate, orderAlignmentGroups, targetSequences } from '../lib/homology-templates'
-import { HomologyAlignmentAnnotation, HomologyAlignmentResidues } from './HomologyAlignment'
+import { HomologyAlignmentAnnotation, HomologyAlignmentResidues, HomologyAlignmentRow, HomologyAlignmentViewport } from './HomologyAlignment'
 import { apiFetch } from '../lib/api-client'
 import { structureMetaFromArtifact } from '../lib/workspace-metadata'
 import { anchorRefinementNotices, jobErrorSummary, outputErrors } from '../lib/tool-output'
@@ -128,6 +128,7 @@ export function HomologyPanel() {
   const [undo, setUndo] = useState<AlignmentEdit[]>([])
   const [redo, setRedo] = useState<AlignmentEdit[]>([])
   const alignmentImportRef = useRef<HTMLInputElement>(null)
+  const workflowScrollRef = useRef<HTMLDivElement>(null)
   const [nameDraft, setNameDraft] = useState<string | null>(null)
   const [newName, setNewName] = useState<string | null>(null)
   const [preview, setPreview] = useState<{ row: AlignmentRow; columns: Set<number> } | null>(null)
@@ -739,7 +740,7 @@ export function HomologyPanel() {
       <Tabs value={tab} onChange={(_event, value) => setTab(value)} variant="scrollable" scrollButtons="auto" sx={{ borderBottom: 1, borderColor: 'divider' }}>
         <Tab label="1. Target" /><Tab label="2. Templates" /><Tab label="3. Alignment" /><Tab label="4. Model" />
       </Tabs>
-      <Box sx={workflowContentSx}>
+      <Box ref={workflowScrollRef} sx={workflowContentSx}>
         {error && <Alert severity="error" sx={{ mb: 1 }}>{error}</Alert>}
         {homologyJob.error && <Alert severity="error" sx={{ mb: 1 }}>{homologyJob.error}</Alert>}
         {homologyJob.job && <Box sx={{ mb: 1 }}>
@@ -896,10 +897,10 @@ export function HomologyPanel() {
                   <Typography variant="caption" color="text.secondary" sx={{ px: 1 }}>
                     Drag to select template residues · Blue: selected · Stripes: earlier template takes priority · Lavender: 3D only
                   </Typography>
-                  <Box sx={{ overflowX: 'auto', overflowY: 'hidden', fontFamily: 'ui-monospace, "Cascadia Mono", monospace', userSelect: 'none' }}>
+                  <HomologyAlignmentViewport length={Math.max(0, ...lengths)}>
                     <Box sx={{ minWidth: 'max-content', py: 1 }}>
                       <HomologyAlignmentAnnotation label="consensus" sequence={consensus} />
-                      {group.rows.map(row => {
+                      {group.rows.map((row, rowIndex) => {
                         const masks = group.masks[row.id] || []
                         const template = row.kind === 'template'
                           ? project.templates.find(item => item.id === row.templateId)
@@ -919,7 +920,7 @@ export function HomologyPanel() {
                           if (owner) overlaps.set(column, owner)
                           else if (reference[column] && reference[column] !== '-') { owners.set(column, rowLabel); used++ }
                         }
-                        return <Box key={row.id} sx={{ mb: 1.5 }}>
+                        return <HomologyAlignmentRow key={row.id} index={rowIndex} scrollRoot={workflowScrollRef}>
                           {row.kind === 'template' && <HomologyAlignmentAnnotation label={<Box sx={alignmentRowActionsSx}>
                             <Button sx={inlineActionSx} onClick={() => selectTemplateColumns(groupIndex, row, 0, [...maskColumns(row.sequence)], 'all')}>All</Button>
                             <Button sx={inlineActionSx} onClick={() => selectTemplateColumns(groupIndex, row, 0, [], 'none')}>Clear</Button>
@@ -941,10 +942,10 @@ export function HomologyPanel() {
                                 if (drag?.row === row) drag.move(column)
                               }} />
                           </Box>
-                        </Box>
+                        </HomologyAlignmentRow>
                       })}
                     </Box>
-                  </Box>
+                  </HomologyAlignmentViewport>
                 </Box>
               )
             })}

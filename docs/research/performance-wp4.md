@@ -141,10 +141,39 @@ dispatch, paint, Mol* synchronization and persistence. Mount and widespread
 mask changes remain expensive. Local harness and measurements:
 `tmp/performance-homology/bench.cjs` and `results.json`.
 
+## Homology viewport
+
+The horizontal scroll container shares one half-open range across the
+consensus, comparisons and residue rows. It includes at least one extra
+16-column block on each available side. All strips retain full width.
+The first render assumes 1,024 px and mounts up to 12 rows, then measures
+the panel. An IntersectionObserver on each row uses the workflow scroll
+container with a 320 px vertical margin. Labels and actions remain mounted
+to preserve row heights. A focused button stays mounted across scrolling.
+Mask ownership, selection counts and edits still use the full alignment.
+
+Headless Chrome, production React, 958 px horizontal viewport. Against
+`8bc757b`, three mounts per implementation in alternating order on the
+same 10 × 600 grid (old/new/new/old/old/new):
+
+| Median | Memoized | Windowed |
+|---|---:|---:|
+| Initial residue buttons | 6,000 | 640 |
+| Mount and synchronous layout | 589.4 ms | 72.2 ms |
+| Replace full mask | 226.4 ms | 25.0 ms |
+| Incremental preview | 6.9 ms | 3.7 ms |
+
+The harness checked absolute columns on a drag from 3 to 301, focus after
+scrolling and Tab, the last column, resize and 16 × 22 px button geometry.
+On a 100 × 600 grid in a 360 px high container, eight rows had mounted
+residues at each end of the scroll range; total height stayed 9,006 px.
+These synthetic checks exclude paint, persistence and live Mol* updates.
+Local harness: `tmp/performance-homology/window.cjs`.
+
 ## Next work
 
 Profile actual drag, hover and keyboard navigation in a full workspace.
 Check bilateral picks, focus, tooltips,
-mask overlaps, gap edits and drag across row boundaries before considering
-windowing. For long chains and all-pairs grouping, measure main-thread stalls
+mask overlaps, gap edits and drag across row boundaries. For long chains
+and all-pairs grouping, measure main-thread stalls
 and consider a worker with cancellation and stale-result checks.
