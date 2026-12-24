@@ -17,7 +17,8 @@ usage: dvbfixer homology [-h] [--template TEMPLATE]
                          [--diffusion-context {auto,local,full}]
                          [--diffusion-regenerate-covered]
                          [--diffusion-edit-flanks {1,2,3,4,5}]
-                         [--alignment ALIGNMENT] [--salign] [-n NUM_MODELS]
+                         [--alignment ALIGNMENT] [--salign]
+                         [--modeller-workers N] [-n NUM_MODELS]
                          [--num-loops NUM_LOOPS]
                          [--md-level {none,fast,slow,very_slow,slow_large}]
                          [--no-loop-refine] [--antibody] [--prepare]
@@ -83,6 +84,9 @@ Alignment:
   --salign              Use structure-based alignment instead of align2d
 
 Modelling parameters:
+  --modeller-workers N  Local MODELLER processes (1–8, default: 1). Parallel
+                        sampling changes the random stream and can change
+                        scores and coordinates.
   -n NUM_MODELS, --num-models NUM_MODELS
                         Number of initial models (default: 5)
   --num-loops NUM_LOOPS

@@ -30,6 +30,9 @@ class ModellerTimingMixin:
             return super().homcsr(*args, **kwargs)
 
     def single_model(self, *args, **kwargs):
+        if kwargs.get("parallel") or (len(args) > 2 and args[2]):
+            # AutoModel normally writes a shared .sch for every initial model.
+            self.schfile = f"{self.schfile}.{args[1]}"
         with stage("modeller.initial"):
             return super().single_model(*args, **kwargs)
 
@@ -591,48 +594,11 @@ def run_modeller(
     The target sequence for non-protein chains is derived from Modeller's own
     template reading to guarantee the '.' counts match exactly.
     """
-    from modeller import Alignment, Environ, Model, Selection, log
+    from modeller import Alignment, Environ, Model, log
     from modeller import automodel as am
-    from modeller.automodel import LoopModel
 
-    _verbose_restraints = bool(getattr(args, 'verbose', False))
-
-    class _LoopModelWithChirality(ModellerTimingMixin, LoopModel):
-        """LoopModel with a Gaussian improper restraint on N-CA-C-CB for
-        every non-GLY residue (target +34°, stdev 5°). Prevents loop MD
-        refinement from settling into the D basin — the root cause of the
-        occasional D-Cα that survived to the ``model`` output before.
-        """
-        def special_restraints(self, aln):
-            super().special_restraints(aln)
-            _add_chirality_restraints(self, verbose=_verbose_restraints)
-
-    class _PinnedLoopModel(_LoopModelWithChirality):
-        """LoopModel variant that lets ONLY gap residues move during
-        loop refinement MD.
-
-        Overrides only `select_loop_atoms` — the loop refinement stage
-        that produces the visible ±~3 residue flank drift. Deliberately
-        does NOT override `select_atoms` (initial automodel CG). Doing so
-        (earlier version of this class did) held every non-gap atom at
-        its raw input coords, which preserved any pre-existing input
-        close contacts. Downstream `dvbfixer prepare` runs OpenBabel
-        `ConnectTheDots` on the model output, which then infers a
-        spurious bond across a close contact and trips OpenMM template
-        matching (e.g. `1 N atom too many externally bonded` on a GLN
-        far away from any gap). Letting the initial automodel CG run on
-        all atoms lets those contacts relax normally.
-
-        Uses `self.loops(..., insertion_ext=0, deletion_ext=0)` to strip
-        the default extension margin that stock LoopModel adds.
-        """
-        def select_loop_atoms(self):
-            aln = self.read_alignment()
-            loops = self.loops(aln, minlength=1, maxlength=9999,
-                               insertion_ext=0, deletion_ext=0,
-                               include_termini=True)
-            sel = Selection(loops).only_std_residues()
-            return sel if len(sel) > 0 else Selection(self)
+    from dvbfixer.model.modeller_classes import ChiralLoopModel, PinnedLoopModel
+    from dvbfixer.model.modeller_workers import configure_workers
 
     if args.verbose:
         log.verbose()
@@ -746,13 +712,13 @@ def run_modeller(
         "slow_large": am.refine.slow_large,
     }
 
-    LoopModelCls = (_PinnedLoopModel if getattr(args, 'pin_input', True)
-                    else _LoopModelWithChirality)
+    LoopModelCls = PinnedLoopModel if getattr(args, 'pin_input', True) else ChiralLoopModel
     a = LoopModelCls(env,
                      alnfile='alignment.pir',
                      knowns=pdb_name,
                      sequence='target')
-    if args.verbose and LoopModelCls is _PinnedLoopModel:
+    a.verbose_restraints = args.verbose
+    if args.verbose and LoopModelCls is PinnedLoopModel:
         print("Pinning input residues: only gap residues will move during MD "
               "refinement (--no-pin-input to disable)")
     a.starting_model = 1
@@ -760,6 +726,7 @@ def run_modeller(
     a.loop.starting_model = 1
     a.loop.ending_model = args.num_loops
     a.loop.md_level = md_levels[args.md_level]
+    configure_workers(a, getattr(args, "modeller_workers", 1), args.num_models, args.num_loops)
 
     try:
         with stage("modeller.make"):

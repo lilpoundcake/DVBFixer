@@ -12,7 +12,7 @@ import argparse
 import math
 import sys
 
-from dvbfixer.cli_types import positive_int
+from dvbfixer.cli_types import add_modeller_workers, positive_int
 
 AA3TO1 = {
     "ALA": "A", "ARG": "R", "ASN": "N", "ASP": "D", "CYS": "C",
@@ -105,6 +105,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
 
     modelling = p.add_argument_group("Modelling parameters")
+    add_modeller_workers(modelling)
     modelling.add_argument(
         "-n", "--num-models", type=positive_int, default=1,
         help="Number of initial models to generate (default: 1)"
@@ -242,7 +243,7 @@ def _validate_backend_options(
             )
 
     modeller_only = {
-        "-n", "--num-models", "--num-loops", "--num-output", "--md-level",
+        "-n", "--num-models", "--num-loops", "--num-output", "--md-level", "--modeller-workers",
         "--pin-input", "--no-pin-input", "--number-from-1",
         "--keep-water", "--no-infer-conect", "--keep-workdir",
     }

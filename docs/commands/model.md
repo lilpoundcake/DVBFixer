@@ -441,6 +441,7 @@ fatal and publish nothing.
 | `--diffusion-resume` | off | Reuse only a matching, digest-verified, independently revalidated bundle |
 | `-n`, `--num-models` | 1 | Number of initial models to generate |
 | `--num-loops` | 2 | Number of loop refinement models per initial model |
+| `--modeller-workers N` | 1 | Run up to 8 local MODELLER workers. Parallel sampling can change scores and coordinates. |
 | `--num-output` | 1 | Number of top-ranked candidates to save (ceiling: `num_models × num_loops`). Sorted ascending by Modeller's `molpdf` (best first). With `--num-output > 1`, output filenames get a `_N` suffix |
 | `--md-level` | fast | MD refinement level: none, fast, slow, very_slow, slow_large |
 | `--pin-input` / `--no-pin-input` | **on** | Freeze every input-structure residue during MD refinement — only gap residues move. Prevents flanking-residue drift; the downstream `minimize` step refines the whole system properly. Pass `--no-pin-input` for the legacy LoopModel behaviour (gap ±~3 residue flank mobile). |

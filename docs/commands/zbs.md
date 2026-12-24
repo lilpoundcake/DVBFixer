@@ -110,6 +110,8 @@ changing intermediate sidecar identities.
 ### `model` (step 2)
 
 `--fasta`, `--no-terminal`, `--num-loops`, `--num-output`, and `--pin-input`.
+`--modeller-workers N` (1–8, default 1) can parallelize loop candidates.
+The parallel random stream can change which structure enters preparation.
 Pinning applies during MODELLER loop-refinement MD, not the entire initial
 optimization. See [model](model.md) for candidate outputs and experimental scope.
 

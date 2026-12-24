@@ -21,7 +21,12 @@ import math
 import sys
 from pathlib import Path
 
-from dvbfixer.cli_types import nonnegative_float, nonnegative_int, positive_int
+from dvbfixer.cli_types import (
+    add_modeller_workers,
+    nonnegative_float,
+    nonnegative_int,
+    positive_int,
+)
 from dvbfixer.timings import stage
 
 
@@ -100,6 +105,7 @@ def parse_args(argv=None):
     model_grp.add_argument("--no-terminal", action="store_true",
                            help="Do not model missing N/C terminal residues; "
                                 "rebuild only gaps between observed anchors")
+    add_modeller_workers(model_grp)
     model_grp.add_argument("--num-loops", type=positive_int, default=2,
                            help="Number of loop models (default: 2)")
     model_grp.add_argument("--md-level", choices=["none", "fast", "slow", "very_slow", "slow_large"],
@@ -246,7 +252,7 @@ def parse_args(argv=None):
     if args.model_backend == "diffusion":
         if args.skip_model:
             p.error("--model-backend diffusion cannot be combined with --skip-model")
-        if provided & {"--num-loops", "--md-level", "--num-output", "--pin-input", "--no-pin-input"}:
+        if provided & {"--num-loops", "--md-level", "--num-output", "--pin-input", "--no-pin-input", "--modeller-workers"}:
             p.error("Modeller modeling options are incompatible with --model-backend diffusion")
         seeds = args.diffusion_seeds or [7]
         if any(seed < 0 for seed in seeds) or len(seeds) != len(set(seeds)):
@@ -464,6 +470,8 @@ def _run_pipeline(args, input_path):
                           "--num-loops", str(args.num_loops),
                           "--md-level", args.md_level,
                           "--num-output", str(args.num_output)]
+            if args.modeller_workers > 1:
+                model_argv.extend(["--modeller-workers", str(args.modeller_workers)])
         if args.no_terminal:
             model_argv.append("--no-terminal")
         if args.fasta:

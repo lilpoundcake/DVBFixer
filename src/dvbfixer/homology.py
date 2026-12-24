@@ -16,7 +16,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from dvbfixer.cli_types import positive_int
+from dvbfixer.cli_types import add_modeller_workers, positive_int
 from dvbfixer.model import (
     AA3TO1,
     WATER_RESNAMES,
@@ -390,12 +390,14 @@ def _build_per_chain_alignment(env, target_chains, template_names,
 
 def _make_model_with_loop_fallback(env, automodel_cls, loopmodel_cls,
                                    alnfile, knowns, sequence, num_models,
-                                   no_loop_refine, md_level, num_loops=None):
+                                   no_loop_refine, md_level, num_loops=None, workers=1):
     """Build with LoopModel, retrying with automodel when no loops exist."""
     use_loops = not no_loop_refine
     model_cls = loopmodel_cls if use_loops else automodel_cls
 
     def configured(cls, configure_loops):
+        from dvbfixer.model.modeller_workers import configure_workers
+
         model = cls(env, alnfile=alnfile, knowns=knowns, sequence=sequence)
         model.starting_model = 1
         model.ending_model = num_models
@@ -403,6 +405,7 @@ def _make_model_with_loop_fallback(env, automodel_cls, loopmodel_cls,
             model.loop.starting_model = 1
             model.loop.ending_model = num_models if num_loops is None else num_loops
             model.loop.md_level = md_level
+        configure_workers(model, workers, num_models, model.loop.ending_model if configure_loops else 0)
         return model
 
     model = configured(model_cls, use_loops)
@@ -428,16 +431,8 @@ def run_homology_modeller(target_chains, template_paths, chain_mapping,
     """
     from modeller import Alignment, Environ, Model, log
     from modeller import automodel as am
-    from modeller.automodel import LoopModel as BaseLoopModel
-    from modeller.automodel import automodel as BaseAutoModel
 
-    from dvbfixer.model.modeller_run import ModellerTimingMixin
-
-    class LoopModel(ModellerTimingMixin, BaseLoopModel):
-        pass
-
-    class automodel(ModellerTimingMixin, BaseAutoModel):
-        pass
+    from dvbfixer.model.modeller_classes import TimedAutoModel, TimedLoopModel
 
     if args.verbose:
         log.verbose()
@@ -472,9 +467,9 @@ def run_homology_modeller(target_chains, template_paths, chain_mapping,
         aln_path = os.path.join(workdir, 'alignment.pir')
 
         a, used_loops = _make_model_with_loop_fallback(
-            env, automodel, LoopModel, aln_path, tuple(template_names),
+            env, TimedAutoModel, TimedLoopModel, aln_path, tuple(template_names),
             'target', args.num_models, args.no_loop_refine,
-            md_levels[args.md_level], args.num_loops,
+            md_levels[args.md_level], args.num_loops, args.modeller_workers,
         )
         models = _get_best_models(a, not used_loops)
         best = min(models, key=lambda x: x['molpdf'])
@@ -532,9 +527,9 @@ def run_homology_modeller(target_chains, template_paths, chain_mapping,
 
         # Model this chain
         a, used_loops = _make_model_with_loop_fallback(
-            env, automodel, LoopModel, chain_aln_path, chain_code,
+            env, TimedAutoModel, TimedLoopModel, chain_aln_path, chain_code,
             f'target_{tgt_chain_id}', args.num_models,
-            args.no_loop_refine, md_levels[args.md_level], args.num_loops,
+            args.no_loop_refine, md_levels[args.md_level], args.num_loops, args.modeller_workers,
         )
         models = _get_best_models(a, not used_loops)
         best = min(models, key=lambda x: x['molpdf'])
@@ -681,6 +676,7 @@ def parse_args(argv=None):
                            help='Use structure-based alignment instead of align2d')
 
     modelling = p.add_argument_group('Modelling parameters')
+    add_modeller_workers(modelling)
     modelling.add_argument('-n', '--num-models', type=positive_int, default=5,
                            help='Number of initial models (default: 5)')
     modelling.add_argument('--num-loops', type=positive_int,
@@ -722,7 +718,7 @@ def parse_args(argv=None):
         '--diffusion-work-parent', '--diffusion-resume', '--diffusion-context', '--diffusion-regenerate-covered', '--diffusion-edit-flanks',
         '--no-relax-anchors', '--no-anchor-bfactor-weighting',
     }
-    modeller_flags = {'--num-models', '-n', '--md-level', '--no-loop-refine', '--salign'}
+    modeller_flags = {'--num-models', '-n', '--md-level', '--no-loop-refine', '--salign', '--modeller-workers'}
     invalid = (
         provided & diffusion_flags
         if args.backend == 'modeller'

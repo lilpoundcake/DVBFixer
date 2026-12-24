@@ -8,9 +8,9 @@ speedups below cannot be added or applied to an entire workflow.
 |---|---|---|
 | WP0 [Instrumentation](../batch-mode.md#measuring-elapsed-time) | CLI self/inclusive times and call counts; managed jobs retain the eight largest self times | Use the same options on each comparison arm. |
 | WP1 [MODELLER alignment](modeller-performance.md) | 1TIM model 24.21 → 16.08 s | Skip `align2d` only for unambiguous exact protein placement. |
-| WP2 [Homology and workers](modeller-performance.md#native-workers) | Fully covered 1UBQ 10.64 → 5.14 s with explicit AutoModel; parallel candidate scores differed | Preserve default sampling. Expose loop counts and AutoModel explicitly. |
+| WP2 [Homology and workers](modeller-performance.md#opt-in-local-processes) | Fully covered 1UBQ 10.64 → 5.14 s with explicit AutoModel; gapped 1UBQ with eight outputs 10.42 → 6.94 s with two workers | Preserve serial defaults. Expose loop counts, AutoModel and parallel sampling explicitly. |
 | WP3 [Preparation and OpenMM](#wp3-preparation-and-openmm) | 1TIM no-solvent ZBS mean 15.91 → 10.21 s | Index hydrogen bonds within one detection pass and residue names within one conversion. |
-| WP4 [GUI alignment](performance-wp4.md) | 2,000-residue pairwise calculation 216 → 132 ms in Node; 1,000-column hover 57.8 → 2.9 ms in Chrome | Roll score rows and isolate hover updates to affected blocks. |
+| WP4 [GUI alignment](performance-wp4.md) | 2,000-residue pairwise calculation 216 → 132 ms in Node; 1,000-column hover 57.8 → 2.9 ms and 10 × 600 Homology drag preview 342 → 8 ms in Chrome | Roll score rows, isolate hover updates and memoize Homology cells. |
 | WP5 [Sequence placement and startup](performance-wp5.md) | Six 5J13 alignment calls 284 → 12.6 ms | Compute only feasible placements, preserve tie evidence, defer XML imports. |
 | WP6 [Clustering and batch](performance-wp6.md) | Sparse GROMOS selection 381 → 1.86 ms; verbose failures 45.7 → 8.5 ms | Incrementally update neighbor counts and scan failed logs backwards. Combined distance and clustering timing remains inconclusive. |
 | WP7 [Workspace jobs](performance-wp7.md) | Warm listing of 1,000 completed jobs about 6% faster | Remove redundant filesystem probes. Keep authorization, quota and fresh record reads. |

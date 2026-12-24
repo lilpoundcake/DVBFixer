@@ -27,6 +27,17 @@ def _numeric_type(
 
 
 positive_int = _numeric_type(int, lambda value: value > 0, "a positive integer")
+modeller_workers = _numeric_type(int, lambda value: 1 <= value <= 8, "an integer from 1 to 8")
+
+
+def add_modeller_workers(group: argparse._ActionsContainer) -> None:
+    group.add_argument(
+        "--modeller-workers", type=modeller_workers, default=1, metavar="N",
+        help="Local MODELLER processes (1–8, default: 1). Parallel sampling changes "
+             "the random stream and can change scores and coordinates.",
+    )
+
+
 nonnegative_int = _numeric_type(int, lambda value: value >= 0, "a non-negative integer")
 positive_float = _numeric_type(
     float, lambda value: math.isfinite(value) and value > 0, "a positive number"

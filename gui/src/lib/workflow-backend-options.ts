@@ -6,7 +6,7 @@ export function workflowOptionActive(command: string, flag: string, values: Reco
   const diffusion = values[command === 'model' ? '--backend' : '--model-backend'] === 'diffusion'
   if (flag === '--diffusion-context') return diffusion && values['--diffusion-model'] === 'protenix'
   if (flag.startsWith('--diffusion-')) return diffusion
-  const modeller = new Set(['--num-models', '--num-loops', '--num-output', '--md-level', '--pin-input', '--no-pin-input'])
+  const modeller = new Set(['--num-models', '--num-loops', '--num-output', '--modeller-workers', '--md-level', '--pin-input', '--no-pin-input'])
   if (diffusion && modeller.has(flag)) return false
   if (command === 'zbs' && diffusion && flag === '--skip-model') return false
   if (command === 'model' && diffusion && ['--number-from-1', '--keep-water', '--no-infer-conect', '--keep-workdir'].includes(flag)) return false

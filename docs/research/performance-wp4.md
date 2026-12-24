@@ -103,10 +103,47 @@ returned complete DOM measurements before the Chrome shutdown timeout.
 Initial mount at 1,000 columns remained about 130 ms. This isolated check
 excludes Mol* synchronization and paint. Local script: `tmp/performance-wp4/hover.cjs`.
 
+## Homology drag preview follow-up
+
+`HomologyAlignment.tsx` memoizes individual residue buttons and annotation
+strips. Row-level mouse and keyboard activation handlers use the current
+selection and row identity. The panel still computes mask ownership across
+all templates, so changing an earlier row can update later priority tooltips
+and stripes. Every column retains its button, MUI tooltip and keyboard focus.
+
+Headless Chrome 149.0.7827.54, production React/MUI, project theme, baseline
+`6b151cf`. A local esbuild harness extracted the alignment group JSX from
+both panel versions, with stubbed surrounding controls and viewer callbacks.
+One target and nine templates each used `ACDE-FGHIK` repeated 60 times.
+All masks started full. The first preview replaced the first template's
+mask with non-gap columns in `[0,10)`, changing ownership across many rows.
+Eight further previews advanced the exclusive end one column at a time,
+including one gap. Each render used `flushSync` and a forced layout read.
+Three mounts per version in one root, unmounting between runs, in order
+old/new/new/old/old/new. Times are medians in milliseconds.
+
+| 600 columns × 10 rows | Samples per version | Baseline | Updated |
+|---|---:|---:|---:|
+| Mount | 3 | 670.0 | 596.0 |
+| Replace full mask | 3 | 357.4 | 238.7 |
+| Incremental preview | 24 | 341.5 | 8.0 |
+
+Both versions exposed 4,860 selectable residues at 16 × 22 px and matched
+on sampled Ctrl-mousedown, held-button mouseover, zero-detail click and
+case-sensitive `d`/`D` priority labels. A separate synthetic event run
+used the panel's `beginSelection` and called drag finish directly. Both
+versions committed `[0,1,2,3,5,6,7]` after a drag, `[0,1,6,7]` after reverse
+Ctrl-drag, `[3]` after keyboard-style activation and `[3,5,6]` after Shift
+extension. Clicking gap 4 moved the anchor without another commit. Chrome
+returned complete DOM output for this extra run but hung during shutdown
+and required termination. The timed section excludes event
+dispatch, paint, Mol* synchronization and persistence. Mount and widespread
+mask changes remain expensive. Local harness and measurements:
+`tmp/performance-homology/bench.cjs` and `results.json`.
+
 ## Next work
 
 Profile actual drag, hover and keyboard navigation in a full workspace.
-Evaluate memoizing unchanged Homology rows with stable handlers.
 Check bilateral picks, focus, tooltips,
 mask overlaps, gap edits and drag across row boundaries before considering
 windowing. For long chains and all-pairs grouping, measure main-thread stalls

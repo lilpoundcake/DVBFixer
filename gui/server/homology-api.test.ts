@@ -107,6 +107,16 @@ describe('homology project materialization', () => {
     expect(() => validatedModelArgs({ '--no-loop-refine': 'false' })).toThrow(/boolean/)
   })
 
+  it('forwards a bounded worker count only to MODELLER', () => {
+    expect(validatedModelArgs({ '--modeller-workers': 1 })).toEqual([])
+    expect(validatedModelArgs({ '--modeller-workers': 4 })).toEqual(['--modeller-workers', '4'])
+    expect(validatedModelArgs({ '--backend': 'diffusion', '--modeller-workers': 4 }))
+      .toEqual(validatedModelArgs({ '--backend': 'diffusion' }))
+    for (const workers of [0, 9, 2.5, '2', true]) {
+      expect(() => validatedModelArgs({ '--modeller-workers': workers })).toThrow(/integer from 1 to 8/)
+    }
+  })
+
   it('accepts only bounded, supported model options', () => {
     expect(validatedModelArgs({ '--num-models': 8, '--md-level': 'slow' })).toEqual([
       '--num-models', '8', '--md-level', 'slow',

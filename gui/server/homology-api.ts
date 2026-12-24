@@ -106,7 +106,7 @@ const MD_LEVELS = new Set(['none', 'fast', 'slow', 'very_slow', 'slow_large'])
 import { diffusionSeeds } from '../src/lib/diffusion-seeds'
 
 const MODEL_OPTION_FLAGS = new Set([
-  '--num-models', '--num-loops', '--no-loop-refine', '--md-level', '--backend', '--diffusion-model', '--diffusion-seed',
+  '--num-models', '--num-loops', '--modeller-workers', '--no-loop-refine', '--md-level', '--backend', '--diffusion-model', '--diffusion-seed',
   '--diffusion-context',
   '--diffusion-regenerate-covered',
   '--diffusion-edit-flanks',
@@ -155,6 +155,13 @@ export function validatedModelArgs(options: Record<string, unknown> | null | und
     throw new Error('diffusion model options require --backend diffusion')
   }
   const skipLoops = values['--no-loop-refine']
+  const workers = values['--modeller-workers']
+  if (backend === 'modeller' && workers !== undefined && workers !== '') {
+    if (typeof workers !== 'number' || !Number.isInteger(workers) || workers < 1 || workers > 8) {
+      throw new Error('--modeller-workers must be an integer from 1 to 8')
+    }
+    if (workers > 1) args.push('--modeller-workers', String(workers))
+  }
   if (skipLoops !== undefined && typeof skipLoops !== 'boolean') {
     throw new Error('--no-loop-refine must be boolean')
   }

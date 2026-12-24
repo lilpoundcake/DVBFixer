@@ -49,8 +49,11 @@ includes them. Sum self times to recover the total. The JSON fields are
 All commands report import and execution time. Detailed stages cover MODELLER,
 ZBS, preparation, minimization, diagnostics and the diffusion pipeline.
 See the [performance review](research/performance.md) for measurements and limits.
-`modeller.initial` counts initial
-models; each `modeller.loops` call covers one initial model's loop ensemble.
+`modeller.initial` counts serial initial models; each `modeller.loops` call
+covers one initial model's loop ensemble. With parallel sampling,
+`modeller.parallel_initial` and `modeller.parallel_loops` measure the
+parent's elapsed time per batch, including worker startup. Their call
+counts refer to batches, and the log gives candidate counts.
 Homology reports retries separately under `modeller.no_loop_retry`.
 For managed GUI jobs, expand **CLI timings** in Job Monitor to see up to eight
 stages with the highest self time. Older jobs may have no timing data.
