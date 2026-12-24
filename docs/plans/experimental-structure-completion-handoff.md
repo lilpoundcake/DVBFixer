@@ -816,7 +816,8 @@ verification: 73 tests passed and Ruff passed; no production/default changes.
 
 ### 2026-11-30: energy balance, removal control, and blocked matched replay
 
-Continuation code is isolated on `research/1non-junction-followup`, in
+Continuation code now lives on `research/diffusion-reconstruction` (formerly
+`research/1non-junction-followup`), in
 `tmp/1non-junction-followup-worktree/`; the primary checkout remains on `main`.
 New retained evidence is below `tmp/1non-junction-followup-2026-11-30/` in the
 primary checkout. All older accepted/rejected candidates are unchanged. No new
