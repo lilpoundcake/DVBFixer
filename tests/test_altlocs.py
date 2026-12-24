@@ -50,11 +50,17 @@ def test_first_preferred_manual_override_and_missing_preferred():
 def test_ties_missing_occupancy_and_partial_inventory_are_visible():
     text = atom(1, label="B") + atom(2)
     _, report = select(text)
-    assert report["residues"][0]["selected"] == "B"
+    assert report["residues"][0]["selected"] == "A"
     assert any("Equal occupancy" in warning for warning in report["warnings"])
     output, report = select(atom(1, occ="") + atom(2, label="B", name="OG"))
     assert output is None
     assert any("inventories differ" in warning for warning in report["warnings"])
+
+
+def test_hydrogen_only_alternates_use_measured_occupancy():
+    hydrogen = atom(1, name="H", label="A", occ="0.46") + atom(2, name="H", label="B", occ="0.54")
+    _, report = select(hydrogen.replace(" C  \n", " H  \n"))
+    assert report["residues"][0]["selected"] == "B"
 
 
 def test_chain_case_insertion_model_occurrences_stay_distinct():

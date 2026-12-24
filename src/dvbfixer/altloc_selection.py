@@ -124,6 +124,7 @@ def select_altlocs(
             continue
         states = []
         row_warnings = []
+        labeled_heavy = any(atom.label and atom.heavy for atom in records)
         for label in labels:
             labeled = [atom for atom in records if atom.label == label]
             combined = shared + labeled
@@ -132,7 +133,7 @@ def select_altlocs(
             if len({atom.resname for atom in combined}) != 1:
                 raise AltlocError(f"incompatible shared residue names in {key}, state {label}")
             heavy = [atom for atom in labeled if atom.heavy]
-            values = [atom.occupancy for atom in heavy]
+            values = [atom.occupancy for atom in (heavy if labeled_heavy else labeled)]
             score = sum(values) / len(values) if values and all(v is not None for v in values) else None
             states.append({
                 "label": label, "residueName": labeled[0].resname,
@@ -162,9 +163,9 @@ def select_altlocs(
             if all(state["occupancy"] is not None for state in states):
                 best = max(state["occupancy"] for state in states)
                 tied = [state["label"] for state in states if abs(state["occupancy"] - best) < 1e-9]
-                choice = tied[0]
+                choice = "A" if "A" in tied else tied[0]
                 if len(tied) > 1:
-                    row_warnings.append("Equal occupancy: chose first encountered state; review manually.")
+                    row_warnings.append(f"Equal occupancy: chose state {choice} (A preferred on ties).")
         if not choice:
             unresolved.append(key)
         else:

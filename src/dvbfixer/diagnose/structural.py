@@ -59,20 +59,31 @@ def check_missing_residues(fixer: Any) -> list[Finding]:
     ``addMissingResidues``.
     """
     findings: list[Finding] = []
-    chains_list = list(fixer.topology.chains())
+    chains = {chain.index: list(chain.residues()) for chain in fixer.topology.chains()}
     for (chain_idx, res_idx), resnames in fixer.missingResidues.items():
-        chain_id = chains_list[chain_idx].id if chain_idx < len(chains_list) else "?"
+        # PDBFixer's res_idx is an insertion offset, not a PDB residue ID.
+        residues = chains[chain_idx]
+        left = residues[res_idx - 1] if res_idx else None
+        right = residues[res_idx] if res_idx < len(residues) else None
+        if left is None:
+            location = f"N-terminal gap before {right.name} {_res_loc(right)[1]}"
+        elif right is None:
+            location = f"C-terminal gap after {left.name} {_res_loc(left)[1]}"
+        else:
+            location = (
+                f"internal gap between {left.name} {_res_loc(left)[1]} "
+                f"and {right.name} {_res_loc(right)[1]}"
+            )
         run = " ".join(resnames)
         findings.append(
             Finding(
-                severity=Severity.ERROR,
+                severity=Severity.WARNING if left is not None and right is not None else Severity.INFO,
                 category="missing_residues",
-                chain=chain_id,
-                resid=str(res_idx),
-                resname=resnames[0] if resnames else "?",
-                message=f"gap between existing residues: {len(resnames)} residues "
-                f"({run}) not present in ATOM records",
-                fix_hint="dvbfixer model (uses Modeller LoopModel)",
+                chain=residues[0].chain.id,
+                resid="*",
+                resname="*",
+                message=f"{location}: {len(resnames)} declared residue(s) ({run}) without coordinates",
+                fix_hint="dvbfixer model (if coordinates are required for this region)",
             )
         )
     return findings
@@ -415,12 +426,7 @@ def check_insertion_codes(pdb_path: str | Path) -> list[Finding]:
 def check_seqres_vs_atom(pdb_path: str | Path) -> list[Finding]:
     """Report residues present in SEQRES but absent from ATOM records.
 
-    PDBFixer's ``findMissingResidues`` catches INTERNAL gaps only —
-    terminal truncations (a Fab His-tag in SEQRES but not resolved in
-    the ATOM section) are silently ignored. This check reads SEQRES
-    directly, computes each chain's SEQRES length, compares to the
-    number of unique ATOM residues on that chain, and flags the
-    difference.
+    This count-only fallback cannot locate the missing residues.
     """
     findings: list[Finding] = []
     seqres_counts: dict[str, int] = {}
@@ -456,10 +462,9 @@ def check_seqres_vs_atom(pdb_path: str | Path) -> list[Finding]:
                 resid="*",
                 resname="*",
                 message=f"SEQRES declares {total} residues on chain {chain}; "
-                f"ATOM records cover {observed}. {missing} residue(s) "
-                f"missing — likely truncated terminal(s) (e.g. His-tag, "
-                f"disordered N/C-terminus).",
-                fix_hint="dvbfixer model (LoopModel can rebuild terminal gaps)",
+                f"coordinate records cover {observed} distinct residue IDs "
+                f"(difference: {missing}).",
+                fix_hint=None,
             )
         )
     return findings
