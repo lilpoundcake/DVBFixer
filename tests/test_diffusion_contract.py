@@ -177,6 +177,34 @@ def _success_result() -> DiffusionResult:
     )
 
 
+def test_cached_schema_still_validates_every_atom(monkeypatch) -> None:
+    from dvbfixer.model.diffusion import contract
+
+    calls = []
+    original = contract.get_type_hints
+
+    def resolve(cls):
+        calls.append(cls)
+        return original(cls)
+
+    contract._schema_fields.cache_clear()
+    monkeypatch.setattr(contract, "get_type_hints", resolve)
+    request = _request()
+    raw = request.to_dict()
+    assert DiffusionRequest.from_dict(raw) == request
+    atom = raw["fixed_atoms"][-1]
+    for invalid, message in [
+        ({**atom, "extra": 0}, "unknown fields"),
+        ({**atom, "atom_name": 1}, "must be a string"),
+        ({**atom, "atom_name": "ABCDE"}, "at most four"),
+        ({k: v for k, v in atom.items() if k != "chain"}, "missing fields"),
+    ]:
+        raw["fixed_atoms"][-1] = invalid
+        with pytest.raises(DiffusionContractError, match=message):
+            DiffusionRequest.from_dict(raw)
+    assert calls.count(AtomIdentity) == 1
+
+
 def test_request_round_trip_is_strict_and_deterministic() -> None:
     request = _request()
 

@@ -8,6 +8,32 @@ Backfilled from git history — commits before v0.3.0 are grouped by
 feature area rather than by strict release. Older entries are
 best-effort summaries; consult `git log` for exact provenance.
 
+## [0.11.0] — 2026-12-24
+
+### Added
+
+- Inspect stage timings with `--timings`, `--timings-json` and the GUI Job Monitor.
+- `model`, `homology` and `zbs` support opt-in local MODELLER 10.8 workers.
+  Parallel sampling can change coordinates and rankings. Serial execution
+  remains the default.
+- Homology supports independent loop counts and direct AutoModel runs.
+- POSIX `diagnose`, `rename` and `puppet` support parallel directory processing
+  with `--batch-workers` for flat PDB/ENT inputs and new output directories.
+
+### Changed
+
+- Reduced alignment and geometry processing costs, improved clustering and
+  accelerated validation of saved diffusion results.
+- Homology renders visible alignment cells on demand. Long pairwise alignments
+  run in a Web Worker, and contact selection reuses unchanged rows.
+
+### Fixed
+
+- Stop batch work on cancellation and prevent ZBS from selecting stale model
+  outputs or restraint data.
+- Preserve assembly TER boundaries, resolve hydrogen-only alternate locations
+  and report actual gap flanks in diagnostics.
+
 ## [0.10.14] — 2026-12-24
 
 ### Added

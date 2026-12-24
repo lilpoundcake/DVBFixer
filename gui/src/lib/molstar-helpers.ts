@@ -191,7 +191,11 @@ export function extractChains(plugin: PluginUIContext): ChainData[] {
   const structure = getFirstStructure(plugin)
   if (!structure) return []
 
-  const chainsMap = new Map<string, ChainData>()
+  // Index once across units, then reuse the index for the SEQRES merge.
+  const chainsMap = new Map<string, {
+    chain: ChainData
+    observed: Map<number, ChainData['residues'][number]>
+  }>()
   const loc = StructureElement.Location.create(structure)
 
   // 1) ATOM-present residues per chain
@@ -200,28 +204,24 @@ export function extractChains(plugin: PluginUIContext): ChainData[] {
     const { elements } = unit
     loc.unit = unit
 
-    const seenInUnit = new Set<string>()
-
     for (let j = 0, jl = OrderedSet.size(elements); j < jl; j++) {
       loc.element = OrderedSet.getAt(elements, j)
       const chainId = SP.chain.label_asym_id(loc)
       const seqId = SP.residue.label_seq_id(loc)
+      let entry = chainsMap.get(chainId)
+      if (!entry) {
+        entry = {
+          chain: { id: chainId, entityId: SP.chain.label_entity_id(loc), residues: [] },
+          observed: new Map(),
+        }
+        chainsMap.set(chainId, entry)
+      }
+      if (entry.observed.has(seqId)) continue
       const authSeqId = SP.residue.auth_seq_id(loc)
       const compId = SP.atom.label_comp_id(loc)
-      const entityId = SP.chain.label_entity_id(loc)
-
-      const residueKey = `${chainId}:${seqId}`
-      if (seenInUnit.has(residueKey)) continue
-      seenInUnit.add(residueKey)
-
-      if (!chainsMap.has(chainId)) {
-        chainsMap.set(chainId, { id: chainId, entityId, residues: [] })
-      }
-
-      const chain = chainsMap.get(chainId)!
-      if (!chain.residues.some(r => r.seqId === seqId)) {
-        chain.residues.push({ seqId, authSeqId, compId, present: true })
-      }
+      const residue = { seqId, authSeqId, compId, present: true }
+      entry.observed.set(seqId, residue)
+      entry.chain.residues.push(residue)
     }
   }
 
@@ -232,26 +232,25 @@ export function extractChains(plugin: PluginUIContext): ChainData[] {
   //    untouched.
   const model = structure.models[0]
   if (model) {
-    for (const chain of chainsMap.values()) {
+    for (const { chain, observed } of chainsMap.values()) {
       try {
         const entityIndex = model.entities.getEntityIndex(chain.entityId)
         if (entityIndex < 0) continue
         const seqEntity = (model.sequence as any).byEntityKey?.[entityIndex]
         if (!seqEntity?.sequence) continue
         const seq = seqEntity.sequence
-        const presentSeqIds = new Set(chain.residues.map(r => r.seqId))
         const merged: ChainData['residues'] = []
         const seqLength: number = seq.length ?? 0
         for (let i = 0; i < seqLength; i++) {
           const sid = seq.seqId.value(i) as number
           const cid = seq.compId.value(i) as string
           if (!Number.isFinite(sid) || sid <= 0) continue
-          if (presentSeqIds.has(sid)) {
+          const existing = observed.get(sid)
+          if (existing) {
             // Use the ATOM-derived comp (may differ for non-canonicals like
             // MSE/SEP) and keep present:true.
-            const existing = chain.residues.find(r => r.seqId === sid)!
             merged.push(existing)
-            presentSeqIds.delete(sid)
+            observed.delete(sid)
           } else {
             // SEQRES-only residue (missing from ATOM coords). No authSeqId
             // is available — the structure file doesn't tell us what the
@@ -262,9 +261,7 @@ export function extractChains(plugin: PluginUIContext): ChainData[] {
         }
         // Any ATOM-present residues whose seqId isn't in SEQRES (e.g.
         // het-atoms, modified terminals) get appended at the end.
-        for (const r of chain.residues) {
-          if (presentSeqIds.has(r.seqId)) merged.push(r)
-        }
+        for (const r of observed.values()) merged.push(r)
         chain.residues = merged
       } catch {
         // If anything in the SEQRES lookup fails, keep the ATOM-only list.
@@ -272,11 +269,11 @@ export function extractChains(plugin: PluginUIContext): ChainData[] {
     }
   }
 
-  for (const chain of chainsMap.values()) {
+  for (const { chain } of chainsMap.values()) {
     chain.residues.sort((a, b) => a.seqId - b.seqId)
   }
 
-  return Array.from(chainsMap.values())
+  return Array.from(chainsMap.values(), entry => entry.chain)
 }
 
 export interface ElementData {

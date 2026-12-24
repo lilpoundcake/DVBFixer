@@ -10,7 +10,8 @@ usage: dvbfixer altlocs [-h] [-o OUTPUT] [--report-json REPORT_JSON]
                         [--policy {manual,occupancy,first,prefer}]
                         [--prefer PREFER] [--fallback {error,occupancy,first}]
                         [--select CHAIN:RESID:LABEL] [--dry-run]
-                        [--include-structure] [--log-file PATH]
+                        [--include-structure] [--timings]
+                        [--timings-json PATH] [--log-file PATH]
                         input
 
 Analyze or select exactly one alternate state per residue; never modify the
@@ -43,6 +44,8 @@ Selection:
                         graphical preview
 
 Global logging:
+  --timings             Show stage timings on stderr
+  --timings-json PATH   Write stage timings to a new JSON file
   --log-file PATH       Append all stdout/stderr (including child tools) to
                         PATH while still printing it
 

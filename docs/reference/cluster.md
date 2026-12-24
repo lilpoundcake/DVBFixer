@@ -9,7 +9,8 @@ usage: dvbfixer cluster [-h] [-o OUTPUT] [--stride STRIDE] [--begin BEGIN]
                         [--end END] [--select SELECT] [--cutoff CUTOFF]
                         [--mode {global,per-linkage}]
                         [--align-resid ALIGN_RESID] [--no-align]
-                        [--separate-pdb] [--plot] [-v] [--log-file PATH]
+                        [--separate-pdb] [--plot] [-v] [--timings]
+                        [--timings-json PATH] [--log-file PATH]
                         topology trajectory
 
 Cluster glycan conformations from MD trajectory using glycosidic torsion angle
@@ -49,6 +50,8 @@ Diagnostics:
   -v, --verbose         Verbose output
 
 Global logging:
+  --timings             Show stage timings on stderr
+  --timings-json PATH   Write stage timings to a new JSON file
   --log-file PATH       Append all stdout/stderr (including child tools) to
                         PATH while still printing it
 

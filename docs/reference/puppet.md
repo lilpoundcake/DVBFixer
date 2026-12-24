@@ -5,9 +5,10 @@
 > For prose about how to use `puppet`, see [`docs/commands/puppet.md`](../commands/puppet.md).
 
 ```
-usage: dvbfixer puppet [-h] [-o OUTPUT] [--keep KEEP] [--log-file PATH]
+usage: dvbfixer puppet [-h] [-o OUTPUT] [--keep KEEP] [--timings]
+                       [--timings-json PATH] [--log-file PATH]
                        [--input-dir DIR] [--output-dir DIR] [--recursive]
-                       [--fail-fast]
+                       [--fail-fast] [--batch-workers {1,2,3,4}]
                        input
 
 Strip PDB to backbone-only polyglycine model.
@@ -26,6 +27,8 @@ Content selection:
                         CHAIN:NUM1,NUM2,START-END (repeatable)
 
 Global logging:
+  --timings             Show stage timings on stderr
+  --timings-json PATH   Write stage timings to a new JSON file
   --log-file PATH       Append all stdout/stderr (including child tools) to
                         PATH while still printing it
 
@@ -37,4 +40,8 @@ Batch mode:
   --output-dir DIR      Write batch results under DIR
   --recursive           Include input subdirectories
   --fail-fast           Stop after the first failed structure
+  --batch-workers {1,2,3,4}
+                        Default 1; 2–4 on POSIX for flat PDB/ENT input, new
+                        output directory, no command options, --recursive or
+                        --fail-fast
 ```

@@ -9,8 +9,8 @@ usage: dvbfixer atom-names [-h] -o OUTPUT [--variant-overrides JSON]
                            [--report-json JSON] --target-ff
                            {amber,amber19sb,charmm}
                            [--profile {gromacs,standard}]
-                           [--infer-protonation] [--dry-run] [-v]
-                           [--log-file PATH]
+                           [--infer-protonation] [--dry-run] [-v] [--timings]
+                           [--timings-json PATH] [--log-file PATH]
                            input
 
 Convert PDB atom and residue names without modifying the source file.
@@ -42,6 +42,8 @@ Diagnostics:
   -v, --verbose         Print conversion summary
 
 Global logging:
+  --timings             Show stage timings on stderr
+  --timings-json PATH   Write stage timings to a new JSON file
   --log-file PATH       Append all stdout/stderr (including child tools) to
                         PATH while still printing it
 

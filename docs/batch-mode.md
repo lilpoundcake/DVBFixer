@@ -14,6 +14,25 @@ dvbfixer zbs --input-dir structures --output-dir fixed --recursive --no-solvent
 The shared keys are `--input-dir DIR`, `--output-dir DIR`, `--recursive`, and
 `--fail-fast`.
 
+For `diagnose`, `rename` and `puppet` on POSIX, `--batch-workers 2` through `4` can
+process a flat directory of regular PDB/ENT files in parallel. Use the
+default command options for `rename` and `puppet` and a new output directory outside the input
+tree. Its parent must exist and support hard links. Keep logs outside
+both trees. Use one worker (the default) for recursion, CIF and other
+commands. See [worker constraints and
+measurements](research/performance-batch-workers.md).
+
+`diagnose` accepts report options and `--fail-fast` with multiple workers:
+
+```bash
+dvbfixer diagnose --input-dir structures --output-dir reports --format json --batch-workers 2
+```
+
+Reports are published in input order. With `--fail-fast`, the first report
+with errors is retained and later speculative results are discarded.
+Use one worker to prevent later files from starting. See
+[parallel diagnostics](research/performance-scientific-batch.md).
+
 Shared keys use exact option matching. In particular, `-o` and `--output`
 remain subcommand output options and are not accepted as abbreviations for
 `--output-dir`, regardless of their position in the command. This makes both
@@ -27,6 +46,38 @@ dvbfixer prepare --input-dir structures --output-dir prepared
 Positive/non-negative numeric constraints and structured selector syntax are
 validated once by each subcommand's parser before batch processing begins, so
 an invalid shared invocation cannot fail differently from file to file.
+
+## Measuring elapsed time
+
+Use `--timings` for a table on stderr, `--timings-json PATH` for a new JSON
+file, or both. Choose a separate report path in an existing directory.
+
+```bash
+dvbfixer model input.pdb --timings --timings-json model-times.json
+dvbfixer zbs input.pdb --no-solvent --timings
+```
+
+The timer starts just before command-module import. It excludes Python startup,
+GUI queue time, final log draining and writing the timing report. `execute`
+includes input normalization. Repeated calls are aggregated across the invocation,
+including all files in a batch. **Self** excludes timed child stages; **Incl.**
+includes them. Sum self times to recover the total. The JSON fields are
+`total_seconds` and `stages[]` (`name`, `calls`, `self_seconds`,
+`inclusive_seconds`). Reports can include partial work after a command fails.
+
+All commands report import and execution time. Detailed stages cover MODELLER,
+ZBS, preparation, minimization, diagnostics and the diffusion pipeline.
+See the [performance review](research/performance.md) for measurements and limits.
+`modeller.initial` counts serial initial models; each `modeller.loops` call
+covers preparation for one successful initial model and any refinement
+batches dispatched during that call. A batch can include variants from
+several initial models. With parallel sampling,
+`modeller.parallel_initial` and `modeller.parallel_loops` measure the
+parent's elapsed time per batch, including worker startup. Their call
+counts refer to batches, and the log gives candidate counts.
+Homology reports retries separately under `modeller.no_loop_retry`.
+For managed GUI jobs, expand **CLI timings** in Job Monitor to see up to eight
+stages with the highest self time. Older jobs may have no timing data.
 
 ## Support by tool
 

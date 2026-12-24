@@ -199,13 +199,15 @@ Selecting an alignment residue loads its structure into viewer A when needed
 and highlights the corresponding residue in 3D. Selections made in viewer A
 are synchronized back to the active template row while the link button is
 enabled. Unlinking keeps the alignment and 3D selections independent.
-Amber outlines show 3D inspection. Selecting or clearing residues in the
+Lavender marks positions selected only in 3D. Selecting or clearing residues in the
 viewer leaves the modeling mask intact.
 
 Masks are zero-based, half-open alignment-column ranges internally. Template
 insertions aligned against a target gap cannot contribute a target residue.
-If selections overlap, the earlier template in the Templates tab has
-precedence. Reorder templates before building when that precedence matters.
+Use **↑** and **↓** in Templates or Alignment to move a template within its
+target chain. The higher row wins overlaps. Both tabs update together, keeping
+edited gaps and selections. Undo and Redo in Alignment also cover these moves.
+For multiple targets, the first structure must supply a template for every chain.
 
 ### 5. Structural fitting and mosaic construction
 
@@ -238,8 +240,25 @@ for the complete plan-key table.
 
 ### 6. Modeling and results
 
-Choose the number of models and Modeller refinement level, then run the build.
-When real uncovered loops exist, DVBfixer uses `LoopModel`. A fully covered
+Choose the number of initial models and Modeller refinement level. Leave
+**Loops per model** empty to match the initial model count (five by default).
+For a shorter exploratory run, setting it to one samples up to five loop
+variants across five initial models. This can change the best candidate.
+**Loop refinement** defaults to **On (LoopModel)**. Choose **Off (AutoModel)**
+to pass `--no-loop-refine` and skip the separate loop ensemble. This can
+change the coordinates even for fully covered targets. The GUI preserves
+the loop count and MD level for when refinement is enabled again.
+
+**CPU workers** defaults to **1 (serial)**. Select 2–8 to run MODELLER 10.8
+candidates concurrently on the server. Initial models run as one batch;
+loop variants run in a separate batch per successful initial model.
+Parallel sampling changes the random stream and may select a different
+structure. Keep 1 for comparisons with previous serial runs. A single
+candidate offers no parallel speedup. Worker limits apply per job, so
+concurrent jobs can use more CPU and memory in total. Diffusion ignores
+this saved setting.
+
+With refinement enabled, DVBfixer uses `LoopModel`. A fully covered
 target legitimately has no loops; DVBfixer catches that exact Modeller
 condition and retries with ordinary `automodel`. Other alignment and PDB
 errors are not hidden.

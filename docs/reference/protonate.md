@@ -13,7 +13,8 @@ usage: dvbfixer protonate [-h] [-o OUTPUT] [--ph PH] [--his-default {HIE,HID}]
                           [--protassign | --no-protassign]
                           [--protassign-binary PROTASSIGN_BINARY]
                           [--ff FF [FF ...]] [--keep-water] [--no-hydrogens]
-                          [--summary] [-v] [--log-file PATH] [--input-dir DIR]
+                          [--summary] [-v] [--timings] [--timings-json PATH]
+                          [--log-file PATH] [--input-dir DIR]
                           [--output-dir DIR] [--recursive] [--fail-fast]
                           input
 
@@ -94,6 +95,8 @@ Diagnostics:
   -v, --verbose         Print only residues that get non-standard protonation
 
 Global logging:
+  --timings             Show stage timings on stderr
+  --timings-json PATH   Write stage timings to a new JSON file
   --log-file PATH       Append all stdout/stderr (including child tools) to
                         PATH while still printing it
 

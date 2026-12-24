@@ -637,6 +637,18 @@ export const GENERATED_COMMANDS = [
         "default": []
       },
       {
+        "flag": "--modeller-workers",
+        "dest": "modeller_workers",
+        "label": "Modeller Workers",
+        "type": "number",
+        "group": "Modelling parameters",
+        "help": "Local MODELLER processes (1–8, default: 1; parallel requires 10.8). Parallel sampling changes the random stream and can change scores and coordinates.",
+        "required": false,
+        "repeatable": false,
+        "multi": false,
+        "default": 1
+      },
+      {
         "flag": "--num-models",
         "dest": "num_models",
         "label": "Num Models",
@@ -817,6 +829,7 @@ export const GENERATED_COMMANDS = [
       {
         "name": "Modelling parameters",
         "fields": [
+          "--modeller-workers",
           "--num-models",
           "--num-loops",
           "--num-output",
@@ -4002,16 +4015,39 @@ export const GENERATED_COMMANDS = [
         "default": false
       },
       {
+        "flag": "--modeller-workers",
+        "dest": "modeller_workers",
+        "label": "Modeller Workers",
+        "type": "number",
+        "group": "Modelling parameters",
+        "help": "Local MODELLER processes (1–8, default: 1; parallel requires 10.8). Parallel sampling changes the random stream and can change scores and coordinates.",
+        "required": false,
+        "repeatable": false,
+        "multi": false,
+        "default": 1
+      },
+      {
         "flag": "--num-models",
         "dest": "num_models",
         "label": "Num Models",
         "type": "number",
         "group": "Modelling parameters",
-        "help": "Number of models to generate (default: 5)",
+        "help": "Number of initial models (default: 5)",
         "required": false,
         "repeatable": false,
         "multi": false,
         "default": 5
+      },
+      {
+        "flag": "--num-loops",
+        "dest": "num_loops",
+        "label": "Num Loops",
+        "type": "number",
+        "group": "Modelling parameters",
+        "help": "Loop variants per initial model (default: same as --num-models)",
+        "required": false,
+        "repeatable": false,
+        "multi": false
       },
       {
         "flag": "--md-level",
@@ -4161,7 +4197,9 @@ export const GENERATED_COMMANDS = [
       {
         "name": "Modelling parameters",
         "fields": [
+          "--modeller-workers",
           "--num-models",
+          "--num-loops",
           "--md-level",
           "--no-loop-refine",
           "--antibody"
@@ -4779,6 +4817,18 @@ export const GENERATED_COMMANDS = [
         "default": false
       },
       {
+        "flag": "--modeller-workers",
+        "dest": "modeller_workers",
+        "label": "Modeller Workers",
+        "type": "number",
+        "group": "Model step",
+        "help": "Local MODELLER processes (1–8, default: 1; parallel requires 10.8). Parallel sampling changes the random stream and can change scores and coordinates.",
+        "required": false,
+        "repeatable": false,
+        "multi": false,
+        "default": 1
+      },
+      {
         "flag": "--num-loops",
         "dest": "num_loops",
         "label": "Num Loops",
@@ -5232,6 +5282,7 @@ export const GENERATED_COMMANDS = [
           "--diffusion-context",
           "--fasta",
           "--no-terminal",
+          "--modeller-workers",
           "--num-loops",
           "--md-level",
           "--num-output",

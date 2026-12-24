@@ -19,6 +19,30 @@ import sys
 from collections.abc import Mapping
 from pathlib import Path
 
+from dvbfixer.timings import stage
+
+
+class ModellerTimingMixin:
+    """Time MODELLER's synchronous phases without changing its optimization schedule."""
+
+    def homcsr(self, *args, **kwargs):
+        with stage("modeller.restraints"):
+            return super().homcsr(*args, **kwargs)
+
+    def single_model(self, atmsel, num, parallel=False):
+        if parallel:
+            # AutoModel normally writes a shared .sch for every initial model.
+            self.schfile = f"{self.schfile}.{num}"
+        with stage("modeller.initial"):
+            if parallel:
+                return super().single_model(atmsel, num, True)
+            return super().single_model(atmsel, num)
+
+    def build_seq(self, *args, **kwargs):
+        # One call for the full loop ensemble of each successful initial model.
+        with stage("modeller.loops"):
+            return super().build_seq(*args, **kwargs)
+
 
 def _explain_modeller_error(exc, protein_chains, protein_seq_map):
     """Translate a Modeller exception into a useful diagnostic.
@@ -229,6 +253,34 @@ def count_gaps(aln_path):
     return parse_alignment(aln_path).count('-')
 
 
+@stage("model.direct_placement")
+def _direct_placements(chains, protein_set, templates, targets):
+    """Only skip align2d if the existing PIR fixer replaces every chain.
+
+    The fixer discards all raw gap columns for a successfully placed protein.
+    Preserve the original MODELLER path for BLK slots, unknown residues,
+    sequence differences, ambiguous placements and segment discrepancies.
+    """
+    from dvbfixer.sequence_alignment import align_observed_to_reference
+
+    if (not chains or len(set(chains)) != len(chains) or set(chains) != protein_set
+            or len(templates) != len(chains) or len(targets) != len(chains)):
+        return None
+    placements = {}
+    for chain, template, target in zip(chains, templates, targets, strict=True):
+        if not template or not target or not re.fullmatch("[ACDEFGHIKLMNPQRSTVWY]+", template + target):
+            return None
+        if template == target:
+            placements[chain] = tuple(range(len(template)))
+            continue
+        result = align_observed_to_reference(template, target)
+        if result is None or result.ambiguous or result.substitutions:
+            return None
+        placements[chain] = result.positions
+    return placements
+
+
+@stage("model.pir_placement")
 def _fix_terminal_alignment(
     raw_aln_path,
     fixed_aln_path,
@@ -526,6 +578,7 @@ def _add_chirality_restraints(model, verbose: bool = False) -> tuple[int, int]:
     return n_added, n_skipped
 
 
+@stage("model.modeller")
 def run_modeller(
     input_path,
     protein_chains,
@@ -543,48 +596,11 @@ def run_modeller(
     The target sequence for non-protein chains is derived from Modeller's own
     template reading to guarantee the '.' counts match exactly.
     """
-    from modeller import Alignment, Environ, Model, Selection, log
+    from modeller import Alignment, Environ, Model, log
     from modeller import automodel as am
-    from modeller.automodel import LoopModel
 
-    _verbose_restraints = bool(getattr(args, 'verbose', False))
-
-    class _LoopModelWithChirality(LoopModel):
-        """LoopModel with a Gaussian improper restraint on N-CA-C-CB for
-        every non-GLY residue (target +34°, stdev 5°). Prevents loop MD
-        refinement from settling into the D basin — the root cause of the
-        occasional D-Cα that survived to the ``model`` output before.
-        """
-        def special_restraints(self, aln):
-            super().special_restraints(aln)
-            _add_chirality_restraints(self, verbose=_verbose_restraints)
-
-    class _PinnedLoopModel(_LoopModelWithChirality):
-        """LoopModel variant that lets ONLY gap residues move during
-        loop refinement MD.
-
-        Overrides only `select_loop_atoms` — the loop refinement stage
-        that produces the visible ±~3 residue flank drift. Deliberately
-        does NOT override `select_atoms` (initial automodel CG). Doing so
-        (earlier version of this class did) held every non-gap atom at
-        its raw input coords, which preserved any pre-existing input
-        close contacts. Downstream `dvbfixer prepare` runs OpenBabel
-        `ConnectTheDots` on the model output, which then infers a
-        spurious bond across a close contact and trips OpenMM template
-        matching (e.g. `1 N atom too many externally bonded` on a GLN
-        far away from any gap). Letting the initial automodel CG run on
-        all atoms lets those contacts relax normally.
-
-        Uses `self.loops(..., insertion_ext=0, deletion_ext=0)` to strip
-        the default extension margin that stock LoopModel adds.
-        """
-        def select_loop_atoms(self):
-            aln = self.read_alignment()
-            loops = self.loops(aln, minlength=1, maxlength=9999,
-                               insertion_ext=0, deletion_ext=0,
-                               include_termini=True)
-            sel = Selection(loops).only_std_residues()
-            return sel if len(sel) > 0 else Selection(self)
+    from dvbfixer.model.modeller_classes import ChiralLoopModel, PinnedLoopModel
+    from dvbfixer.model.modeller_workers import configure_workers
 
     if args.verbose:
         log.verbose()
@@ -649,17 +665,33 @@ def run_modeller(
     aln2 = Alignment(env)
     aln2.append_model(mdl, align_codes=pdb_name, atom_files=f'{pdb_name}.pdb')
     aln2.append(file='target.pir', align_codes='target')
-    aln2.align2d()
-    aln2.write(file='alignment_raw.pir', alignment_format='PIR')
+    placements = None
+    if observed_target_indices_by_chain is None:
+        placements = _direct_placements(all_chains, protein_set, template_chain_seqs, target_chain_seqs)
+    if placements is not None:
+        # Let MODELLER serialize both metadata records. Before align2d it
+        # pads the shorter sequence; verify the ungapped round-trip first.
+        source = 'alignment_unaligned.pir'
+        aln2.write(file=source, alignment_format='PIR')
+        if (parse_pir_sequence(source, pdb_name).replace('-', '') != template_seq
+                or parse_pir_sequence(source, 'target').replace('-', '') != target_seq[:-1]):
+            placements = None
+    if placements is None:
+        source = 'alignment_raw.pir'
+        with stage("modeller.align2d"):
+            aln2.align2d()
+        aln2.write(file=source, alignment_format='PIR')
+    elif args.verbose:
+        print("Using exact protein placement for all chains; skipping MODELLER align2d")
 
     # Fix terminal gap placement: align2d can misplace terminal gaps
     # (e.g. matching last template residue to last target residue even when
     # they're different). Rewrite alignment with gaps forced to termini.
     _fix_terminal_alignment(
-        'alignment_raw.pir', 'alignment.pir',
+        source, 'alignment.pir',
         pdb_name, protein_set, all_chains, template_chain_seqs,
         target_chain_seqs, args.verbose,
-        observed_target_indices_by_chain=observed_target_indices_by_chain,
+        observed_target_indices_by_chain=placements if placements is not None else observed_target_indices_by_chain,
     )
 
     aln_path = os.path.join(os.getcwd(), 'alignment.pir')
@@ -682,13 +714,13 @@ def run_modeller(
         "slow_large": am.refine.slow_large,
     }
 
-    LoopModelCls = (_PinnedLoopModel if getattr(args, 'pin_input', True)
-                    else _LoopModelWithChirality)
+    LoopModelCls = PinnedLoopModel if getattr(args, 'pin_input', True) else ChiralLoopModel
     a = LoopModelCls(env,
                      alnfile='alignment.pir',
                      knowns=pdb_name,
                      sequence='target')
-    if args.verbose and LoopModelCls is _PinnedLoopModel:
+    a.verbose_restraints = args.verbose
+    if args.verbose and LoopModelCls is PinnedLoopModel:
         print("Pinning input residues: only gap residues will move during MD "
               "refinement (--no-pin-input to disable)")
     a.starting_model = 1
@@ -696,9 +728,11 @@ def run_modeller(
     a.loop.starting_model = 1
     a.loop.ending_model = args.num_loops
     a.loop.md_level = md_levels[args.md_level]
+    configure_workers(a, getattr(args, "modeller_workers", 1), args.num_models, args.num_loops)
 
     try:
-        a.make()
+        with stage("modeller.make"):
+            a.make()
     except Exception as e:
         diag = _explain_modeller_error(e, protein_chains, protein_seq_map)
         print(f"\nERROR: Modeller failed during model building:\n  {e}\n",

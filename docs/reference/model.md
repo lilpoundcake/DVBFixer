@@ -16,14 +16,15 @@ usage: dvbfixer model [-h] [-o OUTPUT] [--fasta FASTA]
                       [--diffusion-resume]
                       [--diffusion-context {auto,local,full}]
                       [--diffusion-heterogen-smiles RESNAME=SMILES]
-                      [-n NUM_MODELS] [--num-loops NUM_LOOPS]
-                      [--num-output NUM_OUTPUT]
+                      [--modeller-workers N] [-n NUM_MODELS]
+                      [--num-loops NUM_LOOPS] [--num-output NUM_OUTPUT]
                       [--md-level {none,fast,slow,very_slow,slow_large}]
                       [--pin-input | --no-pin-input] [--no-terminal]
                       [--number-from-1] [--keep-water] [--strip-heterogens]
-                      [--no-infer-conect] [--keep-workdir] [-v]
-                      [--log-file PATH] [--input-dir DIR] [--output-dir DIR]
-                      [--recursive] [--fail-fast]
+                      [--no-infer-conect] [--keep-workdir] [-v] [--timings]
+                      [--timings-json PATH] [--log-file PATH]
+                      [--input-dir DIR] [--output-dir DIR] [--recursive]
+                      [--fail-fast]
                       input
 
 Rebuild missing loops and gaps in a PDB structure. Identifies gaps from SEQRES
@@ -85,6 +86,9 @@ Diffusion options:
                         (Protpardelle fixed geometric context only)
 
 Modelling parameters:
+  --modeller-workers N  Local MODELLER processes (1–8, default: 1; parallel
+                        requires 10.8). Parallel sampling changes the random
+                        stream and can change scores and coordinates.
   -n NUM_MODELS, --num-models NUM_MODELS
                         Number of initial models to generate (default: 1)
   --num-loops NUM_LOOPS
@@ -142,6 +146,8 @@ Diagnostics:
   -v, --verbose         Print Modeller progress
 
 Global logging:
+  --timings             Show stage timings on stderr
+  --timings-json PATH   Write stage timings to a new JSON file
   --log-file PATH       Append all stdout/stderr (including child tools) to
                         PATH while still printing it
 

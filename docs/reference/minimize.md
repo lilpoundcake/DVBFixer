@@ -18,8 +18,9 @@ usage: dvbfixer minimize [-h] [-o OUTPUT] [--dat DAT] [--ph PH]
                          [--obminimize-steps OBMINIMIZE_STEPS]
                          [--refine-heterogens-only]
                          [--platform {CPU,CUDA,OpenCL,Reference}] [-v]
-                         [--log-file PATH] [--input-dir DIR]
-                         [--output-dir DIR] [--recursive] [--fail-fast]
+                         [--timings] [--timings-json PATH] [--log-file PATH]
+                         [--input-dir DIR] [--output-dir DIR] [--recursive]
+                         [--fail-fast]
                          input
 
 Energy-minimize a PDB structure with OpenMM. Uses selective restraints:
@@ -114,6 +115,8 @@ Runtime:
   -v, --verbose         Print detailed progress
 
 Global logging:
+  --timings             Show stage timings on stderr
+  --timings-json PATH   Write stage timings to a new JSON file
   --log-file PATH       Append all stdout/stderr (including child tools) to
                         PATH while still printing it
 

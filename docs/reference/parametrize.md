@@ -16,7 +16,8 @@ usage: dvbfixer parametrize [-h] [-o OUTPUT] [-n NAME] [-c {bcc,resp}]
                             [--gaussian-method GAUSSIAN_METHOD]
                             [--gaussian-mem GAUSSIAN_MEM]
                             [--gaussian-nproc GAUSSIAN_NPROC]
-                            [--keep-intermediate] [-v] [--log-file PATH]
+                            [--keep-intermediate] [-v] [--timings]
+                            [--timings-json PATH] [--log-file PATH]
                             input
 
 Parametrize small molecules with GAFF2 for GROMACS MD. Uses antechamber +
@@ -89,6 +90,8 @@ Diagnostics:
   -v, --verbose         Verbose output
 
 Global logging:
+  --timings             Show stage timings on stderr
+  --timings-json PATH   Write stage timings to a new JSON file
   --log-file PATH       Append all stdout/stderr (including child tools) to
                         PATH while still printing it
 

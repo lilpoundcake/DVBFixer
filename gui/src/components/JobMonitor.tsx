@@ -126,6 +126,16 @@ export function JobMonitor() {
           Started (local): {formatJobTimestamp(job.startedAt)} · Elapsed: {elapsed}s
         </Typography>
         {job.progress && <Typography variant="caption" display="block">{isActiveManagedJob(job) ? 'Stage' : 'Last reported stage'}: {progress.label}</Typography>}
+        {job.timings && <Box component="details" sx={{ typography: 'caption', fontVariantNumeric: 'tabular-nums', my: 0.5 }}>
+          <summary style={{ cursor: 'pointer' }}>CLI timings · {job.timings.total.toFixed(3)} s</summary>
+          <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto auto', columnGap: 1 }}>
+            <strong>Top stages</strong><strong>Calls</strong><strong>Self time</strong>
+            {job.timings.stages.map(row => <Box key={row.name} sx={{ display: 'contents' }}>
+              <span style={{ overflowWrap: 'anywhere' }}>{row.name}</span>
+              <span>{row.calls}</span><span>{row.seconds.toFixed(3)} s</span>
+            </Box>)}
+          </Box>
+        </Box>}
         {isActiveManagedJob(job) && <LinearProgress
           variant={progress.percent === undefined ? 'indeterminate' : 'determinate'} value={progress.percent}
           aria-label={`${job.command} stage progress${progress.percent === undefined ? ' (indeterminate)' : ''}`} sx={{ my: 1 }} />}

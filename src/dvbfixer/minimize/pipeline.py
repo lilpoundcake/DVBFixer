@@ -32,6 +32,7 @@ from dvbfixer.minimize.refine import (
     _rigid_track_glycan_trees,
     refine_with_obminimize,
 )
+from dvbfixer.timings import stage
 
 # ---------------------------------------------------------------------------
 # .dat file loading
@@ -100,6 +101,7 @@ def build_restraint_force(topology, positions, new_atom_indices, strong_k, weak_
     final structures" with "significant off-pathway sampling."
     """
     from dvbfixer.ffutils import PROTEIN_RESIDUES, SOLVENT_IONS
+    from dvbfixer.ffutils.geometry import native_nm_snapshot
     known = PROTEIN_RESIDUES | SOLVENT_IONS
 
     # 1 kcal/mol/A^2 = 418.4 kJ/mol/nm^2
@@ -115,11 +117,15 @@ def build_restraint_force(topology, positions, new_atom_indices, strong_k, weak_
     n_weak = 0
     n_free = 0
 
+    snapshot = native_nm_snapshot(positions)
     for atom in topology.atoms():
-        pos = positions[atom.index]
-        x0 = pos[0].value_in_unit(nanometer)
-        y0 = pos[1].value_in_unit(nanometer)
-        z0 = pos[2].value_in_unit(nanometer)
+        if snapshot is None:
+            pos = positions[atom.index]
+            x0 = pos[0].value_in_unit(nanometer)
+            y0 = pos[1].value_in_unit(nanometer)
+            z0 = pos[2].value_in_unit(nanometer)
+        else:
+            x0, y0, z0 = snapshot[atom.index]
 
         is_hydrogen = atom.element.symbol == 'H'
         is_new = atom.index in new_atom_indices
@@ -243,6 +249,7 @@ def _strip_hetatm(topology, positions):
     return modeller.topology, modeller.positions
 
 
+@stage("minimize.setup_and_run")
 def minimize(topology, positions, new_atom_indices, args, amber_renames=None):
     """Set up system with solvent, apply selective restraints, minimize.
 
@@ -547,7 +554,8 @@ def minimize(topology, positions, new_atom_indices, args, amber_renames=None):
             # branch below already does this; this branch previously didn't.
             _true_ss_pairs = _collect_ss_pairs(_fixer.topology)
             from dvbfixer.ffutils.geometry import rebuild_missing_atoms_with_retry as _rebuild
-            _rebuild(_fixer, verbose=args.verbose, log_prefix="[minimize] ")
+            with stage("minimize.rebuild"):
+                _rebuild(_fixer, verbose=args.verbose, log_prefix="[minimize] ")
             from dvbfixer.ffutils.geometry import fix_ca_chirality as _fix_chir
             _fix_chir(_fixer.topology, _fixer.positions, verbose=args.verbose)
             modeller = Modeller(_fixer.topology, _fixer.positions)
@@ -563,10 +571,11 @@ def minimize(topology, positions, new_atom_indices, args, amber_renames=None):
             variants = _build_variants(modeller.topology, amber_renames)
             _saved = _rename_variants_to_parent(modeller.topology, amber_renames)
             try:
-                if variants:
-                    modeller.addHydrogens(forcefield, pH=min(args.ph, 9.99), variants=variants)
-                else:
-                    modeller.addHydrogens(forcefield, pH=min(args.ph, 9.99))
+                with stage("minimize.add_hydrogens"):
+                    if variants:
+                        modeller.addHydrogens(forcefield, pH=min(args.ph, 9.99), variants=variants)
+                    else:
+                        modeller.addHydrogens(forcefield, pH=min(args.ph, 9.99))
                 from dvbfixer.ffutils.geometry import repair_misplaced_hydrogens
                 repair_misplaced_hydrogens(
                     modeller.topology, modeller.positions, verbose=args.verbose,
@@ -579,10 +588,11 @@ def minimize(topology, positions, new_atom_indices, args, amber_renames=None):
             variants = _build_variants(modeller.topology, amber_renames)
             _saved = _rename_variants_to_parent(modeller.topology, amber_renames)
             try:
-                if variants:
-                    modeller.addHydrogens(forcefield, pH=min(args.ph, 9.99), variants=variants)
-                else:
-                    modeller.addHydrogens(forcefield, pH=min(args.ph, 9.99))
+                with stage("minimize.add_hydrogens"):
+                    if variants:
+                        modeller.addHydrogens(forcefield, pH=min(args.ph, 9.99), variants=variants)
+                    else:
+                        modeller.addHydrogens(forcefield, pH=min(args.ph, 9.99))
                 from dvbfixer.ffutils.geometry import repair_misplaced_hydrogens
                 repair_misplaced_hydrogens(
                     modeller.topology, modeller.positions, verbose=args.verbose,
@@ -625,11 +635,12 @@ def minimize(topology, positions, new_atom_indices, args, amber_renames=None):
                 variants = _build_variants(modeller.topology, amber_renames)
                 _saved = _rename_variants_to_parent(modeller.topology, amber_renames)
                 try:
-                    if variants:
-                        modeller.addHydrogens(forcefield, pH=min(args.ph, 9.99),
-                                              variants=variants)
-                    else:
-                        modeller.addHydrogens(forcefield, pH=min(args.ph, 9.99))
+                    with stage("minimize.add_hydrogens"):
+                        if variants:
+                            modeller.addHydrogens(forcefield, pH=min(args.ph, 9.99),
+                                                  variants=variants)
+                        else:
+                            modeller.addHydrogens(forcefield, pH=min(args.ph, 9.99))
                     from dvbfixer.ffutils.geometry import repair_misplaced_hydrogens
                     repair_misplaced_hydrogens(
                         modeller.topology, modeller.positions, verbose=args.verbose,
@@ -692,7 +703,8 @@ def minimize(topology, positions, new_atom_indices, args, amber_renames=None):
         # be restored after.
         _true_ss_pairs = _collect_ss_pairs(modeller.topology)
         from dvbfixer.ffutils.geometry import rebuild_missing_atoms_with_retry as _rebuild
-        _rebuild(_fixer, verbose=args.verbose, log_prefix="[minimize] ")
+        with stage("minimize.rebuild"):
+            _rebuild(_fixer, verbose=args.verbose, log_prefix="[minimize] ")
         from dvbfixer.ffutils.geometry import fix_ca_chirality as _fix_chir
         _fix_chir(_fixer.topology, _fixer.positions, verbose=args.verbose)
         modeller = Modeller(_fixer.topology, _fixer.positions)
@@ -724,10 +736,11 @@ def minimize(topology, positions, new_atom_indices, args, amber_renames=None):
         _saved = _rename_variants_to_parent(modeller.topology, amber_renames)
         try:
             try:
-                if variants:
-                    modeller.addHydrogens(forcefield, pH=min(args.ph, 9.99), variants=variants)
-                else:
-                    modeller.addHydrogens(forcefield, pH=min(args.ph, 9.99))
+                with stage("minimize.add_hydrogens"):
+                    if variants:
+                        modeller.addHydrogens(forcefield, pH=min(args.ph, 9.99), variants=variants)
+                    else:
+                        modeller.addHydrogens(forcefield, pH=min(args.ph, 9.99))
             except (ValueError, KeyError) as e:
                 # Whole-topology addHydrogens can fail on a heterogen whose
                 # forcefield template requires an external bond (e.g. a
@@ -752,10 +765,11 @@ def minimize(topology, positions, new_atom_indices, args, amber_renames=None):
                 print(f"  WARNING: whole-topology addHydrogens failed "
                       f"({type(e).__name__}: {e}); falling back to "
                       f"protein-only.")
-                if variants:
-                    modeller.addHydrogens(pH=min(args.ph, 9.99), variants=variants)
-                else:
-                    modeller.addHydrogens(pH=min(args.ph, 9.99))
+                with stage("minimize.add_hydrogens_fallback"):
+                    if variants:
+                        modeller.addHydrogens(pH=min(args.ph, 9.99), variants=variants)
+                    else:
+                        modeller.addHydrogens(pH=min(args.ph, 9.99))
             from dvbfixer.ffutils.geometry import repair_misplaced_hydrogens
             repair_misplaced_hydrogens(
                 modeller.topology, modeller.positions, verbose=args.verbose,
@@ -879,19 +893,21 @@ def minimize(topology, positions, new_atom_indices, args, amber_renames=None):
 
     if not args.no_solvent:
         print("Adding solvent...")
-        modeller.addSolvent(forcefield, model='tip3p',
-                            padding=args.padding * nanometer)
+        with stage("minimize.solvent"):
+            modeller.addSolvent(forcefield, model='tip3p',
+                                padding=args.padding * nanometer)
 
     print("Creating system...")
     from openmm.app import NoCutoff
     nbm = NoCutoff if args.no_solvent else PME
     try:
-        if has_heterogens:
-            system = forcefield.createSystem(modeller.topology, nonbondedMethod=nbm,
-                                             ignoreExternalBonds=True,
-                                             residueTemplates=res_templates)
-        else:
-            system = forcefield.createSystem(modeller.topology, nonbondedMethod=nbm)
+        with stage("minimize.create_system"):
+            if has_heterogens:
+                system = forcefield.createSystem(modeller.topology, nonbondedMethod=nbm,
+                                                 ignoreExternalBonds=True,
+                                                 residueTemplates=res_templates)
+            else:
+                system = forcefield.createSystem(modeller.topology, nonbondedMethod=nbm)
     except (ValueError, KeyError) as e:
         # ValueError: OpenMM's normal "no template found"/"missing N
         # atoms" report. KeyError: its temporary re-matching can raise
@@ -987,9 +1003,11 @@ def minimize(topology, positions, new_atom_indices, args, amber_renames=None):
     if args.platform:
         from openmm import Platform
         platform = Platform.getPlatformByName(args.platform)
-        simulation = Simulation(modeller.topology, system, integrator, platform)
+        with stage("minimize.context"):
+            simulation = Simulation(modeller.topology, system, integrator, platform)
     else:
-        simulation = Simulation(modeller.topology, system, integrator)
+        with stage("minimize.context"):
+            simulation = Simulation(modeller.topology, system, integrator)
 
     simulation.context.setPositions(modeller.positions)
 
@@ -1011,7 +1029,8 @@ def minimize(topology, positions, new_atom_indices, args, amber_renames=None):
 
     # Phase 1: full restraints
     print(f"Minimizing (phase 1: {args.max_iter} iterations, original atoms restrained)...")
-    simulation.minimizeEnergy(maxIterations=args.max_iter)
+    with stage("minimize.phase1"):
+        simulation.minimizeEnergy(maxIterations=args.max_iter)
 
     state = simulation.context.getState(getEnergy=True)
     print(f"Energy after phase 1: {state.getPotentialEnergy()}")
@@ -1032,7 +1051,8 @@ def minimize(topology, positions, new_atom_indices, args, amber_renames=None):
     # OpenMM sees the geometry (prepare, and the pre-createSystem safety
     # net at line 655), where the sidechain hasn't been equilibrated
     # against its neighbours yet.
-    simulation.minimizeEnergy(maxIterations=args.max_iter)
+    with stage("minimize.phase2"):
+        simulation.minimizeEnergy(maxIterations=args.max_iter)
 
     state = simulation.context.getState(getEnergy=True, getPositions=True)
     print(f"Energy after phase 2: {state.getPotentialEnergy()}")
@@ -1058,7 +1078,8 @@ def minimize(topology, positions, new_atom_indices, args, amber_renames=None):
             from dvbfixer.ffutils.geometry import ChiralityError
             raise ChiralityError(emergency)
         simulation.context.setPositions(pos_list)
-        simulation.minimizeEnergy(maxIterations=max(200, args.max_iter // 4))
+        with stage("minimize.chirality_recovery"):
+            simulation.minimizeEnergy(maxIterations=max(200, args.max_iter // 4))
         state = simulation.context.getState(getEnergy=True, getPositions=True)
         min_positions = state.getPositions()
         remaining = find_d_residues(min_topology, min_positions)

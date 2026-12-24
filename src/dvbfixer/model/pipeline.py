@@ -18,6 +18,7 @@ import sys
 import tempfile
 from collections.abc import Mapping
 from pathlib import Path
+from typing import NamedTuple
 
 from dvbfixer.model.cli import AA3TO1, WATER_RESNAMES, parse_args
 from dvbfixer.model.modeller_run import (
@@ -26,6 +27,7 @@ from dvbfixer.model.modeller_run import (
     run_modeller,
 )
 from dvbfixer.model.renumber import build_resnum_mapping
+from dvbfixer.timings import stage
 
 
 def parse_seqres(lines):
@@ -842,11 +844,18 @@ def remove_water_lines(lines):
     return output
 
 
+class ModelOutput(NamedTuple):
+    """Best MODELLER output and the sidecar written by this invocation, if any."""
+
+    pdb: Path
+    dat: Path | None
+
+
 def main(
     argv=None,
     *,
     observed_target_indices_by_chain: Mapping[str, tuple[int, ...]] | None = None,
-):
+) -> ModelOutput | None:
     args = parse_args(argv)
     if args.backend == "diffusion":
         from dvbfixer.model.diffusion.pipeline import DiffusionPipelineError
@@ -902,8 +911,9 @@ def main(
     # AFTER modeling is already too late for this specific failure mode.
     if not args.no_infer_conect:
         from dvbfixer.pdbutils import _materialise_inferred_pdb
-        input_path = Path(_materialise_inferred_pdb(
-            input_path, verbose=args.verbose))
+        with stage("model.connectivity"):
+            input_path = Path(_materialise_inferred_pdb(
+                input_path, verbose=args.verbose))
 
     with open(input_path) as f:
         lines = f.readlines()
@@ -978,7 +988,7 @@ def main(
             import shutil as _sh
             _sh.copy2(str(input_path), str(output_path))
             print(f"Wrote {output_path}")
-            return
+            return ModelOutput(output_path, None)
         protein_chains = get_chain_order(lines, seqres_only=set(seqres.keys()))
         protein_seq_map = {}
         for ch in protein_chains:
@@ -1156,7 +1166,7 @@ def main(
             dat_path = output_path.with_suffix('.dat')
             record.save(dat_path, verbose=False)
             print(f"Wrote {dat_path}")
-            return
+            return ModelOutput(output_path, dat_path)
 
         # Per-candidate post-processing loop. Each Modeller candidate gets the
         # same chain-ID / numbering / variant restoration, then writes its own
@@ -1326,6 +1336,10 @@ def main(
                 if args.verbose:
                     shifted = ", ".join(f"{chain}:{delta:+d}" for chain, delta in deltas.items())
                     print(f"  [model] normalized final residue numbering ({shifted})")
+
+            if idx == 0:
+                selected = ModelOutput(this_output, dat_path)
+        return selected
 
     finally:
         os.chdir(orig_dir)

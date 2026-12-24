@@ -8,9 +8,9 @@
 usage: dvbfixer pull [-h] [-o OUTPUT] --bond SPEC SPEC
                      [--target-distance TARGET_DISTANCE] [--anchor SPEC]
                      [--radius RADIUS] [--max-iter MAX_ITER]
-                     [--ff FF [FF ...]] [--rename] [-v] [--log-file PATH]
-                     [--input-dir DIR] [--output-dir DIR] [--recursive]
-                     [--fail-fast]
+                     [--ff FF [FF ...]] [--rename] [-v] [--timings]
+                     [--timings-json PATH] [--log-file PATH] [--input-dir DIR]
+                     [--output-dir DIR] [--recursive] [--fail-fast]
                      input
 
 Pull two atoms together to form a bond using OpenMM partial minimization.
@@ -54,6 +54,8 @@ Diagnostics:
   -v, --verbose         Print detailed progress
 
 Global logging:
+  --timings             Show stage timings on stderr
+  --timings-json PATH   Write stage timings to a new JSON file
   --log-file PATH       Append all stdout/stderr (including child tools) to
                         PATH while still printing it
 

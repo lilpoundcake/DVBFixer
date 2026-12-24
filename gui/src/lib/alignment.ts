@@ -78,50 +78,56 @@ export function alignSequences(
   // X[i][j] = best score ending with gap in seqA (i fixed, j advances)
   // Y[i][j] = best score ending with gap in seqB
   const NEG = -1e9
-  const M: number[][] = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(NEG))
-  const X: number[][] = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(NEG))
-  const Y: number[][] = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(NEG))
+  // Only the preceding row is needed for scoring. Keep JS number precision
+  // for fractional gap costs and preserve orientation for tie-breaking.
+  const scoreRows = () => Array.from({ length: 2 }, () => new Float64Array(n + 1).fill(NEG))
+  const M = scoreRows()
+  const X = scoreRows()
+  const Y = scoreRows()
   // Traceback pointers: 0=M, 1=X (gap in A), 2=Y (gap in B)
-  const tbM: number[][] = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0))
-  const tbX: number[][] = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0))
-  const tbY: number[][] = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0))
+  const pointers = () => Array.from({ length: m + 1 }, () => new Uint8Array(n + 1))
+  const tbM = pointers()
+  const tbX = pointers()
+  const tbY = pointers()
 
   M[0][0] = 0
-  for (let i = 1; i <= m; i++) {
-    Y[i][0] = gapOpen + (i - 1) * gapExtend
-    tbY[i][0] = 2
-  }
   for (let j = 1; j <= n; j++) {
     X[0][j] = gapOpen + (j - 1) * gapExtend
     tbX[0][j] = 1
   }
 
   for (let i = 1; i <= m; i++) {
+    const row = i % 2
+    const prev = 1 - row
+    M[row][0] = NEG
+    Y[row][0] = gapOpen + (i - 1) * gapExtend
+    tbY[i][0] = 2
     for (let j = 1; j <= n; j++) {
       const s = score(seqA[i - 1], seqB[j - 1])
       // M: came from M, X, or Y at (i-1, j-1)
-      const mm = M[i - 1][j - 1] + s
-      const mx = X[i - 1][j - 1] + s
-      const my = Y[i - 1][j - 1] + s
-      if (mm >= mx && mm >= my) { M[i][j] = mm; tbM[i][j] = 0 }
-      else if (mx >= my)        { M[i][j] = mx; tbM[i][j] = 1 }
-      else                       { M[i][j] = my; tbM[i][j] = 2 }
+      const mm = M[prev][j - 1] + s
+      const mx = X[prev][j - 1] + s
+      const my = Y[prev][j - 1] + s
+      if (mm >= mx && mm >= my) { M[row][j] = mm; tbM[i][j] = 0 }
+      else if (mx >= my)        { M[row][j] = mx; tbM[i][j] = 1 }
+      else                       { M[row][j] = my; tbM[i][j] = 2 }
       // X: gap in seqA (consume seqB), came from M (open) or X (extend) at (i, j-1)
-      const xOpen = M[i][j - 1] + gapOpen
-      const xExt  = X[i][j - 1] + gapExtend
-      if (xOpen >= xExt) { X[i][j] = xOpen; tbX[i][j] = 0 } else { X[i][j] = xExt; tbX[i][j] = 1 }
+      const xOpen = M[row][j - 1] + gapOpen
+      const xExt  = X[row][j - 1] + gapExtend
+      if (xOpen >= xExt) { X[row][j] = xOpen; tbX[i][j] = 0 } else { X[row][j] = xExt; tbX[i][j] = 1 }
       // Y: gap in seqB (consume seqA), came from M (open) or Y (extend) at (i-1, j)
-      const yOpen = M[i - 1][j] + gapOpen
-      const yExt  = Y[i - 1][j] + gapExtend
-      if (yOpen >= yExt) { Y[i][j] = yOpen; tbY[i][j] = 0 } else { Y[i][j] = yExt; tbY[i][j] = 2 }
+      const yOpen = M[prev][j] + gapOpen
+      const yExt  = Y[prev][j] + gapExtend
+      if (yOpen >= yExt) { Y[row][j] = yOpen; tbY[i][j] = 0 } else { Y[row][j] = yExt; tbY[i][j] = 2 }
     }
   }
 
   // Pick the best end state
   let state: 0 | 1 | 2 = 0
-  let best = M[m][n]
-  if (X[m][n] > best) { best = X[m][n]; state = 1 }
-  if (Y[m][n] > best) { best = Y[m][n]; state = 2 }
+  const last = m % 2
+  let best = M[last][n]
+  if (X[last][n] > best) { best = X[last][n]; state = 1 }
+  if (Y[last][n] > best) { best = Y[last][n]; state = 2 }
 
   // Traceback
   let i = m, j = n

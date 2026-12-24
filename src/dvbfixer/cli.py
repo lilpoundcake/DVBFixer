@@ -18,12 +18,15 @@ def print_help() -> None:
         print(f"  {cmd:<12s}  {desc}")
     print("\n  --version     Show version")
     print("  --log-file PATH  Append all output to PATH while retaining the terminal")
+    print("  --timings        Show stage timings on stderr")
+    print("  --timings-json PATH  Write stage timings to a new JSON file")
     print("\nBatch mode (runs a command independently on each structure;")
     print("continues after per-file failures by default):")
     print("  --input-dir DIR      Process every .pdb/.ent/.cif/.mmcif structure in DIR")
     print("  --output-dir DIR     Batch output directory")
     print("  --recursive          Include subdirectories")
     print("  --fail-fast          Stop after the first failed structure")
+    print("  --batch-workers N    Local file workers (2–4 for POSIX diagnose/rename/puppet; default 1)")
     print("\nRun 'dvbfixer <command> --help' for command-specific options.")
 
 
@@ -68,26 +71,41 @@ def main() -> None:
         print_help()
         sys.exit(1)
 
-    command_spec = get_command(command)
-    module_name = command_spec.module
-    cmd_main = import_module(module_name).main
-
-    def normalized_main(arguments: list[str]) -> object:
-        if not command_spec.normalize_cif:
-            return cmd_main(arguments)
-        from dvbfixer.structure_input import run_with_normalized_inputs
-
-        return run_with_normalized_inputs(command, cmd_main, arguments)
-
     from dvbfixer.runtime import run_header, tee_output
+    from dvbfixer.timings import measure, stage
 
     informational = any(arg in ("-h", "--help") for arg in argv)
+    if not informational and command in {"model", "homology", "zbs"} and any(
+        arg.partition("=")[0] == "--modeller-workers"
+        for arg in argv
+    ):
+        # POSIX spawn's process-wide resource tracker outlives tee_output.
+        # Start it before redirecting stderr or the tee will never see EOF.
+        import os
+
+        if os.name == "posix":
+            from multiprocessing import resource_tracker
+
+            resource_tracker.ensure_running()
     with tee_output(
         None if informational else batch_options.log_file,
         structured_stdout=(
             command == "diagnose" and not batch_options.input_dir and _diagnose_json_stdout(argv)
         ),
-    ):
+    ), measure(command, not informational and batch_options.timings,
+               None if informational else batch_options.timings_json):
+        with stage("import"):
+            command_spec = get_command(command)
+            cmd_main = import_module(command_spec.module).main
+
+        def normalized_main(arguments: list[str]) -> object:
+            with stage("execute"):
+                if not command_spec.normalize_cif:
+                    return cmd_main(arguments)
+                from dvbfixer.structure_input import run_with_normalized_inputs
+
+                return run_with_normalized_inputs(command, cmd_main, arguments)
+
         if not informational:
             print(run_header(command), file=sys.stderr)
         if batch_options.input_dir:

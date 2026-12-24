@@ -9,7 +9,8 @@ usage: dvbfixer split [-h] [-o OUTPUT] [--assembly ID|all]
                       [-d DISTANCE_CUTOFF] [-g GAP_CUTOFF] [--no-distance]
                       [--max-chains MAX_CHAINS] [--renumber | --no-renumber]
                       [--keep-water] [--keep-heterogens]
-                      [--unique-molecule-chains] [-v] [--log-file PATH]
+                      [--unique-molecule-chains] [-v] [--timings]
+                      [--timings-json PATH] [--log-file PATH]
                       [--input-dir DIR] [--output-dir DIR] [--recursive]
                       [--fail-fast]
                       input
@@ -66,6 +67,8 @@ Diagnostics:
   -v, --verbose         Print detected chain info
 
 Global logging:
+  --timings             Show stage timings on stderr
+  --timings-json PATH   Write stage timings to a new JSON file
   --log-file PATH       Append all stdout/stderr (including child tools) to
                         PATH while still printing it
 

@@ -13,8 +13,10 @@ usage: dvbfixer diagnose [-h] [-o OUTPUT]
                          [--probe-radii {electron,nuclear}]
                          [--scope-residue CHAIN:RESID[:ICODE]]
                          [--scope-boundary LEFT,RIGHT] [--format {text,json}]
-                         [-v] [--log-file PATH] [--input-dir DIR]
+                         [-v] [--timings] [--timings-json PATH]
+                         [--log-file PATH] [--input-dir DIR]
                          [--output-dir DIR] [--recursive] [--fail-fast]
+                         [--batch-workers {1,2,3,4}]
                          input
 
 Inspect a PDB file and report structure-quality issues (missing atoms,
@@ -72,6 +74,8 @@ Diagnostics:
   -v, --verbose         Include per-check timing on stderr.
 
 Global logging:
+  --timings             Show stage timings on stderr
+  --timings-json PATH   Write stage timings to a new JSON file
   --log-file PATH       Append all stdout/stderr (including child tools) to
                         PATH while still printing it
 
@@ -83,4 +87,8 @@ Batch mode:
   --output-dir DIR      Write batch results under DIR
   --recursive           Include input subdirectories
   --fail-fast           Stop after the first failed structure
+  --batch-workers {1,2,3,4}
+                        Default 1; 2–4 on POSIX for flat PDB/ENT input, new
+                        output directory, report options and --fail-fast
+                        allowed; no --recursive
 ```

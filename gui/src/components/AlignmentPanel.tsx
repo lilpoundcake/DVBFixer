@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect, useCallback, useRef } from 'react'
+import { memo, useMemo, useState, useEffect, useCallback, useRef } from 'react'
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import FormControl from '@mui/material/FormControl'
@@ -14,7 +14,8 @@ import { useStructureStore } from '../stores/structureStore'
 import { useWorkspaceStore } from '../stores/workspaceStore'
 import { workspaceArtifactNameMap } from '../lib/workspace-metadata'
 import { threeToOne } from '../lib/residue-codes'
-import { alignSequences, chainToSequence } from '../lib/alignment'
+import { chainToSequence } from '../lib/alignment'
+import { usePairwiseAlignment } from '../hooks/usePairwiseAlignment'
 import { actionGroupSx, controlSx, panelToolbarSx } from '../ui/layout'
 import {
   selectResiduesInViewer,
@@ -127,13 +128,9 @@ export function AlignmentPanel() {
   const optA = options.find(o => o.key === keyA)
   const optB = options.find(o => o.key === keyB)
 
-  const alignment = useMemo(() => {
-    if (!optA || !optB) return null
-    const seqA = chainToSequence(optA.residues)
-    const seqB = chainToSequence(optB.residues)
-    if (!seqA || !seqB) return null
-    return alignSequences(seqA, seqB)
-  }, [optA, optB])
+  const seqA = useMemo(() => optA ? chainToSequence(optA.residues) : '', [optA])
+  const seqB = useMemo(() => optB ? chainToSequence(optB.residues) : '', [optB])
+  const { alignment, pending, error } = usePairwiseAlignment(seqA, seqB)
 
   const colMapA = useMemo(
     () => (alignment && optA ? buildColumnMap(alignment.alignedA, optA.residues) : []),
@@ -209,7 +206,7 @@ export function AlignmentPanel() {
 
   const handleMouseMove = useCallback((side: AlignSide, col: number) => {
     if (!dragRef.current) {
-      setHover({ side, col })
+      setHover(previous => previous?.side === side && previous.col === col ? previous : { side, col })
       return
     }
     const d = dragRef.current
@@ -434,8 +431,9 @@ export function AlignmentPanel() {
         onMouseLeave={handleMouseLeave}
       >
         {!alignment && (
-          <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-            Select two chains to align (each can come from structure A or B)
+          <Typography role={error ? 'alert' : 'status'} variant="caption" sx={{ color: error ? 'error.main' : 'text.secondary' }}>
+            {pending ? 'Aligning chains…' : error ? `Alignment failed: ${error}`
+              : 'Select two chains to align (each can come from structure A or B)'}
           </Typography>
         )}
         {alignment && optA && optB && (
@@ -524,12 +522,9 @@ interface AlignmentViewProps {
   onColumnPick: (col: number) => void
 }
 
-function AlignmentView({
-  a, b, ann, labelA, labelB,
-  colMapA, colMapB, selA, selB, hover,
-  onMouseDown, onMouseMove, onMouseUp, onColumnPick,
-}: AlignmentViewProps) {
-  const LINE = 60
+const LINE = 60
+
+function alignmentRows(a: string, b: string, ann: string) {
   const rows: Array<{ start: number; aSeg: string; annSeg: string; bSeg: string; aPos: number; bPos: number; aEnd: number; bEnd: number }> = []
 
   let posA = 0
@@ -550,7 +545,27 @@ function AlignmentView({
     posB = bEnd
     rows.push({ start: i, aSeg, annSeg, bSeg, aPos: aStart, bPos: bStart, aEnd, bEnd })
   }
+  return rows
+}
 
+function AlignmentView({ a, b, ann, hover, ...shared }: AlignmentViewProps) {
+  const rows = useMemo(() => alignmentRows(a, b, ann), [a, b, ann])
+  return (
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+      {rows.map(row => (
+        <AlignmentBlock key={row.start} {...shared} row={row}
+          hover={hover && hover.col >= row.start && hover.col < row.start + LINE ? hover : null} />
+      ))}
+    </Box>
+  )
+}
+
+// On hover only the previous and current blocks change. Selection, chain
+// and handler changes still propagate through React's normal prop comparison.
+const AlignmentBlock = memo(function AlignmentBlock({
+  row, labelA, labelB, colMapA, colMapB, selA, selB, hover,
+  onMouseDown, onMouseMove, onMouseUp, onColumnPick,
+}: Omit<AlignmentViewProps, 'a' | 'b' | 'ann'> & { row: ReturnType<typeof alignmentRows>[number] }) {
   // Build the "every 10th residue number" labels for a row, indexed by
   // column position within the LINE. For each column we either show the
   // seqId (if it's at a 10-residue boundary) or nothing.
@@ -571,13 +586,10 @@ function AlignmentView({
     return labels
   }
 
+  const labelsA = numberLabels(row.aSeg, row.aPos, colMapA, row.start)
+  const labelsB = numberLabels(row.bSeg, row.bPos, colMapB, row.start)
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-      {rows.map((row, idx) => {
-        const labelsA = numberLabels(row.aSeg, row.aPos, colMapA, row.start)
-        const labelsB = numberLabels(row.bSeg, row.bPos, colMapB, row.start)
-        return (
-          <Box key={idx} sx={{ display: 'flex', flexDirection: 'column', gap: 0.25, lineHeight: '15px' }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25, lineHeight: '15px' }}>
             {/* A numbers row (above A sequence) */}
             <NumberRow
               labels={labelsA}
@@ -673,11 +685,8 @@ function AlignmentView({
               onPick={(_side, col) => onColumnPick(col)}
             />
           </Box>
-        )
-      })}
-    </Box>
   )
-}
+})
 
 function NumberRow({
   labels,

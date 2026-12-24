@@ -310,6 +310,17 @@ def _circ_diff_rad(a_deg, b_deg):
     return np.arctan2(np.sin(a - b), np.cos(a - b))
 
 
+def _circular_rmsd(diff):
+    """Consume a temporary array of radian differences, torsions last."""
+    sine = np.sin(diff)
+    np.cos(diff, out=diff)
+    np.arctan2(sine, diff, out=sine)
+    np.square(sine, out=sine)
+    rmsd = np.mean(sine, axis=-1)
+    np.sqrt(rmsd, out=rmsd)
+    return np.degrees(rmsd, out=rmsd)
+
+
 def compute_distance_matrix(torsion_data, chunk_size=5000, verbose=False):
     """Compute pairwise circular-RMSD distance matrix in degrees.
 
@@ -324,17 +335,44 @@ def compute_distance_matrix(torsion_data, chunk_size=5000, verbose=False):
 
     data_rad = np.radians(torsion_data)
     dist = np.zeros((n, n), dtype=np.float32)
+    if n == 1:
+        return dist
 
-    for i in range(n):
-        if i < n - 1:
-            diff = data_rad[i] - data_rad[i + 1:]
-            circ_diff = np.arctan2(np.sin(diff), np.cos(diff))
-            rmsd = np.degrees(np.sqrt(np.mean(circ_diff ** 2, axis=1)))
-            dist[i, i + 1:] = rmsd
-            dist[i + 1:, i] = rmsd
+    # Keep the original ufunc shapes for other precisions (in particular
+    # float32 SIMD tails) and longer axes where layout can change NumPy's
+    # pairwise summation order.
+    if data_rad.dtype != np.float64 or not 1 <= data_rad.shape[1] < 8:
+        for i in range(n):
+            if i < n - 1:
+                diff = data_rad[i] - data_rad[i + 1:]
+                circ_diff = np.arctan2(np.sin(diff), np.cos(diff))
+                rmsd = np.degrees(np.sqrt(np.mean(circ_diff ** 2, axis=1)))
+                dist[i, i + 1:] = rmsd
+                dist[i + 1:, i] = rmsd
+            if verbose and (i + 1) % 2000 == 0:
+                print(f"  {i + 1}/{n} rows...")
+        return dist
 
-        if verbose and (i + 1) % 2000 == 0:
-            print(f"  {i + 1}/{n} rows...")
+    # Short reductions sum sequentially. Vectorize across frame pairs,
+    # limiting each temporary to 64 × 64 × 7 doubles.
+    data_rad = np.asfortranarray(data_rad)
+    tile = min(64, n)
+    upper = np.triu_indices(tile, 1)
+    next_report = 2000
+    for i in range(0, n, tile):
+        x = data_rad[i:i + tile]
+        # Only evaluate the strict upper triangle, including inside tiles.
+        u, v = upper if len(x) == tile else np.triu_indices(len(x), 1)
+        dist[i + u, i + v] = dist[i + v, i + u] = _circular_rmsd(x[u] - x[v])
+        for j in range(i + tile, n, tile):
+            y = data_rad[j:j + tile]
+            rmsd = _circular_rmsd(x[:, None, :] - y[None, :, :])
+            dist[i:i + tile, j:j + tile] = rmsd
+            dist[j:j + tile, i:i + tile] = rmsd.T
+
+        if verbose and i + len(x) >= next_report:
+            print(f"  {next_report}/{n} rows...")
+            next_report += 2000
 
     return dist
 
@@ -358,25 +396,34 @@ def gromos_cluster(dist_matrix, cutoff=30.0, max_clusters=100, verbose=False):
     populations = []
     cluster_id = 0
 
-    while np.any(available) and cluster_id < max_clusters:
-        avail_idx = np.where(available)[0]
-        sub_dist = dist_matrix[np.ix_(avail_idx, avail_idx)]
-        neighbor_counts = np.sum(sub_dist <= cutoff, axis=1)
+    if not n or max_clusters <= 0:
+        return cluster_ids, centers, populations
 
-        best_local = np.argmax(neighbor_counts)
-        neighbor_mask = sub_dist[best_local] <= cutoff
-        members = avail_idx[neighbor_mask]
+    # Each removed frame stops contributing one column to the row counts.
+    # Compare only once, keeping the original dtype and inclusive cutoff.
+    neighbors = dist_matrix <= cutoff
+    neighbor_counts = neighbors.sum(axis=1)
+    while np.any(available) and cluster_id < max_clusters:
+        # Ascending frame order preserves the first-maximum tie break.
+        avail_idx = np.flatnonzero(available)
+        center = int(avail_idx[np.argmax(neighbor_counts[avail_idx])])
+        members = np.flatnonzero(neighbors[center] & available)
 
         cluster_ids[members] = cluster_id
-        centers.append(int(avail_idx[best_local]))
+        centers.append(center)
         populations.append(len(members))
         available[members] = False
 
         if verbose:
-            print(f"  Cluster {cluster_id}: center={avail_idx[best_local]}, "
+            print(f"  Cluster {cluster_id}: center={center}, "
                   f"members={len(members)}, remaining={np.sum(available)}")
 
         cluster_id += 1
+        if cluster_id < max_clusters and len(members) < len(avail_idx):
+            # One column at a time avoids a second quadratic temporary and
+            # does not assume symmetry of a caller-supplied matrix.
+            for member in members:
+                neighbor_counts -= neighbors[:, member]
 
     return cluster_ids, centers, populations
 

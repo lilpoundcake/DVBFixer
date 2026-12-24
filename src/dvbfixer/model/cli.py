@@ -12,7 +12,7 @@ import argparse
 import math
 import sys
 
-from dvbfixer.cli_types import positive_int
+from dvbfixer.cli_types import add_modeller_workers, modelling_flags, positive_int
 
 AA3TO1 = {
     "ALA": "A", "ARG": "R", "ASN": "N", "ASP": "D", "CYS": "C",
@@ -30,6 +30,7 @@ WATER_RESNAMES = {"HOH", "WAT", "TIP3", "TIP", "SOL", "T3P", "T4P", "T5P"}
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(
+        allow_abbrev=False,
         prog="dvbfixer model",
         description="Rebuild missing loops and gaps in a PDB structure. "
         "Identifies gaps from SEQRES vs ATOM records (or a provided FASTA), "
@@ -105,6 +106,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
 
     modelling = p.add_argument_group("Modelling parameters")
+    add_modeller_workers(modelling)
     modelling.add_argument(
         "-n", "--num-models", type=positive_int, default=1,
         help="Number of initial models to generate (default: 1)"
@@ -209,7 +211,7 @@ def _validate_backend_options(
         "--diffusion-context",
         "--diffusion-heterogen-smiles",
     }
-    provided = {token.split("=", 1)[0] for token in argv if token.startswith("-")}
+    provided = modelling_flags(argv)
     if args.backend == "modeller":
         invalid = sorted(provided & diffusion_options)
         if invalid:
@@ -242,7 +244,7 @@ def _validate_backend_options(
             )
 
     modeller_only = {
-        "-n", "--num-models", "--num-loops", "--num-output", "--md-level",
+        "-n", "--num-models", "--num-loops", "--num-output", "--md-level", "--modeller-workers",
         "--pin-input", "--no-pin-input", "--number-from-1",
         "--keep-water", "--no-infer-conect", "--keep-workdir",
     }

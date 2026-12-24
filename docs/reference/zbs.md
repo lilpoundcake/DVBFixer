@@ -17,7 +17,7 @@ usage: dvbfixer zbs [-h] [-o OUTPUT] [--ph PH] [--ff FF [FF ...]]
                     [--diffusion-work-parent DIFFUSION_WORK_PARENT]
                     [--diffusion-context {auto,local,full}]
                     [--diffusion-resume] [--fasta FASTA] [--no-terminal]
-                    [--num-loops NUM_LOOPS]
+                    [--modeller-workers N] [--num-loops NUM_LOOPS]
                     [--md-level {none,fast,slow,very_slow,slow_large}]
                     [--num-output NUM_OUTPUT] [--pin-input | --no-pin-input]
                     [--strip-heterogens] [--backend {tleap-reduce,legacy}]
@@ -33,9 +33,9 @@ usage: dvbfixer zbs [-h] [-o OUTPUT] [--ph PH] [--ff FF [FF ...]]
                     [--postflight-report POSTFLIGHT_REPORT]
                     [--strict-postflight]
                     [--align-to-input | --no-align-to-input]
-                    [--platform {CPU,CUDA,OpenCL,Reference}] [-v]
-                    [--log-file PATH] [--input-dir DIR] [--output-dir DIR]
-                    [--recursive] [--fail-fast]
+                    [--platform {CPU,CUDA,OpenCL,Reference}] [-v] [--timings]
+                    [--timings-json PATH] [--log-file PATH] [--input-dir DIR]
+                    [--output-dir DIR] [--recursive] [--fail-fast]
                     input
 
 Run the full preparation pipeline: renumber -> model -> prepare -> minimize.
@@ -107,6 +107,9 @@ Model step:
   --fasta FASTA         FASTA file with complete sequence(s) for model step
   --no-terminal         Do not model missing N/C terminal residues; rebuild
                         only gaps between observed anchors
+  --modeller-workers N  Local MODELLER processes (1–8, default: 1; parallel
+                        requires 10.8). Parallel sampling changes the random
+                        stream and can change scores and coordinates.
   --num-loops NUM_LOOPS
                         Number of loop models (default: 2)
   --md-level {none,fast,slow,very_slow,slow_large}
@@ -217,6 +220,8 @@ Runtime:
   -v, --verbose         Print detailed progress for all steps
 
 Global logging:
+  --timings             Show stage timings on stderr
+  --timings-json PATH   Write stage timings to a new JSON file
   --log-file PATH       Append all stdout/stderr (including child tools) to
                         PATH while still printing it
 

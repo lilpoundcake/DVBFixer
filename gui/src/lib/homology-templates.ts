@@ -1,5 +1,32 @@
 import { alignSequences } from './alignment'
 
+interface TemplateSlot { id: string; targetChain: string; file: string }
+interface OrderedRow { kind: 'target' | 'template'; templateId?: string }
+
+/** Swap adjacent entries within one target, leaving other chains in their original slots. */
+export function moveTemplate<T extends TemplateSlot>(templates: T[], id: string, direction: -1 | 1) {
+  const from = templates.findIndex(item => item.id === id)
+  if (from < 0) return null
+  let to = from + direction
+  while (templates[to] && templates[to].targetChain !== templates[from].targetChain) to += direction
+  if (!templates[to]) return null
+  const next = templates.slice()
+  next[from] = templates[to]
+  next[to] = templates[from]
+  if (next[0].file !== templates[0].file) {
+    const covered = new Set(next.filter(item => item.file === next[0].file).map(item => item.targetChain))
+    if (next.some(item => !covered.has(item.targetChain))) return 'incompatible'
+  }
+  return next
+}
+
+/** The model reads priority from row order. Keep masks and edited sequences keyed by ID. */
+export function orderAlignmentGroups<G extends { rows: OrderedRow[] }>(groups: G[], templates: TemplateSlot[]): G[] {
+  const order = new Map(templates.map((item, index) => [item.id, index]))
+  const rank = (row: OrderedRow) => row.kind === 'target' ? -1 : order.get(row.templateId ?? '') ?? templates.length
+  return groups.map(group => ({ ...group, rows: [...group.rows].sort((a, b) => rank(a) - rank(b)) }))
+}
+
 /** Parse editable target FASTA into chain-id to ungapped sequence mappings. */
 export function targetSequences(fasta: string): Record<string, string> {
   const records: Record<string, string> = {}

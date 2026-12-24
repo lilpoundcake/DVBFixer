@@ -9,7 +9,7 @@ usage: dvbfixer salign [-h] [-o OUTPUT] [--fit-dir FIT_DIR]
                        [--fit-atoms FIT_ATOMS] [--rms-cutoff RMS_CUTOFF]
                        [--engine {biopython,modeller}]
                        [--msa-engine {auto,mafft,muscle,clustalo}] [-v]
-                       [--log-file PATH]
+                       [--timings] [--timings-json PATH] [--log-file PATH]
                        template [template ...]
 
 Align and superpose multiple structures with Biopython or Modeller SALIGN.
@@ -40,6 +40,8 @@ Diagnostics:
   -v, --verbose         Print structural-alignment progress and diagnostics
 
 Global logging:
+  --timings             Show stage timings on stderr
+  --timings-json PATH   Write stage timings to a new JSON file
   --log-file PATH       Append all stdout/stderr (including child tools) to
                         PATH while still printing it
 

@@ -221,6 +221,14 @@ export interface components {
                 completed: number;
                 total: number;
             };
+            timings?: {
+                total: number;
+                stages: {
+                    name: string;
+                    seconds: number;
+                    calls: number;
+                }[];
+            };
             diffusion?: {
                 report: string;
                 outcomes: {

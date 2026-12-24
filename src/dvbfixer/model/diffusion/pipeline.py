@@ -49,6 +49,7 @@ from dvbfixer.model.diffusion.validate import (
     ValidationThresholds,
     build_validated_result,
 )
+from dvbfixer.timings import stage
 
 BUNDLE_INDEX_SCHEMA_VERSION = 2
 _RENAME_NOREPLACE = 1
@@ -81,6 +82,7 @@ class DiffusionPipelineOutcome:
         return self.result.status
 
 
+@stage("diffusion.pipeline")
 def run_diffusion_pipeline(
     request: DiffusionRequest,
     command: Sequence[str | os.PathLike[str]],
@@ -140,7 +142,8 @@ def run_diffusion_pipeline(
     )
 
     try:
-        require_input_geometry(request, source_bytes, work_parent)
+        with stage("diffusion.input_geometry"):
+            require_input_geometry(request, source_bytes, work_parent)
     except InputGeometryError as exc:
         raise DiffusionPipelineError(str(exc)) from exc
     workspace = Path(
@@ -153,23 +156,25 @@ def run_diffusion_pipeline(
     diagnostics_warning = False
     try:
         emit_job_progress("runner")
-        runner_result = run_diffusion_runner(
-            request,
-            command,
-            source_root=source_root,
-            workspace=workspace,
-            limits=limits,
-            environment=environment,
-        )
+        with stage("diffusion.runner"):
+            runner_result = run_diffusion_runner(
+                request,
+                command,
+                source_root=source_root,
+                workspace=workspace,
+                limits=limits,
+                environment=environment,
+            )
         emit_job_progress("validation")
         validations: list[CandidateValidation] = []
-        result = build_validated_result(
-            request,
-            runner_result,
-            workspace=workspace,
-            thresholds=thresholds,
-            on_validated=validations.extend,
-        )
+        with stage("diffusion.validation"):
+            result = build_validated_result(
+                request,
+                runner_result,
+                workspace=workspace,
+                thresholds=thresholds,
+                on_validated=validations.extend,
+            )
         # SUCCESS means at least one candidate passed, not that every requested
         # seed survived sampling/refinement/validation. Keep the private runner
         # evidence for omitted seeds even when the accepted subset publishes.
@@ -231,6 +236,7 @@ def run_diffusion_pipeline(
             print(f"{level}: Retained private diffusion diagnostics: {workspace}", flush=True)
 
 
+@stage("diffusion.publication")
 def publish_diffusion_bundle(
     request: DiffusionRequest,
     result: DiffusionResult,

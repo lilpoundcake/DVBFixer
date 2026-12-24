@@ -377,8 +377,12 @@ def convert_force_field_naming(request: NamingConversionRequest) -> NamingConver
             )
 
     residue_atoms: dict[tuple[int, ResidueIdentity, str], set[str]] = {}
+    source_names: dict[tuple[int, ResidueIdentity, str], str] = {}
     for atom in atoms:
-        residue_atoms.setdefault((atom.model, atom.identity, atom.altloc), set()).add(atom.atom_name)
+        key = (atom.model, atom.identity, atom.altloc)
+        residue_atoms.setdefault(key, set()).add(atom.atom_name)
+        # Preserve the first encountered name even for mixed residue records.
+        source_names.setdefault(key, atom.residue_name)
     terminals = _terminal_positions(atoms) if request.profile is NamingProfile.GROMACS else {}
     overrides = {
         override.residue: override.variant_name for override in request.variant_overrides
@@ -386,11 +390,7 @@ def convert_force_field_naming(request: NamingConversionRequest) -> NamingConver
     inferred, diagnostics = _identify_observed_variants(atoms, lines, overrides) if request.infer_protonation else ({}, [])
 
     for (model, identity, altloc), atom_names in residue_atoms.items():
-        source_residue_name = next(
-            atom.residue_name
-            for atom in atoms
-            if atom.model == model and atom.identity == identity and atom.altloc == altloc
-        )
+        source_residue_name = source_names[model, identity, altloc]
         source_variant = overrides.get(identity) or inferred.get(identity) or source_residue_name
         if (
             request.target is ForceFieldTarget.CHARMM
