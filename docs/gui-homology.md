@@ -187,7 +187,8 @@ Paint residues on every template row:
 - drag: select a continuous range;
 - Shift-click: extend from the newest anchor while retaining older ranges;
 - Cmd/Ctrl/Option-click: add or remove a residue and establish a new anchor;
-- Cmd/Ctrl/Option-drag: add another range;
+- Cmd/Ctrl/Option-drag: start on a selected residue to deselect a range,
+  or on an unselected residue to add a range;
 - **All** / **Clear**: use the whole row or no residues.
 
 Each completed gesture updates the modeling mask immediately and can be

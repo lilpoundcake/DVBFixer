@@ -16,7 +16,11 @@ export function maskColumns(sequence: string, spans: Array<{ start: number; end:
 export function paintColumns(sequence: string, original: Set<number>, start: number, end: number,
   anchor: number, extend: boolean, additive: boolean) {
   if (extend) return updateColumnSelection(original, sequence, end, anchor, 'extend')
-  if (additive && start === end) return updateColumnSelection(original, sequence, end, start, 'toggle')
+  if (additive && original.has(start)) {
+    const left = Math.min(start, end)
+    const right = Math.max(start, end)
+    return [...original].filter(column => column < left || column > right).sort((a, b) => a - b)
+  }
   return updateColumnSelection(additive ? original : [], sequence, end, start, 'extend')
 }
 
