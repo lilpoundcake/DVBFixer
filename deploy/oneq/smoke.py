@@ -19,6 +19,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("image", nargs="?", default="dvbfixer:oneq-local")
 parser.add_argument("--demo", action="store_true", help="Run without any persistent volume")
 parser.add_argument("--full", action="store_true", help="Run CPU image without a license")
+parser.add_argument("--browser", action="store_true", help="Only check account switching with Chrome and playwright-core")
 parser.add_argument("--persistent", action="store_true", help="Test --full with a disposable /data volume")
 args = parser.parse_args()
 if args.persistent and not args.full:
@@ -407,7 +408,15 @@ if __name__ == "__main__":
     if not TEMPORARY:
         docker("volume", "create", NAME)
     try:
-        exercise()
+        if args.browser:
+            start()
+            for user in TOKENS:
+                api("/api/workspaces", "POST", {"name": user + "-private"}, 201, user=user)
+            subprocess.run(["node", str(Path(__file__).with_name("session-smoke.cjs"))],
+                           input=json.dumps({"base": base, "tokens": TOKENS}), text=True, check=True, timeout=120)
+            stop()
+        else:
+            exercise()
     except Exception:
         print(docker("logs", "--tail", "6", NAME, check=False).stderr, file=sys.stderr)
         raise
