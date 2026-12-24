@@ -75,6 +75,22 @@ def test_biomt_rotation_translation_and_anisou() -> None:
     assert renumbered_atom[22:26] == "   1"
 
 
+@pytest.mark.parametrize("terminator", ["TER\n", "TER       2      ALA A  10\n"])
+def test_polymer_terminator_precedes_same_chain_water(terminator: str) -> None:
+    lines = _synthetic_pdb()
+    lines[-1:-1] = [
+        terminator,
+        "HETATM    3  O   HOH A  80       3.000   2.000   3.000  1.00 20.00           O\n",
+        "CONECT    3    1\n",
+    ]
+    assembly = parse_biological_assemblies(lines)["1"]
+    rendered = render_biological_assembly(lines, assembly, CHAIN_IDS, renumber=True)
+    records = [line for line in rendered if line.startswith(("ATOM", "ANISOU", "TER", "HETATM"))]
+    assert [line[:6].strip() for line in records] == ["ATOM", "ANISOU", "TER", "HETATM", "TER"]
+    assert records[2][17:27] == records[0][17:27]
+    assert "CONECT    3    1\n" in rendered
+
+
 def test_missing_and_incomplete_assembly_records_fail() -> None:
     with pytest.raises(AssemblyError, match="no biological assemblies"):
         parse_biological_assemblies(["ATOM      1  CA  ALA A   1\n"])
