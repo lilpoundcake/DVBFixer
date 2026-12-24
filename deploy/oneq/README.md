@@ -7,6 +7,9 @@ Keep the Node port private. The application version is 0.10.14; record
 
 ## Full CPU image (`feat/oneq-full`, default build target)
 
+Start with the [OneQ deployment guide](DEPLOYMENT.md) for environment
+variables, secrets, storage, force fields, verification and troubleshooting.
+
 ```sh
 docker build --platform linux/amd64 -t dvbfixer:oneq-full -f deploy/oneq/Dockerfile .
 python3 deploy/oneq/smoke.py --full dvbfixer:oneq-full
