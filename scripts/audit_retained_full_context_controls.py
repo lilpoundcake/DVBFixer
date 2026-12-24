@@ -21,7 +21,7 @@ def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def atoms(path):
+def atoms(path, *, selected_occupancies=None):
     """Independent full-context parser; retain fractional HETATM metadata exactly."""
     result = {}
     for line in path.read_text().splitlines(keepends=True):
@@ -30,7 +30,8 @@ def atoms(path):
         key = line[21], line[22:26].strip(), line[26].strip(), line[12:16].strip()
         occupancy = float(line[54:60])
         if (key in result or line[16].strip() or not 0 < occupancy <= 1
-                or (line.startswith("ATOM  ") and occupancy != 1) or line[76:78].strip() in {"H", "D"}):
+                or (line.startswith("ATOM  ") and occupancy != (selected_occupancies or {}).get(key, 1.0))
+                or line[76:78].strip() in {"H", "D"}):
             raise ValueError("ambiguous or unsupported observation metadata")
         xyz = tuple(float(line[i:i+8]) for i in (30, 38, 46))
         if not all(math.isfinite(value) for value in xyz):

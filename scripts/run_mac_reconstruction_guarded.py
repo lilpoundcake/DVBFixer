@@ -17,13 +17,14 @@ import time
 from pathlib import Path
 
 CHILD = r'''
-import atexit,json,runpy,sys,threading,time
+import atexit,json,os,runpy,sys,threading,time
 from pathlib import Path
 import torch
 root=Path(sys.argv[1]); module=sys.argv[2]; arguments=sys.argv[3:]
 if not torch.backends.mps.is_available():raise RuntimeError("MPS unavailable")
 report={"torch":torch.__version__,"mps_available":True,"automatic_cpu_fallback":False,
-        "model_mps_calls":0,"module_classes":{},"peak_mps_driver_bytes":0}
+        "model_mps_calls":0,"module_classes":{},"peak_mps_driver_bytes":0,
+        "mps_driver_limit_bytes":int(os.environ["DVBFIXER_GUARD_MPS_LIMIT_BYTES"])}
 def tensors(x):
     if isinstance(x,torch.Tensor):yield x
     elif isinstance(x,dict):
@@ -41,7 +42,7 @@ def snapshot():
     while not stop.wait(0.5):
         report["peak_mps_driver_bytes"]=max(report["peak_mps_driver_bytes"],torch.mps.driver_allocated_memory())
         (root/"device-progress.json").write_text(json.dumps(report,indent=2)+"\n")
-        if report["peak_mps_driver_bytes"]>6*1024**3:
+        if report["peak_mps_driver_bytes"]>report["mps_driver_limit_bytes"]:
             (root/"device-limit-exceeded.json").write_text(json.dumps(report,indent=2)+"\n")
             import os,signal
             os.kill(os.getpid(),signal.SIGTERM)
@@ -91,7 +92,7 @@ def stop_owned_process(process):
     return signal_error
 
 
-def main():
+def main(default_mps_gib=None):
     import psutil
 
     parser = argparse.ArgumentParser(description=__doc__)
@@ -102,16 +103,19 @@ def main():
     parser.add_argument("--resource-policy", choices=("legacy-swap-v1", "pressure-v2"), default="pressure-v2")
     parser.add_argument("args", nargs=argparse.REMAINDER)
     args = parser.parse_args()
+    mps_gib = default_mps_gib or (9 if args.module.split(".")[0] == "rfd3" else 6)
     args.output.mkdir(parents=True, exist_ok=False)
     root = args.output.absolute()
     lock_path = Path('.artifacts/mac-reconstruction-2026-11-11/ml.lock')
     lock_path.parent.mkdir(parents=True, exist_ok=True)
     with lock_path.open("a+") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        wait_for_device = os.environ.get("DVBFIXER_WAIT_FOR_DEVICE") == "1"
+        fcntl.flock(lock, fcntl.LOCK_EX if wait_for_device else fcntl.LOCK_EX | fcntl.LOCK_NB)
         (root / "child-entry.py").write_text(CHILD)
         rest = args.args[1:] if args.args and args.args[0] == "--" else args.args
         command = [str(args.python.absolute()), str(root / "child-entry.py"), str(root), args.module, *rest]
         env = os.environ.copy()
+        env["DVBFIXER_GUARD_MPS_LIMIT_BYTES"] = str(mps_gib * 1024**3)
         env.update(PYTHONNOUSERSITE="1", PYTHONDONTWRITEBYTECODE="1", PYTORCH_ENABLE_MPS_FALLBACK="0",
                    WANDB_MODE="disabled", OMP_NUM_THREADS="1", TOKENIZERS_PARALLELISM="false")
         env.pop("PYTORCH_MPS_HIGH_WATERMARK_RATIO", None)
@@ -164,6 +168,7 @@ def main():
                 time.sleep(0.5)
             returncode = process.wait()
         report = {"returncode": returncode, "guard_stop_reason": reason,
+            "mps_driver_limit_gib": mps_gib,
             "resource_policy": args.resource_policy,
             "wall_seconds": time.monotonic() - start, "peak_aggregate_rss_bytes": peak_rss,
             "swap_growth_bytes": psutil.swap_memory().used - swap_start,

@@ -44,15 +44,12 @@ def resume_coordinates(metadata, before, after, *, expected_parent_cap=500):
     return points
 
 
-def main(root):
+def build_native_state(payload, starting_path):
+    """Rebuild the original source-referenced objective without packing or resume."""
     import pyrosetta
     from pyrosetta import rosetta as r
 
-    payload = json.loads((root / "payload.json").read_text())
-    resume, cap = checked_budget(payload)
-    junction_restraint = checked_junction_restraint(payload)
-    pyrosetta.init('-mute all -constant_seed -jran 101 -multithreading:total_threads 1 -ex1 -ex2aro -ignore_unrecognized_res false')
-    pose = pyrosetta.pose_from_pdb(str(root / "starting.pdb"))
+    pose = pyrosetta.pose_from_pdb(str(starting_path))
     source = {tuple(row["identity"]): row["xyz"] for row in payload["source"]}
     generated = set(map(tuple, payload["generated"]))
     local = set(map(tuple, payload["observed_mobile"]))
@@ -101,6 +98,19 @@ def main(root):
             limit = .5 if a[3] in {"N", "CA", "C", "O"} else 1.25
             for func in (r.core.scoring.func.HarmonicFunc(0., .2), r.core.scoring.constraints.BoundFunc(0., limit, .05, "local-bound")):
                 pose.add_constraint(r.core.scoring.constraints.CoordinateConstraint(atom_ids[a], atom_ids[reference], ref, func))
+    return pose, score, source, generated, local, atom_ids, metadata, amides, xyz
+
+
+def main(root):
+    import pyrosetta
+    from pyrosetta import rosetta as r
+
+    payload = json.loads((root / "payload.json").read_text())
+    resume, cap = checked_budget(payload)
+    junction_restraint = checked_junction_restraint(payload)
+    pyrosetta.init('-mute all -constant_seed -jran 101 -multithreading:total_threads 1 -ex1 -ex2aro -ignore_unrecognized_res false')
+    pose, score, source, generated, local, atom_ids, metadata, amides, xyz = build_native_state(payload, root / "starting.pdb")
+    gen_residues = {a[:3] for a in generated}
     if resume:
         parent = Path(payload["resume_from"])
         original = json.loads((parent / "payload.json").read_text())

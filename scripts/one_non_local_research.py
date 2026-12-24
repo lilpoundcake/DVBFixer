@@ -21,6 +21,7 @@ from scripts.hybrid_gap_reconstruction import key, launch_worker
 from scripts.mac_reconstruction_comparison import digest, save
 from scripts.retained_evidence import freeze_code, verify_bindings
 
+from dvbfixer.diagnose.geometry import stereocentre_geometry
 from dvbfixer.model.diffusion.contract import DiffusionRequest
 from dvbfixer.model.diffusion.pdb_materialize import materialize_candidate_pdb
 from dvbfixer.model.diffusion.runner_refinement import rewrite_generated_coordinates
@@ -75,7 +76,7 @@ def scientific_status(geometry_passed, coordinate_passed, admission_failures):
     return passed, "accepted" if passed else "rejected"
 
 
-def assess(request, source_path, candidate, allowed=()):
+def assess(request, source_path, candidate, allowed=(), *, selected_occupancies=None):
     """Exactly the same full-context + request-scoped gate for both backends."""
     from io import StringIO
 
@@ -83,7 +84,8 @@ def assess(request, source_path, candidate, allowed=()):
 
     from dvbfixer.ffutils.geometry import ChiralityError, assert_all_l
 
-    source, actual = atoms(source_path), atoms(candidate)
+    options = {} if selected_occupancies is None else {"selected_occupancies": selected_occupancies}
+    source, actual = atoms(source_path, **options), atoms(candidate, **options)
     expected = set(map(key, request.fixed_atoms)) | set(map(key, request.generated_atoms))
     if set(actual) != expected:
         raise ValueError("scientific assessment atom inventory changed")
@@ -103,13 +105,30 @@ def assess(request, source_path, candidate, allowed=()):
     motion, outside = movements(source, actual, allowed)
     metadata_exact = all(source[a]["line"][:30] == actual[a]["line"][:30]
                          and source[a]["line"][54:] == actual[a]["line"][54:] for a in source)
-    geometry_passed = assessment.geometry_passed and not errors and all_l and not cis
+    beta_failures = []
+    for atom in request.generated_atoms:
+        if atom.atom_name != "CB":
+            continue
+        residue = key(atom)[:3]
+        name = actual[key(atom)]["resname"]
+        if name not in ("ILE", "THR"):
+            continue
+        # Both canonical templates give positive volume in this atom order.
+        branch = "CG1" if name == "ILE" else "OG1"
+        geometry = stereocentre_geometry(
+            *(actual[(*residue, n)]["xyz"] for n in ("CB", "CA", branch, "CG2"))
+        )
+        if geometry is None or geometry.triple_product_angstrom3 <= 0:
+            beta_failures.append({"residue": residue, "resname": name,
+                                  "geometry": asdict(geometry) if geometry else None})
+    geometry_passed = assessment.geometry_passed and not errors and all_l and not cis and not beta_failures
     coordinate_passed = outside == 0 and all(m["within_limits"] for m in motion) and metadata_exact
     passed, status = scientific_status(geometry_passed, coordinate_passed, assessment.admission_failures)
     report = {"validation_passed": passed, "quality_status": status,
         "geometry_passed": geometry_passed, "coordinate_policy_passed": coordinate_passed,
         "request_geometry": asdict(assessment), "full_geometry_error_counts": dict(Counter(f["category"] for f in errors)),
-        "non_PRO_cis_findings": cis, "global_all_l": all_l, "observed_noncoordinate_metadata_exact": metadata_exact,
+        "non_PRO_cis_findings": cis, "global_all_l": all_l, "generated_beta_chirality_failures": beta_failures,
+        "observed_noncoordinate_metadata_exact": metadata_exact,
         "warning_counts": dict(Counter(f["category"] for f in findings if f["severity"] == "WARNING")),
         "outside_mobile_mask_max_A": outside, "local_observed_movements": motion,
         "all_observed_max_A": max(math.dist(r["xyz"], actual[a]["xyz"]) for a, r in source.items()),

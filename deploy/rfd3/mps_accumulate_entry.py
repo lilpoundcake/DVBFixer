@@ -17,8 +17,9 @@ SPEC.loader.exec_module(HELPER)
 
 
 def accumulate(module, positions, mask, owned):
-    if positions.device.type != 'mps' or positions.shape != (5592, 3):
-        raise ValueError('expected complete 1NON native atom axis')
+    expected_atoms = int(os.environ.get("DVBFIXER_PRIVATE_EXPECTED_ATOMS", "5592"))
+    if positions.device.type != 'mps' or positions.shape != (expected_atoms, 3):
+        raise ValueError('expected complete declared native atom axis')
     result = HELPER.reference_rows(module, positions, mask, rows=64, accumulate_into=owned)
     torch.mps.synchronize()
     torch.mps.empty_cache()

@@ -1,9 +1,27 @@
 # Experimental structure coordinate completion: current handoff
 
-Updated: 2026-11-19. This is the current continuation entry point for the retained
+Updated: 2026-11-30. This is the current continuation entry point for the retained
 Mac reconstruction work. It supersedes conflicting next-action instructions in
 the older handoffs, not their evidence, frozen requests or recorded failures.
 This documentation update does not launch or authorize additional experiments.
+
+**2026-11-30 user clarification supersedes the Rosetta follow-up priorities:**
+the replacement route must be freely usable, produce geometrically sound gaps
+and minimally disturb observations, without Rosetta or a licence-restricted
+rescue engine. The Rosetta-state/MODELLER comparison below is parked historical
+research, not the next task. Start with the
+[free diffusion licence/native-output audit](../research/free-diffusion-gap-audit-2026-11-30.md).
+It revalidated saved RFD3 outputs without inference or minimization: 1UBQ has
+4/6 native passes and two passing historical generated-only OpenMM derivatives;
+all three 1NON outputs retain native sidechain collapse and fail geometry.
+RFD3 is an engineering candidate, not a qualified replacement. Do not launch a
+new backend search or revive Rosetta processing as an implicit continuation.
+The subsequent stage-3 free OpenMM pilot passed both eligible 1UBQ proposals
+under predeclared small-correction bounds with measured native observed motion
+zero. Four clean raw proposals were untouched; three 1NON proposals were refused
+before minimization. The three-source cohort input declaration is prepared but
+has no executed model calls and still requires whole-source admission. See the
+same research note for exact budgets, evidence and limitations.
 
 **Current priority — latest user decisions:** investigate actual **diffusion-based
 gap restoration**, not MODELLER proposals or repeated attempts to minimize them.
@@ -795,6 +813,103 @@ archived auditor bind the unchanged source, native fixation, movements, global L
 sterics and rejection. No extra optimization occurs during readback. The passing
 targeted-junction candidate and all earlier evidence remain unchanged. Focused
 verification: 73 tests passed and Ruff passed; no production/default changes.
+
+### 2026-11-30: energy balance, removal control, and blocked matched replay
+
+Continuation code is isolated on `research/1non-junction-followup`, in
+`tmp/1non-junction-followup-worktree/`; the primary checkout remains on `main`.
+New retained evidence is below `tmp/1non-junction-followup-2026-11-30/` in the
+primary checkout. All older accepted/rejected candidates are unchanged. No new
+diffusion or MODELLER sampling, packing, source repair or solvent was used.
+
+**Energy audit:** rebuilt the original source-referenced `ref2015_cart` objective
+using the shared `build_native_state` extracted from the existing worker. The
+polished pre-junction and accepted junction parents resumed with all 11,436
+native coordinates and their base energies exact. The accepted parent's
+augmented-minus-base energy equals precisely the removed harmonic C–N penalty;
+positional bounds/anchors and trans constraints were not removed or re-anchored.
+
+The objective-consistent Cartesian derivative audit uses the installed
+`CartesianMinimizerMap`/`CartesianMultifunc` and activates DOF derivative terms as
+in the pinned Rosetta Cartesian minimizer. Central differences at 1e-4 and
+5e-5 A cover all six junction endpoint coordinates. Analytic and numerical
+endpoint derivatives agree to better than 6e-7 REU/A. Weighted energy terms and
+their directional derivatives sum independently to the full objective.
+
+At the rejected 1.512431 A junction, symmetric extension of the C–N bond has
+`dE/dd = +0.0137395 REU/A`: the `cart_bonded` contribution is +12.171861,
+coordinate restraints contribute -11.334152, and other terms supply the rest.
+This directly demonstrates opposing local energetic contributions. `cart_bonded`
+includes more than this individual bond, so its contribution must not be called
+an isolated bond-stretch force. The near-balanced bond-extension direction is
+not proof of a global/local minimum in every degree of freedom. Projected
+analytic gradient RMS/max over 20,535 mobile Cartesian variables is
+0.016421/0.938641 REU/A; the largest component is at A71:C, not the B90–B91 bond.
+
+**Restraint removal:** `attempt02/` declares three 3,000-iteration-cap calls at
+unchanged tolerance 1e-6, starting from the accepted native state with only the
+extra C–N restraint absent. Every intermediate was retained and assessed against
+the original source, with independent readback of native fixation, inventory,
+metadata, serialized coordinates, global L and common scientific decisions.
+
+| State | Native B90:C–B91:N (A) | Base energy (REU) | Common gate |
+|---|---:|---:|---|
+| Accepted parent, after removing only the extra term | 1.333366 | 85.531180 | pass |
+| Release pass 1 | 1.422500 | 84.732703 | pass |
+| Release pass 2 | 1.424932 | 84.545018 | pass |
+| Release pass 3 | 1.424874 | 84.541712 | pass |
+
+Final serialized C–N is 1.424662 A, within the unchanged 1.20–1.45 A gate.
+Severe clashes/full CLI geometry errors remain zero; global L and no cis
+non-PRO remain. Native observed backbone RMS/CA/heavy maxima are
+0.349818/0.184819/0.567003 A, with zero outside-mask motion. Sixteen steric,
+four bond-length and two angle warnings remain. Global gradient RMS/max is
+0.020706/1.461596 REU/A (largest again A71:C), and final endpoint components
+are below 0.081 REU/A. This is **survival of three declared minimizer calls
+after removal of the extra junction restraint**, not unrestrained dynamics,
+stationarity, broad stability or a restored all-observations-fixed claim.
+Actual iteration counts and native stop reasons remain unavailable. Total release
+worker time was 42.9 s; no resource guard fired.
+
+The first read-only energy probe (`attempt01/`) failed before any minimization
+because single-atom perturbation/restoration did not reproduce all energy
+components. A fresh-clone direct `Pose.set_xyz` probe then gave derivative vectors
+that disagreed with analytic Cartesian derivatives, despite two-step agreement.
+These preliminary vectors and their large inferred residuals are **superseded**:
+finite differences through the actual CartesianMultifunc update reproduce the
+analytic derivatives. All intermediate artifacts are retained, but authoritative
+derivatives are `attempt02/objective-consistent-gradient-readback-v2.json`.
+No optimizer behavior is attributed to the preliminary diagnostic discrepancy.
+
+**Matched MODELLER/RFD3 replay is blocked, not completed.**
+`matched-attempt01/plan.json` declared the same packed-state protocol for both:
+base500 -> base1000 -> junction-harmonic1000 -> removal3x3000, with identical
+source/mobility payloads. MODELLER failed the exact-objective resume check before
+any minimizer call; the RFD3 arm did not execute. A read-only probe found:
+
+| Saved state | Retained energy (REU) | Coordinate-exact reconstructed energy (REU) |
+|---|---:|---:|
+| MODELLER packed | 62515.460438 | 64110.027287 |
+| MODELLER after500 | 8598.286469 | 9871.066116 |
+| RFD3 packed | 7690.069482 | identical |
+| RFD3 after500 | 206.900004 | identical |
+
+Do not waive that check or present this as a completed equal-budget comparison.
+Coordinates alone have not reproduced the MODELLER/Rosetta state; chemical-type,
+topology and internal/cache causes are hypotheses, not established diagnoses.
+Next: recover/record complete native residue types and topology or repeat the
+matched initial materialization/packing with a prospective native-state snapshot,
+then require scoring/coordinate identity before paired optimization. Only after
+that comparison should additional structures/seeds be declared. The targeted
+restraint was selected from earlier RFD3 outcomes, so even a successful paired
+replay will remain adaptive, case-specific evidence, not general superiority.
+
+Scripts: `one_non_junction_followup.py`, `one_non_junction_worker.py` and
+`one_non_junction_gradient.py`. Retained private evidence includes original
+failure records, `summary.json`, per-pass states/PDBs/validation,
+objective-consistent gradient readback, `independent-readback-v2.json` and archived
+code with hashes. Focused verification: 75 tests passed and Ruff passed;
+production/defaults and the primary `main` checkout are unchanged.
 
 **Why cc94:** its working MPS connector let us test complete-tetramer transport
 and native scaffold fixation. No head-to-head result established it as the best

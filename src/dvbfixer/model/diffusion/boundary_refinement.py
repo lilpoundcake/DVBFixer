@@ -77,6 +77,16 @@ class BoundaryRefinementResult:
     final_energy_kj_mol: float
     platform: str
     search_diagnostics: tuple[dict[str, Any], ...] = ()
+    fixed_heavy_displacement_angstrom_max: float | None = None
+    temporary_added_heavy_atoms: tuple[AtomIdentity, ...] = ()
+
+
+class LocalForceNotConverged(BoundaryNumericalError):
+    """Finite coordinates returned, but active-coordinate forces exceed the limit."""
+
+    def __init__(self, checks):
+        self.checks = checks
+        super().__init__("localized refinement exceeded the mobile force tolerance")
 
 
 def refine_generated_region(
@@ -95,6 +105,9 @@ def refine_generated_region(
     candidate_score: Callable[[Mapping[AtomIdentity, np.ndarray]], tuple[int, ...]] | None = None,
     geometry_preconditioning: bool = False,
     anchor_movement_limits: AnchorMovementLimits | None = None,
+    parameterized_ligands: tuple[str, ...] = (),
+    ligand_smiles: Mapping[str, str] | None = None,
+    require_local_convergence: bool = False,
 ) -> BoundaryRefinementResult:
     """Minimize generated atoms and explicitly restrained observed anchor atoms.
 
@@ -179,6 +192,21 @@ def refine_generated_region(
     # Hydrogens are disposable only in the temporary FF system. Publication
     # still rewrites generated coordinates exclusively, preserving source lines.
     temporary = Modeller(pdb.topology, pdb.positions)
+    ligand_model = None
+    if parameterized_ligands:
+        selected = {res for res in pdb.topology.residues() if res.name in parameterized_ligands}
+        if {res.name for res in selected} != set(parameterized_ligands):
+            raise BoundaryRefinementError("Requested ligand missing from refinement topology")
+        if any(a.residue != b.residue and (a.residue in selected or b.residue in selected)
+               for a, b in pdb.topology.bonds()):
+            raise BoundaryRefinementError("Ligand parametrization requires isolated residues")
+        ligand_model = Modeller(pdb.topology, pdb.positions)
+        ligand_model.delete([res for res in pdb.topology.residues() if res not in selected])
+        if ligand_smiles:
+            from dvbfixer.prepare.smiles import add_hydrogens_from_smiles
+            ligand_model = Modeller(*add_hydrogens_from_smiles(
+                ligand_model.topology, ligand_model.positions, dict(ligand_smiles)))
+        temporary.delete(selected)
     temporary.delete([atom for atom in temporary.topology.atoms()
         if atom.element is not None and atom.element.symbol == "H"])
     heavy_text = StringIO()
@@ -225,7 +253,10 @@ def refine_generated_region(
         )
     assert_all_l(topology, positions)
 
-    forcefield = ForceField(*BOUNDARY_REFINEMENT_FORCEFIELD)
+    dna_parameters = ("amber19/DNA.OL21.xml",) if any(
+        residue.name in {"DA", "DT", "DC", "DG"} for residue in topology.residues()
+    ) else ()
+    forcefield = ForceField(*BOUNDARY_REFINEMENT_FORCEFIELD, *dna_parameters)
     modeller = Modeller(topology, positions)
     random_state = random.getstate()
     random.seed(random_seed)
@@ -234,6 +265,15 @@ def refine_generated_region(
     finally:
         random.setstate(random_state)
     repair_misplaced_hydrogens(modeller.topology, modeller.positions)
+    if ligand_model is not None:
+        from dvbfixer.lig_params import build_ligand_generator
+
+        generator = build_ligand_generator(ligand_model.topology, ligand_model.positions,
+                                           set(forcefield._templates), strict=True, verbose=True)
+        if generator is None:
+            raise BoundaryRefinementError("No requested ligand was parametrized")
+        forcefield.registerTemplateGenerator(generator.generator)
+        modeller.add(ligand_model.topology, ligand_model.positions)
     _require_disulfide_bonds(modeller.topology, required_disulfides)
 
     system = forcefield.createSystem(
@@ -247,6 +287,11 @@ def refine_generated_region(
     _freeze_observed_heavy_atoms(
         system, modeller.topology, original_coordinates, mobile_atom_set,
     )
+    active = None
+    tolerance = BOUNDARY_REFINEMENT_TOLERANCE_KJ_MOL_NM
+    if require_local_convergence:
+        active = _restrict_local_particles(system, modeller.topology, mobile_atom_set)
+        tolerance *= math.sqrt(len(active) / system.getNumParticles())
     position_restraints = (*observed_anchor_restraints, *mobile_position_restraints)
     if position_restraints:
         system.addForce(_build_anchor_position_force(modeller.topology, position_restraints))
@@ -300,7 +345,7 @@ def refine_generated_region(
 
     def minimize_once():
         if not geometry_preconditioning:
-            simulation.minimizeEnergy(tolerance=BOUNDARY_REFINEMENT_TOLERANCE_KJ_MOL_NM
+            simulation.minimizeEnergy(tolerance=tolerance
                 * kilojoule_per_mole / nanometer, maxIterations=max_iterations)
         else:
             from dvbfixer.model.diffusion.geometry_conditioning import (
@@ -320,7 +365,7 @@ def refine_generated_region(
                     integrator.setIntegrationForceGroups(groups)
                     simulation.context.setParameter("soft_scale", scale)
                     simulation.context.setParameter("soft_alpha", alpha)
-                    simulation.minimizeEnergy(tolerance=BOUNDARY_REFINEMENT_TOLERANCE_KJ_MOL_NM
+                    simulation.minimizeEnergy(tolerance=tolerance
                         * kilojoule_per_mole / nanometer, maxIterations=iterations)
                     state = simulation.context.getState(getEnergy=True, getPositions=True, groups=groups)
                     acceptable = _acceptable_minimum(modeller.topology, state)
@@ -333,7 +378,16 @@ def refine_generated_region(
             finally:
                 integrator.setIntegrationForceGroups(full)
                 simulation.context.setParameter("soft_scale", 0.0)
-        return simulation.context.getState(getEnergy=True, getPositions=True)
+        state = simulation.context.getState(getEnergy=True, getPositions=True, getForces=active is not None)
+        if active is not None:
+            forces = state.getForces(asNumpy=True).value_in_unit(kilojoule_per_mole / nanometer)
+            rms = float(np.sqrt(np.mean(forces[active]**2)))
+            diagnostics.append({"phase": "mobile-force-check", "mobile_particles": len(active),
+                                "particles": system.getNumParticles(), "requested_tolerance": tolerance,
+                                "rms_force_kj_mol_nm": rms if math.isfinite(rms) else None})
+            if not math.isfinite(rms) or rms > BOUNDARY_REFINEMENT_TOLERANCE_KJ_MOL_NM:
+                return None
+        return state
 
     def rank(state):
         if candidate_score is None:
@@ -359,7 +413,8 @@ def refine_generated_region(
     mobile_atoms = [
         atom
         for atom in modeller.topology.atoms()
-        if (_topology_residue(atom.residue) in mobile_residue_set
+        if ((active is None or atom.index in active)
+            and _topology_residue(atom.residue) in mobile_residue_set
             and (atom.element is not None and atom.element.symbol == "H"
                  or AtomIdentity(atom.residue.chain.id, str(atom.residue.id),
                                  atom.residue.insertionCode.strip(), atom.name) in mobile_atom_set))
@@ -395,8 +450,18 @@ def refine_generated_region(
             if best_score is not None and not any(best_score):
                 break
     if best_state is None:
+        evidence = [entry for entry in diagnostics if entry["phase"] == "mobile-force-check"]
+        if len(evidence) == restart_count + 1 and all(
+            e["rms_force_kj_mol_nm"] is not None
+            and e["rms_force_kj_mol_nm"] > BOUNDARY_REFINEMENT_TOLERANCE_KJ_MOL_NM for e in evidence
+        ):
+            raise LocalForceNotConverged(evidence)
         raise BoundaryNumericalError("localized refinement found no finite all-L minimum after seeded retries")
     final_state = best_state
+    if active is not None:
+        selected_forces = final_state.getForces(asNumpy=True).value_in_unit(kilojoule_per_mole / nanometer)
+        diagnostics.append({"phase": "selected-mobile-force", "mobile_particles": len(active),
+                            "rms_force_kj_mol_nm": float(np.sqrt(np.mean(selected_forces[active]**2)))})
     refined_positions = final_state.getPositions()
     initial_energy = float(
         initial_state.getPotentialEnergy().value_in_unit(kilojoule_per_mole)
@@ -412,6 +477,7 @@ def refine_generated_region(
         modeller.topology,
         refined_positions,
     )
+    fixed_maximum = 0.0
     for identity, original in original_coordinates.items():
         if identity in mobile_atom_set:
             continue
@@ -429,6 +495,7 @@ def refine_generated_region(
                 "localized refinement moved or removed a fixed atom: "
                 f"{_atom_label(identity)}"
             )
+        fixed_maximum = max(fixed_maximum, float(np.linalg.norm(refined-original)))
 
     result_coordinates = {
         identity: refined_coordinates[identity]
@@ -451,6 +518,13 @@ def refine_generated_region(
         final_energy_kj_mol=final_energy,
         platform=platform.getName(),
         search_diagnostics=tuple(diagnostics),
+        fixed_heavy_displacement_angstrom_max=fixed_maximum,
+        temporary_added_heavy_atoms=tuple(sorted(
+            identity for atom in modeller.topology.atoms()
+            if (atom.element is None or atom.element.symbol != "H")
+            and (identity := AtomIdentity(atom.residue.chain.id, str(atom.residue.id),
+                    atom.residue.insertionCode.strip(), atom.name)) not in original_heavy
+        )),
     )
 
 
@@ -542,6 +616,21 @@ def _freeze_observed_heavy_atoms(
         )
         if identity in fixed_atoms:
             system.setParticleMass(atom.index, 0.0)
+
+
+def _restrict_local_particles(system, topology, mobile):
+    """Keep requested heavy atoms and only their directly bonded hydrogens mobile."""
+    heavy = {a.index for a in topology.atoms() if
+             AtomIdentity(a.residue.chain.id, str(a.residue.id), a.residue.insertionCode.strip(), a.name) in mobile
+             and a.element is not None and a.element.symbol != "H"}
+    if len(heavy) != len(mobile) or not heavy:
+        raise BoundaryRefinementError("local force check requires uniquely mapped mobile heavy atoms")
+    active = heavy | {h.index for a,b in topology.bonds() for parent,h in ((a,b),(b,a))
+                      if parent.index in heavy and h.element is not None and h.element.symbol == "H"}
+    for index in range(system.getNumParticles()):
+        if index not in active:
+            system.setParticleMass(index, 0)
+    return sorted(active)
 
 
 def _coordinates_by_identity(topology: Any, positions: Any) -> dict[AtomIdentity, np.ndarray]:

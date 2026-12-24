@@ -37,6 +37,8 @@ def test_full_score_drives_restarts_and_selected_coordinates(precondition):
         restart_count=3, candidate_score=score, geometry_preconditioning=precondition)
     assert len(trials) == 2
     assert set(result.coordinates_angstrom) == set(mobile)
+    assert result.fixed_heavy_displacement_angstrom_max is not None
+    assert result.fixed_heavy_displacement_angstrom_max < 1e-7
     for atom in mobile:
         np.testing.assert_array_equal(result.coordinates_angstrom[atom], trials[1][atom])
     phases = [d["phase"] for d in result.search_diagnostics]
@@ -98,3 +100,24 @@ def test_only_observed_non_generated_heavy_atoms_are_frozen():
     fixed = {i for i in range(system.getNumParticles())
         if system.getParticleMass(i).value_in_unit(dalton) == 0}
     assert fixed == expected_fixed
+
+
+def test_local_force_rejection_retains_measured_residual():
+    from pathlib import Path
+
+    from dvbfixer.model.diffusion.boundary_refinement import LocalForceNotConverged, refine_generated_region
+    from dvbfixer.model.diffusion.contract import ResidueIdentity
+
+    fixture = Path(__file__).parent / "fixtures/8cz8/8cz8_a_u.pdb"
+    lines = [line for line in fixture.read_text().splitlines(True)
+             if line.startswith("ATOM  ") and line[21] == "C" and 6 <= int(line[22:26]) <= 8
+             and line[76:78].strip() != "H"]
+    mobile = tuple(AtomIdentity("C", "7", "", line[12:16].strip())
+                   for line in lines if int(line[22:26]) == 7)
+    with pytest.raises(LocalForceNotConverged) as rejected:
+        refine_generated_region("".join(lines) + "END\n", generated_atoms=mobile,
+                                generated_residues=(ResidueIdentity("C", "7"),),
+                                max_iterations=1, restart_count=0, require_local_convergence=True)
+    check, = rejected.value.checks
+    assert check["rms_force_kj_mol_nm"] > 10
+    assert len(mobile) < check["mobile_particles"] < check["particles"]
