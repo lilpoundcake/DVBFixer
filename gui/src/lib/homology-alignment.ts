@@ -1,5 +1,25 @@
 export interface ConsensusRow { sequence: string }
 
+export function maskColumns(sequence: string, spans: Array<{ start: number; end: number }> = [],
+  mode: 'all' | 'none' | 'ranges' = spans.length ? 'ranges' : 'all') {
+  const columns = new Set<number>()
+  if (mode === 'none') return columns
+  for (const { start, end } of mode === 'all' ? [{ start: 0, end: sequence.length }] : spans) {
+    for (let i = Math.max(start, 0); i < Math.min(end, sequence.length); i++) {
+      if (sequence[i] !== '-') columns.add(i)
+    }
+  }
+  return columns
+}
+
+/** Recalculate from the original mask on every move, including a drag back over itself. */
+export function paintColumns(sequence: string, original: Set<number>, start: number, end: number,
+  anchor: number, extend: boolean, additive: boolean) {
+  if (extend) return updateColumnSelection(original, sequence, end, anchor, 'extend')
+  if (additive && start === end) return updateColumnSelection(original, sequence, end, start, 'toggle')
+  return updateColumnSelection(additive ? original : [], sequence, end, start, 'extend')
+}
+
 const STRONG_GROUPS = ['STA', 'NEQK', 'NHQK', 'NDEQ', 'QHRK', 'MILV', 'MILF', 'HY', 'FYW']
 const WEAK_GROUPS = ['CSA', 'ATV', 'SAG', 'STNK', 'STPA', 'SGND', 'SNDEQK', 'NDEQHK', 'NEQHRK', 'FVLIM', 'HFY']
 

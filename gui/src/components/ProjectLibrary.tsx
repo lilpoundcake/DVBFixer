@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
+import ButtonGroup from '@mui/material/ButtonGroup'
+import { FetchPdbDialog } from './FetchPdbDialog'
 import CircularProgress from '@mui/material/CircularProgress'
 import IconButton from '@mui/material/IconButton'
 import List from '@mui/material/List'
@@ -34,7 +36,7 @@ import { structureMetaFromArtifact } from '../lib/workspace-metadata'
 import { apiFetch, downloadApiBlob, openApiBlob } from '../lib/api-client'
 import { useWorkspaceImportStore } from '../stores/workspaceImportStore'
 import { useCpu, useRestricted } from '../hooks/useRestricted'
-import { actionGroupSx, panelToolbarSx, workspaceRowColors, workspaceRunColors } from '../ui/layout'
+import { UI, actionGroupSx, panelToolbarSx, workspaceRowColors, workspaceRunColors } from '../ui/layout'
 import { ArtifactFileIdentity, LibraryName } from './ArtifactFileIdentity'
 import { visibleWorkspaceArtifacts } from '../lib/artifact-presentation'
 import { selectWorkspaceContextRow, selectWorkspaceRows, workspaceRowArtifactIds, workspaceRunRows, workspaceRunRowBands } from '../lib/workspace-run-groups'
@@ -46,6 +48,8 @@ export function ProjectLibrary({ mode = 'library' }: { mode?: 'library' | 'works
   const renameInput = useRef<HTMLInputElement>(null)
   const importFiles = useWorkspaceImportStore(state => state.importFiles)
   const importing = useWorkspaceImportStore(state => state.importing)
+  const [importAnchor, setImportAnchor] = useState<HTMLElement | null>(null)
+  const [fetchWorkspace, setFetchWorkspace] = useState<string | null>(null)
   const workspaces = useWorkspaceStore(state => state.workspaces)
   const active = useWorkspaceStore(state => state.active)
   const loading = useWorkspaceStore(state => state.loading)
@@ -283,7 +287,7 @@ export function ProjectLibrary({ mode = 'library' }: { mode?: 'library' | 'works
   }
 
   return <Box sx={{ height: '100%', minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
-    <Box sx={panelToolbarSx}>
+    <Box sx={{ ...panelToolbarSx, containerType: 'inline-size' }}>
       <Typography variant="caption" noWrap title={active?.name} sx={{ fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1, minWidth: 0, flex: '1 1 0' }}>{mode === 'library' ? 'Workspace' : active?.name || 'Workspace'}</Typography>
       {mode === 'library' ? (
         <Tooltip title="New workspace"><IconButton aria-label="New workspace" size="small" sx={{ ml: 'auto' }} onClick={() => createWorkspace()}><AddIcon fontSize="small" /></IconButton></Tooltip>
@@ -301,15 +305,29 @@ export function ProjectLibrary({ mode = 'library' }: { mode?: 'library' | 'works
             </ToggleButtonGroup>
           </Tooltip>
           <Tooltip title={active ? `Import files into ${active.name}` : 'Select a workspace to import files'}>
-            <span>
-              <Button variant="outlined" size="small" disabled={!active || active.effectiveRole === 'reader' || loading || importing}
+            <ButtonGroup variant="outlined" size="small" disabled={!active || active.effectiveRole === 'reader' || loading || importing}>
+              <Button aria-label="Import files" sx={{ '@container (max-width: 250px)': {
+                '&&': { minWidth: UI.controlHeight, px: 0 },
+                '& .MuiButton-startIcon': { mr: 0 }, '& .import-label': { display: 'none' },
+              } }}
                 startIcon={<UploadFileIcon />}
                 onClick={() => uploadRef.current?.click()}
               >
-                {importing ? 'Importing…' : 'Import files'}
+                <span className="import-label">Import</span>
               </Button>
-            </span>
+              <Button aria-label="Import options" aria-haspopup="menu" aria-expanded={!!importAnchor}
+                sx={{ '&&': { minWidth: UI.controlHeight, px: 0 } }} onClick={event => setImportAnchor(event.currentTarget)}>
+                <ExpandMoreIcon fontSize="small" />
+              </Button>
+            </ButtonGroup>
           </Tooltip>
+          <Menu anchorEl={importAnchor} open={!!importAnchor} onClose={() => setImportAnchor(null)}>
+            <MenuItem onClick={() => { setImportAnchor(null); uploadRef.current?.click() }}>Local files…</MenuItem>
+            {(!restricted || cpu) && <MenuItem onClick={() => { setImportAnchor(null); setFetchWorkspace(active?.id ?? null) }}>Fetch from PDB…</MenuItem>}
+          </Menu>
+          {active && fetchWorkspace === active.id && <FetchPdbDialog workspaceId={active.id}
+            viewer={loadTarget === 'primary' ? 'A' : 'B'} onClose={() => setFetchWorkspace(null)}
+            onOpen={artifact => loadArtifact(active, artifact, loadTarget)} />}
         </Box>
       </>}
     </Box>

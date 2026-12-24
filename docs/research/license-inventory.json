@@ -6,6 +6,8 @@
     "LICENSE": "38956e39a1e8aaa69f298c335c312cad66335fa04e73dc37b677827ce5f33900",
     "MANIFEST.in": "fbd5daabf6e189b5c29123e7838429f5d63b49b1bd63d893b17b42a92dc4db60",
     "deploy/boltz-2/per-step-callback.patch": "8e193714caae7815687506c92fe8c67cf6b43fee203f4b95f98ff73ce8418fc5",
+    "deploy/oneq/Dockerfile": "04bfd721a5636a0de6154999ebe22ad199b19115d193c1e40337f0ee5530061f",
+    "deploy/oneq/Dockerfile.dockerignore": "6efcff5579b341ce5e93e0acd1a89f0d1eb7e0e48a1cc1fec731d8b92cf15b2c",
     "deploy/openmm-cuda122/environment.yml": "1c2e433f5eb12a6f837737e0755a1f003f37ad1d7629d4370117a4acb0496f17",
     "deploy/protenix-v1/environment.yml": "19b2a45d0d1709f5239258cb42597ad1db40c658aa3df9d9601ff8b4bb626f5f",
     "deploy/protenix-v1/per-step-callback.patch": "cc4153be3dfd241124ea183d592884799300046b6ea7d3eccae8409b9fe21aa0",
@@ -18,6 +20,7 @@
     "deploy/protpardelle-1c/environment-cuda.yml": "512ff332b920b8d5c88ce7ce26c91c6f9dbb227f6c594ac99e6894c850d8a71f",
     "deploy/protpardelle-1c/per-step-callback.patch": "30ea7332d3cc223ef2f9492eb2f31556a5951d9318e6e64347b6681ad1d88afe",
     "deploy/rfdiffusion-v1/Dockerfile": "baea5a9a1439936980b7de6ae547a430b71536d6a1ec85721fbca9f6d306edc4",
+    "deploy/rfdiffusion-v1/Dockerfile.dockerignore": "825faeac29a4d58a6c7d6bb0b8e0284bf7bcc9a7dc1ae228ddf39f7e9b8e6814",
     "deploy/rfdiffusion-v1/adapter-environment.yml": "040778369c69a3e8d8ab25357273f7058ce1ecad036b2d5dc609562e7a018d6c",
     "deploy/rfdiffusion-v1/environment.yml": "e36300c79f489f420d069d9688953ee4830fe563b8edc77f5de458e77464fe23",
     "environment.yml": "61ea4aaca17dd6d2e8b52c57ff667368b08ec8af70efe511380e41696211b568",
@@ -29,10 +32,10 @@
     "environments/standard-probe.yml": "d5304ab275a5987c4cae68b329f42bbed855694a78dcd796924b5186e559848b",
     "environments/standard.yml": "413f9bbd8d17c0f90e632460a1c77ba9eaae1da741ae6ba2fac6abe1470445c2",
     "gui/LICENSE": "38956e39a1e8aaa69f298c335c312cad66335fa04e73dc37b677827ce5f33900",
-    "gui/package-lock.json": "3cb3915e37c6c0535e0ca7ff11c5475264745a3797d998793f48d1ec823c6723",
-    "gui/package.json": "ac0140ccc6e833107baa38d8e62a881d7499cd27928c610171e806fb8d198f54",
+    "gui/package-lock.json": "c98a0932fccf11ebef340fdf35b8c31fd74a852651301aae8412640c56225bda",
+    "gui/package.json": "4d3c8fefcd0894cd0c24e09166f734282717130614b56fe9c78e13f0c7321cfa",
     "gui/public/LICENSE": "38956e39a1e8aaa69f298c335c312cad66335fa04e73dc37b677827ce5f33900",
-    "pyproject.toml": "bff81f8aae8e5d1bcf46072ef47eca7d6f6d70cea070b6a5188a62176d2c8230",
+    "pyproject.toml": "58dc39c47521f56b741c02b9c58a7ae7de738968f9c28578e686f48e2263aa70",
     "src/dvbfixer/data/installation-profiles.toml": "0be7b52ff41e99ba604b3ab56e94a47822cff3a6b43763afe2cabeb1784a3f7a"
   },
   "kind": "declaration-inventory-not-sbom",
@@ -54,8 +57,8 @@
   "project_license_declaration": {
     "text": "BSD-3-Clause"
   },
-  "project_version": "0.10.12",
-  "record_count": 814,
+  "project_version": "0.10.14",
+  "record_count": 817,
   "records": [
     {
       "addons": [],
@@ -12038,6 +12041,24 @@
       "boundary": "pending-source-review",
       "compatibility_review": "unknown",
       "dependency_enumeration": "pending",
+      "id": "review-input:deploy/oneq/Dockerfile",
+      "license_review": "unknown",
+      "sha256": "04bfd721a5636a0de6154999ebe22ad199b19115d193c1e40337f0ee5530061f",
+      "source": "deploy/oneq/Dockerfile"
+    },
+    {
+      "boundary": "pending-source-review",
+      "compatibility_review": "unknown",
+      "dependency_enumeration": "pending",
+      "id": "review-input:deploy/oneq/Dockerfile.dockerignore",
+      "license_review": "unknown",
+      "sha256": "6efcff5579b341ce5e93e0acd1a89f0d1eb7e0e48a1cc1fec731d8b92cf15b2c",
+      "source": "deploy/oneq/Dockerfile.dockerignore"
+    },
+    {
+      "boundary": "pending-source-review",
+      "compatibility_review": "unknown",
+      "dependency_enumeration": "pending",
       "id": "review-input:deploy/openmm-cuda122/environment.yml",
       "license_review": "unknown",
       "sha256": "1c2e433f5eb12a6f837737e0755a1f003f37ad1d7629d4370117a4acb0496f17",
@@ -12141,6 +12162,15 @@
       "license_review": "unknown",
       "sha256": "baea5a9a1439936980b7de6ae547a430b71536d6a1ec85721fbca9f6d306edc4",
       "source": "deploy/rfdiffusion-v1/Dockerfile"
+    },
+    {
+      "boundary": "pending-source-review",
+      "compatibility_review": "unknown",
+      "dependency_enumeration": "pending",
+      "id": "review-input:deploy/rfdiffusion-v1/Dockerfile.dockerignore",
+      "license_review": "unknown",
+      "sha256": "825faeac29a4d58a6c7d6bb0b8e0284bf7bcc9a7dc1ae228ddf39f7e9b8e6814",
+      "source": "deploy/rfdiffusion-v1/Dockerfile.dockerignore"
     },
     {
       "boundary": "pending-source-review",

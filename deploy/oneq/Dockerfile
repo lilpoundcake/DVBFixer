@@ -99,7 +99,7 @@ COPY --from=web /app/dist-server ./dist-server
 COPY gui/package.json LICENSE ./
 COPY THIRD_PARTY_NOTICES ./THIRD_PARTY_NOTICES
 COPY deploy/oneq/OpenMM-Licenses.txt ./THIRD_PARTY_NOTICES/
-# The GUI and CLI share the same BSD-3-Clause text in 0.10.12.
+# The GUI and CLI share the same BSD-3-Clause text.
 COPY LICENSE GUI-LICENSE
 ENV DVBFIXER_SERVER_PROFILE=oneq-pilot DVBFIXER_GUI_DATA_DIR=/data HOME=/tmp TMPDIR=/tmp XDG_CACHE_HOME=/tmp/cache
 USER 10001:10001

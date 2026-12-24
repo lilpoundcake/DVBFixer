@@ -12,7 +12,7 @@ import { UI, actionGroupSx, commandActionGroupSx, commandInputSx, compactIconBut
 describe('shared GUI control geometry', () => {
   it('separates repeated floating-label fields without wasting width on sequence lengths', () => {
     expect(labelledFieldRowsSx).toMatchObject({ flexDirection: 'column', gap: 1.5 })
-    expect(sequenceRecordRowSx).toEqual({ display: 'grid', gridTemplateColumns: '32px minmax(0, 1fr) max-content', gap: 1, alignItems: 'center' })
+    expect(sequenceRecordRowSx).toEqual({ display: 'grid', gridTemplateColumns: '28px minmax(0, 1fr) max-content', gap: 1, alignItems: 'center' })
   })
   it('reserves the same floating-label clearance for fields and field rows after any content block', () => {
     expect(workflowStageSx).toBe(formStackSx)
@@ -25,12 +25,12 @@ describe('shared GUI control geometry', () => {
     expect(toolbar.rowGap * 8).toBe(UI.floatingLabelOutset + UI.contentGap)
     expect(labelledFieldRowsSx.gap * 8).toBe(UI.floatingLabelOutset + UI.contentGap)
   })
-  it('compacts whitespace without shrinking existing text or controls', () => {
+  it('compacts controls while preserving text sizes', () => {
     expect(theme.typography.body2.fontSize).toBe('0.75rem')
     expect(theme.typography.caption.fontSize).toBe('0.7rem')
-    expect(theme.components?.MuiButton?.styleOverrides?.root).toMatchObject({ fontSize: '0.75rem', height: 32 })
+    expect(theme.components?.MuiButton?.styleOverrides?.root).toMatchObject({ fontSize: '0.75rem', height: 28 })
     expect(theme.components?.MuiInputBase?.styleOverrides?.root).toMatchObject({ fontSize: '0.75rem' })
-    expect(UI.toolbarMinHeight).toBe(40)
+    expect(UI.toolbarMinHeight).toBe(36)
   })
   it('separates run headers from nested file stripes without borrowing selection colors', () => {
     expect(workspaceRunColors[0].header).not.toBe(workspaceRunColors[1].header)
@@ -51,9 +51,10 @@ describe('shared GUI control geometry', () => {
     expect(inspectionTableSx['& > thead > tr > th:not(:last-child), & > tbody > tr > td:not(:last-child)']).toEqual({
       borderRight: '1px solid', borderRightColor: 'rgba(29,50,97,0.07)',
     })
-    expect(row['&.MuiTableRow-hover:hover'].bgcolor).toBe('action.hover')
-    expect(row['&.Mui-selected'].bgcolor).toBe('rgba(29,50,97,0.24)')
-    expect(row['&.Mui-selected:hover'].bgcolor).toBe('rgba(29,50,97,0.31)')
+    expect(inspectionTableSx['& > thead > tr > th']).toMatchObject({ textAlign: 'left', bgcolor: '#e2e8f0' })
+    expect(row['&.MuiTableRow-hover:hover'].bgcolor).toBe('#eff6ff')
+    expect(row['&.Mui-selected'].bgcolor).toBe('#dbeafe')
+    expect(row['&.Mui-selected:hover'].bgcolor).toBe('#bfdbfe')
     expect(inspectionTableSx['& > tbody > tr > td.MuiTableCell-paddingCheckbox'].py).toBe(0)
   })
   it('uses one height for buttons, icon buttons, toggles and input controls', () => {
@@ -62,7 +63,7 @@ describe('shared GUI control geometry', () => {
     expect(theme.components?.MuiToggleButton?.styleOverrides?.root).toMatchObject({ height: UI.controlHeight })
     expect(theme.components?.MuiOutlinedInput?.styleOverrides?.root).toMatchObject({ '&:not(.MuiInputBase-multiline)': { height: UI.controlHeight } })
     expect(theme.components?.MuiInputLabel?.styleOverrides?.sizeSmall).toMatchObject({
-      transform: 'translate(14px, 6px) scale(1)',
+      transform: 'translate(14px, 4px) scale(1)',
       '&.MuiInputLabel-shrink': { transform: 'translate(14px, -8px) scale(0.75)' },
     })
   })
@@ -89,8 +90,8 @@ describe('shared GUI control geometry', () => {
     expect(panelToolbarSx.py * 8).toBeGreaterThanOrEqual(4)
   })
 
-  it('keeps workflow actions 160×32 and dense row actions explicitly 24×24', () => {
-    expect(primaryActionSx).toMatchObject({ width: 160, height: 32 })
+  it('keeps workflow actions 144×28 and dense row actions explicitly 24×24', () => {
+    expect(primaryActionSx).toMatchObject({ width: 144, height: 28 })
     expect(workflowToolbarSx).not.toHaveProperty('& .MuiButton-root')
     expect(compactIconButtonSx).toMatchObject({ width: 24, height: 24, minWidth: 24 })
   })
@@ -98,7 +99,7 @@ describe('shared GUI control geometry', () => {
   it('shares compact workflow insets without stacking tab, stage and toolbar whitespace', () => {
     expect(workflowContentSx).toMatchObject({ px: 1, py: 0.5, minHeight: 0, overflow: 'auto' })
     expect(workflowStageSx).toMatchObject({ display: 'flex', flexDirection: 'column', gap: 0.5 })
-    expect(workflowToolbarSx).toMatchObject({ px: 0, py: 0.5, minHeight: 40 })
+    expect(workflowToolbarSx).toMatchObject({ px: 0, py: 0.5, minHeight: 36 })
     // 4 px content inset + 4 px toolbar inset above; 4 px toolbar + 4 px gap below.
     expect((workflowContentSx.py + workflowToolbarSx.py) * 8).toBe(8)
     expect((workflowToolbarSx.py + workflowStageSx.gap) * 8).toBe(8)
@@ -107,20 +108,20 @@ describe('shared GUI control geometry', () => {
   it('lets command inputs yield width before wrapping the right-aligned action group', () => {
     expect(commandInputSx).toMatchObject({ flex: '1 1 160px', minWidth: 'min(160px, 100%)', maxWidth: '100%' })
     expect(commandActionGroupSx).toMatchObject({ ml: 'auto', flexShrink: 0, maxWidth: '100%', justifyContent: 'flex-end', flexWrap: 'wrap' })
-    expect(primaryActionSx.width).toBe(160)
+    expect(primaryActionSx.width).toBe(144)
   })
 
-  it('lets workflow fields yield width while reserving 160 px only for primary actions', () => {
+  it('lets workflow fields yield width while reserving 144 px for primary actions', () => {
     expect(workflowControlSx).toMatchObject({ flex: '1 1 120px', minWidth: 'min(120px, 100%)', maxWidth: 160 })
-    expect(primaryActionSx).toMatchObject({ width: 160, height: 32 })
-    expect(theme.components?.MuiButton?.styleOverrides?.root).toMatchObject({ minWidth: 80, height: 32 })
+    expect(primaryActionSx).toMatchObject({ width: 144, height: 28 })
+    expect(theme.components?.MuiButton?.styleOverrides?.root).toMatchObject({ minWidth: 80, height: 28 })
     // Three short fields, one main action and the Model row's three 8 px gaps.
     expect(3 * 120 + primaryActionSx.width + 3 * 8).toBeLessThanOrEqual(560)
   })
 
   it('wraps toolbars and action groups rather than shifting controls with transforms', () => {
-    expect(panelToolbarSx).toMatchObject({ alignItems: 'center', flexWrap: 'wrap', gap: 0.5, px: 1, minHeight: 40, py: 0.5 })
-    expect(panelToolbarSx['&:has(.MuiInputLabel-root)']).toEqual({ '--ui-label-clearance': '8px', py: 1, rowGap: 1.5, minHeight: 48 })
+    expect(panelToolbarSx).toMatchObject({ alignItems: 'center', flexWrap: 'wrap', gap: 0.5, px: 1, minHeight: 36, py: 0.5 })
+    expect(panelToolbarSx['&:has(.MuiInputLabel-root)']).toEqual({ '--ui-label-clearance': '8px', py: 1, rowGap: 1.5, minHeight: 44 })
     expect(workflowToolbarSx['&:has(.MuiInputLabel-root)']).toBe(panelToolbarSx['&:has(.MuiInputLabel-root)'])
     expect(actionGroupSx).toMatchObject({ ml: 'auto', alignItems: 'center', flexWrap: 'wrap' })
     expect(formActionRowSx).toMatchObject({ alignItems: 'flex-start', gap: 1 })
@@ -135,7 +136,7 @@ describe('shared GUI control geometry', () => {
         <IconButton aria-label="Add workspace" disabled><AddIcon /></IconButton>
       </Box>
     </ThemeProvider>)
-    expect(markup).toContain('height:32px')
+    expect(markup).toContain('height:28px')
     expect(markup).toContain('aria-label="Add workspace"')
     expect(markup).toContain('disabled=""')
     expect(markup).toContain('Mui-focusVisible')

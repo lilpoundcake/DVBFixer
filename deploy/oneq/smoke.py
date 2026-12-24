@@ -60,7 +60,7 @@ def start(mount="/data", extra=()):
             if health["status"] == "ready":
                 assert health["restricted"] and health["authenticationRequired"]
                 assert health.get("temporaryStorage", False) is DEMO
-                assert health["version"] == "0.10.12"
+                assert health["version"] == "0.10.14"
                 if FULL:
                     assert health["cpu"] == {"modeller": False}
                 return
@@ -147,7 +147,7 @@ def output(*args):
 
 assert output('node', '-p', 'process.arch').strip() == 'x64'
 assert 'Open Babel' in output('obabel', '-V')
-assert output('dvbfixer', '--version').strip() == 'dvbfixer 0.10.12'
+assert output('dvbfixer', '--version').strip() == 'dvbfixer 0.10.14'
 subprocess.run(['python', '-m', 'pip', 'check'], check=True)
 if not full:
     assert output('python', '-m', 'pip', 'list', '--format=freeze') == Path('python-inventory.txt').read_text()
@@ -282,6 +282,7 @@ def exercise():
     api(jobs, status=404, user="bob")
     api(root + "/files/" + file, status=404, user="bob")
     api(root + "/reveal", "POST", {}, 403)
+    api(root + "/fetch-pdb", "POST", {}, 400 if FULL else 403)
     api(root + "/import", "POST", PDB, 422, filename="pair.sh" if FULL else "pair.cif")
     api(root + "/import", "POST", b"x" * 1048577, 413, filename="large.pdb")
     spec = api("/api/dvbfixer-spec")

@@ -9,6 +9,7 @@ export interface WorkspaceAclEntry {
 }
 
 export interface WorkspaceArtifact {
+  pdbSource?: { id: string; format: string; assembly: number; url: string; downloadedAt: string }
   id: string
   file: string
   name: string

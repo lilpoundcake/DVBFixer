@@ -37,8 +37,16 @@ not additional setup steps for the installed application.
 workspace. A workspace also retains tool settings, generated outputs, and Homology
 workflows; switching workspaces changes that context.
 
-Use **Import files** or drop files onto Workspace. Import PDB or CIF/mmCIF
+Use **Import** or drop files onto Workspace. Import PDB or CIF/mmCIF
 structures and, when needed, FASTA sequences or supporting files.
+
+Choose **Import ▾ → Fetch from PDB…** to download from RCSB into the current
+workspace. Enter IDs separated by spaces, commas or newlines. Choose the
+asymmetric unit or a numbered biological assembly and mmCIF (default) or
+legacy PDB where available. The GUI server contacts `files.rcsb.org` and
+records the source URL and download time. Existing filenames are preserved.
+Each ID has its own status. The optional viewer action opens the first
+successful import in the selected A/B viewer.
 
 With a remote server, imported files are uploaded to that server. With the default
 local server, they stay on the same machine. Do not expose a development server

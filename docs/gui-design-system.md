@@ -17,16 +17,16 @@ changing existing ones. It standardizes presentation, not scientific behavior.
 
 | Element | Size and appearance | Use |
 |---|---|---|
-| Default button | 32 px high, at least 80 px wide, 12 px horizontal padding, 12 px sentence-case label | Ordinary actions throughout the application |
-| Main workflow action | 160 × 32 px (`primaryActionSx`) | Run, Generate MSA, Parse sequence; secondary actions retain content-driven width, not a forced 160 px |
-| Icon-only action | 32 × 32 px, 18 px icon, 6 px corner radius | Refresh, add, focus, remove; always a tooltip and an accessible name |
+| Default button | 28 px high, at least 80 px wide, 10 px horizontal padding, 12 px sentence-case label | Ordinary actions throughout the application |
+| Main workflow action | 144 × 28 px (`primaryActionSx`) | Run, Generate MSA, Parse sequence; secondary actions retain content-driven width |
+| Icon-only action | 28 × 28 px, 18 px icon, 6 px corner radius | Refresh, add, focus, remove; always a tooltip and an accessible name |
 | Dense-row icon | 24 × 24 px, 14 px icon (`compactIconButtonSx`) | Elements tree, expandable data rows, alignment gap arrows, docking tab chrome |
 | Inline text action | 24 px high (`inlineActionSx`), otherwise the normal label style | Open in Text Files inside report headers; not a smaller workflow toolbar |
-| Toggle segment | 32 px high, at least 32 px wide | A/B viewer target, severity and numbering selectors |
-| Status/legend chip | 24 px high | Passive status, counts, compact filter tags; not a substitute for Run/Import buttons |
+| Toggle segment | 28 px high, at least 28 px wide | A/B viewer target, severity and numbering selectors |
+| Status/legend chip | 20 px high | Passive status, counts, compact filter tags |
 
 Use the default theme size even when specifying `size="small"`. Do not add
-one-off 20/22/28 px toolbar controls, shrink button labels, or adjust vertical
+one-off toolbar sizes, shrink button labels, or adjust vertical
 position with `translateY`, negative margins or arbitrary padding.
 
 ### Variants and states
@@ -54,16 +54,16 @@ position with `translateY`, negative margins or arbitrary padding.
 ### Panel/workflow toolbars
 
 Use `panelToolbarSx` for panel headers and `workflowToolbarSx` for Homology
-workflow rows. Both use a 40 px minimum height, 4 px vertical padding,
+workflow rows. Both use a 36 px minimum height, 4 px vertical padding,
 4 px gaps, centered controls and wrapping. Panel headers have an 8 px horizontal
 inset; workflow rows share the surrounding content inset. Workflow rows have an opaque
 white background matching the content canvas, without a tinted band or extra
 outline box. Panel headers retain `background.paper` and a bottom divider.
 Rows containing labelled fields reserve equal 8 px top/bottom padding and 12 px
-between wrapped rows (48 px minimum height), so controls stay vertically centered
+between wrapped rows (44 px minimum height), so controls stay vertically centered
 and floating labels stay inside the colored band
 without touching its top edge or the previous row. Unlabelled toolbars retain
-the compact 40 px baseline. Keep at least 4 px above and below unlabelled
+the compact 36 px baseline. Keep at least 4 px above and below unlabelled
 controls so borders do not touch panel dividers. Do not compensate with local label transforms.
 
 All four Homology stages use `workflowContentSx` (8 px horizontal / 4 px
@@ -90,20 +90,20 @@ selectors and `commandActionGroupSx` for actions. Selectors shrink toward 160 px
 before wrapping, rather than reserving 320 px and prematurely pushing actions
 down. When wrapping is necessary, inputs fill their row and actions stay grouped
 at the right; only panels narrower than the action group split individual
-actions. Preserve the standard 160×32 main action size; secondary actions such as
+actions. Preserve the standard 144×28 main action size; secondary actions such as
 Analyze, Reset, Import and Export use the ordinary content-driven button width
-with the same 32 px height. Do not impose a toolbar-wide button-width selector.
+with the same 28 px height. Do not impose a toolbar-wide button-width selector.
 Short Homology fields use `workflowControlSx` (120–160 px flexible width) to avoid
 prematurely orphaning Run while retaining readable labels and unchanged text.
 
 ### Fields and text
 
-- Single-line outlined inputs/selects share the 32 px control height. Small
+- Single-line outlined inputs/selects share the 28 px control height. Small
   floating labels and padding are defined **once in the theme**.
 - `controlSx` provides 160 px selectors; `wideControlSx` provides up to 320 px
   file/name fields. Content-driven flexible fields may grow with their panel.
 - Multiline FASTA/notes editors retain their own height. Do not force multiline
-  inputs to 32 px. Preserve residue/grid widths used for alignment selection.
+  inputs to 28 px. Preserve residue/grid widths used for alignment selection.
 - Use body text at 12 px and supporting captions around 11 px. Do not reduce
   toolbar labels/counts to tiny 8–9 px text to force them onto one line.
 - Use `minWidth: 0`, truncation with a title, or `overflowWrap: 'anywhere'` for
@@ -112,7 +112,7 @@ prematurely orphaning Run while retaining readable labels and unchanged text.
   field. Prefer an explicit `sx={controlSx}` on the field itself.
 - Repeated floating-label fields use `labelledFieldRowsSx` (12 px between rows),
   not the 4 px content-block gap. Parsed sequence rows use `sequenceRecordRowSx`:
-  a 32 px checkbox column, flexible ID field and content-sized sequence length.
+  a 28 px checkbox column, flexible ID field and content-sized sequence length.
   Adjacent labels must not touch the preceding field's outline.
 - Mixed forms use `formStackSx` (also used by `workflowStageSx`). The shared
   `UI.floatingLabelOutset` reserves 8 px before direct labelled fields and rows
@@ -137,6 +137,8 @@ Interactions, Clashes and Altlocs use `InspectionTable` / `InspectionRow`
 with `inspectionTableSx`: 28 px baseline rows,
 4 px vertical / 8 px horizontal cell padding and alternating white / very light
 blue-gray backgrounds (`inspectionRowColors`), lighter than the tinted header.
+Left-align all column labels on `#e2e8f0`; keep numeric measurements right-aligned
+with tabular figures.
 Use subtle 1 px vertical separators between columns, not around the table's
 outer edges. Keep cell backgrounds transparent so row stripes and selection
 remain visible across the entire row.
@@ -156,14 +158,11 @@ complete ten-residue blocks per line for each dock width (individual cells in
 very narrow docks). Resizing changes wrapping, not scientific residue identity,
 numbering mode or selection. Ordinary toolbar controls keep their standard size.
 
-MSA residue cells retain their 16×22 px scientific grid. Modeling spans use the
-primary fill; transient selection uses a continuous light-blue fill, or a darker
-blue over an existing modeling span. Do not outline or inset-shadow each selected
-letter: it creates a grid of frames across the range. Only keyboard focus uses a
-cell outline (`:focus-visible`); mismatch and active-column underlines remain.
-Template-row actions stay inside the 270 px sticky label column. Use the short
-`Use span` label, retaining `Use selection as modeling span` as its tooltip and
-accessible name. Action groups wrap whole buttons if needed and must never paint
+MSA residue cells retain their 16×22 px scientific grid. Directly painted masks
+use a light-blue fill with a blue top edge. Keep residue colors and mismatch
+underlines visible. Stripes indicate overlap; amber outlines show 3D inspection.
+Template-row actions and counts stay inside the 270 px sticky label column.
+Action groups wrap whole buttons if needed and must never paint
 over the residue/comparison grid or change its column alignment.
 
 ### Reports
@@ -236,7 +235,7 @@ badge is presentation, not proof that every viewer/backend accepts that format.
 styling and a tooltip explaining whether clicking shows all files or structures.
 The filter and the selection count/ordering arrows form two non-wrapping groups.
 There is no redundant FILES heading or vertical divider. The toolbar wraps these groups intact without orphaning
-arrows or splitting the selection count. Ordinary controls remain 32 px high. The
+arrows or splitting the selection count. Ordinary controls remain 28 px high. The
 structure-only filter includes CIF/mmCIF and other recognized structure formats,
 not just `.pdb`. Rendering, range selection and arrow reordering share the same
 visible list; switching the filter must not reorder files or unhide internal

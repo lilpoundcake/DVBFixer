@@ -863,12 +863,12 @@ export function registerHomologyApi(
           : { records })
       }
       if (req.method === 'POST' && parts[0] === 'projects' && !parts[1]) {
-        const request = JSON.parse(await readBody(req) || '{}') as { workspaceId?: string }
+        const request = JSON.parse(await readBody(req) || '{}') as { workspaceId?: string; name?: string }
         if (!request.workspaceId) return sendJson(res, 400, { error: 'workspaceId is required' })
         const storageRoot = authorize(request.workspaceId, 'writer')
         const now = new Date().toISOString()
         const project: HomologyProject = {
-          version: 1, id: crypto.randomUUID(), name: 'Untitled homology project', targetFasta: '',
+          version: 1, id: crypto.randomUUID(), name: request.name?.trim() || 'Untitled homology project', targetFasta: '',
           templates: [], engine: 'mafft', alignmentGroups: [], modelOptions: {
             '--num-models': 5, '--md-level': 'fast',
           }, createdAt: now, updatedAt: now,

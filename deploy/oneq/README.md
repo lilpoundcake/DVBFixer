@@ -1,8 +1,8 @@
-# OneQ closed pilot — DVBFixer 0.10.12
+# OneQ closed pilot — DVBFixer 0.10.14
 
 Local container candidate only. One Linux/amd64 replica, CPU, trusted pilot
 users and ordinary low-risk PDBs. No platform manifest or registry publication.
-Keep the Node port private. The application version stays at 0.10.12; record
+Keep the Node port private. The application version is 0.10.14; record
 `git rev-parse HEAD` and the registry digest together in the operator release log.
 
 ## Full CPU image (`feat/oneq-full`, default build target)
@@ -38,8 +38,10 @@ The full profile adds FASTA MSA (MAFFT, MUSCLE 5, Clustal Omega), Homology
 alignment and Biopython structural fitting, CIF/mmCIF uploads, ANARCI/HMMER
 numbering, Reduce, Probe, the `tleap-reduce` preparation option, and ligand
 parameterization (GAFF2 with BCC or PySCF RESP; output molecule name `LIG`).
-Use the Library for FASTA, SDF and MOL2 uploads. `top` still uses Amber19SB;
-minimization uses CPU without solvent. No diffusion weights, GPU, external
+Use the Library for FASTA, SDF and MOL2 uploads.
+The optional **Fetch from PDB** action needs outbound HTTPS to `files.rcsb.org`
+and uses the same upload limit. Pilot and demo retain local imports only.
+`top` still uses Amber19SB; minimization uses CPU without solvent. No diffusion weights, GPU, external
 GROMACS executable or PSI4 environment. Model and ZBS use MODELLER only
 when authorized and validated. No change to desktop defaults.
 

@@ -1,13 +1,14 @@
 /** Shared desktop control geometry. Keep docs/gui-design-system.md in sync. */
 export const UI = {
-  controlHeight: 32,
+  controlHeight: 28,
+  chipHeight: 20,
   compactHeight: 24,
   iconSize: 18,
   compactIconSize: 14,
-  actionWidth: 160,
+  actionWidth: 144,
   fieldWidth: 160,
   wideFieldWidth: 320,
-  toolbarMinHeight: 40,
+  toolbarMinHeight: 36,
   contentGap: 4,
   floatingLabelOutset: 8,
 } as const
@@ -47,23 +48,23 @@ export const workspaceRunColors = [
   { header: 'rgba(113,83,148,0.09)', files: ['background.paper', 'rgba(113,83,148,0.045)'], edge: 'rgba(113,83,148,0.55)' },
 ] as const
 
-/** Shared compact inspection-table appearance; toolbar controls stay 32 px. */
+/** Keep header alignment independent of numeric data alignment. */
 export const inspectionTableSx = {
   '& > thead > tr > th, & > tbody > tr > td': {
     px: 1, py: 0.5, fontSize: '0.75rem', lineHeight: '18px',
   },
-  '& > thead > tr > th': { fontWeight: 700, bgcolor: 'background.paper' },
+  '& > thead > tr > th': { fontWeight: 600, bgcolor: '#e2e8f0', color: '#475569', textAlign: 'left' },
   '& > thead > tr > th:not(:last-child), & > tbody > tr > td:not(:last-child)': {
     borderRight: '1px solid', borderRightColor: 'rgba(29,50,97,0.07)',
   },
-  '& > tbody > tr > td[align="right"]': { fontVariantNumeric: 'tabular-nums' },
+  '& > tbody > tr > td.MuiTableCell-alignRight': { fontVariantNumeric: 'tabular-nums' },
   '& > tbody > tr': {
     height: 28,
     bgcolor: inspectionRowColors.base,
     '&:nth-of-type(even)': { bgcolor: inspectionRowColors.stripe },
-    '&.MuiTableRow-hover:hover': { bgcolor: workspaceRowColors.hover },
-    '&.Mui-selected': { bgcolor: workspaceRowColors.selected },
-    '&.Mui-selected:hover': { bgcolor: workspaceRowColors.selectedHover },
+    '&.MuiTableRow-hover:hover': { bgcolor: '#eff6ff' },
+    '&.Mui-selected': { bgcolor: '#dbeafe' },
+    '&.Mui-selected:hover': { bgcolor: '#bfdbfe' },
     '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: -2 },
   },
   '& > tbody > tr > td.MuiTableCell-paddingCheckbox': { px: 0.5, py: 0 },

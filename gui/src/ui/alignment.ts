@@ -14,10 +14,11 @@ export const alignmentCellSx = {
   },
 } as const
 
-/** A continuous fill, never a separate inset frame around every selected letter. */
-export function alignmentSelectionSx(modelSelected: boolean, transientSelected: boolean) {
+export function alignmentSelectionSx(selected: boolean, inspecting: boolean, overlap = false) {
   return {
-    boxShadow: 'none',
-    ...(transientSelected ? { bgcolor: modelSelected ? '#294f90' : '#dce8fc' } : {}),
+    ...(selected ? { bgcolor: '#dbeafe', boxShadow: 'inset 0 2px #60a5fa' } : {}),
+    ...(overlap ? { backgroundImage: 'repeating-linear-gradient(135deg,transparent 0 4px,#64748b30 4px 6px)' } : {}),
+    ...(inspecting ? { outline: '1px solid #d97706', outlineOffset: -1 } : {}),
+    '&:hover': { outline: '1px solid #60a5fa', outlineOffset: -1 },
   } as const
 }

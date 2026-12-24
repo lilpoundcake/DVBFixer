@@ -51,7 +51,7 @@ export const theme = createTheme({
         root: {
           textTransform: 'none', fontSize: '0.75rem', fontWeight: 500, lineHeight: 1.25,
           height: UI.controlHeight, minHeight: UI.controlHeight, minWidth: 80,
-          padding: '0 12px', whiteSpace: 'nowrap', flexShrink: 0, verticalAlign: 'middle',
+          padding: '0 10px', whiteSpace: 'nowrap', flexShrink: 0, verticalAlign: 'middle',
           '&.Mui-focusVisible': focusRing,
         },
         outlined: {
@@ -78,7 +78,7 @@ export const theme = createTheme({
       defaultProps: { size: 'small' },
       styleOverrides: { root: {
         height: UI.controlHeight, minHeight: UI.controlHeight, minWidth: UI.controlHeight,
-        padding: '0 12px', fontSize: '0.75rem', lineHeight: 1.25, textTransform: 'none',
+        padding: '0 10px', fontSize: '0.75rem', lineHeight: 1.25, textTransform: 'none',
         backgroundColor: '#ffffff',
         '&:hover': { backgroundColor: '#f7f9fc' },
         '&.Mui-selected': { backgroundColor: '#dce5f4', color: PRIMARY_COLOR },
@@ -98,12 +98,12 @@ export const theme = createTheme({
           '&.Mui-disabled': { backgroundColor: '#f7f8fa' },
           '&:not(.MuiInputBase-multiline)': { height: UI.controlHeight },
         },
-        input: { padding: '6px 12px', boxSizing: 'border-box' },
+        input: { padding: '4px 10px', boxSizing: 'border-box' },
         inputMultiline: { padding: 0 },
       },
     },
     MuiInputLabel: { styleOverrides: { sizeSmall: {
-      fontSize: '0.75rem', transform: 'translate(14px, 6px) scale(1)',
+      fontSize: '0.75rem', transform: 'translate(14px, 4px) scale(1)',
       '&.MuiInputLabel-shrink': { transform: `translate(14px, -${UI.floatingLabelOutset}px) scale(0.75)` },
     } } },
     MuiCheckbox: {
@@ -136,7 +136,7 @@ export const theme = createTheme({
     },
     MuiChip: {
       styleOverrides: {
-        root: { height: UI.compactHeight, fontSize: '0.7rem', maxWidth: '100%' },
+        root: { height: UI.chipHeight, fontSize: '0.7rem', maxWidth: '100%' },
       },
     },
     MuiTooltip: {

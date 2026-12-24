@@ -5,6 +5,7 @@ import path from 'node:path'
 import { Readable } from 'node:stream'
 import zlib from 'node:zlib'
 import { errorStatus, readRequestBody } from './request-body'
+import { downloadPdb } from './pdb-download'
 import { localFileManagerRequest, revealInFileManager } from './file-manager'
 import type { ServerProfile } from './pilot'
 import type { ApiRouteHost } from './http-types'
@@ -17,6 +18,7 @@ import {
 } from './workspace-lock'
 
 export interface WorkspaceArtifact {
+  pdbSource?: Awaited<ReturnType<typeof downloadPdb>>['source']
   id: string
   file: string
   name: string
@@ -258,7 +260,7 @@ function jsonByteLength(value: unknown): number {
   return Buffer.byteLength(`${JSON.stringify(value, null, 2)}\n`)
 }
 
-function writeBufferAtomic(file: string, content: Buffer): void {
+function writeBufferAtomic(file: string, content: Buffer, exclusive = false): void {
   fs.mkdirSync(path.dirname(file), { recursive: true })
   const temporary = path.join(
     path.dirname(file),
@@ -271,7 +273,10 @@ function writeBufferAtomic(file: string, content: Buffer): void {
     fs.fsyncSync(descriptor)
     fs.closeSync(descriptor)
     descriptor = undefined
-    fs.renameSync(temporary, file)
+    if (exclusive) {
+      fs.linkSync(temporary, file)
+      try { fs.unlinkSync(temporary) } catch { /* published; cleanup is best effort */ }
+    } else fs.renameSync(temporary, file)
   } catch (error) {
     if (descriptor !== undefined) fs.closeSync(descriptor)
     try { fs.unlinkSync(temporary) } catch { /* best-effort cleanup */ }
@@ -1504,18 +1509,24 @@ export function registerWorkspaceApi(
         assertWorkspaceAccess(workspace, principalId, 'writer')
         return sendJson(res, 200, workspaceView(saveWorkspace(dataRoot, { ...workspace, name }), principalId))
       }
-      if (parts[1] === 'import' && req.method === 'POST') {
+      if ((parts[1] === 'import' || parts[1] === 'fetch-pdb') && req.method === 'POST') {
         assertWorkspaceAccess(
           loadWorkspace(dataRoot, id, legacyOwnerPrincipalId), principalId, 'writer',
         )
         const encoded = Array.isArray(req.headers['x-file-name']) ? req.headers['x-file-name'][0] : req.headers['x-file-name']
-        const original = decodeURIComponent(encoded || '')
+        const limit = storageQuotaSettings().maxUploadBytes
+        if (parts[1] === 'fetch-pdb' && profile && profile !== 'oneq-full') {
+          return sendJson(res, 403, { error: 'PILOT_OPERATION_DENIED' })
+        }
+        const download = parts[1] === 'fetch-pdb'
+          ? await downloadPdb(JSON.parse((await readRequestBody(req, 1024)).toString()), limit) : null
+        const original = download?.name ?? decodeURIComponent(encoded || '')
         const safe = path.basename(original).replace(/[^a-zA-Z0-9._-]+/g, '_')
         const allowed = profile === 'oneq-full' ? /\.(pdb|cif|mmcif|fasta|fa|faa|mol2|sdf)$/i : /\.pdb$/i
         if (profile && !allowed.test(safe)) return sendJson(res, 422, { error: 'PILOT_OPERATION_DENIED' })
         if (!safe || !ALLOWED.has(path.extname(safe).toLowerCase())) return sendJson(res, 400, { error: `unsupported artifact type: ${original}` })
         if (isProtectedArtifactPath(safe)) return sendJson(res, 400, { error: 'reserved workspace metadata filename' })
-        const content = await readRequestBody(req, storageQuotaSettings().maxUploadBytes)
+        const content = download?.content ?? await readRequestBody(req, limit)
         if (!content.length) return sendJson(res, 400, { error: 'uploaded artifact is empty' })
         const workspace = loadWorkspace(dataRoot, id, legacyOwnerPrincipalId)
         assertWorkspaceAccess(workspace, principalId, 'writer')
@@ -1523,17 +1534,22 @@ export function registerWorkspaceApi(
         const directory = path.join(root, 'files', 'imports')
         fs.mkdirSync(directory, { recursive: true })
         let destination = path.join(directory, safe)
+        if (download && fs.existsSync(destination)) return sendJson(res, 409, { error: `${safe} already exists in imports` })
         if (fs.existsSync(destination)) destination = path.join(directory, `${path.basename(safe, path.extname(safe))}_${Date.now()}${path.extname(safe)}`)
         const relative = path.relative(root, destination).replace(/\\/g, '/')
         const artifact = artifactFor(relative, 'imports')
+        if (download) artifact.pdbSource = download.source
         const nextManifest = { ...workspace, artifacts: [...workspace.artifacts, artifact] }
         assertWorkspaceQuota(root, content.length)
         let published = false
         try {
-          writeBufferAtomic(destination, content)
+          writeBufferAtomic(destination, content, !!download)
           published = true
           saveWorkspace(dataRoot, nextManifest)
         } catch (error) {
+          if (download && !published && (error as NodeJS.ErrnoException).code === 'EEXIST') {
+            return sendJson(res, 409, { error: `${safe} already exists in imports` })
+          }
           if (published) {
             try { fs.unlinkSync(destination) } catch { /* best-effort cleanup */ }
           }
