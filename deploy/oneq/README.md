@@ -1,8 +1,8 @@
-# OneQ closed pilot — DVBFixer 0.10.14
+# OneQ closed pilot — DVBFixer 0.11.0
 
 Local container candidate only. One Linux/amd64 replica, CPU, trusted pilot
 users and ordinary low-risk PDBs. No platform manifest or registry publication.
-Keep the Node port private. The application version is 0.10.14; record
+Keep the Node port private. The application version is 0.11.0; record
 `git rev-parse HEAD` and the registry digest together in the operator release log.
 
 ## Full CPU image (`feat/oneq-full`, default build target)
@@ -76,8 +76,8 @@ fields, restraint constants, hydrogen rebuilding, connectivity inference,
 Open Babel refinement and verbose logging. Select a visible `.dat` from the
 same workspace or leave Auto to use the adjacent sidecar. Both iteration
 counts are limited to 1–1000. Custom XML paths and solvent boxes are disabled.
-MODELLER builds candidates sequentially; process concurrency controls separate
-jobs. The server sets one thread each for OpenMP, OpenBLAS and OpenMM.
+MODELLER defaults to one worker. Licensed Homology jobs can select up to
+eight local workers. See [CPU settings](DEPLOYMENT.md#4-environment-reference).
 
 The Linux-64 explicit lock uses SHA-256 package digests, Python 3.12,
 NumPy 1.26 and Biopython 1.85. It pins OpenFF Toolkit Base 0.18.1 with

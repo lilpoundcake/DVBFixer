@@ -69,7 +69,7 @@ def start(mount="/data", extra=()):
             if health["status"] == "ready":
                 assert health["restricted"] and health["authenticationRequired"]
                 assert health.get("temporaryStorage", False) is TEMPORARY
-                assert health["version"] == "0.10.14"
+                assert health["version"] == "0.11.0"
                 if FULL:
                     assert health["cpu"] == {"modeller": False}
                 return
@@ -165,10 +165,10 @@ def output(*args):
 
 assert output('node', '-p', 'process.arch').strip() == 'x64'
 assert 'Open Babel' in output('obabel', '-V')
-assert output('dvbfixer', '--version').strip() == 'dvbfixer 0.10.14'
+assert output('dvbfixer', '--version').strip() == 'dvbfixer 0.11.0'
 if full:
     help_text = output('dvbfixer', 'homology', '--help')
-    assert '--num-loops' in help_text and '--no-loop-refine' in help_text
+    assert all(flag in help_text for flag in ('--num-loops', '--no-loop-refine', '--modeller-workers'))
 subprocess.run(['python', '-m', 'pip', 'check'], check=True)
 if not full:
     assert output('python', '-m', 'pip', 'list', '--format=freeze') == Path('python-inventory.txt').read_text()

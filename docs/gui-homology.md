@@ -249,6 +249,15 @@ to pass `--no-loop-refine` and skip the separate loop ensemble. This can
 change the coordinates even for fully covered targets. The GUI preserves
 the loop count and MD level for when refinement is enabled again.
 
+**CPU workers** defaults to **1 (serial)**. Select 2–8 to run MODELLER 10.8
+candidates concurrently on the server. Initial models run as one batch;
+loop variants run in a separate batch per successful initial model.
+Parallel sampling changes the random stream and may select a different
+structure. Keep 1 for comparisons with previous serial runs. A single
+candidate offers no parallel speedup. Worker limits apply per job, so
+concurrent jobs can use more CPU and memory in total. Diffusion ignores
+this saved setting.
+
 With refinement enabled, DVBfixer uses `LoopModel`. A fully covered
 target legitimately has no loops; DVBfixer catches that exact Modeller
 condition and retries with ordinary `automodel`. Other alignment and PDB

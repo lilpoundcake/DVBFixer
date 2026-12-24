@@ -21,7 +21,12 @@ import math
 import sys
 from pathlib import Path
 
-from dvbfixer.cli_types import nonnegative_float, nonnegative_int, positive_int
+from dvbfixer.cli_types import (
+    add_modeller_workers,
+    nonnegative_float,
+    nonnegative_int,
+    positive_int,
+)
 from dvbfixer.timings import stage
 
 
@@ -31,6 +36,7 @@ class PostflightError(RuntimeError):
 
 def parse_args(argv=None):
     p = argparse.ArgumentParser(
+        allow_abbrev=False,
         prog="dvbfixer zbs",
         description="Run the full preparation pipeline: "
         "renumber -> model -> prepare -> minimize. PROPKA + MolProbity "
@@ -100,6 +106,7 @@ def parse_args(argv=None):
     model_grp.add_argument("--no-terminal", action="store_true",
                            help="Do not model missing N/C terminal residues; "
                                 "rebuild only gaps between observed anchors")
+    add_modeller_workers(model_grp)
     model_grp.add_argument("--num-loops", type=positive_int, default=2,
                            help="Number of loop models (default: 2)")
     model_grp.add_argument("--md-level", choices=["none", "fast", "slow", "very_slow", "slow_large"],
@@ -246,7 +253,7 @@ def parse_args(argv=None):
     if args.model_backend == "diffusion":
         if args.skip_model:
             p.error("--model-backend diffusion cannot be combined with --skip-model")
-        if provided & {"--num-loops", "--md-level", "--num-output", "--pin-input", "--no-pin-input"}:
+        if provided & {"--num-loops", "--md-level", "--num-output", "--pin-input", "--no-pin-input", "--modeller-workers"}:
             p.error("Modeller modeling options are incompatible with --model-backend diffusion")
         seeds = args.diffusion_seeds or [7]
         if any(seed < 0 for seed in seeds) or len(seeds) != len(set(seeds)):
@@ -440,8 +447,8 @@ def _run_pipeline(args, input_path):
         print(f"Step {step_num}: MODEL")
         print(f"{'='*60}")
         from dvbfixer.model import main as model_main
-        out = step_output("model")
         if args.model_backend == "diffusion":
+            out = step_output("model")
             bundle = artifact_base.with_name(artifact_base.name + "_model_diffusion")
             model_argv = [current, "-o", str(bundle), "--backend", "diffusion",
                           "--diffusion-timeout", str(args.diffusion_timeout)]
@@ -460,10 +467,25 @@ def _run_pipeline(args, input_path):
             if args.no_anchor_bfactor_weighting:
                 model_argv.append("--no-anchor-bfactor-weighting")
         else:
+            # Only register the actual winner for cleanup. A single surviving
+            # candidate uses the unsuffixed path even with --num-output > 1.
+            requested = final_output.parent / f"{input_path.stem}_model{input_path.suffix}"
+            out = str(requested)
+            # Older in-process adapters return None. Only newly created files
+            # can establish ownership in that case.
+            possible = [requested]
+            if args.num_output > 1:
+                possible.append(requested.with_stem(requested.stem + "_1"))
+            existing = {
+                path for pdb in possible for path in (pdb, pdb.with_suffix(".dat"))
+                if path.exists() or path.is_symlink()
+            }
             model_argv = [current, "-o", out,
                           "--num-loops", str(args.num_loops),
                           "--md-level", args.md_level,
                           "--num-output", str(args.num_output)]
+            if args.modeller_workers > 1:
+                model_argv.extend(["--modeller-workers", str(args.modeller_workers)])
         if args.no_terminal:
             model_argv.append("--no-terminal")
         if args.fasta:
@@ -482,22 +504,34 @@ def _run_pipeline(args, input_path):
         if args.verbose:
             model_argv.append("-v")
         with stage("zbs.model"):
-            model_main(model_argv)
+            selected = model_main(model_argv)
         if args.model_backend == "diffusion":
             from dvbfixer.model.diffusion.publication import copy_selected_candidate
 
             copy_selected_candidate(bundle, Path(out), resume=args.diffusion_resume)
-        # With --num-output > 1, model writes _model_1.pdb, _model_2.pdb, ...
-        # zbs picks the best (_1) for the downstream pipeline; other candidates
-        # remain on disk for the user to inspect.
-        if args.num_output > 1:
-            multi_out = str(artifact_base.with_name(artifact_base.name + "_model_1")
-                            .with_suffix(input_path.suffix))
-            if Path(multi_out).exists():
-                interim_files.append(multi_out)
-                interim_files.append(str(Path(multi_out).with_suffix('.dat')))
-                out = multi_out
-        if args.model_backend == "modeller":
+        else:
+            if selected is None:
+                created = [p for p in possible if p not in existing and p.is_file()]
+                if len(created) != 1:
+                    raise SystemExit("Model stage did not identify a unique new output")
+                winner = created[0]
+                sidecar = winner.with_suffix(".dat")
+                if sidecar in existing or not sidecar.is_file():
+                    sidecar = None
+            else:
+                winner, sidecar = selected
+            # Prepare and minimize auto-discover .dat beside their input.
+            # A stale neighbor must never supply restraints for this winner.
+            if (sidecar is None and (not args.skip_prepare or not args.skip_minimize)
+                    and winner.with_suffix(".dat").exists()):
+                raise SystemExit(
+                    f"Model produced no restraint data but a previous sidecar exists: "
+                    f"{winner.with_suffix('.dat')}. Use a fresh output directory."
+                )
+            out = str(winner)
+            interim_files.append(out)
+            if sidecar is not None:
+                interim_files.append(str(sidecar))
             _maybe_align(out)
         current = out
 

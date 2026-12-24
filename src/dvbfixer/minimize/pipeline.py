@@ -102,6 +102,7 @@ def build_restraint_force(topology, positions, new_atom_indices, strong_k, weak_
     final structures" with "significant off-pathway sampling."
     """
     from dvbfixer.ffutils import PROTEIN_RESIDUES, SOLVENT_IONS
+    from dvbfixer.ffutils.geometry import native_nm_snapshot
     known = PROTEIN_RESIDUES | SOLVENT_IONS
 
     # 1 kcal/mol/A^2 = 418.4 kJ/mol/nm^2
@@ -117,11 +118,15 @@ def build_restraint_force(topology, positions, new_atom_indices, strong_k, weak_
     n_weak = 0
     n_free = 0
 
+    snapshot = native_nm_snapshot(positions)
     for atom in topology.atoms():
-        pos = positions[atom.index]
-        x0 = pos[0].value_in_unit(nanometer)
-        y0 = pos[1].value_in_unit(nanometer)
-        z0 = pos[2].value_in_unit(nanometer)
+        if snapshot is None:
+            pos = positions[atom.index]
+            x0 = pos[0].value_in_unit(nanometer)
+            y0 = pos[1].value_in_unit(nanometer)
+            z0 = pos[2].value_in_unit(nanometer)
+        else:
+            x0, y0, z0 = snapshot[atom.index]
 
         is_hydrogen = atom.element.symbol == 'H'
         is_new = atom.index in new_atom_indices

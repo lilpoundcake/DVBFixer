@@ -16,8 +16,8 @@ usage: dvbfixer model [-h] [-o OUTPUT] [--fasta FASTA]
                       [--diffusion-resume]
                       [--diffusion-context {auto,local,full}]
                       [--diffusion-heterogen-smiles RESNAME=SMILES]
-                      [-n NUM_MODELS] [--num-loops NUM_LOOPS]
-                      [--num-output NUM_OUTPUT]
+                      [--modeller-workers N] [-n NUM_MODELS]
+                      [--num-loops NUM_LOOPS] [--num-output NUM_OUTPUT]
                       [--md-level {none,fast,slow,very_slow,slow_large}]
                       [--pin-input | --no-pin-input] [--no-terminal]
                       [--number-from-1] [--keep-water] [--strip-heterogens]
@@ -86,6 +86,9 @@ Diffusion options:
                         (Protpardelle fixed geometric context only)
 
 Modelling parameters:
+  --modeller-workers N  Local MODELLER processes (1–8, default: 1; parallel
+                        requires 10.8). Parallel sampling changes the random
+                        stream and can change scores and coordinates.
   -n NUM_MODELS, --num-models NUM_MODELS
                         Number of initial models to generate (default: 1)
   --num-loops NUM_LOOPS

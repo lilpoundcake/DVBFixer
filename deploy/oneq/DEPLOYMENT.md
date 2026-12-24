@@ -134,8 +134,11 @@ precedence over server defaults, subject to temporary storage caps.
 | `DVBFIXER_TIMEOUT_MS` | `1800000` | Child process timeout, 30 minutes. |
 | `DVBFIXER_SHUTDOWN_GRACE_MS` | `10000` | Server shutdown grace, 10 seconds. Allow longer in OneQ. |
 
-MODELLER builds candidates sequentially. Raising process concurrency allows
-independent work to overlap. The image and worker environment set
+Licensed Homology jobs default to one MODELLER worker. **CPU workers** accepts
+1–8 per job. Parallel sampling can change scores and the selected structure.
+Size CPU, memory and process limits for concurrent jobs and their workers.
+`DVBFIXER_MAX_CONCURRENT_PROCESSES` controls independent jobs. The OneQ
+Model and ZBS forms retain the single-worker default. The image and worker environment set
 `OPENBLAS_NUM_THREADS`, `OMP_NUM_THREADS` and `OPENMM_CPU_THREADS` to `1`.
 Keep the supplied `PATH`, `AMBERHOME`, `HOME`, `TMPDIR`, `XDG_CACHE_HOME`,
 `PYTHONNOUSERSITE` and `PYTHONDONTWRITEBYTECODE` settings. The launcher and

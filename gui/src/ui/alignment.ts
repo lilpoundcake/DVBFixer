@@ -14,6 +14,20 @@ export const alignmentCellSx = {
   },
 } as const
 
+// Half-open, in original alignment coordinates. Round the overscan to blocks
+// so scrolling a few pixels doesn't rebuild the strips on every event.
+export function visibleColumns(left: number, width: number, length: number) {
+  const cell = alignmentCellSx.width
+  const block = 16
+  const available = Math.max(cell, width - ALIGNMENT_LABEL_WIDTH)
+  const offset = Math.max(0, Math.min(left, length * cell - available))
+  const blockWidth = cell * block
+  return {
+    start: Math.max(0, (Math.floor(offset / blockWidth) - 1) * block),
+    end: Math.min(length, (Math.ceil((offset + available) / blockWidth) + 1) * block),
+  }
+}
+
 export function alignmentSelectionSx(selected: boolean, inspecting: boolean, overlap = false) {
   return {
     ...(selected ? { bgcolor: '#dbeafe', boxShadow: 'inset 0 2px #60a5fa' } : {}),

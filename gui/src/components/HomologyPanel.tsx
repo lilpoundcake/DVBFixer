@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
 import Alert from '@mui/material/Alert'
 import { useCpu } from '../hooks/useRestricted'
 import Box from '@mui/material/Box'
@@ -34,7 +34,7 @@ import { useWorkspaceStore, workspaceFileUrl } from '../stores/workspaceStore'
 import { useSelectionStore } from '../stores/selectionStore'
 import { alignmentColumnsForResidues, alignmentColumnsToSpans, comparisonToReference, consensusFor, maskColumns, paintColumns } from '../lib/homology-alignment'
 import { bestMatchingChainId, chainIdentityLabel, moveTemplate, orderAlignmentGroups, targetSequences } from '../lib/homology-templates'
-import { residueClass, RESIDUE_CLASS_COLORS } from '../lib/residue-codes'
+import { HomologyAlignmentAnnotation, HomologyAlignmentResidues, HomologyAlignmentRow, HomologyAlignmentViewport } from './HomologyAlignment'
 import { apiFetch } from '../lib/api-client'
 import { structureMetaFromArtifact } from '../lib/workspace-metadata'
 import { anchorRefinementNotices, jobErrorSummary, outputErrors } from '../lib/tool-output'
@@ -43,7 +43,7 @@ import { isActiveManagedJob, managedJobProgress, managedJobStatusLabel } from '.
 import { DiffusionSeedOutcomes } from './DiffusionSeedOutcomes'
 import { RunStructureInspection } from './RunStructureInspection'
 import { useHomologyJob } from '../hooks/useHomologyJob'
-import { ALIGNMENT_LABEL_WIDTH, alignmentCellSx, alignmentRowActionsSx, alignmentSelectionSx } from '../ui/alignment'
+import { ALIGNMENT_LABEL_WIDTH, alignmentRowActionsSx } from '../ui/alignment'
 import {
   workflowToolbarSx as homologyToolbarSx, panelToolbarSx as projectToolbarSx,
   workflowControlSx as toolbarControlSx, commandInputSx as targetSourceControlSx,
@@ -104,15 +104,6 @@ function cloneGroups(groups: AlignmentGroup[]): AlignmentGroup[] {
   return JSON.parse(JSON.stringify(groups)) as AlignmentGroup[]
 }
 
-function AlignmentCells({ label, sequence, annotation = false }: { label: ReactNode; sequence: string; annotation?: boolean }) {
-  return <Box sx={{ display: 'flex', alignItems: 'center', minWidth: 'max-content', mb: annotation ? 0.15 : 0.5 }}>
-    <Box sx={{ position: 'sticky', left: 0, zIndex: 3, bgcolor: 'background.paper', width: ALIGNMENT_LABEL_WIDTH, flexShrink: 0, px: 1, overflow: 'hidden' }}>
-      <Typography variant="caption" color="text.secondary">{label}</Typography>
-    </Box>
-    {Array.from(sequence).map((character, column) => <Box key={column} sx={{ width: 16, height: annotation ? 13 : 18, display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1, textAlign: 'center', fontSize: annotation ? 9 : 12, fontWeight: character === '*' ? 800 : 400, color: character === '*' ? 'primary.main' : 'text.secondary' }}>{character}</Box>)}
-  </Box>
-}
-
 export function HomologyPanel() {
   const cpu = useCpu()
   const [project, setProject] = useState<HomologyProject | null>(null)
@@ -139,6 +130,7 @@ export function HomologyPanel() {
   const [undo, setUndo] = useState<AlignmentEdit[]>([])
   const [redo, setRedo] = useState<AlignmentEdit[]>([])
   const alignmentImportRef = useRef<HTMLInputElement>(null)
+  const workflowScrollRef = useRef<HTMLDivElement>(null)
   const [nameDraft, setNameDraft] = useState<string | null>(null)
   const [newName, setNewName] = useState<string | null>(null)
   const [preview, setPreview] = useState<{ row: AlignmentRow; columns: Set<number> } | null>(null)
@@ -750,7 +742,7 @@ export function HomologyPanel() {
       <Tabs value={tab} onChange={(_event, value) => setTab(value)} variant="scrollable" scrollButtons="auto" sx={{ borderBottom: 1, borderColor: 'divider' }}>
         <Tab label="1. Target" /><Tab label="2. Templates" /><Tab label="3. Alignment" /><Tab label="4. Model" />
       </Tabs>
-      <Box sx={workflowContentSx}>
+      <Box ref={workflowScrollRef} sx={workflowContentSx}>
         {error && <Alert severity="error" sx={{ mb: 1 }}>{error}</Alert>}
         {homologyJob.error && <Alert severity="error" sx={{ mb: 1 }}>{homologyJob.error}</Alert>}
         {homologyJob.job && <Box sx={{ mb: 1 }}>
@@ -907,10 +899,10 @@ export function HomologyPanel() {
                   <Typography variant="caption" color="text.secondary" sx={{ px: 1 }}>
                     Drag to select template residues · Blue: selected · Stripes: earlier template takes priority · Lavender: 3D only
                   </Typography>
-                  <Box sx={{ overflowX: 'auto', overflowY: 'hidden', fontFamily: 'ui-monospace, "Cascadia Mono", monospace', userSelect: 'none' }}>
+                  <HomologyAlignmentViewport length={Math.max(0, ...lengths)}>
                     <Box sx={{ minWidth: 'max-content', py: 1 }}>
-                      <AlignmentCells label="consensus" sequence={consensus} annotation />
-                      {group.rows.map(row => {
+                      <HomologyAlignmentAnnotation label="consensus" sequence={consensus} />
+                      {group.rows.map((row, rowIndex) => {
                         const masks = group.masks[row.id] || []
                         const template = row.kind === 'template'
                           ? project.templates.find(item => item.id === row.templateId)
@@ -930,12 +922,12 @@ export function HomologyPanel() {
                           if (owner) overlaps.set(column, owner)
                           else if (reference[column] && reference[column] !== '-') { owners.set(column, rowLabel); used++ }
                         }
-                        return <Box key={row.id} sx={{ mb: 1.5 }}>
-                          {row.kind === 'template' && <AlignmentCells label={<Box sx={alignmentRowActionsSx}>
+                        return <HomologyAlignmentRow key={row.id} index={rowIndex} scrollRoot={workflowScrollRef}>
+                          {row.kind === 'template' && <HomologyAlignmentAnnotation label={<Box sx={alignmentRowActionsSx}>
                             <Button sx={inlineActionSx} onClick={() => selectTemplateColumns(groupIndex, row, 0, [...maskColumns(row.sequence)], 'all')}>All</Button>
                             <Button sx={inlineActionSx} onClick={() => selectTemplateColumns(groupIndex, row, 0, [], 'none')}>Clear</Button>
                             <Typography variant="caption">{selected.size} selected · {used} used</Typography>
-                          </Box>} sequence={comparisonLine} annotation />}
+                          </Box>} sequence={comparisonLine} />}
                           <Box sx={{ display: 'flex', alignItems: 'center', minWidth: 'max-content' }}>
                             <Box sx={{ position: 'sticky', left: 0, zIndex: 2, bgcolor: 'background.paper', width: ALIGNMENT_LABEL_WIDTH, flexShrink: 0, px: 1, display: 'flex', alignItems: 'center', gap: 0.25, overflow: 'hidden' }}>
                               <Typography noWrap title={rowLabel} variant="caption" sx={{ flex: 1, fontWeight: 600 }}>{rowLabel}</Typography>
@@ -943,37 +935,19 @@ export function HomologyPanel() {
                               <Tooltip title="Move selected gap left"><span><Button aria-label="Move selected gap left" size="small" sx={compactIconButtonSx} onClick={() => moveGap(groupIndex, row, -1)}>←</Button></span></Tooltip>
                               <Tooltip title="Move selected gap right"><span><Button aria-label="Move selected gap right" size="small" sx={compactIconButtonSx} onClick={() => moveGap(groupIndex, row, 1)}>→</Button></span></Tooltip>
                             </Box>
-                            {Array.from(row.sequence).map((character, column) => {
-                              const modelSelected = selected.has(column)
-                              const comparison = row.kind === 'template' ? comparisonLine[column] : '*'
-                              const targetMatch = row.kind === 'template' && comparison === '*'
-                              const color = character === '-' ? '#9e9e9e' : RESIDUE_CLASS_COLORS[residueClass(character)]
-                              const detail = overlaps.has(column) ? ` · Priority: ${overlaps.get(column)}` : modelSelected && reference[column] === '-' ? ' · Target gap' : ''
-                              return <Tooltip key={column} title={`${rowLabel} · column ${column + 1}${detail}`}>
-                                <Box component="button" aria-pressed={row.kind === 'template' && character !== '-' ? modelSelected : undefined}
-                                  onClick={event => { if (event.detail === 0) beginSelection(groupIndex, row, selected, column, event) }}
-                                  onMouseDown={event => {
-                                  event.preventDefault()
-                                  beginSelection(groupIndex, row, selected, column, event)
-                                }} onMouseEnter={event => {
-                                  const drag = alignmentDragRef.current
-                                  if (drag?.row === row && (event.buttons & 1)) drag.move(column)
-                                }} sx={{
-                                  ...alignmentCellSx,
-                                  borderBottom: comparison === '×' ? '2px solid #ef5350' : anchors[row.id] === column ? '2px solid #4a76c4' : '2px solid transparent',
-                                  bgcolor: character === '-' ? 'grey.100' : '#fff',
-                                  color,
-                                  ...alignmentSelectionSx(modelSelected, inspecting.has(column), overlaps.has(column)),
-                                  fontWeight: targetMatch ? 800 : comparison === '×' ? 600 : 500,
-                                  cursor: character === '-' ? 'default' : 'pointer',
-                                }}>{character}</Box>
-                              </Tooltip>
-                            })}
+                            <HomologyAlignmentResidues sequence={row.sequence} reference={reference} comparison={comparisonLine}
+                              label={rowLabel} template={row.kind === 'template'} selected={selected} inspecting={inspecting}
+                              overlaps={overlaps} anchor={anchors[row.id]}
+                              onBegin={(column, event) => beginSelection(groupIndex, row, selected, column, event)}
+                              onDrag={column => {
+                                const drag = alignmentDragRef.current
+                                if (drag?.row === row) drag.move(column)
+                              }} />
                           </Box>
-                        </Box>
+                        </HomologyAlignmentRow>
                       })}
                     </Box>
-                  </Box>
+                  </HomologyAlignmentViewport>
                 </Box>
               )
             })}
@@ -990,6 +964,14 @@ export function HomologyPanel() {
               {(project.modelOptions['--backend'] ?? 'modeller') === 'modeller' ? <>
                 <TextField sx={toolbarControlSx} size="small" type="number" label="Models" value={project.modelOptions['--num-models'] ?? 5}
                   onChange={event => update({ modelOptions: { ...project.modelOptions, '--num-models': Number(event.target.value) } })} />
+                <FormControl size="small" sx={toolbarControlSx}>
+                  <InputLabel id="homology-workers-label">CPU workers</InputLabel>
+                  <Select labelId="homology-workers-label" label="CPU workers" value={project.modelOptions['--modeller-workers'] ?? 1}
+                    onChange={event => update({ modelOptions: { ...project.modelOptions, '--modeller-workers': Number(event.target.value) } })}>
+                    <MenuItem value={1}>1 (serial)</MenuItem>
+                    {[2, 3, 4, 5, 6, 7, 8].map(count => <MenuItem key={count} value={count}>{count}</MenuItem>)}
+                  </Select>
+                </FormControl>
                 <FormControl size="small" sx={toolbarControlSx}><InputLabel id="homology-loop-label">Loop refinement</InputLabel>
                   <Select labelId="homology-loop-label" label="Loop refinement"
                     value={project.modelOptions['--no-loop-refine'] ? 'off' : 'on'}
@@ -1065,6 +1047,8 @@ export function HomologyPanel() {
             </Box>
             <Typography variant="caption" color="text.secondary">
               Templates form one fitted model. Earlier templates take priority in overlaps.
+              {project.modelOptions['--backend'] !== 'diffusion' && Number(project.modelOptions['--modeller-workers']) > 1 &&
+                ' Parallel MODELLER uses a different random stream. Scores and selected coordinates may change.'}
             </Typography>
             {project.modelOptions['--backend'] === 'diffusion' && <>
               <Typography variant="caption" color="text.secondary">

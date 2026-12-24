@@ -106,10 +106,21 @@ def extract_batch_options(argv: Sequence[str]) -> tuple[argparse.Namespace, list
     parser.add_argument("--output-dir")
     parser.add_argument("--recursive", action="store_true")
     parser.add_argument("--fail-fast", action="store_true")
+    parser.add_argument("--batch-workers", type=int, choices=range(1, 5))
     parser.add_argument("--log-file")
     parser.add_argument("--timings", action="store_true")
     parser.add_argument("--timings-json", metavar="PATH")
-    return parser.parse_known_args(list(argv))
+    options, remaining = parser.parse_known_args(list(argv))
+    if options.batch_workers is not None and not options.input_dir:
+        parser.error("--batch-workers requires --input-dir")
+    if options.batch_workers is None:
+        options.batch_workers = 1
+    if options.batch_workers > 1:
+        from dvbfixer.batch_workers import validate_paths
+
+        # Must precede tee_output opening an append target.
+        validate_paths(options)
+    return options, remaining
 
 
 def add_runtime_help(parser: argparse.ArgumentParser, *, batch: bool = False) -> None:
@@ -138,6 +149,17 @@ def add_runtime_help(parser: argparse.ArgumentParser, *, batch: bool = False) ->
         group.add_argument("--output-dir", metavar="DIR", help="Write batch results under DIR")
         group.add_argument("--recursive", action="store_true", help="Include input subdirectories")
         group.add_argument("--fail-fast", action="store_true", help="Stop after the first failed structure")
+        if parser.prog in {"dvbfixer rename", "dvbfixer puppet", "dvbfixer diagnose"}:
+            restrictions = (
+                "report options and --fail-fast allowed; no --recursive"
+                if parser.prog == "dvbfixer diagnose"
+                else "no command options, --recursive or --fail-fast"
+            )
+            group.add_argument(
+                "--batch-workers", type=int, choices=range(1, 5),
+                help="Default 1; 2–4 on POSIX for flat PDB/ENT input, new output directory, "
+                     + restrictions,
+            )
 
 
 def run_directory(
@@ -152,6 +174,24 @@ def run_directory(
         raise SystemExit(
             f"dvbfixer {command} does not support --input-dir. Supported commands: {supported}"
         )
+    suffix = OUTPUT_SUFFIXES[command]
+    if command == "diagnose":
+        for pos, arg in enumerate(command_argv):
+            if arg == "--format" and pos + 1 < len(command_argv):
+                arg = "--format=" + command_argv[pos + 1]
+            if arg.startswith("--format="):
+                suffix = "_diagnose.json" if arg == "--format=json" else "_diagnose.txt"
+    if getattr(options, "batch_workers", 1) > 1:
+        from dvbfixer.batch_workers import run_parallel
+        from dvbfixer.timings import stage
+
+        with stage("execute"):
+            total, successes, errors, findings = run_parallel(
+                command, suffix, options, command_argv,
+            )
+        _summary(total, successes,
+                 [(path, reason, _failure_advice(reason)) for path, reason in errors], findings)
+        return
     if command == "model" and any(
         token == "--backend=diffusion"
         or (token == "--backend" and index + 1 < len(command_argv)
@@ -188,11 +228,6 @@ def run_directory(
         relative = input_path.relative_to(input_dir)
         destination_dir = output_dir / relative.parent
         destination_dir.mkdir(parents=True, exist_ok=True)
-        suffix = OUTPUT_SUFFIXES[command]
-        if command == "diagnose" and "--format" in command_argv:
-            pos = command_argv.index("--format")
-            if pos + 1 < len(command_argv) and command_argv[pos + 1] == "json":
-                suffix = "_diagnose.json"
         output_path = destination_dir / f"{input_path.stem}{suffix}"
         print(f"[{index}/{len(inputs)}] {relative}")
         stdout_capture = _Mirror(sys.stdout)
@@ -201,6 +236,8 @@ def run_directory(
             with redirect_stdout(stdout_capture), redirect_stderr(stderr_capture):
                 command_main([str(input_path), *command_argv, "-o", str(output_path)])
         except SystemExit as exc:
+            if exc.code in (130, 143):
+                raise
             code = exc.code if isinstance(exc.code, int) else (0 if exc.code is None else 1)
             if code == 0:
                 successes += 1
@@ -230,10 +267,17 @@ def run_directory(
         if failures and options.fail_fast:
             break
 
+    _summary(len(inputs), successes, failures, diagnostic_findings)
+
+
+def _summary(
+    total: int, successes: int, failures: list[tuple[Path, str, str]],
+    diagnostic_findings: list[tuple[Path, Path]],
+) -> None:
     if failures:
         processed = successes + len(diagnostic_findings) + len(failures)
         print(f"Batch mode completed: {successes} succeeded, "
-              f"{len(failures)} failed, {len(inputs) - processed} not processed.")
+              f"{len(failures)} failed, {total - processed} not processed.")
         print("\n" + "=" * 60)
         print("FAILED STRUCTURES - CAUSES AND NEXT STEPS")
         print("=" * 60)
@@ -246,7 +290,7 @@ def run_directory(
         processed = successes + len(diagnostic_findings)
         print(f"Batch diagnose completed: {successes} clean, "
               f"{len(diagnostic_findings)} with ERROR findings, "
-              f"0 execution failures, {len(inputs) - processed} not processed.")
+              f"0 execution failures, {total - processed} not processed.")
         print("Structures with ERROR findings:")
         for path, report_path in diagnostic_findings:
             print(f"  - {path} (report: {report_path})")
@@ -310,6 +354,8 @@ def _run_diffusion_directory(
             row = {"input": relative, "output": output.relative_to(destination).as_posix(),
                    "status": status, "resumed": existed}
         except (Exception, SystemExit) as exc:
+            if isinstance(exc, SystemExit) and exc.code in (130, 143):
+                raise
             message = _last_reported_error(stdout_capture.captured() + "\n" + stderr_capture.captured()) or str(exc)
             status = "unsupported" if "outside the supported scope" in message else "failed"
             row = {"input": relative, "status": status, "error": message[:2000]}

@@ -193,11 +193,22 @@ def test_temporary_topology_cannot_lose_or_multiply_disulfide_partners():
 @pytest.mark.slow
 def test_real_1tim_repairs_all_severe_input_findings_with_bounded_local_motion(tmp_path):
     path, source, request = _request(tmp_path, name="1TIM", start=73, stop=78)
-    assert sum(f.severity is Severity.ERROR for f in assess_input_geometry(request, source)) == 29
+    errors = [f for f in assess_input_geometry(request, source) if f.severity is Severity.ERROR]
+    assert len(errors) == 32
+    # These three close contacts were previously mistaken for covalent bonds.
+    clashes = {
+        frozenset((a["chain"], a["resid"], a["icode"], a["atom"]) for a in f.extra["atoms"])
+        for f in errors if f.category == "clash"
+    }
+    assert {
+        frozenset({("A", "45", "", "O"), ("A", "48", "", "CB")}),
+        frozenset({("A", "46", "", "CG2"), ("B", "45", "", "O")}),
+        frozenset({("A", "189", "", "NE"), ("A", "225", "", "OD2")}),
+    } <= clashes
     prepared_request, prepared_path = preparation.prepare_input(request, source, tmp_path)
     report = json.loads((prepared_path.parent / "input-repair.json").read_text())
     assert report["status"] == "accepted"
-    assert len(report["selected_residues"]) == 47
+    assert len(report["selected_residues"]) == 52
     movements, findings = preparation.audit_prepared_input(prepared_request, source, prepared_path.read_bytes(), report)
     assert not [f for f in findings if f.severity is Severity.ERROR]
     assert all(m.within_limits for m in movements)

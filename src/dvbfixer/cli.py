@@ -26,6 +26,7 @@ def print_help() -> None:
     print("  --output-dir DIR     Batch output directory")
     print("  --recursive          Include subdirectories")
     print("  --fail-fast          Stop after the first failed structure")
+    print("  --batch-workers N    Local file workers (2–4 for POSIX diagnose/rename/puppet; default 1)")
     print("\nRun 'dvbfixer <command> --help' for command-specific options.")
 
 
@@ -74,6 +75,18 @@ def main() -> None:
     from dvbfixer.timings import measure, stage
 
     informational = any(arg in ("-h", "--help") for arg in argv)
+    if not informational and command in {"model", "homology", "zbs"} and any(
+        arg.partition("=")[0] == "--modeller-workers"
+        for arg in argv
+    ):
+        # POSIX spawn's process-wide resource tracker outlives tee_output.
+        # Start it before redirecting stderr or the tee will never see EOF.
+        import os
+
+        if os.name == "posix":
+            from multiprocessing import resource_tracker
+
+            resource_tracker.ensure_running()
     with tee_output(
         None if informational else batch_options.log_file,
         structured_stdout=(
