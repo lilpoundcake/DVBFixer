@@ -6,6 +6,23 @@ import { childEnvironment } from './dvbfixer-runner'
 const request = { workspaceId: 'w', inputFile: 'files/a.pdb' }
 
 describe('OneQ full CPU', () => {
+  it('passes validated Minimize controls to the CLI and keeps paths and GPU choices restricted', () => {
+    const command = fullCommands().find(c => c.name === 'minimize')!
+    const flags = command.flags.map(f => f.flag)
+    expect(flags).toHaveLength(19)
+    expect(command.groups.flatMap(group => group.fields)).toEqual(flags)
+    const minimize = (values: Record<string, unknown>) =>
+      pilotRequest({ ...request, command: 'minimize', values }, 'oneq-full')
+    const defaults = Object.fromEntries(command.flags.filter(f => f.default !== undefined).map(f => [f.flag, f.default]))
+    expect(minimize(defaults).values).toMatchObject({ '--ff': 'auto', '--platform': 'CPU', '--no-solvent': true })
+    const args = buildArgs('minimize', minimize({ '--dat': 'runs/a.dat', '--ff': 'amber14', '--weak-k': 0,
+      '--restraint-k': 12.5, '--platform': 'Reference', '--obminimize-refine': true, '--obminimize-steps': 50 }).values!)
+    expect(args).toEqual(expect.arrayContaining(['--no-solvent', 'runs/a.dat', 'amber14', '0', '12.5', 'Reference', '--obminimize-refine', '50']))
+    for (const values of [{ '--ff': '/tmp/custom.xml' }, { '--dat': '../x.dat' }, { '--dat': 'x.pdb' },
+      { '--restraint-k': -1 }, { '--weak-k': Infinity }, { '--obminimize-steps': 1001 }, { '--platform': 'OpenCL' },
+      { '--no-solvent': false }, { '--extra-ff': 'custom.xml' }]) expect(() => minimize(values)).toThrow()
+  })
+
   it('only enables modeling after runtime validation and rejects GPU overrides', () => {
     try {
       vi.stubEnv('DVBFIXER_MODELLER_FILE', undefined)

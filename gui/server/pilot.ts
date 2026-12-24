@@ -61,7 +61,9 @@ function commands(full: boolean, licensed: boolean) {
     add('diagnose', '--clash-mode', '--probe-radii')
     add('prepare', '--backend', '--protassign')
     add('protonate', '--protassign')
-    add('minimize', '--parametrize-ligands')
+    add('minimize', '--dat', '--ff', '--parametrize-ligands', '--restraint-k', '--weak-k',
+      '--rebuild-h', '--no-infer-conect', '--obminimize-refine', '--obminimize-ff',
+      '--obminimize-steps', '--refine-heterogens-only', '--platform', '--verbose')
     add('zbs', '--backend', '--no-protassign')
     if (licensed) {
       add('model', '--no-terminal', '--number-from-1', '--md-level')
@@ -74,6 +76,16 @@ function commands(full: boolean, licensed: boolean) {
 
 function restrictCommand(command: typeof COMMANDS[number], keys: string[], full: boolean, licensed: boolean) {
   const flags = command.flags.filter(f => keys.includes(f.flag)).map(f => {
+    if (command.name === 'minimize') {
+      if (f.flag === '--ff') return { ...f, type: 'select' as const, label: 'Force field', multi: false,
+        default: 'auto', options: ['auto', 'amber', 'amber19', 'amber14', 'amber+glycam', 'amber14+glycam', 'charmm', 'charmm36'],
+        help: 'Auto detects the force field from residue names. Amber uses ff19SB; CHARMM uses CHARMM36.' }
+      if (f.flag === '--platform') return { ...f, default: 'CPU', options: ['CPU', 'Reference'],
+        help: 'OpenMM platform. Reference is slower and intended for comparisons.' }
+      if (f.flag === '--dat') return { ...f, label: 'Restraint data', help: 'Use a matching workspace .dat file or detect it beside the input.' }
+      if (['--max-iter', '--obminimize-steps'].includes(f.flag)) return { ...f, min: 1, max: 1000, step: 1 }
+      if (['--restraint-k', '--weak-k'].includes(f.flag)) return { ...f, min: 0, step: 'any' as const }
+    }
     if (command.name === 'prepare' && f.flag === '--atom-naming') return { ...f, default: 'standard' }
     if (!full && f.flag === '--scheme') return { ...f, options: ['seqres'] }
     if (f.flag === '--water') return { ...f, options: f.options?.filter(option => option !== 'tip4p') }
@@ -129,8 +141,9 @@ function demoRequest(request: ManagedJobRequest, deny: () => never, full: boolea
     else if (field.type === 'select' && typeof value === 'string' && field.options?.includes(value)) values[key] = value
     else if (key === '--ph' && typeof value === 'number' && value >= 0 && value <= 14) values[key] = value
     else if (key === '--net-charge' && Number.isInteger(value) && Math.abs(value) <= 10) values[key] = value
-    else if (key === '--max-iter' && Number.isInteger(value) && value >= 1 && value <= 1000) values[key] = value
-    else if (field.type === 'artifact' && isArtifact(value)) values[key] = value
+    else if (['--max-iter', '--obminimize-steps'].includes(key) && Number.isInteger(value) && value >= 1 && value <= 1000) values[key] = value
+    else if (['--restraint-k', '--weak-k'].includes(key) && Number.isFinite(value) && value >= 0) values[key] = value
+    else if (field.type === 'artifact' && isArtifact(value, key === '--dat' ? /\.dat$/i : undefined)) values[key] = value
     else if (typeof value === 'string' && value.length <= 512 && (
       (key === '--bond' && /^[A-Za-z0-9]:-?\d+[A-Za-z]?:[A-Za-z0-9]+ +[A-Za-z0-9]:-?\d+[A-Za-z]?:[A-Za-z0-9]+$/.test(value))
       || (key === '--keep' && value.split(',').every(item => /^[A-Za-z0-9]:\d{1,4}(-\d{1,4})?$/.test(item.trim())))

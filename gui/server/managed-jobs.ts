@@ -322,7 +322,7 @@ function prepareArgs(
       values[field.flag] = raw.map(item => resolveWorkspaceFile(dataRoot, request.workspaceId, String(item)))
     } else if (typeof raw === 'string' && raw.trim()) {
       const items = field.repeatable ? raw.split(',').map(item => item.trim()).filter(Boolean) : [raw]
-      if (request.command === 'transplant') {
+      if (request.command === 'transplant' || (request.command === 'minimize' && field.flag === '--dat')) {
         const source = resolveWorkspaceFile(dataRoot, request.workspaceId, raw)
         resolvedInputs.push({
           artifactId: workspace.artifacts.find(item => item.file === raw)?.id || null,
@@ -581,7 +581,7 @@ export function createManagedJob(
   const workspace = loadWorkspace(dataRoot, request.workspaceId)
   if (profile) {
     request = pilotRequest(request, profile)
-    for (const file of [request.inputFile, request.values?.['--donor'], request.values?.['--graft']]) {
+    for (const file of [request.inputFile, request.values?.['--donor'], request.values?.['--graft'], request.values?.['--dat']]) {
       if (file === undefined) continue
       if (!workspace.artifacts.some(item => item.file === file && !item.hidden)
           || !fs.statSync(resolveWorkspaceFile(dataRoot, workspace.id, file)).isFile()) {

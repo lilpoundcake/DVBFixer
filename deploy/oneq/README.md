@@ -43,6 +43,14 @@ minimization uses CPU without solvent. No diffusion weights, GPU, external
 GROMACS executable or PSI4 environment. Model and ZBS use MODELLER only
 when authorized and validated. No change to desktop defaults.
 
+Minimize exposes 19 controls, including OpenMM CPU or Reference, named force
+fields, restraint constants, hydrogen rebuilding, connectivity inference,
+Open Babel refinement and verbose logging. Select a visible `.dat` from the
+same workspace or leave Auto to use the adjacent sidecar. Both iteration
+counts are limited to 1–1000. Custom XML paths and solvent boxes are disabled.
+MODELLER builds candidates sequentially; process concurrency controls separate
+jobs. The server sets one thread each for OpenMP, OpenBLAS and OpenMM.
+
 The Linux-64 explicit lock uses SHA-256 package digests, Python 3.12,
 NumPy 1.26 and Biopython 1.85. It pins OpenFF Toolkit Base 0.18.1 with
 its matching constraint and XML dependencies; newer 0.19.1 pip metadata

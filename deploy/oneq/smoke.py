@@ -229,7 +229,11 @@ def demo_tools(spec):
     run("transplant", **{"--donor": donor["file"], "--select": "B"})
     prepared = run("prepare")
     run("pull", prepared, **{"--bond": "A:3:CA A:4:CA", "--max-iter": 10})
-    run("minimize", prepared, **{"--max-iter": 10})
+    settings = {"--max-iter": 10}
+    if FULL:
+        settings.update({"--dat": prepared.removesuffix(".pdb") + ".dat", "--ff": "amber19",
+                         "--restraint-k": 75.5, "--weak-k": 3, "--verbose": True})
+    run("minimize", prepared, **settings)
     run("zbs", **{"--max-iter": 10})
     run("top", prepared)
     if FULL:

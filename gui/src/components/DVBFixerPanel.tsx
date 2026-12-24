@@ -1099,7 +1099,8 @@ function FlagControl({ flag, value, artifactOptions, onChange }: {
           onChange={(event) => onChange(event.target.value)}
           sx={{ fontSize: '0.75rem' }}
         >
-          {artifactOptions.map(option => (
+          {flag.flag === '--dat' && <MenuItem value="">Auto</MenuItem>}
+          {artifactOptions.filter(option => flag.flag !== '--dat' || /\.dat$/i.test(option.file)).map(option => (
             <MenuItem key={option.file} value={option.file} sx={{ fontSize: '0.75rem' }}>
               {option.file}
             </MenuItem>
