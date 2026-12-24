@@ -31,6 +31,16 @@ describe('homology alignment consensus', () => {
     expect(paintColumns(sequence, original, 3, 3, 0, true, false)).toEqual([0, 1, 3])
   })
 
+  it('erases on modifier-drag from a selected residue and restores positions on reversal', () => {
+    const original = new Set([0, 1, 4, 5])
+    const drag = (start: number, end: number) => paintColumns('AC-DEF', original, start, end, 0, false, true)
+    expect(drag(1, 4)).toEqual([0, 5])
+    expect(drag(4, 1)).toEqual([0, 5])
+    expect(drag(4, 3)).toEqual([0, 1, 5])
+    expect(drag(5, 0)).toEqual([])
+    expect(drag(3, 5)).toEqual([0, 1, 3, 4, 5])
+  })
+
   it('converts painted columns into modeling spans', () => {
     expect(alignmentColumnsToSpans([5, 1, 2, 5, 7])).toEqual([
       { start: 1, end: 3 },
