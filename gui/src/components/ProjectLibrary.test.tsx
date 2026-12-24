@@ -27,7 +27,8 @@ describe('Workspace import control', () => {
   it('places a labelled import button after the viewer selectors', () => {
     const markup = renderToStaticMarkup(<ProjectLibrary mode="workspace" />)
     expect(markup).toContain('Import files')
-    expect(markup.indexOf('Import files</button>')).toBeGreaterThan(markup.indexOf('value="secondary"'))
+    expect(markup.indexOf('aria-label="Import files"')).toBeGreaterThan(markup.indexOf('value="secondary"'))
+    expect(markup).toContain('aria-label="Import options"')
     expect(markup).toContain('type="file"')
     expect(markup).toContain('multiple=""')
   })
@@ -36,11 +37,11 @@ describe('Workspace import control', () => {
     if (reason === 'no workspace') workspaceState.active = null
     else workspaceState.loading = true
     const markup = renderToStaticMarkup(<ProjectLibrary mode="workspace" />)
-    expect(markup).toMatch(/<button[^>]*disabled=""[^>]*>[^]*?Import files<\/button>/)
+    expect(markup).toMatch(/<button(?=[^>]*disabled="")(?=[^>]*aria-label="Import files")[^>]*>/)
   })
 
   it('keeps file import out of the workspace switcher', () => {
-    expect(renderToStaticMarkup(<ProjectLibrary />)).not.toContain('Import files</button>')
+    expect(renderToStaticMarkup(<ProjectLibrary />)).not.toContain('Import options')
   })
 
   it('explains that A/B selects the structure viewer, not the workspace', () => {

@@ -1,7 +1,7 @@
 import type { WorkspaceArtifact } from '../stores/workspaceStore'
 
 export type ArtifactCategory = 'structure' | 'sequence' | 'alignment' | 'table' | 'report' | 'log' | 'settings' | 'data' | 'other'
-type ArtifactIdentity = Pick<WorkspaceArtifact, 'file' | 'kind' | 'artifactType' | 'command' | 'namingProvenance'>
+type ArtifactIdentity = Pick<WorkspaceArtifact, 'file' | 'kind' | 'artifactType' | 'command' | 'namingProvenance' | 'pdbSource'>
 
 /** Share the same visible rows between rendering, selection and reordering. */
 export function visibleWorkspaceArtifacts<T extends ArtifactIdentity & { hidden?: boolean }>(
@@ -38,7 +38,8 @@ export function artifactPresentation(artifact: ArtifactIdentity) {
   const command = artifact.command || artifact.namingProvenance?.command
   const tooltip = [
     `${label} · ${format}`, `Path: ${artifact.file}`,
-    command ? `Created by: ${command}` : 'Origin: not recorded',
+    artifact.pdbSource ? `Source: ${artifact.pdbSource.url}\nDownloaded: ${artifact.pdbSource.downloadedAt}`
+      : command ? `Created by: ${command}` : 'Origin: not recorded',
     artifact.namingProvenance?.sourceFile ? `Source: ${artifact.namingProvenance.sourceFile}` : '',
   ].filter(Boolean).join('\n')
   return { category, label, format, tooltip }

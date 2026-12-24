@@ -8,6 +8,20 @@ Backfilled from git history — commits before v0.3.0 are grouped by
 feature area rather than by strict release. Older entries are
 best-effort summaries; consult `git log` for exact provenance.
 
+## [0.10.14] — 2026-12-24
+
+### Added
+
+- Workspace can fetch one or more RCSB PDB entries or numbered biological
+  assemblies in mmCIF or PDB format through the Import menu.
+
+### Changed
+
+- Homology now applies template selections directly, shows overlap priority
+  and residue counts, and keeps 3D inspection separate from modeling masks.
+- Homology projects have explicit rename and creation controls. GUI controls
+  are more compact, and inspection tables share left-aligned column headings.
+
 ## [0.10.13] — 2026-12-23
 
 ### Fixed

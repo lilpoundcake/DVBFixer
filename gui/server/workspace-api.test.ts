@@ -3,6 +3,8 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { Readable } from 'node:stream'
+import { gzipSync } from 'node:zlib'
+import { downloadPdb } from './pdb-download'
 import { compactRun } from './run-storage'
 import { acquireWorkspaceRunLock } from './workspace-lock'
 import * as fileManager from './file-manager'
@@ -56,6 +58,32 @@ async function apiRequest(root: string, method: string, url: string, body: unkno
   try { parsed = responseBody ? JSON.parse(responseBody) : null } catch { parsed = responseBody }
   return { status: response.statusCode || 200, body: parsed as any }
 }
+
+it('fetches a bounded RCSB assembly only for a writer, records its source and refuses duplicates', async () => {
+  const root = temp(), workspace = createWorkspace(root, 'fetch', 'alice')
+  const route = `/${workspace.id}/fetch-pdb`
+  const body = { id: '1ubq', format: 'pdb', assembly: 1 }
+  const bytes = 'ATOM      1  CA  ALA A   1\n'
+  const fetcher = vi.fn(async () => new Response(gzipSync(bytes)))
+  vi.stubGlobal('fetch', fetcher)
+  try {
+    expect((await apiRequest(root, 'POST', route, body, 'bob')).status).toBe(404)
+    saveWorkspace(root, { ...workspace, acl: [{ principalId: 'bob', role: 'reader' }] })
+    expect((await apiRequest(root, 'POST', route, body, 'bob')).status).toBe(403)
+    expect((await apiRequest(root, 'POST', route, { ...body, id: '../1ubq' }, 'alice')).status).toBe(400)
+    expect(fetcher).not.toHaveBeenCalled()
+    expect((await apiRequest(root, 'POST', route, body, 'alice')).status).toBe(201)
+    expect(fetcher).toHaveBeenCalledWith('https://files.rcsb.org/download/1UBQ.pdb1.gz', expect.objectContaining({ redirect: 'error' }))
+    expect((await apiRequest(root, 'POST', route, body, 'alice')).status).toBe(409)
+    const { artifacts } = loadWorkspace(root, workspace.id)
+    expect(artifacts).toHaveLength(1)
+    expect(artifacts[0].pdbSource).toMatchObject({ id: '1UBQ', assembly: 1 })
+    expect(fs.readFileSync(path.join(workspaceRoot(root, workspace.id), 'files/imports/1UBQ_assembly1.pdb'), 'utf8')).toBe(bytes)
+    await expect(downloadPdb(body, 3)).rejects.toMatchObject({ statusCode: 413 })
+    fetcher.mockResolvedValueOnce(new Response('<html>Error</html>'))
+    await expect(downloadPdb({ ...body, format: 'cif' }, 1000)).rejects.toMatchObject({ statusCode: 502 })
+  } finally { vi.unstubAllGlobals() }
+})
 
 async function importRequest(
   root: string,

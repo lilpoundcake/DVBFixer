@@ -238,6 +238,7 @@ export function ClashesPanel() {
           />
         </Tooltip>
 
+        <Box sx={{ display: 'flex', alignItems: 'center' }}>
         <Tooltip title="Clear highlight">
           <span>
             <IconButton aria-label="Clear clash highlight" size="small" onClick={handleClearHighlight} disabled={!activeId}>
@@ -250,6 +251,7 @@ export function ClashesPanel() {
             <RefreshIcon sx={{ fontSize: 16 }} />
           </IconButton>
         </Tooltip>
+        </Box>
       </Box>
 
       {error && (
@@ -285,10 +287,10 @@ export function ClashesPanel() {
                   <TableCell padding="checkbox" />
                 )}
                 <TableCell>Severity</TableCell>
-                <TableCell align="right">
+                <TableCell>
                   {groupByResidue ? 'Worst (Å)' : 'Overlap (Å)'}
                 </TableCell>
-                <TableCell align="right">Distance (Å)</TableCell>
+                <TableCell>Distance (Å)</TableCell>
                 <TableCell>
                   {groupByResidue ? 'Residue A' : 'Atom A'}
                 </TableCell>

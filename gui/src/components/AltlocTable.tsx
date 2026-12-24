@@ -28,7 +28,7 @@ export function AltlocTable() {
     {session.result && <Alert severity="success">{session.result}</Alert>}
     <InspectionTable aria-label="Alternate-state selection">
       <TableHead><TableRow>
-        {['Keep', 'Model', 'Residue', 'State', 'Occupancy', 'Atoms', 'Notes'].map(label => <TableCell key={label} align={label === 'Occupancy' || label === 'Atoms' ? 'right' : 'left'}>{label}</TableCell>)}
+        {['Keep', 'Model', 'Residue', 'State', 'Occupancy', 'Atoms', 'Notes'].map(label => <TableCell key={label}>{label}</TableCell>)}
       </TableRow></TableHead>
       <TableBody>
         {!session.report && !session.busy && <TableRow><TableCell colSpan={7}>Choose a structure and Analyze in DVBfixer → Altlocs.</TableCell></TableRow>}

@@ -121,11 +121,16 @@ Workspace toolbar switches between **Show structures only** and **Show all files
 without changing stored order. The structure filter retains CIF/mmCIF as well as
 PDB and other recognized structure formats. Category icons, format badges, and
 path/provenance tooltips identify files even when their display names omit an
-extension. Use **Import files** or drop local files onto Workspace to import them.
+extension. Use **Import** or drop local files onto Workspace. For RCSB entries
+choose [Import ▾ → Fetch from PDB…](gui.md).
 Library workspace downloads are `.tar.gz` archives. Text-like artifacts open
 in the read-only **Text Files** tab.
 
 ## Workflow
+
+Use the project selector to switch projects. Click the pencil to rename
+the current project, then Enter to save or Escape to cancel. **New project**
+creates a separate named workflow in the same workspace.
 
 ### 1. Target
 
@@ -182,17 +187,19 @@ Paint residues on every template row:
 - drag: select a continuous range;
 - Shift-click: extend from the newest anchor while retaining older ranges;
 - Cmd/Ctrl/Option-click: add or remove a residue and establish a new anchor;
-- **Select all** / **Clear**: set the persisted modeling mask to the whole row
-  or no residues;
-- **Use selection as modeling span**: copy the transient selection into the
-  persisted modeling mask.
+- Cmd/Ctrl/Option-drag: add another range;
+- **All** / **Clear**: use the whole row or no residues.
+
+Each completed gesture updates the modeling mask immediately and can be
+undone in one step. Blue marks selected positions. Stripes indicate positions
+claimed by an earlier template. The used count excludes overlaps and target gaps.
 
 Selecting an alignment residue loads its structure into viewer A when needed
 and highlights the corresponding residue in 3D. Selections made in viewer A
 are synchronized back to the active template row while the link button is
 enabled. Unlinking keeps the alignment and 3D selections independent.
-Transient selection never changes a modeling mask by itself, and clearing a
-3D selection does not erase the persisted mask.
+Amber outlines show 3D inspection. Selecting or clearing residues in the
+viewer leaves the modeling mask intact.
 
 Masks are zero-based, half-open alignment-column ranges internally. Template
 insertions aligned against a target gap cannot contribute a target residue.

@@ -10,12 +10,10 @@ describe('MSA residue selection presentation', () => {
     // Three ordinary 80 px actions, two 4 px gaps and the label's 8 px side insets.
     expect(3 * 80 + 2 * 4 + 2 * 8).toBeLessThanOrEqual(ALIGNMENT_LABEL_WIDTH)
   })
-  it('uses flat fills to distinguish transient selection from modeling spans', () => {
-    expect(alignmentSelectionSx(false, true)).toEqual({ boxShadow: 'none', bgcolor: '#dce8fc' })
-    expect(alignmentSelectionSx(true, true)).toEqual({ boxShadow: 'none', bgcolor: '#294f90' })
-    for (const modelSelected of [false, true]) {
-      expect(alignmentSelectionSx(modelSelected, false)).toEqual({ boxShadow: 'none' })
-    }
+  it('keeps the mask visible during 3D inspection and marks overlaps', () => {
+    expect(alignmentSelectionSx(false, true)).not.toHaveProperty('bgcolor')
+    expect(alignmentSelectionSx(true, true)).toMatchObject({ bgcolor: '#dbeafe', outline: '1px solid #d97706' })
+    expect(alignmentSelectionSx(true, false, true).backgroundImage).toContain('repeating-linear-gradient')
   })
 
   it('preserves the fixed scientific grid and reserves outlines for keyboard focus', () => {
@@ -25,8 +23,8 @@ describe('MSA residue selection presentation', () => {
       <Box sx={{ display: 'flex' }}>{['A', 'C', 'D'].map(letter => <Box key={letter} component="button"
         sx={{ ...alignmentCellSx, ...alignmentSelectionSx(true, true) }}>{letter}</Box>)}</Box>
     </ThemeProvider>)
-    expect(html).toContain('background-color:#294f90')
-    expect(html).toContain('box-shadow:none')
+    expect(html).toContain('background-color:#dbeafe')
+    expect(html).toContain('box-shadow:inset 0 2px')
     expect(html).toContain(':focus-visible')
     expect(html).not.toContain('inset 0 0 0 2px')
   })

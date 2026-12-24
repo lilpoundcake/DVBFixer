@@ -6,7 +6,7 @@ Prepare structural biology files from PDB and CIF inputs: repair missing atoms,
 rebuild protein gaps, assign protonation states, minimize structures, and export
 GROMACS topologies. Use the command line or the browser-based GUI with Mol*.
 
-Current release: **0.10.13**.
+Current release: **0.10.14**.
 
 ## Install
 
