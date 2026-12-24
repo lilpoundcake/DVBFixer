@@ -57,3 +57,22 @@ alone took 10.66 s including 6.22 s in `AutoModel.refine`. These nested
 durations overlap the optimizer totals. Output PDB and `.dat` matched the
 direct-placement run byte for byte. The loop MD control leaves initial
 refinement unchanged. No optimization schedule was shortened for this test.
+
+## Native workers
+
+The MODELLER 10.8 `AutoModel` control used the WP1 gapped 1UBQ PIR and
+four initial models. Timed from worker setup through `make()` in separate
+directories, serial runs took 5.09 and 4.38 s; two `LocalWorker` processes
+on a loopback-only `Job` took 2.83 and 2.99 s. All four models succeeded
+each time. Within each mode, candidate scores and all 602 coordinate records
+per model repeated exactly; the `EXPDTA` timestamp varied.
+
+Serial selected model 3 (353.43332), while the parallel control selected
+model 4 (359.10825). MODELLER's `ModelTask` and `LoopTask` perturb the
+random stream by task index. This is a separate sampling policy. Keep the
+production path serial. Future opt-in workers need serializable model
+subclasses, validated restraint and loop selections, resource limits,
+worker cleanup on cancellation and independent quality comparisons.
+The control exercised stock AutoModel only; it cannot establish a speedup
+for one initial model, pinned loops or the complete GUI workflow.
+Local artifacts: `tmp/performance-wp2/`.

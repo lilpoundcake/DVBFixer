@@ -47,7 +47,9 @@ includes them. Sum self times to recover the total. The JSON fields are
 `inclusive_seconds`). Reports can include partial work after a command fails.
 
 All commands report import and execution time. Detailed stages cover MODELLER,
-ZBS, preparation, minimization and diagnostics. `modeller.initial` counts initial
+ZBS, preparation, minimization, diagnostics and the diffusion pipeline.
+See the [performance review](research/performance.md) for measurements and limits.
+`modeller.initial` counts initial
 models; each `modeller.loops` call covers one initial model's loop ensemble.
 Homology reports retries separately under `modeller.no_loop_retry`.
 For managed GUI jobs, expand **CLI timings** in Job Monitor to see up to eight
