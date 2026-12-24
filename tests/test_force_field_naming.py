@@ -190,6 +190,17 @@ def test_mixed_lyn_pair_fails_instead_of_duplicating_names(middle: str) -> None:
     assert caught.value.code is NamingErrorCode.NAMING_COLLISION
 
 
+def test_lyn_collision_uses_first_name_per_conformer() -> None:
+    text = (
+        _atom(1, "CA", "LYS", altloc="A")
+        + _atom(2, "HZ1", "LYN", altloc="B")
+        + _atom(3, "HZ3", "LYS", altloc="B")
+    )
+    with pytest.raises(NamingConversionError, match="mixed source/target") as caught:
+        _convert(text)
+    assert caught.value.details["alternate_location"] == "B"
+
+
 def test_anisou_and_full_ter_follow_residue_and_bare_ter_is_preserved() -> None:
     atom = _atom(9, "HZ2", "LYN")
     anisou = _atom(

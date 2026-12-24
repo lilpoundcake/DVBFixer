@@ -96,17 +96,23 @@ _PARENT_DIST_FACTOR = 1.2
 _DEFAULT_BOND_LEN_NM = 0.1
 
 
-def _bonded_heavy_parent(topology: Any, h_atom: Any) -> Any | None:
-    """Return the heavy-atom parent of ``h_atom`` as recorded in the
-    topology's bond list, or None if no bonded heavy neighbor exists.
-    """
-    idx = h_atom.index
-    for b1, b2 in topology.bonds():
-        if b1.index == idx and b2.element.symbol != "H":
-            return b2
-        if b2.index == idx and b1.element.symbol != "H":
-            return b1
-    return None
+def _hydrogen_bonds(topology: Any) -> tuple[dict[int, Any], dict[int, list[Any]]]:
+    """Index H–heavy bonds once, retaining first-parent and sibling encounter order."""
+    parents: dict[int, Any] = {}
+    siblings: dict[int, list[Any]] = {}
+    for left, right in topology.bonds():
+        if left.element is not None and left.element.symbol == "H":
+            hydrogen, heavy = left, right
+        elif right.element is not None and right.element.symbol == "H":
+            hydrogen, heavy = right, left
+        else:
+            continue
+        # Defer element access for an unknown neighbor until parent lookup:
+        # a later extra bond must not invalidate an already chosen parent.
+        if heavy.element is None or heavy.element.symbol != "H":
+            parents.setdefault(hydrogen.index, heavy)
+            siblings.setdefault(heavy.index, []).append(hydrogen)
+    return parents, siblings
 
 
 def _parents_other_heavy_neighbor(topology: Any, parent: Any, h_atom: Any) -> Any | None:
@@ -272,6 +278,16 @@ def detect_misplaced_hydrogens(
     """
     findings: list[MisplacedHydrogen] = []
     seen: set[int] = set()
+    # Local to this read-only scan: both indices and coordinates can change
+    # between calls during repair. Heavy-only inputs need no bond index.
+    parents: dict[int, Any] | None = None
+    bonded: dict[int, list[Any]] = {}
+    coords: dict[int, tuple[float, float, float]] = {}
+
+    def position(atom: Any) -> tuple[float, float, float]:
+        if atom.index not in coords:
+            coords[atom.index] = _pos(positions, atom)
+        return coords[atom.index]
 
     for res in topology.residues():
         atoms = list(res.atoms())
@@ -281,13 +297,15 @@ def detect_misplaced_hydrogens(
             if h_atom.element is None or h_atom.element.symbol != "H":
                 continue
 
-            parent = _bonded_heavy_parent(topology, h_atom)
+            if parents is None:
+                parents, bonded = _hydrogen_bonds(topology)
+            parent = parents.get(h_atom.index)
             if parent is None:
                 continue
 
             bond_len = _BOND_LEN_NM.get(parent.element.symbol, _DEFAULT_BOND_LEN_NM)
-            parent_pos = _pos(positions, parent)
-            h_pos = _pos(positions, h_atom)
+            parent_pos = position(parent)
+            h_pos = position(h_atom)
             d2_parent = _dist2(h_pos, parent_pos)
             parent_distance_nm = d2_parent ** 0.5
 
@@ -309,7 +327,7 @@ def detect_misplaced_hydrogens(
             for other in atoms:
                 if other.index == h_atom.index or other.element is None:
                     continue
-                d2 = _dist2(h_pos, _pos(positions, other))
+                d2 = _dist2(h_pos, position(other))
                 if d2 < _COINCIDENT_TOL_NM * _COINCIDENT_TOL_NM:
                     findings.append(
                         MisplacedHydrogen(
@@ -332,11 +350,11 @@ def detect_misplaced_hydrogens(
             # sp3 (1.78 Å) but well above the 0.05 nm coincident-tol.
             # Flag both siblings so repair rebuilds the parent's H cloud
             # as one tetrahedral group.
-            siblings = _hydrogens_bonded_to(topology, parent)
+            siblings = bonded[parent.index]
             for sib in siblings:
                 if sib.index == h_atom.index:
                     continue
-                d2s = _dist2(h_pos, _pos(positions, sib))
+                d2s = _dist2(h_pos, position(sib))
                 if d2s < _SIBLING_H_MIN_NM * _SIBLING_H_MIN_NM:
                     findings.append(
                         MisplacedHydrogen(
@@ -354,7 +372,7 @@ def detect_misplaced_hydrogens(
                         sib_bond_len = _BOND_LEN_NM.get(
                             parent.element.symbol, _DEFAULT_BOND_LEN_NM,
                         )
-                        sib_d = _dist2(_pos(positions, sib), parent_pos) ** 0.5
+                        sib_d = _dist2(position(sib), parent_pos) ** 0.5
                         findings.append(
                             MisplacedHydrogen(
                                 h_atom=sib,

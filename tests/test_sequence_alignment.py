@@ -10,7 +10,7 @@ from Bio import SeqIO
 from dvbfixer import zbs
 from dvbfixer.model.pipeline import get_atom_sequence, trim_terminal_gaps
 from dvbfixer.renumber import main as renumber_main
-from dvbfixer.sequence_alignment import align_observed_to_reference
+from dvbfixer.sequence_alignment import SequenceAlignment, align_observed_to_reference
 
 _FIXTURES = Path(__file__).resolve().parent / "fixtures" / "numbering"
 
@@ -145,6 +145,26 @@ def test_ambiguous_repeat_uses_leftmost_best_placement() -> None:
     assert alignment is not None
     assert alignment.positions == (0, 1, 2)
     assert alignment.ambiguous
+
+
+@pytest.mark.parametrize(("observed", "reference", "options", "expected"), [
+    # A literal hit cannot rule out an earlier equally good wildcard placement.
+    ("ax", "ABAX", {}, SequenceAlignment((0, 1), 2, True, (), ())),
+    ("AA", "AXAA", {"match_score": 0}, SequenceAlignment((0, 1), 0, True, (), ())),
+    # Overlapping exact hits remain ambiguous even with boundary evidence.
+    ("aa", "AAA", {"peptide_continuity": (True,)},
+     SequenceAlignment((0, 1), 4, True, (), ())),
+    # Frozen traceback: earliest end, match before gap, open before extend.
+    ("ABA", "ABBBA", {"gap_open_score": 0, "gap_extend_score": 0},
+     SequenceAlignment((0, 3, 4), 6, True, (), ((1, 3),))),
+    ("AAAA", "AAAAAA", {"gap_open_score": 1, "gap_extend_score": 1,
+                        "peptide_continuity": (True, False, True)},
+     SequenceAlignment((0, 1, 4, 5), 10, False, (), ((2, 4),), "observed-peptide/numbering")),
+    ("ABBA", "ABBBAA", {},
+     SequenceAlignment((0, 1, 2, 3), 3, True, ((3, 3, "A", "B"),), ())),
+])
+def test_frozen_alignment_results(observed, reference, options, expected):
+    assert align_observed_to_reference(observed, reference, **options) == expected
 
 
 def test_numbering_resolves_equal_sequence_scores_without_assuming_an_absolute_offset():

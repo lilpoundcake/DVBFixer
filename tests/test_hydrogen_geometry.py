@@ -15,6 +15,38 @@ from dvbfixer.ffutils.geometry import (  # noqa: E402
 )
 
 
+def test_hydrogen_detection_indexes_bonds_once_and_refreshes_positions(monkeypatch):
+    topology = Topology()
+    residue = topology.addResidue("UNK", topology.addChain("A"), "1")
+    carbon = topology.addAtom("C", element.carbon, residue)
+    h1 = topology.addAtom("H1", element.hydrogen, residue)
+    h2 = topology.addAtom("H2", element.hydrogen, residue)
+    oxygen = topology.addAtom("O", element.oxygen, residue)
+    extra = topology.addAtom("EP", None, residue)
+    topology.addBond(h1, carbon)
+    topology.addBond(carbon, h2)
+    topology.addBond(oxygen, h1)  # malformed extra bond: retain first parent
+    topology.addBond(extra, h1)
+    positions = [Vec3(0, 0, 0), Vec3(.1, 0, 0), Vec3(.06, .08, 0),
+                 Vec3(1, 0, 0), Vec3(2, 0, 0)] * nanometer
+    scans = []
+    bonds = topology.bonds
+
+    def counted():
+        scans.append(1)
+        return bonds()
+
+    monkeypatch.setattr(topology, "bonds", counted)
+    hits = detect_misplaced_hydrogens(topology, positions)
+    assert [(hit.h_atom, hit.parent, hit.reason, hit.coincident_with) for hit in hits] == [
+        (h1, carbon, "sibling_clash", h2), (h2, carbon, "sibling_clash", h1),
+    ]
+    assert len(scans) == 1
+    positions[2] = Vec3(-.1, 0, 0) * nanometer
+    assert detect_misplaced_hydrogens(topology, positions) == []
+    assert len(scans) == 2
+
+
 @pytest.mark.parametrize(
     ("symbol", "bond_nm"),
     [("O", 0.097), ("N", 0.101), ("C", 0.109), ("S", 0.134), ("P", 0.142)],
