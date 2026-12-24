@@ -80,12 +80,34 @@ timing protocol). Both Chrome runs emitted complete DOM results but required
 termination during browser shutdown; the calculation harness hit its 30 s
 process timeout. Scratch scripts and outputs are local to `tmp/performance-wp4`.
 
+## Pairwise hover follow-up
+
+`AlignmentPanel` now memoizes 60-column blocks. A hover updates only the
+previous and current blocks. New selection sets, handlers and column maps
+still reach every block. Repeated movement inside a cell reuses hover state.
+
+The production React harness compared `4c1cea8` with this change in headless
+Chrome, with stable callbacks and column maps. Median synchronous update
+times in milliseconds across three roots (15 within-block and six cross-block
+updates per size):
+
+| Columns | Within block | Across boundary |
+|---:|---:|---:|
+| 100 | 6.3 → 3.3 | 6.2 → 5.4 |
+| 300 | 16.5 → 2.8 | 17.7 → 6.2 |
+| 1,000 | 57.8 → 2.9 | 59.6 → 8.4 |
+
+The harness checked the highlighted residue, a subsequent selection and
+mouse down/up callbacks across zero-based columns 60 and 59. Both versions
+returned complete DOM measurements before the Chrome shutdown timeout.
+Initial mount at 1,000 columns remained about 130 ms. This isolated check
+excludes Mol* synchronization and paint. Local script: `tmp/performance-wp4/hover.cjs`.
+
 ## Next work
 
-Even a single hover at 300 columns exceeded a 60 Hz frame budget here.
 Profile actual drag, hover and keyboard navigation in a full workspace.
-First evaluate memoizing unaffected 60-column pairwise blocks and unchanged
-Homology rows with stable handlers. Check bilateral picks, focus, tooltips,
+Evaluate memoizing unchanged Homology rows with stable handlers.
+Check bilateral picks, focus, tooltips,
 mask overlaps, gap edits and drag across row boundaries before considering
 windowing. For long chains and all-pairs grouping, measure main-thread stalls
 and consider a worker with cancellation and stale-result checks.
