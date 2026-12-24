@@ -7,6 +7,7 @@ import math
 from dataclasses import MISSING, dataclass, fields, is_dataclass
 from dataclasses import field as dataclass_field
 from enum import StrEnum
+from functools import lru_cache
 from pathlib import Path
 from types import UnionType
 from typing import Any, ClassVar, TypeVar, Union, get_args, get_origin, get_type_hints
@@ -1231,16 +1232,21 @@ def _encode(value: Any) -> Any:
     raise TypeError(f"unsupported contract value: {type(value).__name__}")
 
 
+@lru_cache(maxsize=128)
+def _schema_fields(cls: type[Any]) -> tuple[frozenset[str], frozenset[str], tuple[tuple[str, Any], ...]]:
+    """Resolve static annotations once per class. Never cache payloads or validation."""
+    schema = fields(cls)
+    hints = get_type_hints(cls)
+    expected = frozenset(field.name for field in schema)
+    required = frozenset(field.name for field in schema
+                         if field.default is MISSING and field.default_factory is MISSING)
+    return expected, required, tuple((field.name, hints[field.name]) for field in schema)
+
+
 def _decode_dataclass(cls: type[Any], raw: dict[str, Any]) -> Any:
-    expected = {field.name for field in fields(cls)}
-    unknown = set(raw) - expected
-    missing = {
-        field.name
-        for field in fields(cls)
-        if field.name not in raw
-        and field.default is MISSING
-        and field.default_factory is MISSING
-    }
+    expected, required, annotations = _schema_fields(cls)
+    unknown = raw.keys() - expected
+    missing = required.difference(raw)
     if unknown:
         raise DiffusionContractError(
             f"{cls.__name__} contains unknown fields: {', '.join(sorted(unknown))}"
@@ -1249,11 +1255,10 @@ def _decode_dataclass(cls: type[Any], raw: dict[str, Any]) -> Any:
         raise DiffusionContractError(
             f"{cls.__name__} is missing fields: {', '.join(sorted(missing))}"
         )
-    hints = get_type_hints(cls)
     values: dict[str, Any] = {}
-    for field in fields(cls):
-        if field.name in raw:
-            values[field.name] = _decode_value(hints[field.name], raw[field.name], field.name)
+    for name, annotation in annotations:
+        if name in raw:
+            values[name] = _decode_value(annotation, raw[name], name)
     try:
         return cls(**values)
     except (TypeError, ValueError) as exc:
@@ -1263,6 +1268,12 @@ def _decode_dataclass(cls: type[Any], raw: dict[str, Any]) -> Any:
 
 
 def _decode_value(annotation: Any, value: Any, field_name: str) -> Any:
+    # Atom identities dominate large traces. Their fields are plain strings;
+    # avoid generic typing introspection while checking every value.
+    if annotation is str:
+        if not isinstance(value, str):
+            raise DiffusionContractError(f"{field_name} must be a string")
+        return value
     origin = get_origin(annotation)
     args = get_args(annotation)
 
@@ -1300,8 +1311,4 @@ def _decode_value(annotation: Any, value: Any, field_name: str) -> Any:
         if type(value) not in {int, float}:
             raise DiffusionContractError(f"{field_name} must be a number")
         return float(value)
-    if annotation is str:
-        if not isinstance(value, str):
-            raise DiffusionContractError(f"{field_name} must be a string")
-        return value
     raise DiffusionContractError(f"unsupported schema annotation for {field_name}")

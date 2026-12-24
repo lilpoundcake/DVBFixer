@@ -55,6 +55,7 @@ from dvbfixer.model.diffusion.scope import (
     canonical_heavy_atom_identities,
 )
 from dvbfixer.prepare.smiles import SmilesPreparationError, parse_smiles_mappings
+from dvbfixer.timings import stage
 
 
 class DiffusionCliError(ValueError):
@@ -494,7 +495,8 @@ def run_diffusion_model(args: argparse.Namespace) -> None:
             from dvbfixer.model.diffusion.input_preparation import prepare_input
 
             try:
-                prepared_input = prepare_input(request, model_input.read_bytes(), work_parent)
+                with stage("diffusion.prepare_input"):
+                    prepared_input = prepare_input(request, model_input.read_bytes(), work_parent)
             except InputGeometryError as exc:
                 raise DiffusionCliError(str(exc)) from exc
             if prepared_input is not None:
@@ -573,9 +575,10 @@ def run_diffusion_model(args: argparse.Namespace) -> None:
                 print(f"WARNING: {warning}", flush=True)
             from dvbfixer.model.diffusion.publication import read_published_bundle
 
-            published = read_published_bundle(
-                output_path, request=request, source_root=source_root, work_parent=work_parent,
-            )
+            with stage("diffusion.resume"):
+                published = read_published_bundle(
+                    output_path, request=request, source_root=source_root, work_parent=work_parent,
+                )
             print(f"Reused verified diffusion bundle {output_path} ({published.status})")
             if published.seed_outcomes is not None:
                 from dvbfixer.model.diffusion.seed_outcomes import seed_outcome_lines
@@ -611,11 +614,12 @@ def run_diffusion_model(args: argparse.Namespace) -> None:
         except InputGeometryError as exc:
             raise DiffusionCliError(str(exc)) from exc
 
-        preflight = invoke_runner_preflight(
-            profile=runtime.profile,
-            runner=runtime.runner,
-            timeout_seconds=args.diffusion_timeout,
-        )
+        with stage("diffusion.preflight"):
+            preflight = invoke_runner_preflight(
+                profile=runtime.profile,
+                runner=runtime.runner,
+                timeout_seconds=args.diffusion_timeout,
+            )
         if not preflight.passed:
             reasons = "; ".join(
                 f"{issue.code.value}: {issue.message}" for issue in preflight.issues
