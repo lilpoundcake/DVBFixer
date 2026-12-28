@@ -1,5 +1,9 @@
 import { MolScriptBuilder as MS } from 'molstar/lib/mol-script/language/builder'
 import type { AltlocRow } from './altloc-types'
+import type { Structure } from 'molstar/lib/mol-model/structure'
+
+/** These structures have their own camera target, including on the first frame. */
+export const altlocPreviews = new WeakSet<Structure>()
 
 /** Compare highlights the tapped state, independently of output checkboxes. */
 export function altlocStateOpacity(mode: 'all' | 'selected' | 'compare', label: string, tapped: string): number {

@@ -134,8 +134,9 @@ archive utility. No automatic archive extraction is performed by the server.
 ## Alternate locations
 
 Use **DVBfixer → Altlocs** to analyze a structure, choose a policy and review
-exactly one checkbox per alternate residue. The embedded Mol* preview focuses
-the selected residue without replacing the main viewers. Apply creates a new
+exactly one checkbox per alternate residue. **Keep** focuses that state in
+the primary Mol* viewer. Click a row to preview a different state without
+changing the checkboxes. Apply creates a new
 single-state PDB and retains a selection report; source coordinates and occupancy
 are unchanged. See [altlocs](commands/altlocs.md) for policy and connectivity rules.
 

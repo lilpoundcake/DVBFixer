@@ -95,8 +95,11 @@ rewritten; prepare the selected structure to regenerate matching metadata.
 
 Open **Altlocs** in the DVBfixer panel, choose a Workspace structure and a policy,
 then **Analyze**. Select exactly one mutually exclusive checkbox per residue.
-Mol* shows the focused residue's alternatives and common atoms in All, Selected,
-or Compare mode. Preview does not modify the source or the two main viewers.
+Click a row to focus that state in the primary Mol* viewer without changing
+the output selection. **Keep** both focuses the state and selects it for output.
+**Selected only** shows the focused state with its shared atoms. **Compare**
+dims other states, and **All alternatives** shows them at full opacity.
+Preview leaves the source file and secondary viewer's structure unchanged.
 **Apply selection** runs this CLI and registers a new structure with a retained
 selection report. Unresolved states disable Apply.
 

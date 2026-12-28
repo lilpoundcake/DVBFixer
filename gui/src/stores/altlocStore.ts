@@ -39,13 +39,13 @@ export const useAltlocStore = create<AltlocStore>((set, get) => ({
     const current = get().sessions[id] || EMPTY_ALTLOC_SESSION
     if (current.busy) return
     get().patch(id, { ...patch, report: null, choices: {}, activeKey: '', focusLabel: '',
-      error: '', result: '', reportFile: '', viewerRequest: 0, generation: current.generation + 1 })
+      error: '', result: '', reportFile: '', generation: current.generation + 1 })
   },
   choose: (id, key, label) => {
     const session = get().sessions[id]
     if (!session?.report || session.busy) return
     get().patch(id, { choices: chooseAltloc(session.report.residues, session.choices, key, label),
-      viewerRequest: session.viewerRequest + 1 })
+      activeKey: key, focusLabel: label, viewerRequest: session.viewerRequest + 1 })
   },
   focus: (id, key, label) => {
     const session = get().sessions[id]
