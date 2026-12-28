@@ -199,8 +199,33 @@ export function accountMiddleware(root: string, config: Extract<AuthConfig, { en
       }
       if (u.reset) return send({ error: 'Password change required' }, 403)
       if (get && route === '/account') {
-        const sessions = db.prepare('SELECT created, until FROM sessions WHERE id=? AND until>?').all(u.id, Date.now())
+        const sessions = db.prepare(`SELECT created, until, sid=? AS isCurrent FROM sessions
+          WHERE id=? AND until>? ORDER BY isCurrent DESC, created DESC`).all(u.sid, u.id, Date.now())
         return send({ sessions, quota: u.quota ?? settings().defaultQuota, ...usage(root, u.id) })
+      }
+      if (post && route === '/account/profile') {
+        const data = await body()
+        check(Object.keys(data).every(key => key === 'name' || key === 'email') &&
+          typeof data.name === 'string' && data.name.length <= 128 &&
+          typeof data.email === 'string' && data.email.length <= 254, 'Invalid profile fields')
+        const name = data.name.trim()
+        const email = data.email.trim()
+        check(!email || /^[^\s@]+@[^\s@]+$/.test(email), 'Enter a valid email address')
+        transaction(db, () => {
+          const latest = current()
+          check(latest && !latest.reset && latest.name === u.name && latest.email === u.email,
+            'Account changed. Reload this page.')
+          db.prepare('UPDATE users SET name=?,email=? WHERE id=?').run(name, email, u.id)
+          audit(u.id, 'profile updated')
+        })
+        return send({ name, email })
+      }
+      if (post && route === '/account/revoke-others') {
+        transaction(db, () => {
+          db.prepare('DELETE FROM sessions WHERE id=? AND sid<>?').run(u.id, u.sid)
+          audit(u.id, 'other sessions revoked')
+        })
+        return send({ ok: true })
       }
       if (post && route === '/account/revoke') {
         revoke(u.id)

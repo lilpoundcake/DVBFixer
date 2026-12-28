@@ -48,6 +48,7 @@ import { useAltlocViewer } from './hooks/useAltlocViewer'
 import LogoutIcon from '@mui/icons-material/Logout'
 import { useAccount, useCpu, useLogout, useRestricted, useTemporaryStorage } from './hooks/useRestricted'
 import Button from '@mui/material/Button'
+import { AccountButton } from './components/AccountStorage'
 import { focusAltlocTable, focusAltlocViewer } from './lib/focus-altloc-table'
 import { useStructureStore } from './stores/structureStore'
 import { useSelectionStore } from './stores/selectionStore'
@@ -341,7 +342,7 @@ function App() { // @dsp obj-a1000002
           )}
           <FileLoader />
           {account?.admin && <Button href="/admin" target="_blank" rel="noopener">Administration</Button>}
-          {account && <Button href="/account" title="My account">{account.id}</Button>}
+          {account && <AccountButton id={account.id} />}
           {logout && (
             <Tooltip title="Sign out">
               <IconButton aria-label="Sign out" onClick={logout}>

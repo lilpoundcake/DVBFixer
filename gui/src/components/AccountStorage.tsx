@@ -1,0 +1,111 @@
+import { useEffect, useState } from 'react'
+import { Alert, Box, Button, LinearProgress, Stack, Typography } from '@mui/material'
+import AccountCircleOutlined from '@mui/icons-material/AccountCircleOutlined'
+import { accountRequest, bytes } from '../lib/accounts'
+import { useWorkspaceStore } from '../stores/workspaceStore'
+
+type Usage = {
+  used: number
+  quota: number
+  projects: { id: string; name: string; bytes: number; trashed: boolean }[]
+  sessions: { created: number; until: number; isCurrent: number }[]
+}
+
+function useUsage(revision = 0) {
+  const [usage, setUsage] = useState<Usage>()
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    let active = true
+    let pending = false
+    const refresh = async () => {
+      if (pending || document.hidden) return
+      pending = true
+      try {
+        const result = await accountRequest<Usage>('account')
+        if (active) { setUsage(result); setFailed(false) }
+      } catch {
+        if (active) setFailed(true)
+      } finally { pending = false }
+    }
+    // Coalesce workspace initialization and consecutive artifact updates.
+    const timer = window.setTimeout(refresh, 400)
+    window.addEventListener('focus', refresh)
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      active = false
+      window.clearTimeout(timer)
+      window.removeEventListener('focus', refresh)
+      document.removeEventListener('visibilitychange', refresh)
+    }
+  }, [revision])
+  return { usage, failed }
+}
+
+function StorageMeter({ usage }: { usage: Usage }) {
+  const percent = usage.quota ? Math.min(100, 100 * usage.used / usage.quota) : 100
+  return <LinearProgress aria-label="Storage usage" variant="determinate" value={percent}
+    color={percent >= 95 ? 'error' : percent >= 80 ? 'warning' : 'primary'} sx={{ borderRadius: 2 }} />
+}
+
+export function AccountButton({ id }: { id: string }) {
+  const revision = useWorkspaceStore(s => s.revision)
+  const { usage, failed } = useUsage(revision)
+  return <Button href="/account" target="_blank" rel="noopener" startIcon={<AccountCircleOutlined />}
+    title={`My account · ${id}`} aria-label={`My account · ${id}`} sx={{ gap: 0.75, whiteSpace: 'nowrap' }}>
+    My account
+    <Box component="span" sx={{ textAlign: 'left', px: 1, borderLeft: 1, borderColor: 'divider', color: 'text.secondary' }}>
+      <Typography component="span" sx={{ display: 'block', fontSize: 11, lineHeight: '15px', fontVariantNumeric: 'tabular-nums' }}>
+        {failed ? 'Storage unavailable' : usage ? `Storage: ${bytes(usage.used)} / ${bytes(usage.quota)}` : 'Storage…'}
+      </Typography>
+      {usage && !failed && <StorageMeter usage={usage} />}
+    </Box>
+  </Button>
+}
+
+export function AccountStorage({ revoke }: { revoke: () => void }) {
+  const [revision, setRevision] = useState(0)
+  const [error, setError] = useState('')
+  async function revokeOthers() {
+    try {
+      await accountRequest('account/revoke-others', {})
+      setError('')
+      setRevision(n => n + 1)
+    } catch (e) { setError(String(e)) }
+  }
+  const { usage, failed } = useUsage(revision)
+  if (failed) return <Alert severity="warning" action={<Button onClick={() => setRevision(n => n + 1)}>Retry</Button>}>
+    Could not load storage and sessions.
+  </Alert>
+  if (!usage) return <LinearProgress aria-label="Loading storage" />
+  const projects = usage.projects.filter(p => !p.trashed).sort((a, b) => b.bytes - a.bytes)
+  const trash = usage.projects.reduce((sum, p) => sum + (p.trashed ? p.bytes : 0), 0)
+  return <Stack spacing={1.5}>
+    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <Typography variant="subtitle1">Storage</Typography>
+      <Button onClick={() => setRevision(n => n + 1)}>Refresh</Button>
+    </Box>
+    <Typography variant="h6">{bytes(usage.used)} of {bytes(usage.quota)} used</Typography>
+    <StorageMeter usage={usage} />
+    <Typography color="text.secondary">
+      {usage.used > usage.quota ? `${bytes(usage.used - usage.quota)} over quota` : `${bytes(usage.quota - usage.used)} available`}
+      {' · '}{projects.length} owned workspaces
+    </Typography>
+    <Box sx={{ maxHeight: '28vh', overflow: 'auto' }}>
+      {projects.map(p => <Stack key={p.id} direction="row" justifyContent="space-between" spacing={2} sx={{ py: 0.5 }}>
+        <Typography noWrap title={p.name}>{p.name}</Typography>
+        <Typography sx={{ whiteSpace: 'nowrap' }}>{bytes(p.bytes)}</Typography>
+      </Stack>)}
+      <Stack direction="row" justifyContent="space-between" sx={{ py: 0.5 }}>
+        <Typography>Deleted workspaces</Typography><Typography>{bytes(trash)}</Typography>
+      </Stack>
+    </Box>
+    <Typography variant="caption" color="text.secondary">Workspace sizes include run files, diagnostics and trash.</Typography>
+    <details><summary>Active sessions ({usage.sessions.length})</summary>
+      {usage.sessions.map(s => <p key={s.created}>{s.isCurrent ? 'This session' : 'Other session'} · {new Date(s.created).toLocaleString()}
+        <br />Expires {new Date(s.until).toLocaleString()}</p>)}
+      {error && <Alert severity="error">{error}</Alert>}
+      {usage.sessions.length > 1 && <Button onClick={revokeOthers}>Sign out other sessions</Button>}
+      <Button onClick={revoke}>Sign out everywhere</Button>
+    </details>
+  </Stack>
+}

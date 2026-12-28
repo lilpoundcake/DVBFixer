@@ -1,8 +1,10 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import {
   Alert, Box, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel,
-  LinearProgress, Paper, Stack, Tab, Tabs, TextField, Typography,
+  IconButton, LinearProgress, Paper, Stack, Tab, Tabs, TextField, Tooltip, Typography,
 } from '@mui/material'
+import AutorenewIcon from '@mui/icons-material/Autorenew'
+import ContentCopyIcon from '@mui/icons-material/ContentCopy'
 import { accountRequest, bytes } from '../lib/accounts'
 import { downloadApiBlob } from '../lib/api-client'
 import { DiagnosticViewport } from './RunStructureInspection'
@@ -45,16 +47,50 @@ function Meter({ used, max }: { used: number; max: number }) {
   </Box>
 }
 
+function TemporaryPassword() {
+  const [password, setPassword] = useState('')
+  const [generated, setGenerated] = useState(false)
+  const [message, setMessage] = useState('')
+  function generate() {
+    const random = crypto.getRandomValues(new Uint8Array(18))
+    setPassword(btoa(String.fromCharCode(...random)).replaceAll('+', '-').replaceAll('/', '_'))
+    setGenerated(true)
+    setMessage('Copy the temporary password before saving.')
+  }
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(password)
+      setMessage('Password copied.')
+    } catch { setMessage('Clipboard unavailable. Select the password and copy it manually.') }
+  }
+  return <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 0.5 }}>
+    <TextField name="password" label="Temporary password" required fullWidth autoComplete="new-password"
+      type={generated ? 'text' : 'password'} value={password}
+      onChange={event => { setPassword(event.target.value); setGenerated(false); setMessage('') }}
+      slotProps={{ htmlInput: { minLength: 12, maxLength: 256, spellCheck: false }, formHelperText: { role: 'status' } }}
+      helperText={message || '12–256 characters. Must be changed at next login.'} />
+    <Tooltip title="Generate temporary password">
+      <IconButton type="button" aria-label="Generate temporary password" onClick={generate}><AutorenewIcon /></IconButton>
+    </Tooltip>
+    <Tooltip title="Copy temporary password">
+      <span><IconButton type="button" aria-label="Copy temporary password" disabled={!password} onClick={copy}>
+        <ContentCopyIcon />
+      </IconButton></span>
+    </Tooltip>
+  </Box>
+}
+
 function UserDialog({ user, close, save }: { user: User; close: () => void; save: (data: object) => Promise<void> }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [resetPassword, setResetPassword] = useState(!user.id)
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const f = new FormData(event.currentTarget)
     setBusy(true)
     try {
       await save({ create: !user.id, id: user.id || f.get('id'), name: f.get('name'), email: f.get('email'),
-        password: f.get('password'), admin: f.has('admin'), disabled: f.has('disabled'),
+        ...(resetPassword && { password: f.get('password') }), admin: f.has('admin'), disabled: f.has('disabled'),
         quota: f.get('quota') ? Math.round(Number(f.get('quota')) * gib) : null,
         expires: f.get('expires') ? Date.parse(String(f.get('expires'))) : 0 })
       close()
@@ -68,8 +104,9 @@ function UserDialog({ user, close, save }: { user: User; close: () => void; save
         {!user.id && <TextField name="id" label="Username" autoComplete="off" required />}
         <TextField name="name" label="Display name" defaultValue={user.name} />
         <TextField name="email" label="Email" defaultValue={user.email} type="email" />
-        <TextField name="password" label="Temporary password" required={!user.id} type="password" autoComplete="new-password"
-          helperText="12–256 characters. A new password requires a change at next login." />
+        {user.id && <FormControlLabel label="Reset password and sign out all sessions"
+          control={<Checkbox checked={resetPassword} onChange={e => setResetPassword(e.target.checked)} />} />}
+        {resetPassword && <TemporaryPassword />}
         <TextField name="quota" label="Storage (GiB)" defaultValue={user.quota === null ? '' : user.quota / gib}
           helperText="Leave blank to inherit the default. Zero blocks new writes." />
         <TextField name="expires" label="Expires at midnight UTC" type="date" slotProps={{ inputLabel: { shrink: true } }}

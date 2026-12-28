@@ -2,16 +2,18 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { Alert, Box, Button, Checkbox, FormControlLabel, LinearProgress, Paper, Stack, TextField, Typography } from '@mui/material'
 import { AccountContext, LogoutContext } from '../hooks/useRestricted'
 import { bindPasswordSession } from '../lib/api-client'
-import { accountRequest, bytes } from '../lib/accounts'
+import { accountRequest } from '../lib/accounts'
+import { AccountStorage } from './AccountStorage'
 import { Administration } from './Administration'
 
-type Principal = { id: string; name: string; admin: boolean; reset: boolean }
-type Details = { used: number; quota: number; projects: unknown[]; sessions: { created: number; until: number }[] }
+type Principal = { id: string; name: string; email: string; admin: boolean; reset: boolean }
 const headers = { 'X-Dvb-Client': 'workspace', 'Content-Type': 'application/json' }
 
 export function PasswordGate({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<Principal | null>()
-  const [details, setDetails] = useState<Details>()
+  const [changing, setChanging] = useState(false)
+  const [editing, setEditing] = useState(false)
+  const [saved, setSaved] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [changed, setChanged] = useState(false)
@@ -36,12 +38,11 @@ export function PasswordGate({ children }: { children: ReactNode }) {
       if (controller.signal.aborted) return
       bindPasswordSession(tab)
       setUser(principal)
-      if (profile && !principal.reset) setDetails(await accountRequest<Details>('account'))
     })().catch(e => {
       if (!controller.signal.aborted) { setUser(u => u || null); setError(String(e)) }
     })
     return () => controller.abort()
-  }, [profile])
+  }, [])
 
   async function logout(all = false) {
     try {
@@ -49,6 +50,21 @@ export function PasswordGate({ children }: { children: ReactNode }) {
       notifyOtherTabs()
       location.replace('/')
     } catch { window.alert('Sign out failed. Retry when connected.') }
+  }
+  async function saveProfile(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!user || busy) return
+    const data = new FormData(event.currentTarget)
+    setBusy(true)
+    setError('')
+    try {
+      const { name, email } = await accountRequest<Pick<Principal, 'name' | 'email'>>('account/profile',
+        { name: data.get('name'), email: data.get('email') })
+      setUser({ ...user, name, email })
+      setEditing(false)
+      setSaved(true)
+    } catch (e) { setError(e instanceof Error ? e.message : String(e)) }
+    finally { setBusy(false) }
   }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -61,7 +77,7 @@ export function PasswordGate({ children }: { children: ReactNode }) {
         if (data.password !== data.confirm) throw new Error('Passwords do not match')
         const result = await accountRequest<{ ok: boolean }>('account/password', { old: data.old, password: data.password })
         if (!result.ok) throw new Error('Password change was not confirmed')
-        setDetails(undefined)
+        setChanging(false)
         setUser(null)
         setChanged(true)
         notifyOtherTabs()
@@ -86,18 +102,35 @@ export function PasswordGate({ children }: { children: ReactNode }) {
   }
   return <Box sx={{ height: '100dvh', overflow: 'auto', bgcolor: '#eef2f8', p: 3 }}>
     <Paper elevation={3} sx={{ maxWidth: 430, mx: 'auto', mt: '6vh', p: 4, borderTop: '4px solid #26497a' }}>
-      <Stack key={user ? 'change' : 'login'} component="form" spacing={2} onSubmit={submit} aria-busy={busy}>
+      {user && !user.reset && !changing ? <Stack spacing={2}>
+        <Typography variant="overline" color="primary">DVBFixer · My account</Typography>
+        <Typography variant="h5" sx={{ overflowWrap: 'anywhere' }}>{user.name || user.id}</Typography>
+        <Typography color="text.secondary">@{user.id} · {user.admin ? 'Administrator' : 'User'}</Typography>
+        {editing ? <Stack component="form" spacing={2} onSubmit={saveProfile}>
+          <TextField name="name" label="Display name" defaultValue={user.name} slotProps={{ htmlInput: { maxLength: 128 } }} />
+          <TextField name="email" label="Contact email" type="email" defaultValue={user.email}
+            slotProps={{ htmlInput: { maxLength: 254 } }} helperText="Optional. Your username stays the same." />
+          {error && <Alert severity="error">{error}</Alert>}
+          <Stack direction="row" spacing={1}>
+            <Button type="submit" variant="contained" disabled={busy}>Save profile</Button>
+            <Button disabled={busy} onClick={() => { setEditing(false); setError('') }}>Cancel</Button>
+          </Stack>
+        </Stack> : <>
+          {saved && <Alert severity="success" onClose={() => setSaved(false)}>Profile saved.</Alert>}
+          <Typography sx={{ overflowWrap: 'anywhere' }}>{user.email || 'No contact email'}</Typography>
+          <Button variant="outlined" onClick={() => { setEditing(true); setSaved(false) }}>Edit profile</Button>
+        </>}
+        <AccountStorage revoke={() => void logout(true)} />
+        <Button variant="outlined" disabled={editing} onClick={() => setChanging(true)}>Change password</Button>
+        <Stack direction="row" flexWrap="wrap">
+          <Button href="/">Workspace</Button>
+          {user.admin && <Button href="/admin">Administration</Button>}
+          <Button onClick={() => void logout()}>Sign out</Button>
+        </Stack>
+      </Stack> : <Stack key={user ? 'change' : 'login'} component="form" spacing={2} onSubmit={submit} aria-busy={busy}>
         <Typography variant="overline" color="primary">DVBFixer · OneQ</Typography>
         <Typography variant="h5">{user ? user.name || user.id : 'Sign in'}</Typography>
         {changed && <Alert severity="success">Password changed. Sign in with your new password.</Alert>}
-        {details && <>
-          <Typography>{bytes(details.used)} of {bytes(details.quota)} · {details.projects.length} workspaces including trash</Typography>
-          <LinearProgress variant="determinate" value={Math.min(100, details.used / Math.max(1, details.quota) * 100)} />
-          <details><summary>{details.sessions.length} active sessions</summary>
-            {details.sessions.map(s => <p key={s.created}>{new Date(s.created).toLocaleString()} – {new Date(s.until).toLocaleString()}</p>)}
-            <Button onClick={() => void logout(true)}>Sign out everywhere</Button>
-          </details>
-        </>}
         {user ? <>
           <Alert severity="info">{user.reset ? 'Set a new password before continuing.' : 'Changing your password signs out all sessions.'}</Alert>
           <TextField required name="old" type="password" label="Current password" autoComplete="current-password" />
@@ -111,10 +144,13 @@ export function PasswordGate({ children }: { children: ReactNode }) {
         <Button type="submit" variant="contained" disabled={busy}>
           {user ? (busy ? 'Changing password…' : 'Change password') : (busy ? 'Signing in…' : 'Sign in')}
         </Button>
-        {user ? <Stack direction="row">{!user.reset && <Button href="/">Workspace</Button>}
+        {user ? <Stack direction="row">{!user.reset && <Button disabled={busy} onClick={() => {
+          setChanging(false)
+          setError('')
+        }}>Cancel</Button>}
           <Button disabled={busy} onClick={() => void logout()}>Sign out</Button></Stack>
           : <Typography variant="caption">Forgot your password? Contact your administrator.</Typography>}
-      </Stack>
+      </Stack>}
     </Paper>
   </Box>
 }

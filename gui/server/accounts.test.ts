@@ -63,6 +63,17 @@ it('migrates users, enforces password sessions and owner quotas, audits read-onl
       create: false, expires: 0, name: '', email: '' }
     expect((await request('v1/admin/users', admin, alice)).status).toBe(200)
     const user = await activate('Alice')
+    const second = await login('Alice', changed)
+    expect((await (await request('session', second)).json()).principal.reset).toBe(false)
+    expect((await request('account/profile', user, { name: 'Alice', email: '', admin: true })).status).toBe(400)
+    const profile = { name: 'Alice Smith', email: 'alice@example.org' }
+    expect((await request('account/profile', user, profile)).status).toBe(200)
+    expect((await (await request('session', user)).json()).principal).toMatchObject({ ...profile, admin: false })
+    expect((await request('account/revoke-others', user, {})).status).toBe(200)
+    expect((await request('session', second)).status).toBe(401)
+    expect((await (await request('account', user)).json()).sessions).toMatchObject([{ isCurrent: 1 }])
+    expect((await request('v1/admin/users', admin, { ...alice, ...profile, password: undefined, quota: 10001 })).status).toBe(200)
+    expect((await (await request('session', user)).json()).principal.reset).toBe(false)
     expect((await request(overview, user)).status).toBe(403)
     expect((await request(overview, { ...admin, cookie: user.cookie })).status).toBe(401)
     expect((await request('v1/admin/users', admin, { ...alice, id: 'root' })).status).toBe(400)

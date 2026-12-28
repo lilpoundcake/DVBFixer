@@ -94,7 +94,8 @@ and configure the public HTTPS origin as described below.
    password mode. Imported users start disabled. Workspace ownership and ACLs
    continue to reference their original IDs.
 3. Open `/admin`, change the initial password, then sign in again. In **Users**,
-   set temporary passwords and enable migrated accounts. Deliver each password
+   select **Reset password and sign out all sessions**, set temporary passwords
+   and enable migrated accounts. Deliver each password
    privately. New and reset passwords require a change on the next sign-in.
    Keep a second administrator for recovery. The bootstrap password cannot
    reset an existing database.
@@ -105,8 +106,10 @@ and configure the public HTTPS origin as described below.
 
 Sessions use Secure, HttpOnly, SameSite=Strict cookies. They expire after 24 h
 or 30 days with Remember me. Five failed logins lock an account for 15 minutes.
-Password changes, blocking and role changes revoke sessions. `/account` shows
-the current user's storage, password form and active sessions.
+Password changes, blocking and role changes revoke sessions. **My account**
+opens `/account` with editable display name and contact email, per-workspace
+storage and active sessions. Users can sign out other sessions or explicitly
+choose **Change password**. Only temporary passwords trigger a mandatory change.
 
 **Storage** sets the default per owner (5 GiB), aggregate project quota
 (0 = unlimited) and minimum free reserve (64 MiB). **Users** overrides the
