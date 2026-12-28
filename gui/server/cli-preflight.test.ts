@@ -24,8 +24,8 @@ describe('GUI CLI startup prerequisite', () => {
     })
   })
 
-  it('does not send registration or deployment settings to the pilot probe', () => {
-    assertDvbfixerAvailable({ DVBFIXER_AUTH_PRINCIPALS: 'marker', PRIVATE_SETTING: 'marker' }, 'oneq-pilot')
+  it('does not send registration or deployment settings to the demo probe', () => {
+    assertDvbfixerAvailable({ DVBFIXER_AUTH_PRINCIPALS: 'marker', PRIVATE_SETTING: 'marker' }, 'oneq-demo')
     const options = vi.mocked(spawnSync).mock.calls[0][2]
     expect(options?.env?.HOME).toBe('/tmp')
     expect(JSON.stringify(options?.env)).not.toContain('marker')

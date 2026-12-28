@@ -1,5 +1,11 @@
 # Linux Diffusion Expansion Implementation Plan
 
+**Follow-up:** [all 231 Protenix cases](../research/linux-protenix-public-replay-results.md)
+were replayed and independently revalidated. The [hardware record](../research/linux-protenix-local-deployment-evidence.md)
+distinguishes the original local smoke from the later failed frozen hash check.
+New Protpardelle requests use [cc94](../../deploy/protpardelle-1c/cc94.md);
+cc89 studies below describe historical configurations.
+
 - Status (2026-10-20): partially implemented and experimentally evaluated; see
   the current evidence below and [plan index](README.md). Original work-package
   checklists are historical decomposition, not a claim that all their software is

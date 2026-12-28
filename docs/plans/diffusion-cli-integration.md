@@ -1,6 +1,14 @@
 # План A. Слияние веток и внедрение diffusion backend в CLI
 
-## Текущий статус на 2026-10-20
+## Обновление после интеграции
+
+[Повтор Protenix](../research/linux-protenix-public-replay-results.md) завершён:
+независимо проверен 231 результат, принято 219. Проверка образа OCI на GPU
+остаётся открытой. Для новых запросов Protpardelle используется
+[cc94](../../deploy/protpardelle-1c/cc94.md); cc89 доступен только для явного
+повтора сохранённых запросов.
+
+## Исторический статус на 2026-10-20
 
 Публичные opt-in CLI, runtime discovery/Doctor, batch/resume, ZBS handoff,
 mosaic-first Homology и GUI routing уже реализованы. Проверенный workflow-срез

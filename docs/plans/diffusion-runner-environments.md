@@ -1,6 +1,12 @@
 # Diffusion Runner Environment Plan
 
-**Current status (2026-10-20):** separate environments, profile locks, installer,
+**Current profiles:** [cc94](../../deploy/protpardelle-1c/cc94.md) handles new
+Protpardelle requests. Native MPS workflows and selected cases have run; broader
+qualification remains open. All cc89 paths below are historical replay paths.
+[Protenix replay](../research/linux-protenix-public-replay-results.md) is complete.
+See the [research index](../research/README.md) for the later hardware hash failure.
+
+**Historical status (2026-10-20):** separate environments, profile locks, installer,
 Doctor and bounded protocol wrappers are implemented. Corrected Apple local-v1
 uses a separately verified CPU-refinement interpreter and passes public 5/5
 integration; the legacy native-position MPS identity remains available. Protenix's
@@ -108,7 +114,8 @@ For each profile, retain:
 - config and auxiliary artifact digests;
 - container/base-image digest where applicable.
 
-DVBFixer does not download or redistribute checkpoints automatically.
+The runtime installer accepts local checkpoints or a managed download after
+terms review. Registration and inference do not fetch missing checkpoints.
 
 ## Preflight And Doctor
 
@@ -177,8 +184,8 @@ GUI, `zbs`, `homology`, heterogen support, or automatic profile selection.
 - [x] Pin the resolved Linux environment/source/auxiliary identities in
   `deploy/protenix-v1/profile-lock.json` and exercise public NVIDIA workflows;
   see [workflow evidence](../research/diffusion-workflow-integration.md).
-- [ ] Replay the complete selected 231-case cohort through the final Protenix
-  production wrapper and build/GPU-smoke its final OCI image.
+- [x] Replay and independently validate the complete Protenix cohort (219/231 accepted).
+- [ ] Build/GPU-smoke the final OCI image and dispatch the self-hosted workflow.
 - [x] Implement versioned corrected Apple local-v1 with isolated CPU refinement,
   bounded public 5/5 integration and exact frozen replay, retaining legacy MPS.
 - [ ] Complete the larger corrected-Apple operational/memory/latency cohort.

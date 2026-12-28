@@ -1,5 +1,6 @@
 """Declaration inventory stays deterministic and never invents legal approval."""
 
+import hashlib
 import importlib.util
 import json
 import subprocess
@@ -99,6 +100,23 @@ def test_drift_is_visible_and_local_untracked_data_is_excluded(declared_repo):
     assert after["input_sha256"] != before["input_sha256"]
     pending = next(r for r in after["records"] if r["source"] == "deploy/model/environment.yml")
     assert pending["dependency_enumeration"] == "pending"
+
+
+def test_oneq_cpu_lock_is_a_tracked_pending_review_input(declared_repo):
+    root, tracked = declared_repo
+    path = "deploy/oneq/cpu-linux-64.lock"
+    lock = root / path
+    lock.parent.mkdir()
+    lock.write_bytes(b"@EXPLICIT\n")
+    assert path not in inventory.build_inventory(root, tracked)["input_sha256"]
+    tracked.add(path)
+    result = inventory.build_inventory(root, tracked)
+    record = next(r for r in result["records"] if r["id"] == f"review-input:{path}")
+    assert record["boundary"] == "pending-source-review"
+    assert record["dependency_enumeration"] == "pending"
+    assert record["sha256"] == result["input_sha256"][path] == hashlib.sha256(lock.read_bytes()).hexdigest()
+    lock.write_bytes(b"changed\n")
+    assert inventory.build_inventory(root, tracked)["input_sha256"][path] != record["sha256"]
 
 
 def test_missing_declared_data_fails_closed(declared_repo):

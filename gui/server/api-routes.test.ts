@@ -8,7 +8,6 @@ import { once } from 'node:events'
 import { createWorkspace, deleteWorkspace } from './workspace-api'
 import { apiPlugin } from './api-plugin'
 import { parseAuthConfig } from './auth'
-import { pilotCommands } from './pilot'
 import { readServiceVersion, registerApiRoutes } from './api-routes'
 import type { ApiMiddleware } from './http-types'
 import { assertDvbfixerAvailable } from './cli-preflight'
@@ -41,21 +40,16 @@ afterEach(() => temporaryDirectories.splice(0).forEach(directory =>
   fs.rmSync(directory, { recursive: true, force: true })))
 
 describe('host-neutral API composition', () => {
-  it('limits pilot mounts and interactive options together', () => {
+  it('limits demo route mounts', () => {
     const { host, mounts } = registrar()
     const authConfig = parseAuthConfig(JSON.stringify({
       version: 1, principals: [{ id: 'alice', tokenSha256: 'a'.repeat(64) }],
     }))
-    registerApiRoutes(host, { projectRoot: temp(), profile: 'oneq-pilot', authConfig })
+    registerApiRoutes(host, { projectRoot: temp(), profile: 'oneq-demo', authConfig })
     expect(mounts).not.toContain('/api/homology')
     expect(mounts).not.toContain('/api/trash')
-    expect(mounts.filter(m => m === '/api/workspaces')).toHaveLength(1)
-    expect(mounts.filter(m => m === '/api/v1')).toHaveLength(2)
-    expect(pilotCommands.map(c => c.name).sort()).toEqual(['diagnose', 'renumber'])
-    for (const command of pilotCommands) {
-      expect(command.batch).toBe(false)
-      expect(command.groups.flatMap(g => g.fields)).toEqual(command.flags.map(f => f.flag))
-    }
+    expect(mounts.filter(m => m === '/api/workspaces')).toHaveLength(2) // workspace and altlocs
+    expect(mounts.filter(m => m === '/api/v1')).toHaveLength(3) // jobs, naming and fallback
   })
   it.each([undefined, 'oneq-full'] as const)('scopes bearer trash to the authenticated owner (%s)', async profile => {
     const root = temp()
@@ -121,6 +115,19 @@ describe('host-neutral API composition', () => {
     expect(mounts).toContain('/api/workspaces')
     expect(assertDvbfixerAvailable).toHaveBeenCalledOnce()
   })
+
+  it.each(['oneq-full', 'oneq-demo', 'oneq-pilot', 'unknown', ''])(
+    'rejects Vite profile %j before reading the project or probing the CLI', profile => {
+      const { host, mounts } = registrar()
+      const plugin = apiPlugin({ DVBFIXER_SERVER_PROFILE: profile })
+      expect(() => plugin.configureServer?.({
+        get config() { throw new Error('Unexpected project access') },
+        middlewares: host.middlewares,
+      } as never)).toThrow(/DVBFIXER_SERVER_PROFILE/)
+      expect(assertDvbfixerAvailable).not.toHaveBeenCalled()
+      expect(mounts).toEqual([])
+    },
+  )
 
   it('does not initialize routes when the CLI startup prerequisite fails', () => {
     const projectRoot = temp()

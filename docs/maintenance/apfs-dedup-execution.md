@@ -8,7 +8,7 @@ weight, environment, branch or worktree may be removed.
 
 **Completed:** all 9,001 selected copies in 2,506 groups were compacted, retaining
 every path and original content hash. The
-[complete postflight](apfs-dedup-complete-readback-2026-11-22.json) rehashed all
+complete postflight ([external evidence](README.md#external-evidence): `apfs-dedup-complete-readback-2026-11-22.json`) rehashed all
 11,507 canonical/target files (11,821,039,188 bytes) and passed ordinary metadata,
 provenance, single-link/distinct-inode and temporary-leftover checks.
 
@@ -17,7 +17,7 @@ last-continuation finish gives **8.507 GiB net** across intervening activity.
 With the earlier archive-only cleanup, observed operation-window deltas total
 about **10.287 GiB**. These are measurements, not exact extent attribution; other
 filesystem activity and journal/report writes affect the numbers. The
-[aggregate result](apfs-dedup-result-2026-11-22.json) retains both measures and the
+aggregate result ([external evidence](README.md#external-evidence): `apfs-dedup-result-2026-11-22.json`) retains both measures and the
 individual original-run states. Free space at aggregate capture was ~10.0 GiB.
 `du` and individual `st_blocks` may still count shared extents more than once;
 their apparent directory sizes need not fall with the volume's actual usage.
@@ -87,21 +87,21 @@ for independent disaster recovery.
 
 ## Pilot and protected stop
 
-The [pilot summary](apfs-dedup-pilot-2026-11-22.json),
-[journal](apfs-dedup-pilot-2026-11-22.jsonl) and
-[independent postflight](apfs-dedup-pilot-readback-2026-11-22.json) confirm all 73
+The pilot summary ([external evidence](README.md#external-evidence): `apfs-dedup-pilot-2026-11-22.json`),
+journal ([external evidence](README.md#external-evidence): `apfs-dedup-pilot-2026-11-22.jsonl`) and
+independent postflight ([external evidence](README.md#external-evidence): `apfs-dedup-pilot-readback-2026-11-22.json`) confirm all 73
 XML target paths/content/ordinary metadata/provenance, distinct inodes and single
 links. All 74 canonical/target files were rehashed. Observed space increase was
 318,652,416 bytes (about 303.9 MiB), versus a 320,237,568-byte allocation bound.
 This cleared the deliberately conservative 75% measured-reclamation gate before
 starting the remainder. Filesystem activity can affect the measured delta.
 
-The first [remainder attempt](apfs-dedup-remainder-2026-11-22.json) stopped at an
+The first remainder attempt ([external evidence](README.md#external-evidence): `apfs-dedup-remainder-2026-11-22.json`) stopped at an
 active-reader gate **between groups**, after 160 complete groups and 3,794 target
 commits. Its observed space increase was 5,299,269,632 bytes. The initial version
 did not capture the actor details; no specific reader identity is asserted.
 No reader remained at follow-up inspection. A separate
-[completed-prefix postflight](apfs-dedup-prefix-readback-2026-11-22.json)
+completed-prefix postflight ([external evidence](README.md#external-evidence): `apfs-dedup-prefix-readback-2026-11-22.json`)
 rehashed all 3,954 files in those complete groups and verified their bytes,
 ordinary metadata/provenance, single links and absence of temporary leftovers.
 It explicitly reports a **verified prefix**, not a successful whole initial run.
@@ -111,15 +111,15 @@ targets or overwrites the stopped attempt. Reader refusal remains active. The
 amended gate checks only still-pending paths: indexing/reading finished files
 cannot cause changes to those files, and final postflight still checks them.
 
-The [first continuation](apfs-dedup-resume-2026-11-22.json) also stopped between
+The first continuation ([external evidence](README.md#external-evidence): `apfs-dedup-resume-2026-11-22.json`) also stopped between
 groups after 1,856 groups / 4,645 targets. This time the journal captured a `git`
 reader of an **already committed** `.npz` file, not a pending replacement.
-Its [independent completed-prefix readback](apfs-dedup-resume-prefix-readback-2026-11-22.json)
+Its independent completed-prefix readback ([external evidence](README.md#external-evidence): `apfs-dedup-resume-prefix-readback-2026-11-22.json`)
 passed all 6,501 canonical/target files. The final tool correction restricts
 consumer gating to pending paths; it does not ignore consumers of files still
 scheduled for replacement.
 
-The [final continuation](apfs-dedup-final-2026-11-22.json) completed the remaining
+The final continuation ([external evidence](README.md#external-evidence): `apfs-dedup-final-2026-11-22.json`) completed the remaining
 489 groups / 489 targets from group 2017. The exact disjoint group coverage is:
 
 | Original attempt | Half-open group interval | Committed target files | Original status |

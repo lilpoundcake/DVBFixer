@@ -9,7 +9,8 @@ import { templateFile } from '../src/lib/profile'
 import { readDiffusionPublication } from './diffusion-bundle'
 import { COMMANDS } from './dvbfixer-spec'
 import { runDvbfixerArgs, type DvbfixerRunOptions } from './dvbfixer-runner'
-import { pilotRequest, type ServerProfile } from './pilot'
+import { oneqRequest, type ServerProfile } from './oneq'
+import { ONEQ_OPERATION_DENIED } from '../src/lib/profile'
 import { errorStatus, readRequestBody } from './request-body'
 import { assertWorkspaceQuota, WorkspaceQuotaExceededError } from './storage-quota'
 import type { ApiRouteHost } from './http-types'
@@ -608,7 +609,7 @@ export function createManagedJob(
   }
   const workspace = loadWorkspace(dataRoot, request.workspaceId)
   if (profile) {
-    request = pilotRequest(request, profile)
+    request = oneqRequest(request, profile)
     const definition = COMMANDS.find(item => item.name === request.command)!
     const positional = definition.inputs.filter(input => input.dest !== 'component').map(input => request.inputs?.[input.dest])
     const artifacts = definition.flags.filter(field => field.type === 'artifact').map(field => request.values?.[field.flag])
@@ -617,7 +618,7 @@ export function createManagedJob(
       const file = request.command === 'salign' ? templateFile(spec) : spec
       if (!workspace.artifacts.some(item => item.file === file && !item.hidden)
           || !fs.statSync(resolveWorkspaceFile(dataRoot, workspace.id, file)).isFile()) {
-        throw httpError(422, 'Expected a visible workspace artifact', 'PILOT_OPERATION_DENIED')
+        throw httpError(422, 'Expected a visible workspace artifact', ONEQ_OPERATION_DENIED)
       }
     }
   }

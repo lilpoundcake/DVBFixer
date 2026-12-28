@@ -70,7 +70,10 @@ conflicts with `--no-deps` or downgrade the tested main stack without validation
 
 This means the rejected candidate is not safe for downstream preparation; it is
 not permission to bypass geometry or chirality gates. New Apple requests select
-`protpardelle-1c-cc94-mps-v1`; its native MPS acceptance remains pending.
+`protpardelle-1c-cc94-mps-v1` for Protpardelle. Native MPS workflows and
+[selected cases](installation-profile-acceptance.md#native-completion-follow-up-after-daaf850-2026-10-30)
+have run, including four geometry rejections in five prepared 5J13 seeds.
+Broader scientific qualification remains open.
 Historical cc89 launchers are for explicit frozen-request replay and do not
 qualify cc94. See the [cc94 deployment guide](../deploy/protpardelle-1c/cc94.md).
 

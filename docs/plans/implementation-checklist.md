@@ -237,7 +237,7 @@ Added 2026-10-28. Requirements and next-session starting point:
 - [x] Define the dependency/feature matrix, one composition source and profile/readiness contracts (WP1).
 - [x] Align Standard/Desktop/add-on specifications and Python metadata, including a verified single Open Babel provider (WP2).
 - [x] Implement interactive/noninteractive helper and micromamba/mamba/conda adapters without modifying existing environments implicitly (WP3).
-- [x] Implement protected MODELLER setup, Desktop build and separate diffusion-runtime preparation/registration (WP3); native MPS execution remains not-tested under WP5.
+- [x] Implement protected MODELLER setup, Desktop build and separate diffusion-runtime preparation/registration (WP3); native MPS execution is recorded below under WP5.
 - [x] Add profile-aware doctor/preflight for scientific commands, ANARCI/HMMER/data, MSA, analysis and included PySCF RESP (WP4).
 - [x] Execute feasible Linux WP5 acceptance: final six manager/profile installs, slow structural regressions, extended formats/chemistry/topologies/analysis, GROMACS and separate QM.
 - [x] Synchronize the Linux WP6 candidate: generated Standard alias, Desktop inheritance, explicit add-ons/compatibility input, CI/manual/docs/agent metadata.
@@ -614,16 +614,16 @@ not a change to scientific commands or diffusion qualification.
 
 ## GUI diffusion multi-seed input
 
-Added 2026-11-03. The CLI supports repeated integer options such as
-`--diffusion-seed 1 --diffusion-seed 17 --diffusion-seed 148`, but the GUI does
-not make entering multiple seeds clear. Fix usability and end-to-end transport,
-not just the field label.
+Model, ZBS and Homology normalize seed lists into repeated options such as
+`--diffusion-seed 1 --diffusion-seed 17 --diffusion-seed 148`.
+[Controlled browser checks](gui-practical-improvements-handoff.md#remaining-implementationacceptance-gates)
+cover mixed outcomes and reload. Real checkpoint-backed GUI sampling remains open.
 
-- [ ] Provide an explicitly labelled **Seeds** control for diffusion, with
+- [x] Provide an explicitly labelled **Seeds** control for diffusion, with
   visible help and examples. Accept comma-separated and whitespace-separated
   integers (`1, 17, 148` or `1 17 148`, including mixed separators) and normalize
   them to an ordered integer list. Show the default seed 7 when unspecified.
-- [ ] Validate entries before submission: reject negative, fractional,
+- [x] Validate entries before submission: reject negative, fractional,
   malformed, duplicate and non-safely-representable values with actionable
   feedback; preserve input order and match Python's unique non-negative seed
   contract. Never silently discard invalid entries or pass a whole list as
@@ -664,10 +664,8 @@ Checkpoint-backed instrumentation, scientific diffusion GUI sampling and broader
 resource/ACL/reconnect acceptance remain separate gates. See the
 [current handoff](gui-practical-improvements-handoff.md#remaining-implementationacceptance-gates).
 
-Added 2026-11-03. Planned dedicated **Job Monitor** tab for tracking task
-execution, with a design that supports multiple simultaneous jobs rather than
-one global active-task indicator. This is planned work, not a claim that all
-workflow types currently permit concurrent execution in the same workspace.
+The original 2026-11-03 requirements follow. Open items include partially
+verified behavior; monitoring multiple jobs does not relax workspace locks.
 
 - [x] Add a Job Monitor tab next to **Info** in the same docking tabset,
   listing queued, running and recently finished jobs.
@@ -765,8 +763,9 @@ these checked workflow-state items cover one-host multi-process operation.
   record-preserving candidate materialization, and portable protocol failure
   handling are implemented and tested. Public cc89 CUDA and corrected Apple
   integration each pass 5/5 within their bounded scope.
-- [ ] Complete the selected Protenix production-wrapper 231-case replay and final
-  OCI image build/GPU smoke; profile-lock pinning and public GPU smokes already exist.
+- [x] Complete and independently revalidate the [Protenix production-wrapper replay](../research/linux-protenix-public-replay-results.md): 219 accepted, 12 rejected across all 231 cases.
+- [ ] Build and GPU-smoke the final OCI image and execute the GitHub self-hosted lane.
+  The later historical v6 hardware hash failure is tracked separately above.
 - [x] Deliver mosaic-first Homology with authoritative template coordinates,
   coverage ownership, CLI/GUI routing and bounded public integration evidence.
 - [ ] Complete the larger independent Homology/context/edit evaluation before

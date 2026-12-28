@@ -15,15 +15,18 @@ usage: dvbfixer top [-h] [-o OUTPUT] [--pdb PDB]
                     [--log-file PATH]
                     input
 
-Generate GROMACS topology files from PDB
+Generate GROMACS topology files from a structure
 
 options:
   -h, --help            show this help message and exit
 
 Input / output:
-  input                 Input PDB, PDBx/mmCIF, or crystallographic CIF file
+  input                 Input PDB, GRO, PDBx/mmCIF, or crystallographic CIF
+                        file
   -o OUTPUT, --output OUTPUT
-                        Output .top file (default: topol.top)
+                        Output .top filename in an existing directory
+                        (default: topol.top beside input). ACPYPE writes
+                        topol.top in that directory.
   --pdb PDB             Output PDB file with topology-matched atom names
 
 Force field / solvation:
@@ -43,13 +46,16 @@ Protonation / bonds:
   --his HIS             HIS protonation: CHAIN:NUM:STATE (HIE/HID/HIP,
                         repeatable)
   --protonate PROTONATE
-                        Protonate residues. "all" protonates every ASP->ASPP,
-                        GLU->GLUP, HIS->HSP. Comma-separated list protonates
-                        specific residues: CHAIN:NUM[:STATE],... (e.g.
-                        --protonate all, --protonate H:66,K:50:GLUP).
+                        Protonate residues. "all" selects ASH/GLH/HIP for
+                        AMBER or ASPP/GLUP/HSP for CHARMM. Comma-separated
+                        list protonates specific residues:
+                        CHAIN:NUM[:STATE],... (e.g. --protonate all,
+                        --protonate H:66,K:50:GLUP). ACPYPE requires explicit
+                        CHAIN:NUM:STATE entries.
 
 Content / behaviour:
-  --ignh                Ignore hydrogens in input PDB
+  --ignh                Ignore input protein hydrogens in the RTP pipeline;
+                        does not rebuild hydrogen coordinates
   --keep-all-hydrogens  Do not remove any hydrogen atoms from the input
                         (default OFF: HO1/HO2/HO3/HO4/HO6 at glycosidic
                         linkage sites are stripped and their charge is

@@ -13,7 +13,7 @@ import path from 'node:path'
 import fs from 'node:fs'
 import { COMMANDS } from './dvbfixer-spec'
 import { capabilities } from '../src/lib/profile'
-import { demoCommands, fullCommands, modellerReady, pilotCommands, temporaryStorage, type ServerProfile } from './pilot'
+import { demoCommands, fullCommands, modellerReady, temporaryStorage, type ServerProfile } from './oneq'
 import {
   drainManagedJobs, registerManagedJobApi, resetManagedJobAdmission, shutdownManagedJobs,
 } from './managed-jobs'
@@ -208,7 +208,7 @@ export function registerApiRoutes(server: ApiRouteHost, options: ApiRouteOptions
       // ── Spec exposure (so frontend doesn't import server/) ────────────
       server.middlewares.use('/api/dvbfixer-spec', async (req, res, next) => {
         if (req.method !== 'GET') return next()
-        sendJson(res, 200, profile === 'oneq-full' ? fullCommands() : profile === 'oneq-demo' ? demoCommands : profile ? pilotCommands : COMMANDS)
+        sendJson(res, 200, profile === 'oneq-full' ? fullCommands() : profile === 'oneq-demo' ? demoCommands : COMMANDS)
       })
 
       // ── Health / config ───────────────────────────────────────────────

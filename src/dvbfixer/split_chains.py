@@ -82,7 +82,8 @@ def parse_args(argv=None):
     io.add_argument(
         "--assembly", metavar="ID|all",
         help="Extract one REMARK 350 biological assembly, or all assemblies. "
-             "PDB input only; empirical splitting remains the default."
+             "Accepts PDB or normalized mmCIF assembly metadata; "
+             "empirical splitting remains the default."
     )
 
     detection = p.add_argument_group("Chain-break detection")
@@ -121,7 +122,9 @@ def parse_args(argv=None):
     )
     content.add_argument(
         "--keep-water", action="store_true",
-        help="Keep water molecules (HOH, WAT, TIP3, SOL) in output (default: remove)"
+        help="Keep water (default: remove). Empirical multi-MODEL input appends "
+             "only the first model's solvent outside the blocks; use "
+             "--keep-heterogens for per-model placement."
     )
     content.add_argument(
         "--keep-heterogens", action="store_true",

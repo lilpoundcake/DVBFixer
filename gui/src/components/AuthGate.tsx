@@ -14,7 +14,7 @@ import { Trash } from './Trash'
 import { apiFetch, clearApiToken, getApiToken, setApiToken } from '../lib/api-client'
 import { useApiToken } from '../hooks/useApiToken'
 import { CpuContext, LogoutContext, ProfileContext, TemporaryStorageContext } from '../hooks/useRestricted'
-import { capabilities, type ServerProfile } from '../lib/profile'
+import { capabilities, healthProfile, type ServerProfile } from '../lib/profile'
 
 interface HealthResponse {
   profile?: ServerProfile
@@ -63,8 +63,7 @@ export function AuthGate({ children, showLogout = true }: AuthGateProps) {
         })
         if (!response.ok) throw new Error(`Health check failed: HTTP ${response.status}`)
         const health = await response.json() as HealthResponse
-        setProfile(health.profile ?? (health.cpu ? 'oneq-full' : health.restricted
-          ? health.temporaryStorage ? 'oneq-demo' : 'oneq-pilot' : undefined))
+        setProfile(healthProfile(health))
         setCpu(health.cpu)
         setTemporaryStorage(health.temporaryStorage === true)
         if (health.passwords) {

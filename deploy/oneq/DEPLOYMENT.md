@@ -27,7 +27,7 @@ make `playwright-core` available to Node on the test host, then run
 Signing out or receiving a 401 during an active session reloads the page.
 Save edits before signing out.
 
-Review [distribution and operator requirements](README.md#inventory-and-review)
+Review [distribution and operator requirements](INVENTORY.md)
 before publishing to an approved private registry. Record the commit and
 image digest and deploy by digest. Several builds can share a version number.
 
@@ -47,7 +47,8 @@ image digest and deploy by digest. Several builds can share a version number.
    Keep the container port inaccessible to external clients.
 4. Allow outbound HTTPS to `files.rcsb.org` if users need **Fetch from PDB**.
    Local uploads work without this access. Start the application and perform
-   the [acceptance checks](#6-verify-the-deployment).
+   the [acceptance checks](#6-verify-the-deployment). For Demo omit this
+   egress exception and use [Demo settings](README.md#demo) in step 2.
 
 ### Persistent projects
 
@@ -64,7 +65,9 @@ DVBFIXER_GUI_WORKSPACE_QUOTA_BYTES=5368709120
 Grant UID 10001 read, write and directory traversal on the mounted filesystem.
 The mount hides the image directory and its permissions. Startup checks the
 mount and tests creation, rename, readback and deletion. A missing or
-unwritable volume stops startup. `/data/dvbfixer` is a pilot-only mount option.
+unwritable volume stops startup. A subdirectory on a parent mount does not
+qualify. Never share this PVC with CLI, Desktop, another server or a build
+worker. Keep source checkouts, home directories and secrets off the PVC.
 
 ### Disposable sessions
 
@@ -78,11 +81,20 @@ Temporary projects are never copied automatically to `/data`.
 
 ### Password accounts and administration (persistent OneQ)
 
+For day-to-day operations see [administration](../../docs/administration/README.md).
 Use one replica, TLS at the ingress and a dedicated `/data` volume supporting
 SQLite file locking, durable sync and rollback journals. Verify these properties
-on the target storage class before enabling accounts. Back up the entire volume
-with the application stopped. Keep the application and API on the same origin
+on the target storage class before enabling accounts. Before migration,
+[stop the application and back up the entire volume](UPGRADE.md).
+Keep the application and API on the same origin
 and configure the public HTTPS origin as described below.
+
+Before a migration, reconcile the legacy owner and every owner, reader and
+writer ID in live and trashed workspace manifests against the configured
+principals. Only configured principals are imported. Resolve stale grants
+or reserve historical IDs for their verified owners before issuing accounts.
+An unrelated user assigned an old ID could inherit file access. Keep ingress
+closed until the restored permissions have been tested.
 
 1. Set `DVBFIXER_BOOTSTRAP_ADMIN_USERNAME=operator`. For a new installation set
    `DVBFIXER_LEGACY_WORKSPACE_OWNER=operator` too. Inject
@@ -198,7 +210,7 @@ principals. Existing workspace owners control reader and writer access.
 
 ### Shared settings
 
-Optionally inject `KEY_MODELLER` as a separate runtime secret after confirming
+For Full only, optionally inject `KEY_MODELLER` as a separate runtime secret after confirming
 licensing for all service users. The launcher validates it and keeps accepted
 credentials in private temporary storage. An absent or invalid key disables
 MODELLER-dependent operations. Replace the Pod after secret changes.
@@ -263,8 +275,60 @@ directory overrides unset.
 | `DVBFIXER_OS_CPU_QUOTA_PERCENT`, `DVBFIXER_OS_MEMORY_MAX_BYTES`, `DVBFIXER_OS_MEMORY_SWAP_MAX_BYTES`, `DVBFIXER_OS_TASKS_MAX` | Maximum accepted CPU percentage, memory, swap and task count. |
 | `DVBFIXER_OS_DATA_FILESYSTEM_MAX_BYTES`, `DVBFIXER_OS_TEMP_FILESYSTEM_MAX_BYTES` | Maximum accepted data and private temporary filesystem capacities. |
 
-Set actual resource limits in OneQ. The preflight checks enforcement.
+Set actual resource limits in OneQ and test enforcement on the target host.
+The supplied container settings are incompatible with the required systemd
+preflight as shipped: it checks for `HOME`, `TMPDIR` and `XDG_CACHE_HOME`
+inside the dedicated data filesystem and separately bounded tmpfs mounts at
+`/tmp` and `/var/tmp`. If that preflight is required, block rollout until an
+approved deployment meets the requirements. Do not disable a required check.
 See [host requirements](../../docs/deployment.md) and [API settings](../../docs/api.md).
+
+### Monitoring
+
+Probe `GET /api/health` without credentials. Alert on repeated failures,
+503 (`degraded`), unexpected profile or storage mode, and Pod restarts.
+The storage check tests access. It cannot confirm free space, durable writes,
+SQLite locking, job completion or recovery. Monitor PVC and `/tmp` free
+bytes and inodes, CPU throttling, memory pressure, OOM kills and PID usage
+in OneQ. Watch for timeouts, sustained queue saturation, 429s and 5xx errors.
+Check the proxy's shared rate budget before increasing probe frequency.
+
+Enable `DVBFIXER_ACCESS_LOG=json` for request logs and
+`DVBFIXER_METRICS=prometheus` for process-local request, latency and child
+process metrics. Scrape `GET /api/metrics` privately with the configured
+authentication. Bearer deployments require a valid token. Password deployments
+require the same client, cookie and tab checks as other protected endpoints;
+use platform telemetry if the collector cannot maintain them. Keep credentials
+out of logs. Expect counters to reset on replacement. Restrict log access,
+verify audit retention and alert on audit-write failures. Collect platform
+logs separately; temporary storage cannot guarantee retention.
+
+### Full web tools
+
+Full supports local CIF/mmCIF uploads, ANARCI/HMMER numbering, Reduce,
+Probe, `tleap-reduce`, GAFF2 with BCC or PySCF RESP (default molecule name
+`LIG`), Cluster, SALIGN, Component Info and Reconstruct Component. Supply a
+workspace CCD CIF; online CCD lookup is disabled. Imports accept arbitrary
+extensions and extensionless files; unknown formats download as attachments.
+Tool formats, quotas and upload limits still apply. **Fetch from PDB** uses
+the upload limit.
+
+FASTA alignment (MAFFT, MUSCLE 5, Clustal Omega), Homology alignment and
+Biopython fitting work without a MODELLER key. A validated key enables Model,
+Homology modeling and the SALIGN MODELLER engine. Otherwise ZBS skips modeling.
+Renumber, Model and ZBS can select workspace FASTA files; Model also accepts
+pasted sequences if none is selected. Model and ZBS allow 1–4 MODELLER
+workers and 1–10 candidates per count field. ZBS dry runs return a text plan.
+
+Expand **OneQ limits and server-managed options** in the form for fixed
+settings. Separate repeated values with commas, except Diagnose
+`--scope-boundary`, which uses semicolons between pairs (`A:1,A:2;B:5,B:6`).
+New Prepare forms default to `gromacs`; select `standard` for Top. Saved
+naming choices persist. Minimize supports CPU or Reference, named force
+fields, restraints, hydrogen rebuilding, connectivity inference, Open Babel
+refinement and verbose logs. Choose a visible `.dat` in the same workspace
+or use Auto for the adjacent sidecar. Each iteration count is 1–1000.
+Custom XML paths and solvent boxes are disabled.
 
 ## 5. Force fields in the full image
 
@@ -283,7 +347,7 @@ For a protein with glycans, nucleic acids and Lipid17 lipids, leave OpenMM
 on `auto` and review **Force field selection and coverage** after the run.
 Check for excluded residues even on a successful job. See the
 [selection rules](../../docs/force-fields.md#auto-detection-rules).
-The [server policy](../../gui/server/pilot.ts) controls both the GUI and job
+The authenticated `/api/dvbfixer-spec` reflects the policy for forms and job
 admission. No environment variable adds topology bundles. The broader
 [CLI matrix](../../docs/force-fields.md) includes options outside OneQ.
 
@@ -291,14 +355,25 @@ admission. No environment variable adds topology bundles. The broader
 
 1. Check `GET /api/health` through the final HTTPS URL. Expect `status:
    ready`, `restricted: true`, `authenticationRequired: true` and a `cpu`
-   object. Check `cpu.modeller` against your licensing choice.
+   object, `profile: oneq-full` and `storageWritable: true`. Check
+   `cpu.modeller` against your licensing choice and `passwords: true` in
+   password mode.
    `temporaryStorage: true` appears only in disposable mode.
 2. Sign in. Inspect the authenticated `/api/dvbfixer-spec` response in the
    browser Network panel. Under `minimize`, find `--ff` and its `options`.
-   Check that unauthenticated requests to this endpoint return 401.
+   Check these responses to `GET /api/dvbfixer-spec`:
+   - **Bearer:** missing or invalid token → 401 for an allowed origin.
+   - **Password:** a bare request without `X-DVB-Client: workspace` or
+     a cross-site request can receive 403 before session lookup. A same-origin
+     client with that header and no valid session receives 401. With a valid
+     cookie, `GET /api/session` supplies the tab value for `X-DVB-Session`;
+     a stale or missing tab value on a protected operation also yields 401.
+     A required password change or insufficient privileges can yield 403.
 3. Upload a test PDB, run Diagnose, follow Job Monitor, download the result
    and test cancellation. A 202 response acknowledges submission only.
-   Confirm another account cannot see the private workspace.
+   Confirm another account cannot see the private workspace. Check terminal
+   status and downloaded output even after admission. Run the remaining
+   [target checks](ACCEPTANCE.md#target-host).
 4. With `/data`, replace the Pod using the same volume and principal IDs.
    Reopen the project and compare the input and result with the downloads.
    Confirm the second account still lacks access. Test a backup restore on a
@@ -312,13 +387,14 @@ admission. No environment variable adds topology bundles. The broader
 | `requires a dedicated mount` | Match the PVC mount and data root at `/data`. An ordinary image directory fails this check. |
 | `EACCES` or `EROFS` | Verify writable mount mode and storage-side ownership or ACLs for UID 10001. A root-owned `0755` mount blocks writes. |
 | Temporary storage warning | Check the effective data root. A PVC alone leaves the image default unchanged. |
-| 401, 403 or hidden workspace | Check the token, principal ID, forwarded authorization, browser origin and workspace ACL. Unlisted users receive 404. |
+| 401 | Check forwarded Authorization in bearer mode, or secure cookies, session expiry and tab changes in password mode. |
+| 403 | Check browser origin, client header, required password change, role and workspace write access. |
+| 404 for a private workspace | Check case-sensitive principal and ACL. Inaccessible workspaces are concealed. |
+| 422 `PILOT_OPERATION_DENIED` on managed submission | Check the authenticated spec, allowed flags, workspace inputs and license state. |
 | 413 or quota error | Check ingress limits, storage mode, explicit byte limits and workspace usage. |
 | Job Monitor stalls | Check SSE buffering, proxy timeouts and shared rate limits. |
 | Only Amber19SB appears | Check the full profile, authenticated spec and deployed digest, then reload the GUI. Older builds and the demo restrict Top to Amber19SB. |
 
-For upgrades and rollback, stop new submissions, drain or cancel jobs,
-snapshot the PVC and stop the old replica. Verify manifest compatibility
-on a restored copy before starting the chosen digest. Repeat section 6.
-Interrupted jobs do not resume. Investigate stale locks with the operator
-before allowing another writer. See the [rollback checklist](README.md#operator-gates-and-rollback).
+For [upgrades and rollback](UPGRADE.md), block submissions, drain or cancel
+jobs, stop the replica and verify all writers have exited **before** taking
+the PVC snapshot. Rehearse on an isolated restore before switching digests.

@@ -6,16 +6,16 @@ weights, environments, results or unrelated application caches.
 
 ## Scope and evidence
 
-* [uv archive/reference inventory](python-cache-inventory-2026-11-22.json):
+* uv archive/reference inventory ([external evidence](README.md#external-evidence): `python-cache-inventory-2026-11-22.json`):
   438 archive directories: 388 prebuilt, 41 built, nine unclassified. All 110,896
   hashed wheel RECORD entries matched. Unclassified archives lack the ordinary
   wheel layout; preserve them rather than assuming they are disposable.
-* [Entrypoint check](cache-entrypoint-reference-check-2026-11-22.json): additional
+* Entrypoint check ([external evidence](README.md#external-evidence): `cache-entrypoint-reference-check-2026-11-22.json`): additional
   user executable/library paths, beyond project and known environment roots.
-* [pip inventory](pip-cache-inventory-2026-11-22.json): 1,407 HTTP response bodies,
+* pip inventory ([external evidence](README.md#external-evidence): `pip-cache-inventory-2026-11-22.json`): 1,407 HTTP response bodies,
   with safe selected origin fields and SHA-256, plus 28 local-wheel-store files
   (14 wheels and their origin records).
-* [Public release checks](cache-public-release-check-2026-11-22.json): four public
+* Public release checks ([external evidence](README.md#external-evidence): `cache-public-release-check-2026-11-22.json`): four public
   downloads with non-simple ETags were matched by full body SHA-256 to live PyPI
   release metadata (Torch 2.13/2.14, Plotly, Ruff). No full downloads were needed.
 
@@ -78,20 +78,20 @@ are not touched, and the wheel store is never renamed or deleted.
 
 ## Execution and complete preservation readback
 
-The [pip execution journal](pip-http-cache-cleanup-2026-11-23.json) records
+The pip execution journal ([external evidence](README.md#external-evidence): `pip-http-cache-cleanup-2026-11-23.json`) records
 successful HTTP-only cleanup: **2,815 files** validated before quarantine removal,
 with **1,568,387,072 bytes (1.461 GiB)** observed free-space gain during deletion.
 Both owned quarantines are absent. No environment, research weight, result,
 branch or worktree was selected for deletion in this pass.
 
-The [preservation manifest](cache-preservation-manifest-2026-11-22.json) retains
+The preservation manifest ([external evidence](README.md#external-evidence): `cache-preservation-manifest-2026-11-22.json`) retains
 52 copied trees, 36,788 regular files and 81 literal symlinks. The
-[postflight](python-cache-postflight-2026-11-23.json) independently rehashed every
+postflight ([external evidence](README.md#external-evidence): `python-cache-postflight-2026-11-23.json`) independently rehashed every
 preserved regular file (**881,809,915 bytes**) and verified every literal symlink;
 all 28 original local-wheel-store files also matched. The private preservation
 root remains mode 0700. It is on the same disk, not an independent disaster backup.
 
-The [uv receipt](uv-cache-prune-2026-11-22.json) records return code **2**, a
+The uv receipt ([external evidence](README.md#external-evidence): `uv-cache-prune-2026-11-22.json`) records return code **2**, a
 five-second lock timeout. **uv cleanup is deferred**, not completed: no force,
 manual cache deletion or process termination occurred. Retry the supported
 command only after ordinary consumers release their locks, with fresh reference,

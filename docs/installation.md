@@ -11,7 +11,9 @@ the GUI locally; it is not a pre-populated scientific environment or container.
 Dependencies are obtained from their sources and retain their own terms; this
 does not bypass restricted-tool licenses or copyleft obligations for combined
 redistribution. Obtain an appropriate MODELLER license before using its workflows.
-See the [licensing and distribution policy](licensing-status.md).
+For OneQ Full, Demo or CLI, see the [profile guide](profiles.md) and
+[image inventory](../deploy/oneq/INVENTORY.md). Review the
+[licensing and distribution policy](licensing-status.md) before building.
 
 Install [micromamba](https://mamba.readthedocs.io/en/latest/installation/micromamba-installation.html)
 and Git first, plus a Python **3.11+** bootstrap interpreter. Mamba and conda
@@ -72,8 +74,8 @@ python3 scripts/install_dvbfixer.py --profile desktop --manager micromamba \
 
 These unattended examples defer MODELLER licensing and can return exit **2**;
 use interactive hidden entry or the protected descriptor below to license it.
-For advanced/custom locations, explicit prefixes remain supported. The activation
-examples later on this page use these explicit locations:
+For custom locations, use an explicit prefix. The following paths are examples;
+the manager may place named environments elsewhere:
 
 ```bash
 python3 scripts/install_dvbfixer.py --profile standard --manager micromamba \
@@ -132,7 +134,7 @@ prints the technical plan/result when needed. Cancelling retains diagnostics.
 
 ### 3. Configure MODELLER
 
-Gap rebuilding and comparative modeling require an appropriate
+The default gap rebuilding and comparative modeling backends require an appropriate
 [MODELLER license](#modeller-installation-and-license). The interactive helper
 offers hidden key entry. Empty input defers licensing; it does not complete a
 licensed installation. Other tools can be checked without it.
@@ -143,12 +145,13 @@ not a command-line key. To configure a deferred license without reinstalling:
 ```bash
 # KEY_FILE is a user-owned 0600 file containing only the key, not its value in argv.
 python3 scripts/install_dvbfixer.py --profile standard --manager micromamba \
-  --prefix "$HOME/micromamba/envs/dvbfixer-standard" --non-interactive --resume --configure-only \
+  --name dvbfixer-standard --non-interactive --resume --configure-only \
   --modeller-key-fd 3 3< "$KEY_FILE"
 ```
 
-Use the same profile, prefix and add-ons as the original installation (for
-Desktop, replace `standard` with `desktop` in both profile and prefix).
+Use the original manager and environment name (for Desktop, `--profile desktop`
+and `--name dvbfixer-desktop` in these examples). For a custom location replace
+`--name …` with `--prefix` and the exact installed path. Resume reads recorded add-ons.
 For a new unattended install, omit `--resume --configure-only`. Explicitly
 deferring licensing with `--non-interactive --skip-modeller` can return **2**;
 do not treat that as a complete licensed setup.
@@ -162,11 +165,13 @@ versions below `<prefix>/share/dvbfixer/installation-smoke/`. Finish with
 `dvbfixer doctor --profile standard` (or `desktop`). Exit codes are **0** for
 passed installation prerequisites, **2** for required manual action such as a
 deferred MODELLER license, and **1** for failure. Scientific/hardware acceptance
-remains scoped separately in the acceptance record. Activate the installed
-prefix in each new terminal; choose the matching block:
+remains scoped separately in the acceptance record. In each new terminal use
+the manager and actual name you chose, including any numeric suffix. For a
+custom prefix or ambiguous name, pass the absolute path printed by the helper
+to `activate`. Check `micromamba env list` if unsure.
 
 ```bash
-micromamba activate "$HOME/micromamba/envs/dvbfixer-standard"
+micromamba activate dvbfixer-standard
 dvbfixer --version
 # dvbfixer 0.12.2
 dvbfixer doctor --profile standard
@@ -176,21 +181,23 @@ dvbfixer msa --list-engines
 For Desktop instead:
 
 ```bash
-micromamba activate "$HOME/micromamba/envs/dvbfixer-desktop"
+micromamba activate dvbfixer-desktop
 dvbfixer doctor --profile desktop
 dvbfixer gui
 ```
 
 Alternatively open the helper-created DVBFixer application shortcut, without
-shell activation. Run `dvbfixer gui --stop` to stop the server and its managed
-jobs; Ctrl+C also stops a terminal-launched session. Repeating `dvbfixer gui`
-opens the same running installation/data directory rather than a second server.
+shell activation. `dvbfixer gui --status` reports the running and installed
+builds and activity. Repeating `dvbfixer gui` reuses a matching build or
+requests a restart for a changed build. `dvbfixer gui --restart` also refreshes
+an unchanged build. If busy or activity cannot be verified, retry when idle.
+`dvbfixer gui --stop` and Ctrl+C can cancel managed jobs.
 See [GUI launch options and troubleshooting](commands/gui.md).
 
-Without activation, use `micromamba run -p` with the same prefix, for example:
+Without activation, use `run -n` by name or `run -p` with the exact prefix:
 
 ```bash
-micromamba run -p "$HOME/micromamba/envs/dvbfixer-standard" dvbfixer doctor --profile standard
+micromamba run -n dvbfixer-standard dvbfixer doctor --profile standard
 ```
 
 Continue to the [quick start](quick-start.md) or [GUI guide](gui.md).
@@ -258,7 +265,9 @@ using this separately built executable. See the
 
 ## Update an existing installation
 
-Close the selected installation's GUI and running jobs. From the source checkout:
+Check `dvbfixer gui --status` for each Desktop data directory. Wait for jobs,
+uploads and downloads to finish, then use `dvbfixer gui --stop` and wait for
+shutdown. Closing a browser tab leaves the server running. From the source checkout:
 
 ```bash
 git pull
@@ -520,7 +529,7 @@ that Reduce is installed. Repair an incomplete environment with:
 
 ```bash
 # With the intended Standard or Desktop environment active:
-micromamba install -p "$CONDA_PREFIX" --override-channels -c conda-forge -c bioconda ambertools reduce
+micromamba install -p "${CONDA_PREFIX:?Activate the intended environment first}" --override-channels -c conda-forge -c bioconda ambertools reduce
 dvbfixer doctor --profile standard  # Use desktop for Desktop.
 ```
 
@@ -541,13 +550,13 @@ the explicit compatibility input `environments/legacy-full.yml` for all three:
 dvbfixer msa --list-engines
 ```
 
-For an existing conda/micromamba environment, install one or more engines
+For a manually maintained environment, activate it and install one or more engines
 from conda-forge/bioconda. MAFFT is the default and is sufficient by itself:
 
 ```bash
-micromamba install -n dvbfixer -c conda-forge -c bioconda mafft
+micromamba install -p "${CONDA_PREFIX:?Activate the intended environment first}" --override-channels -c conda-forge -c bioconda mafft
 # Optional alternatives:
-micromamba install -n dvbfixer -c conda-forge -c bioconda "muscle>=5,<6" clustalo
+micromamba install -p "${CONDA_PREFIX:?Activate the intended environment first}" --override-channels -c conda-forge -c bioconda "muscle>=5,<6" clustalo
 ```
 
 The commands must be available on `PATH` under these exact names:
@@ -568,8 +577,10 @@ instructions, or download upstream binaries and put their directory on
 (`muscle.exe` on Windows); rename a standalone Clustal Omega binary to
 `clustalo` (`clustalo.exe` on Windows).
 
-After any standalone installation, restart the GUI/dev server so it inherits
-the updated `PATH`, then confirm detection with:
+After changing `PATH`, check detection in the updated shell. Once Desktop is
+idle, run `dvbfixer gui --stop`, wait for shutdown, then launch `dvbfixer gui`
+from that shell. `--restart` retains the original launcher's environment.
+For a development server, stop and start it from the updated shell too.
 
 ```bash
 dvbfixer msa --list-engines
@@ -583,18 +594,30 @@ MUSCLE 5, Clustal Omega. See the official download pages for
 
 ## Modeller installation and license
 
-Salilab MODELLER is currently required for `dvbfixer model` when gaps need to be
-built and for final `dvbfixer homology` comparative-model construction. It is
+The default modeling backend uses Sali Lab MODELLER for gap reconstruction
+in `model` and `zbs` and for final `homology` model construction. It is
 also required when `dvbfixer salign --engine modeller` is selected; the default
 Biopython SALIGN engine does not need MODELLER. Fast `model` inputs with no
 sequence gaps can take the Python-only copy path without invoking it.
 
-MODELLER needs a free academic license key. Register at
-<https://salilab.org/modeller/registration.html>, then set the key in
-`<env>/lib/modeller-10.8/modlib/modeller/config.py`.
+Eligible academics can [register for a free key](https://salilab.org/modeller/registration.html).
+Confirm rights for your intended installation and use, including commercial or
+hosted access for all users. A working key grants no redistribution rights.
+Prefer [protected helper configuration](#3-configure-modeller). For manual
+conda-family installs, locate the installed version's configuration without
+printing its contents:
 
-MODELLER remains the default modeling backend. Experimental runners below are
-separate installations, not replacements installed by the main environment.
+```bash
+find "${CONDA_PREFIX:?Activate the intended environment first}/lib" -path '*/modeller-*/modlib/modeller/config.py'
+```
+
+Set `license` privately in the matching file. Keep keys out of shell history,
+logs, source control and images. `--skip-modeller` defers key configuration;
+Standard and Desktop still install the package.
+
+Experimental diffusion requires a separate runner and eligible inputs. Select
+`model --backend diffusion`, `homology --template-plan PLAN --backend diffusion`
+or `zbs --model-backend diffusion`. In `zbs`, `--backend` selects preparation.
 
 ## Experimental diffusion runner environments
 
@@ -620,8 +643,10 @@ download. DVBFixer never falls back to another profile or MODELLER.
   hashes, environments and registration. Both use 500 ODE updates with native
   relative chain encoding, fixed sequence and source-only local context.
   Linux refinement uses OpenMM Reference; Apple uses a separate CPU interpreter
-  with fallback disabled. cc94 has case-specific CUDA evidence on 9CQD; native
-  MPS acceptance remains pending. Old cc89 launchers are explicit-replay-only;
+  with fallback disabled. cc94 has case-specific CUDA evidence on 9CQD and
+  [native MPS workflow and case results](installation-profile-acceptance.md).
+  MPS remains experimental; broader qualification is pending.
+  Old cc89 launchers are explicit-replay-only;
   reinstall with the cc94 checkpoint to use new Protpardelle requests.
 
 The supported input slice and directory-bundle output are documented under
@@ -692,9 +717,9 @@ The main conda environment selects OpenBLAS for all three BLAS/LAPACK wrappers.
 If an older Linux environment aborts with missing `libmkl_gf_lp64.so.3`, repair it:
 
 ```bash
-micromamba install -n dvbfixer -c conda-forge \
+micromamba install -p "${CONDA_PREFIX:?Activate the intended environment first}" --override-channels -c conda-forge \
   'libblas=*=*openblas' 'libcblas=*=*openblas' 'liblapack=*=*openblas'
-micromamba run -n dvbfixer python scripts/check_scientific_linalg.py
+micromamba run -p "$CONDA_PREFIX" python scripts/check_scientific_linalg.py
 ```
 
 Run the smoke check from the checkout. It exercises real NumPy/SciPy solves.

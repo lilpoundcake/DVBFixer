@@ -46,6 +46,17 @@ A roadmap is never evidence that a capability has shipped.
 The maps use TOML rather than YAML so validation works with Python 3.11's
 standard `tomllib` and adds no dependency to the lightweight CI lane.
 
+## Common task routes
+
+| Area | Task in `tasks.toml` | Boundary |
+|---|---|---|
+| [Desktop](../commands/gui.md) | `change-desktop-launcher` | Installed assets, loopback readiness, safe reuse and restart |
+| [OneQ administration](../administration/README.md) | `change-oneq-administration` | Full accounts, [profile admission](../profiles.md), session revocation, storage and retention |
+| [Alternate locations](../commands/altlocs.md) | `change-altlocs` | Whole-residue selection, source digest, preview and apply |
+| [Amber19SB](../provenance/amber19sb-gromacs.md) | `change-topology-force-field-capability`, `change-force-field-naming` | Separate topology admission and atom naming |
+| [Batch](../batch-mode.md) | `change-batch-execution` | Sequential dispatch, restricted POSIX workers and diffusion resume |
+| [Diffusion](../adr/0015-diffusion-workflows.md) | `implement-diffusion-gap-reconstruction` | Profile admission, evidence and publication |
+
 ## Context index
 
 | Context | Use it for |

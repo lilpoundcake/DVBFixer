@@ -1,15 +1,22 @@
 import { expect, it, vi } from 'vitest'
 import { buildArgs } from './command-args'
-import { fullCommands, pilotRequest } from './pilot'
+import { fullCommands, oneqRequest } from './oneq'
 import { COMMANDS } from './dvbfixer-spec'
-import { capabilities, inputFormat } from '../src/lib/profile'
+import { capabilities, healthProfile, inputFormat } from '../src/lib/profile'
 import { createManagedJobRequest } from '../src/lib/managed-jobs'
 import { ManagedJobRequestSchema } from './managed-jobs-schema'
 import { Value } from '@sinclair/typebox/value'
 
+it('rejects retired or ambiguous restricted health responses before granting capabilities', () => {
+  expect(() => healthProfile({ profile: 'oneq-pilot', cpu: {} })).toThrow(/SERVER_PROFILE/)
+  expect(() => healthProfile({ restricted: true })).toThrow(/Unsupported/)
+  expect(healthProfile({ restricted: true, temporaryStorage: true })).toBe('oneq-demo')
+  expect(healthProfile({ restricted: true, cpu: {} })).toBe('oneq-full')
+  expect(healthProfile({})).toBeUndefined()
+})
+
 it('shares workspace features with Desktop while keeping local-only actions separate', () => {
   expect(capabilities('oneq-full')).toEqual({ ...capabilities(), reveal: false, diffusion: false })
-  expect(capabilities('oneq-pilot').altlocs).toBe(false)
   expect(capabilities('oneq-demo')).toMatchObject({ attachments: false, trash: false, altlocs: true })
   for (const command of COMMANDS) for (const field of [...command.inputs, ...command.flags.filter(f => f.type === 'artifact')]) {
     expect(inputFormat(command.name, field.flag || field.dest).test('notes.bin')).toBe(false)
@@ -31,7 +38,7 @@ it.each([true, false])('accounts for every generated command and option in OneQ 
 })
 
 function args(command: string, values: Record<string, unknown>) {
-  const request = pilotRequest({ workspaceId: 'w', inputFile: 'files/input.pdb', command, values }, 'oneq-full')
+  const request = oneqRequest({ workspaceId: 'w', inputFile: 'files/input.pdb', command, values }, 'oneq-full')
   return buildArgs(command, request.values!)
 }
 
@@ -56,7 +63,7 @@ it('round trips the expanded Full forms and preserves CPU limits', () => {
       const request = createManagedJobRequest(command.name, { workspaceId: 'w', inputFile: '', fastaContent: '',
         inputs, values: { ...defaults, ...required[command.name] } })
       expect(Value.Check(ManagedJobRequestSchema, request), command.name).toBe(true)
-      expect(() => pilotRequest(request, 'oneq-full'), command.name).not.toThrow()
+      expect(() => oneqRequest(request, 'oneq-full'), command.name).not.toThrow()
     }
     const values = { '--cap-termini': true, '--cap-chain': 'D,d', '--fasta': 'files/reference.fa',
       '--align-to-input': false, '--pin-input': false, '--num-loops': 3, '--no-propka': true, '--refine': 'obminimize' }

@@ -21,7 +21,8 @@ import { parseAccessLogConfig, type AccessLogConfig } from './request-observabil
 import { parseMetricsConfig, type MetricsConfig } from './metrics'
 import { parseAuditLogConfig, type AuditLogConfig } from './audit-log'
 import { assertDvbfixerAvailable } from './cli-preflight'
-import { assertPilotMount, DEMO_ROOT, prepareDemoStorage, temporaryStorage, type ServerProfile } from './pilot'
+import { assertFullMount, DEMO_ROOT, prepareDemoStorage, temporaryStorage, type ServerProfile } from './oneq'
+import { parseServerProfile } from '../src/lib/profile'
 
 export interface StandaloneConfig {
   host: string
@@ -80,8 +81,7 @@ export function loadStandaloneConfig(
   const host = (environment.DVBFIXER_HOST || '127.0.0.1').trim()
   if (!host) throw new Error('DVBFIXER_HOST must not be empty')
   const authConfig = parseAuthConfig(environment)
-  const profile = environment.DVBFIXER_SERVER_PROFILE
-  if (profile !== undefined && profile !== 'oneq-pilot' && profile !== 'oneq-demo' && profile !== 'oneq-full') throw new Error('Unknown DVBFIXER_SERVER_PROFILE')
+  const profile = parseServerProfile(environment.DVBFIXER_SERVER_PROFILE)
   if (profile && !authConfig.enabled) throw new Error(`${profile} requires DVBFIXER_AUTH_PRINCIPALS`)
   if (!LOOPBACK_HOSTS.has(host) && environment.DVBFIXER_ALLOW_INSECURE_REMOTE !== '1') {
     throw new Error('non-loopback DVBFIXER_HOST requires DVBFIXER_ALLOW_INSECURE_REMOTE=1')
@@ -167,11 +167,10 @@ function canonicalFuturePath(candidate: string): string {
 
 export function createStandaloneApplication(config: StandaloneConfig): connect.Server {
   assertSeparatedRoots(config.staticRoot, config.dataRoot)
-  if (config.profile === 'oneq-pilot') assertPilotMount(config.dataRoot)
-  if (config.profile === 'oneq-demo' || config.profile === 'oneq-full') {
+  if (parseServerProfile(config.profile)) {
     if (!config.authConfig.enabled) throw new Error(`${config.profile} requires DVBFIXER_AUTH_PRINCIPALS`)
     if (config.profile === 'oneq-full' && !temporaryStorage(config.profile, config.dataRoot)) {
-      assertPilotMount(config.dataRoot, config.profile)
+      assertFullMount(config.dataRoot)
     } else {
       prepareDemoStorage(config.dataRoot, config.profile)
       console.warn(`${config.profile}: temporary storage only. Download results before the container is replaced.`)

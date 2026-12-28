@@ -14,7 +14,10 @@ For current user instructions, start with [known issues](known-issues.md).
   MODELLER or another device. The Apple MPS smoke passed, but its evidence is
   descriptive and training membership remains unresolved. The Linux/CUDA
   production wrapper passed a checkpoint-backed public-CLI case on the pinned
-  A100 host, but its frozen 231-case replay remains pending.
+  A100 host. The replay was pending at that stage. The subsequent
+  [231-case replay](research/linux-protenix-public-replay-results.md) accepted
+  219 candidates; the [later hardware digest failure](research/README.md)
+  remains a separate issue.
   Each candidate bundle includes a bounded, digest-verified sampler trace.
   `doctor` now reports static profile status and can perform a selected-profile,
   no-inference runner handshake; a passing handshake does not replace the

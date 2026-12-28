@@ -164,7 +164,9 @@ Notable non-default behaviours:
   restore the old behaviour.
 - **Multi-MODEL PDBs are analysed on MODEL 1 only.** A WARNING banner
   is emitted at the top of the report noting how many MODELs were
-  detected. Use `dvbfixer split` if you need per-frame analysis.
+  detected. For per-frame analysis, export each MODEL as a separate PDB with
+  an ensemble editor and diagnose those files individually or in batch.
+  Empirical `dvbfixer split` assigns chains within the same multi-MODEL file.
 - **JSON output** is available via `--format json` — a
   machine-readable list of findings suitable for CI gating or
   scripted post-processing. Unicode is emitted directly, so Å, arrows,

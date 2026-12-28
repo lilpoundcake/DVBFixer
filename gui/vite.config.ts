@@ -1,11 +1,18 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv, type UserConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import path from 'path'
 import fs from 'node:fs'
 import { brotliCompressSync, constants, gzipSync } from 'node:zlib'
-import { apiPlugin } from './server/api-plugin'
+import { apiPlugin, assertLocalViteEnvironment } from './server/api-plugin'
 
-export default defineConfig(({ mode }) => ({
+export default defineConfig(({ mode, command }) => {
+  if (command === 'serve') {
+    assertLocalViteEnvironment(loadEnv(mode, process.cwd(), 'DVBFIXER_SERVER_PROFILE'))
+  }
+  return clientConfig(mode)
+})
+
+const clientConfig = (mode: string): UserConfig => ({
   plugins: [
     react(),
     {
@@ -47,4 +54,4 @@ export default defineConfig(({ mode }) => ({
   ssr: {
     noExternal: ['molstar'],
   },
-}))
+})

@@ -132,7 +132,7 @@ def build_inventory(root: Path, tracked: set[str]) -> dict:
         if (path == "environment.yml" or path == "MANIFEST.in"
                 or path.startswith("environments/") and candidate.suffix in {".yml", ".yaml"}
                 or path.startswith("deploy/") and (
-                    candidate.suffix in {".yml", ".yaml", ".patch"}
+                    candidate.suffix in {".yml", ".yaml", ".patch", ".lock"}
                     or candidate.name.startswith("Dockerfile")
                     or candidate.name.endswith("lock.json"))):
             evidence(path)

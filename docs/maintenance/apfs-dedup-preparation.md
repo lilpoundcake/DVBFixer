@@ -28,7 +28,7 @@ used because its documented behavior can fall back to a full copy.
 
 ## Exact scope and exclusions
 
-The strict [initial plan](apfs-dedup-plan-2026-11-22.json) records the first
+The strict initial plan ([external evidence](README.md#external-evidence): `apfs-dedup-plan-2026-11-22.json`) records the first
 metadata exclusion outcome: **zero candidates**, because accessible extended
 attributes were present. It remains retained rather than overwritten. The
 separate exact-provenance continuation records canonical and
@@ -39,7 +39,7 @@ checkout's `tmp/`. The default minimum is 256 KiB.
 
 ### Prepared candidate result
 
-The [exact-provenance plan](apfs-dedup-plan-provenance-2026-11-22.json) contains
+The exact-provenance plan ([external evidence](README.md#external-evidence): `apfs-dedup-plan-provenance-2026-11-22.json`) contains
 **2,506 equal-content/metadata groups**, with one retained canonical file and
 **9,001 proposed clone-backed replacements**. All paths would remain present.
 The allocation-based upper bound is **8.626 GiB**, split as follows:

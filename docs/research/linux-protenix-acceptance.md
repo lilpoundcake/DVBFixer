@@ -2,7 +2,9 @@
 
 - Evaluation date: 2026-10-07.
 - Status: full public-CLI cohort replay and independent revalidation completed;
-  final OCI/self-hosted deployment acceptance remains pending.
+  final OCI/self-hosted deployment acceptance remains pending. The
+  [later hardware repeats](linux-protenix-local-deployment-evidence.md) failed
+  the frozen v6 PDB digest check.
 - Profile: `protenix-v1-cuda`.
 - DVBFixer branch baseline: `bf6496de5e6da76db14282c2862847bb4406ef56`.
 
@@ -181,7 +183,7 @@ is never overwritten. The public `--diffusion-request` option consumes this copy
 legacy requests without a profile require an explicit model selection.
 
 `9e85` subsequently passed the full public production workflow and independent
-validation. Full-cohort results remain pending. The replay's rejected `9eho`
+validation. Full-cohort results were pending at this point. The replay's rejected `9eho`
 candidate failed `generated-or-junction-sidechain-chi12`; it remains in the
 denominator and is not replaced.
 

@@ -2,9 +2,9 @@
 
 Status: partial
 
-Verified on: 2026-09-21
+Verified on: 2026-12-28
 
-Verified at commit: `425f290eb85760246766f1d1500e51672c640b2d`
+Verified at commit: `db9aaeec407a4a9cbbfca41c7479c257d39e2b9d`
 
 ## Purpose
 
@@ -22,17 +22,10 @@ Current behavior covers synchronous CLI dispatch, directory batch execution,
 the in-process ZBS pipeline, CIF normalization at the CLI boundary, revisioned
 GUI workspaces, and managed jobs hosted through shared Node route composition.
 
-The HTTP routes are authenticated application infrastructure with a documented
-single-host Ubuntu/systemd deployment profile behind a TLS proxy. Target-host
-acceptance is still required before public exposure. Static bearer principals,
-manifest-backed workspace authorization, the first versioned route, and OpenAPI
-are implemented. Restrictive CORS, bounded imports, workspace accounting, and a
-process-wide FIFO child limit are also implemented. A bounded pre-authentication
-direct-client request limiter protects every API route. Versioned managed jobs,
-durable audit events, and same-host cross-process coordination are implemented.
-The reference privileged OS-limit profile passed CI acceptance; each deployment
-still needs its own host/TLS/resource-enforcement acceptance. Multi-host scheduling
-remains unsupported. See [deployment](../../deployment.md).
+Check the [profile matrix](../../profiles.md) before changing exposure.
+Standard is CLI-only. Desktop adds a loopback launcher. OneQ Full and Demo
+serve authenticated CPU web workflows; OneQ CLI is terminal-only. The
+[systemd host](../../deployment.md) has independent acceptance requirements.
 
 ## Capabilities
 
@@ -40,6 +33,9 @@ remains unsupported. See [deployment](../../deployment.md).
 |---|---|---|---|
 | Single-command CLI dispatch and logging | implemented | `cli.py::main` | command exit/exception propagates; files already written are not rolled back |
 | Per-file directory batch execution | implemented | `batch.py::run_directory` | continue by default or stop with `--fail-fast`; successful outputs remain |
+| Restricted parallel batch | implemented | `batch_workers.py` | POSIX, 2–4 workers, flat PDB/ENT inputs and new output directory; see [constraints](../../batch-mode.md) |
+| Installed Desktop | implemented | `gui_launcher.py::launch` | refuse unsafe reuse and defer restart while busy |
+| Full account administration | implemented | `accounts.ts`, `admin-resources.ts` | persistent password mode; [operator guide](../../administration/README.md) |
 | CIF-to-PDB command boundary | implemented | `structure_input.py::normalized_command_inputs` | conversion fails before command execution; temporary normalized inputs are removed |
 | ZBS stage orchestration | implemented | `zbs.py::_run_pipeline` | aborts at the failing stage; existing intermediates can remain |
 | Revisioned workspace manifests | implemented | `workspace-api.ts`, `workspace-lock.ts` | same-host writers serialize and stale client revisions return 409; locks are not distributed |
@@ -53,7 +49,9 @@ remains unsupported. See [deployment](../../deployment.md).
   command through `command_registry.py`, wraps it in CIF normalization, and
   invokes it directly or through directory batch mode.
 - `src/dvbfixer/batch.py::run_directory` derives one output per supported input
-  and calls the same normalized single-file command independently.
+  by default. Multi-worker execution is limited to default `rename`/`puppet`
+  and restricted `diagnose` options. Fail-fast can leave already-started work.
+  Diffusion batch/resume stays sequential and verifies complete bundles.
 - `src/dvbfixer/zbs.py::_run_pipeline` calls renumber, model, prepare, and
   minimize in one Python process, then copies the last result to the final path.
 - `gui/server/managed-jobs.ts::createManagedJob` is the GUI's primary command
@@ -63,6 +61,20 @@ remains unsupported. See [deployment](../../deployment.md).
   synchronous generic command route has been retired.
 
 ## Contracts
+
+**Desktop instance.** Resolve installed assets from the selected prefix.
+Scope private state by prefix and data root. Match authentication and port,
+compare build IDs even within the same release and verify loopback readiness.
+Explicit stop can interrupt work. See [launcher](../../commands/gui.md).
+
+**Identity and audit.** `api-routes.ts` selects local, static bearer or
+Full password middleware. Preserve same-origin client and tab checks, session
+revocation, last permanent administrator protection and refusal to downgrade
+an existing account database. Manifest roles govern ordinary workspace routes.
+Keep admin inspection separately authorized and audited. `accounts.ts` prunes
+SQLite access and event rows; `audit-log.ts` optionally prunes daily JSONL
+request logs. Both use `DVBFIXER_AUDIT_RETENTION_DAYS` (default 90). Trash
+expiry and operational log retention are separate.
 
 **CLI command contract.** `command_registry.py::CommandSpec` owns command
 module, output mode/kind, batch suffix, and accepted success codes. The CLI
@@ -156,7 +168,8 @@ already exited.
 
 CLI commands write directly to command-selected outputs. Batch mode creates the
 output tree and preserves successful files even when the overall batch exits 1.
-It does not remove a failed command's partial destination.
+Serial commands can leave partial destinations. Parallel workers stage files
+and publish successful outputs without replacing existing files.
 
 ZBS may write intermediates, candidate models, `.dat` sidecars, the final PDB,
 and `<output>.diagnose.json`. A non-strict ERROR finding warns and succeeds. A
@@ -193,11 +206,9 @@ finding (exit 1) is a successful report with a registered artifact.
 - Cancellation and timeout have process-kill escalation; cross-process
   cancellation requests use a durable marker removed at terminal state.
 - The static GUI build does not ship these Vite backend routes.
-- The standalone build ships all routes with static bearer authentication and
-  workspace ACLs, restrictive CORS, application quotas, and child concurrency
-  limits, but remains unsuitable for untrusted networks without TLS, OS-level
-  enforcement acceptance on the target host and a TLS boundary. Multi-host
-  scheduling requires an external coordination service.
+- Standalone uses profile-specific routes, restrictive CORS, rate limits,
+  application quotas and child admission. External service requires TLS
+  termination and target-host verification of isolation and storage.
 
 ## Proposed Work
 

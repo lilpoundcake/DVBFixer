@@ -619,6 +619,9 @@ def main(argv=None):
     # top.acpype so the RTP-based `--ff amber|charmm` path stays clean).
     if args.acpype:
         from dvbfixer.top.acpype import run_acpype_mode
+        if not args.output:
+            # Inference and GRO conversion can replace input_path with a temporary file.
+            args.output = str(orig_input_path.with_suffix(".top"))
         run_acpype_mode(input_path, args)
         return
 

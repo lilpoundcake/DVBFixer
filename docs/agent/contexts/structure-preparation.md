@@ -2,9 +2,9 @@
 
 Status: partial
 
-Verified on: 2026-10-02
+Verified on: 2026-12-28
 
-Verified at commit: `68d878f50d069268b60250cb162da2b9adf486cb`
+Verified at commit: `db9aaeec407a4a9cbbfca41c7479c257d39e2b9d`
 
 ## Purpose
 
@@ -121,8 +121,8 @@ diffusion runner launch. Focused checks: `tests/test_altlocs.py`,
 - Explicit disulfide evidence forces CYX and genuine SG-SG bonds survive bond
   cleanup; extra SG-SG partners are reduced to one partner per sulfur.
 - Any stage claiming a hard chirality gate must run `assert_all_l` after the
-  final heavy-atom coordinate change. ZBS catches `ChiralityError`; minimize is
-  the unconditional final safety net for warn-only preparation paths.
+  final heavy-atom coordinate change. ZBS catches `ChiralityError`; skipping
+  minimize also skips its independent guard and recovery checks.
 - Model performs CONECT inference before Modeller, uses shared affine sequence
   placement, restores chain/residue identity, makes atom serials unique, then
   remaps retained CONECT records. Bare `TER` records must remain newline-ended.
@@ -176,14 +176,11 @@ diffusion runner launch. Focused checks: `tests/test_altlocs.py`,
   `bundle.json` last without replacement. That index, not directory existence,
   establishes readiness; crashed reservations without it are rejected and never
   automatically adopted. Completed bundles retain schema 2 and single-linked
-  regular artifacts. The public single-input `model` dispatcher
-  builds the request and requires an explicit profile, runner, and local
-  checkpoint. Local adapter preflight checks executable,
-  immutable image identity, checkpoint presence/digest, CUDA availability, and
-  protocol compatibility without downloading artifacts. Sampler conformance
-  keeps ordinary template conditioning distinct from evidence-backed per-step
-  reinjection and boundary refinement. Batch, GUI, ZBS, and Homology do not
-  expose this path.
+  regular artifacts. Model, sequential directory batch/resume, ZBS, Homology
+  and eligible GUI workflows use profile-specific admission and runtime
+  preflight. New Protpardelle requests use cc94 CUDA/MPS; cc89 is explicit
+  frozen replay only. Keep conditioning, reinjection and refinement evidence
+  specific to each runner. OneQ CPU images omit diffusion runtimes.
 - Legacy prepare can create temporary inferred, renamed, deletion-cleaned,
   capped, GLYCAM, PROPKA, and canonical-CONECT PDBs. It writes/replaces the
   output PDB and sidecar and may rewrite the output for variants, heterogen H,
@@ -214,7 +211,10 @@ diffusion runner launch. Focused checks: `tests/test_altlocs.py`,
 - Model's rebuilt-candidate path hard-asserts L chirality. Legacy prepare repairs
   before H placement without a final assertion; tleap prepare and both protonate
   paths warn on residual D centers. Standalone outputs therefore have a weaker
-  guarantee than a completed ZBS run through minimize.
+  guarantee than a completed ZBS run through minimize. Minimize uses a
+  signed-volume guard. One emergency reflection requires guarded local
+  minimization and rechecking; fail on persistent D-Cα and record successful
+  recovery in `REMARK 999 DVBFIXER CHIRALITY_REPAIR`.
 - tleap metadata restoration is residue-ordinal-based and leaves unmatched extra
   output residues unchanged; supported pure-protein input is expected to keep
   residue order and count stable.
@@ -228,12 +228,9 @@ diffusion runner launch. Focused checks: `tests/test_altlocs.py`,
 - No geometry-regularization backend is shipped. The
   [`whole-complex relaxation note`](../../research/whole-complex-relaxation.md)
   is research, not current preparation behavior.
-- Alternative atom-reconstruction, loop-modeling, and homology-modeling
-  backends remain research or proposed work. The accepted
-  [`experimental diffusion boundary ADR`](../../adr/0010-experimental-diffusion-gap-reconstruction-boundary.md)
-  and its [`public CLI successor`](../../adr/0011-experimental-diffusion-cli.md)
-  fix the isolation, provenance, no-fallback, default-backend, narrow-scope, and
-  profile-evidence policies. See
+- For current experimental integration see
+  [ADR 0015](../../adr/0015-diffusion-workflows.md).
+  For broader proposals see
   the [`reconstruction and modeling backend note`](../../research/reconstruction-and-modeling-backends.md),
   its versioned
   [`diffusion research inventory`](../../research/diffusion-gap-reconstruction-inventory.toml),

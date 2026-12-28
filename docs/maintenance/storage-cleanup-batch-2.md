@@ -1,7 +1,7 @@
 # Second cleanup proposal: approximately 20 GiB
 
 **Status: awaiting exact-scope approval.** The
-[candidate inventory](storage-cleanup-batch-2-candidates.json) records allocated
+candidate inventory ([external evidence](README.md#external-evidence): `storage-cleanup-batch-2-candidates.json`) records allocated
 sizes, inode/link accounting, active readers and experimental package manifests.
 This proposal is not an authorization to delete unrelated software or evidence.
 
@@ -27,10 +27,10 @@ outside this specific research-assets directory. Keep the managed local
 `dvbfixer/` runtime and the general micromamba environments. The general
 `micromamba/envs/dvbfixer` interpreter was observed in use during this pass.
 
-The earlier [recovery check](storage-recovery-check-2026-11-22.json) found all
+The earlier recovery check ([external evidence](README.md#external-evidence): `storage-recovery-check-2026-11-22.json`) found all
 seven remote resources available with expected lengths/matching prefixes. It
 was **not** a full remote download/restore test. Original digests/URLs remain
-embedded in the [initial inventory](storage-audit-2026-11-22.json). RFD3's hash
+embedded in the initial inventory ([external evidence](README.md#external-evidence): `storage-audit-2026-11-22.json`). RFD3's hash
 remains locally established, not an independently supplied upstream pin.
 Extracted Boltz molecule data were fully compared against the pinned archive
 before its separate approved deletion. Removing the extracted dataset in this

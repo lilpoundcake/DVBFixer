@@ -1,6 +1,10 @@
 # Small Diffusion And Apple Silicon Experiment Plan
 
-**Current restart point (2026-10-20):** the [corrected Apple handoff](apple-cc89-handoff.md)
+For new requests see [cc94](../../deploy/protpardelle-1c/cc94.md) and its
+[native follow-up](installation-profiles-apple-acceptance.md). The cc89 studies
+below apply only to the historical profiles retained for frozen replay.
+
+**Historical restart point (2026-10-20):** the [corrected Apple handoff](apple-cc89-handoff.md)
 now records completed explicit research-mode implementation (8/8 after CPU refinement)
 and versioned public local-v1 integration (5/5 model/Homology, multi-seed and frozen
 replay). The next gate is a larger separately frozen corrected-mode operational/

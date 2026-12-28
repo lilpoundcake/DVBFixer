@@ -72,6 +72,9 @@ jobs:
       - name: user documentation links and Markdown are valid
         run: python scripts/check_user_docs.py
 
+      - name: all tracked Markdown links and documented CLI options
+        run: python scripts/check_doc_links.py
+
   # Build the public artifacts and test the wheel from a clean, dependency-free
   # environment. This catches missing entry points and package data that an
   # editable install cannot detect.

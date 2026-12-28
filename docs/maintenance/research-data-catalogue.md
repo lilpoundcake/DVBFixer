@@ -9,16 +9,16 @@ pre-compaction inventory and preservation classification.
 
 ## Evidence and coverage
 
-* [Research/storage JSON](research-storage-catalogue-2026-11-22.json): all eight
+* Research/storage JSON ([external evidence](README.md#external-evidence): `research-storage-catalogue-2026-11-22.json`): all eight
   local branches at pinned commits, narrative references, 168 local dataset
   groups, worktree state, duplicate-byte analysis and installed-package checks.
-* [Per-file manifest](research-files-2026-11-22.jsonl.gz): 282,659 records;
+* Per-file manifest ([external evidence](README.md#external-evidence): `research-files-2026-11-22.jsonl.gz`): 282,659 records;
   225,521 files content-hashed, covering 34.93 GiB. It stores paths, identity,
   size and hashes, **not file contents or a backup**. No unstable hashed files
   or filesystem-read errors were recorded.
-* [Dataset table](research-datasets-2026-11-22.tsv): compact index of every group,
+* Dataset table ([external evidence](README.md#external-evidence): `research-datasets-2026-11-22.tsv`): compact index of every group,
   with allocation, hash coverage and textual-reference counts.
-* [Git archive readback](git-research-archive-verification-2026-11-22.json): full
+* Git archive readback ([external evidence](README.md#external-evidence): `git-research-archive-verification-2026-11-22.json`): full
   part-hash, gzip-trailer and tar-member verification for ten archived studies.
 * [Branch recommendations](branch-review.md): merge/patch/containment analysis,
   worktree blockers and proposed disposition. No refs changed.
@@ -56,7 +56,7 @@ sibling `../dvbfixer-pdbfixer-research/`; other paths are relative to main.
 | `.artifacts/probe-xtb/` (~1.02 GiB catalogued payload), installation smokes, `tmp/licensing-audit-2026-10-31/` (~0.67 GiB payload) | Installation/optional-tool/platform and licensing evidence, including failures. Preserve exact versions, platform gates and owner decisions. Distinguish historical xTB research from current installation defaults. Vendor downloads/credentials are not freely redistributable research artifacts. | [Probe follow-up](../research/probe-xtb-followup.md), [license audit](../research/third-party-license-audit.md). |
 | `test/`, `tests/fixtures/`, `FF/`, `gui/structures/projects/` | Local experiments, canonical source inputs, user force fields and workspace projects. Preserve unmatched PDB/FASTA, provenance, input/output roles, chain case/insertion codes and source-bound sidecars. Workspace projects and untracked force fields are user material. | [Initial source comparison](storage-audit-2026-11-22.md), [fixture provenance](../../tests/fixtures/README.md). |
 | `tmp/branch-cleanup-20261117-114245/` (~0.18 GiB), `tmp/merge-five-20261110/`, GUI acceptance runs | Prior safety archives, detached worktrees and GUI evidence. Establish archive contents/currentness and preserve untracked files. Browser profiles can contain credentials and must not be published as scientific evidence. | Current worktree records in the JSON catalogue; previous backup existence alone is not restore proof. |
-| `.artifacts/mac-reconstruction-2026-11-11/assets/`, its `envs/`, `models/`, local `dvbfixer/` | Downloads and executable environments, not the scientific outcome corpus. They are potential space trade-offs, but deleting them disables corresponding workflows until restoration. Keep modified engine clones and full installation receipts separately. | [Large-batch proposal](storage-cleanup-batch-2.md), [recovery checks](storage-recovery-check-2026-11-22.json). No second-batch approval has been given. |
+| `.artifacts/mac-reconstruction-2026-11-11/assets/`, its `envs/`, `models/`, local `dvbfixer/` | Downloads and executable environments, not the scientific outcome corpus. They are potential space trade-offs, but deleting them disables corresponding workflows until restoration. Keep modified engine clones and full installation receipts separately. | [Large-batch proposal](storage-cleanup-batch-2.md), recovery checks ([external evidence](README.md#external-evidence): `storage-recovery-check-2026-11-22.json`). No second-batch approval has been given. |
 
 ### Important scientific distinctions
 

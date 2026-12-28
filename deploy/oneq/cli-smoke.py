@@ -1,4 +1,4 @@
-"""Verify the terminal and one-shot CLI against a local amd64 image."""
+"""Verify terminal, one-shot CLI and disposable volume persistence on a local amd64 image."""
 import argparse
 import json
 from pathlib import Path
@@ -18,7 +18,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("image", nargs="?", default="dvbfixer:oneq-cli")
 image = parser.parse_args().image
 fixture = Path(__file__).resolve().parents[2] / "tests/fixtures/protein_context/1UBQ.pdb"
-run = ["run", "--platform", "linux/amd64", "--network", "none"]
+run = ["run", "--platform", "linux/amd64", "--pull=never", "--network", "none"]
 container = docker(*run, "-d", image).stdout.strip()
 try:
     docker("exec", container, "sh", "-ec", """
@@ -37,6 +37,16 @@ finally:
 result = docker(*run, "--rm", "-v", f"{fixture}:/data/input.pdb:ro",
                 image, "diagnose", "input.pdb", "--format", "json")
 assert json.loads(result.stdout)["n_atoms"] == 660
+volume = docker("volume", "create").stdout.strip()
+try:
+    docker(*run, "--rm", "-v", f"{volume}:/data", "-v", f"{fixture}:/input.pdb:ro",
+           image, "diagnose", "/input.pdb", "--format", "json", "--output", "report.json")
+    saved = docker(*run, "--rm", "-v", f"{volume}:/data:ro", "--entrypoint", "cat",
+                   image, "/data/report.json")
+    assert json.loads(saved.stdout)["n_atoms"] == 660
+finally:
+    docker("volume", "rm", volume)
+
 failure = docker(*run, "--rm", image, "invalid-command", check=False)
 assert failure.returncode in (1, 2)
 print("OneQ CLI smoke passed")

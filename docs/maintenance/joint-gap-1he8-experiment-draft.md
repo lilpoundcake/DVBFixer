@@ -29,7 +29,7 @@ These are historical runtime facts, not a claim that the runtime is restored.
 
 All evidence paths below are relative to the restored study directory; use the
 [restore procedure](research-log-pilot.md#restore-and-inspect) rather than live
-`tmp/`. Full file digests are in the [restore receipt](research-log-pilot-restore-2026-11-26.json).
+`tmp/`. Full file digests are in the restore receipt ([external evidence](README.md#external-evidence): `research-log-pilot-restore-2026-11-26.json`).
 
 | Measurement | On what (n) | Value | Evidence |
 |---|---|---|---|

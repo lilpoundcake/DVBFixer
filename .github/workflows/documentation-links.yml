@@ -1,0 +1,23 @@
+name: External documentation links
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '21 6 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          args: --scheme https --scheme http --exclude-all-private --max-retries 1 --no-progress '**/*.md'
+          fail: false
+          jobSummary: true

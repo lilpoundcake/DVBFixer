@@ -210,8 +210,9 @@ Run PyMOL from that directory; seed 7 is initially enabled for each arm.
 The [versioned cc94 integration](../../deploy/protpardelle-1c/cc94.md) replaces
 automatic cc89 selection for new Protpardelle requests on CUDA and MPS. This
 changes the explicit Protpardelle backend, not the default MODELLER backend.
-cc89 remains explicit frozen-request replay only. Native MPS acceptance remains
-pending; the CUDA pilot is not reclassified as MPS evidence.
+cc89 remains explicit frozen-request replay only. Native MPS testing was pending
+at migration. The [later native follow-up](../plans/installation-profiles-apple-acceptance.md)
+records separate workflow and case evidence; broader qualification remains open.
 
 The [additional seven-gap production smoke](cc94-production-seven-gap-smoke.json)
 completed all sampling and refinement steps but was scientifically rejected for

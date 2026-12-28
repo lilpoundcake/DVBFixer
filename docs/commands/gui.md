@@ -27,16 +27,27 @@ Stopping also cancels managed child processes through the server's normal
 shutdown path. Closing only the browser does not stop the server.
 
 Repeated launch compares the running build with the installed server bundle,
-client entry point and package metadata. A changed build restarts on the same
+client entry point and package metadata. A changed build requests an idle restart on the same
 port even when the version number is unchanged. The Desktop installer also
 checks the default data directory after a successful build and launcher check.
 Use `--data-dir` again for a custom location. Refresh open browser tabs after updates.
 
-- `dvbfixer gui --status` shows the URL, version, running and installed build
-  IDs and activity. Settings shows the server version and Desktop build ID.
+- `dvbfixer gui --status` reports a stopped instance without starting it, or
+  shows the URL, version, running and installed build IDs and activity. Settings
+  shows the server version and Desktop build ID. Use the same installation,
+  authentication settings and `--data-dir` as the original launch.
 - `dvbfixer gui --restart` also restarts an unchanged build, or starts Desktop
-  if stopped. Active jobs, queued work and uploads defer the restart. Retry
-  when idle. Older launchers require a one-time `--stop` after checking Job Monitor.
+  if stopped. Active or queued jobs, uploads, other writes or an unavailable
+  activity check can defer restart. Retry when idle; no retry is queued.
+  Wait for downloads and save edits first: the busy check excludes GET/HEAD
+  requests and cannot detect unsaved browser edits. Older launchers require
+  a one-time `--stop` after checking Job Monitor.
+
+**Changed `PATH` or other environment variables?** A running launcher restarts
+Node with its original environment. Check `--status`, wait for work to finish,
+run `dvbfixer gui --stop` and wait for shutdown. Start `dvbfixer gui` from the
+updated shell. Desktop puts its own `<prefix>/bin` first. A shortcut may have
+a different `PATH` from your terminal.
 
 An unrelated service occupying a port is never assumed to be
 DVBFixer. No API credential is passed in a browser URL.
@@ -90,8 +101,8 @@ for explicitly configured advanced hosting.
 - **Startup failed/port busy:** inspect the printed `server.log` path. The
   browser is not opened for an unready server; omit `--port` for a free port.
 - **Browser could not open:** open the printed loopback URL manually.
-- **Existing shortcut differs:** it is not overwritten. Inspect that file/app
-  before manually replacing it; another installation may own it.
+- **Existing shortcut differs:** the installer leaves it alone by default.
+  Interactive setup also offers a numbered copy or replacement with backup.
 
 For source development, continue using `npm run dev` in the repository's `gui/`
 with a Desktop environment active. The raw manager/npm start command in the

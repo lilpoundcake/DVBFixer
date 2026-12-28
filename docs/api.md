@@ -1,13 +1,28 @@
 # DVBFixer API
 
-DVBFixer exposes versioned HTTP operations through a host-neutral Node
-route composition shared by the Vite development adapter and the bundled
-standalone server. Static bearer authentication and manifest-backed workspace
-authorization, restrictive browser-origin handling, request-rate and workspace/
-upload limits, and process-wide child concurrency limits are available. The host
-supports the documented single-host Ubuntu/systemd deployment profile behind a
-TLS-terminating proxy. Each installation must pass resource-enforcement
-acceptance on its own host before opening internet access.
+[Profiles](profiles.md) · [Authentication](api/authentication.md) ·
+[Sessions](api/sessions.md) · [Administration](administration/README.md) ·
+[Errors](api/errors.md)
+
+## Discover the server
+
+Start with public `GET /api/health`. Check `status` and `storageWritable`
+(`503` means degraded storage), then select the [authentication flow](#authentication).
+Read `GET /api/dvbfixer-spec` in that session for the command forms and
+options offered by this deployment. The server validates each submission.
+The CLI command inventory alone cannot tell you which web operations are enabled.
+
+| Server | API availability |
+|---|---|
+| Desktop, Vite development or standalone without a OneQ profile | Workspace, managed jobs, naming, Altlocs, Homology and public OpenAPI. Scientific dependencies must be installed separately where required. |
+| `oneq-demo` | Restricted managed jobs, PDB imports, naming and Altlocs. No Fetch from PDB, trash management, Homology or OpenAPI route. |
+| `oneq-full` | CPU command set, attachments, Fetch from PDB, trash and Homology projects. `cpu.modeller: true` enables managed Homology modeling. No diffusion or OpenAPI route. |
+| Terminal-only CLI | No HTTP service. |
+
+Both OneQ web profiles report `restricted: true` and `profile`. When
+`temporaryStorage: true`, download results before container replacement.
+Account and admin APIs require password mode on persistent `oneq-full`.
+See [OneQ deployment](../deploy/oneq/DEPLOYMENT.md) for storage and ingress.
 
 Workspace manifests and active runs use same-host cross-process filesystem
 locks. Cancellation markers and persisted-record polling deliver job state to
@@ -21,11 +36,19 @@ available in [`deployment.md`](deployment.md). The reference Ubuntu 24.04
 profile passed privileged acceptance in CI; a real host still needs its own
 trusted TLS certificate, operational controls, and acceptance record.
 
-The OpenAPI 3.1 document is available at:
+## OpenAPI
+
+On an unrestricted server, fetch the public OpenAPI 3.1 document at:
 
 ```http
 GET /api/v1/openapi.json
 ```
+
+On OneQ this path returns `404` even with valid credentials. Use the
+[checked-in schema](../gui/openapi.json) from the matching revision for
+workflow payloads. The schema covers selected V1 operations; GUI workspace,
+session and administrative routes have separate contracts. A schema-valid
+request can still be denied by deployment policy.
 
 Runtime validation and OpenAPI are generated from the same TypeBox schemas in
 `gui/server/naming-api-schema.ts`, `managed-jobs-schema.ts` and `homology-schema.ts`.
@@ -42,29 +65,34 @@ returns `202` with a persisted job record. `GET` on the same path lists jobs;
 `GET /api/v1/workspaces/{workspaceId}/jobs/{jobId}` reads one record;
 `DELETE` requests cancellation; and `GET .../{jobId}/events` streams persisted
 record changes as server-sent events. Job records contain status, logs, output
-location, and provenance. Workspace artifact downloads use the existing
-workspace API. Ordinary GUI command forms use managed workflows, including
+location, and provenance. `GET /api/v1/jobs` powers Job Monitor across
+readable workspaces. Workspace artifact downloads use
+`GET /api/workspaces/{workspaceId}/files/{relativePath}`. Encode each path
+segment separately. Ordinary GUI command forms use managed workflows, including
 `diagnose`, `conect`, `renumber`, `prepare`, `minimize`, `model`, `zbs`, and
 parameterization. Atom Names uses its bounded synchronous transform; the
 interactive Altlocs panel uses the workspace operation below. An unsupported
 managed command returns `422`.
 
-For example, after importing `input.pdb` into a workspace, start a diagnostic
-job with a workspace-relative file name:
+For example, on a bearer server substitute the stable manifest ID and the
+imported artifact's actual workspace-relative `file` value:
 
 ```http
 POST /api/v1/workspaces/{workspaceId}/jobs
 Authorization: Bearer <token>
 Content-Type: application/json
 
-{"command":"diagnose","inputFile":"input.pdb"}
+{"command":"diagnose","inputFile":"files/imports/input.pdb"}
 ```
 
 The response is a `202` job record. Poll its `GET` URL or subscribe to its
 `/events` stream until the status is `succeeded`, `failed`, or `cancelled`.
 `inputFile` and entries in `inputs` must resolve inside that workspace; the
 request cannot pass an unrestricted server path. Command-specific flags go in
-`values` using their CLI flag names, such as `{"--no-solvent":true}`.
+`values` using their CLI flag names, such as `{"--no-solvent":true}` for
+Minimize where the server exposes that option. On OneQ, a disallowed command,
+input or option can return `422 PILOT_OPERATION_DENIED`. This historical code
+applies to both Full and Demo. Use `/api/health` to identify the profile.
 
 Input files are resolved inside the authorized workspace. Each published
 output artifact records the command, request options, input artifact identities
@@ -101,11 +129,14 @@ project edits. `homology-project.json`, `template-plan.json` and the copied inpu
 are retained through shared diagnostics packaging. Job/output provenance records
 their source digests and `request.values.homologyProject.snapshotSha256`; this
 metadata is not a CLI flag. Existing workspace leases, quotas and process
-admission remain in force. A busy workspace returns `409`, not an unsafe parallel
-launch. Graceful shutdown stops children and drains managed result packaging
+admission remain in force. Conflicting workflows return `409`; Diagnose can
+run alongside a scientific workflow when capacity permits. Graceful shutdown
+stops children and drains managed result packaging
 before returning. A process crash is not an automatic resume/retry mechanism.
 
-The GUI uses this additive endpoint. `POST /api/homology/model` retains its
+On `oneq-full`, the managed route is registered only with MODELLER enabled.
+The synchronous modeling route returns `403` there. On unrestricted servers,
+`POST /api/homology/model` retains its
 synchronous response contract and disconnect cancellation for old callers, but
 shares the workspace run lease. Migrate a legacy payload by moving `workspaceId`
 to the URI and wrapping the remaining project fields in `{"project": ...}`.
@@ -137,33 +168,10 @@ See [Altlocs](commands/altlocs.md) for policies and scientific limitations.
 
 ## Authentication
 
-`GET /api/health` and `GET /api/v1/openapi.json` are public. Every other API
-route requires:
-
-```http
-Authorization: Bearer <43-character base64url token>
-```
-
-Missing or invalid credentials return `401` with `WWW-Authenticate: Bearer`.
-The protected `GET /api/session` endpoint returns the authenticated principal.
-Tokens are stored only in browser `sessionStorage` and are never sent in URLs.
-
-Configure token digests, not raw tokens:
-
-```bash
-node -e "const c=require('node:crypto');const t=c.randomBytes(32).toString('base64url');console.log('token:',t);console.log('sha256:',c.createHash('sha256').update(t).digest('hex'))"
-export DVBFIXER_AUTH_PRINCIPALS='{"version":1,"principals":[{"id":"alice","tokenSha256":"<sha256>"}]}'
-```
-
-Keep the printed token for the client and place only its digest in server
-configuration. With multiple principals, set
-`DVBFIXER_LEGACY_WORKSPACE_OWNER` to the principal that should own existing
-workspaces.
-
-Workspace manifests contain one owner and optional `reader`/`writer` ACL
-entries. Unlisted principals receive `404`; readers receive `403` for writes.
-Owners update sharing through the revisioned
-`PATCH /api/workspaces/{workspaceId}/acl` endpoint.
+Use `authenticationRequired` and `passwords` from health to select local,
+bearer or password access. Confirm the principal with `GET /api/session`.
+See [authentication and workspace roles](api/authentication.md) and the
+[password session protocol](api/sessions.md), including streaming requests.
 
 ## Naming Conversion
 
@@ -228,7 +236,7 @@ and source/report/output SHA-256 digests. Helper reports, overrides, and logs ar
 successful publication. A successful dry run returns `200`, includes the same conversion
 result and candidate digest, and does not change the manifest or retain output.
 
-All failures use a versioned error envelope with a request ID:
+Example V1 naming error (see [other response formats](api/errors.md)):
 
 ```json
 {
@@ -276,7 +284,7 @@ reported to the service log; operators must monitor it to ensure audit delivery.
 
 ## Metrics
 
-Set `DVBFIXER_METRICS=prometheus` to enable the protected `GET /api/metrics`
+Set `DVBFIXER_METRICS=prometheus` to enable `GET /api/metrics`
 endpoint. The default is `off`. It returns Prometheus text format with bounded
 HTTP request counters, route-only duration histograms, active-request gauges,
 and DVBFixer child-process active/queued/limit/admission gauges.
@@ -285,7 +293,13 @@ Metrics never label by principal, request ID, client address, workspace,
 artifact, job, filename, raw path, query, command arguments, exception text, or
 subprocess output. The scrape excludes itself from HTTP metrics. Metrics are
 process-local and reset on restart; scrape each instance independently and
-aggregate externally. Scrapes remain authenticated and rate-limited.
+aggregate externally. Scrapes share the API rate limit and authentication
+mode. Local mode uses the implicit principal; bearer mode accepts a configured
+token. Password mode requires the same cookie and both session headers as
+other protected requests. There is no separate scrape credential or admin
+role requirement. Keep the listener private.
+
+## Naming errors
 
 Scientific conversion failures use their stable Python error codes and HTTP
 `422`. Transport and workspace failures use API-specific codes. Unexpected
@@ -303,13 +317,17 @@ follow [ADR 0009](adr/0009-versioned-workflows-and-compatibility.md).
 
 ## Limits
 
-The JSON body uses the shared 2 MiB request limit. General server defaults are:
+Managed job JSON uses the shared 2 MiB request limit. General server defaults
+follow. OneQ temporary storage caps uploads at 1 MiB and workspaces at
+16 MiB even when the general quota is disabled. Persistent `oneq-full`
+defaults to 100 MiB uploads. See [account quotas](administration/README.md#storage-and-trash)
+for additional limits.
 
 | Environment variable | Default | Purpose |
 |---|---:|---|
 | `DVBFIXER_GUI_MAX_UPLOAD_BYTES` | 256 MiB | Maximum workspace import request body |
 | `DVBFIXER_GUI_WORKSPACE_QUOTA_BYTES` | 5 GiB | Logical bytes per workspace; `0` disables |
-| `DVBFIXER_MAX_CONCURRENT_PROCESSES` | 1 | FIFO child-process limit, from 1 through 64 |
+| `DVBFIXER_MAX_CONCURRENT_PROCESSES` | 2 | FIFO child-process limit, from 1 through 64 |
 | `DVBFIXER_MAX_QUEUED_PROCESSES` | 16 | Maximum waiting child-process requests, from 1 through 256 |
 | `DVBFIXER_RATE_LIMIT_REQUESTS` | 120 | Requests per direct client address/window; `0` disables |
 | `DVBFIXER_RATE_LIMIT_WINDOW_MS` | 60,000 ms | Fixed rate-limit window, 1–3,600 seconds |
@@ -405,7 +423,8 @@ log.
 
 ## Browser Origins
 
-Requests without an `Origin` header remain available to non-browser clients.
+Password sessions require a same-origin client even when extra origins are
+configured. Requests without an `Origin` header remain subject to authentication.
 Browser requests are allowed from the request's exact same origin. Configure
 additional origins as a bounded JSON array of exact canonical HTTP(S) origins:
 

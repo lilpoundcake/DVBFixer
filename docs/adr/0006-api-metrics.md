@@ -20,8 +20,8 @@ output are prohibited.
 
 - Metrics are process-local and reset on restart; fleet aggregation belongs in
   the monitoring system.
-- The endpoint remains behind CORS, rate limiting, and static bearer
-  authentication. Every authenticated principal can read it because operator
-  roles do not yet exist.
-- Scrapes have no database side effects and perform no recursive workspace scan.
+- The endpoint follows shared origin, rate and authentication middleware.
+  It has no separate administrator check. Password-mode session requirements
+  and access logging still apply; see [ADR 0014](0014-oneq-administration.md).
+- Collecting metrics performs no recursive workspace scan.
 - Metrics are operational telemetry, not durable audit events.

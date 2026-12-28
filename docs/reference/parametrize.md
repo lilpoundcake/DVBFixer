@@ -29,7 +29,9 @@ options:
 Input / output:
   input                 Input structure file (.pdb, .cif, .mmcif, .mol2, .sdf)
   -o OUTPUT, --output OUTPUT
-                        Output prefix (default: input stem)
+                        Output prefix for intermediates (default: input stem).
+                        Final .itp, .gro and position restraints use the
+                        molecule name in the prefix directory.
   -n NAME, --name NAME  Molecule name for [ moleculetype ] (default: from
                         input filename, uppercased)
 

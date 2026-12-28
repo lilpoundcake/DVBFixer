@@ -40,17 +40,17 @@ function wait(ms: number): Promise<void> {
 }
 
 describe('DVBfixer runner', () => {
-  it('isolates pilot children while retaining the progress descriptor', async () => {
+  it('isolates demo children while retaining the progress descriptor', async () => {
     useNode('console.log(JSON.stringify(process.env))')
-    process.env.PILOT_TEST_MARKER = 'private-test-value'
+    process.env.ONEQ_TEST_MARKER = 'private-test-value'
     try {
       const result = await runDvbfixerArgs('diagnose', [], process.cwd(), {
-        profile: 'oneq-pilot', onProgress: () => {},
+        profile: 'oneq-demo', onProgress: () => {},
       })
       expect(JSON.parse(result.stdout)).toMatchObject({ HOME: '/tmp', DVBFIXER_JOB_PROGRESS_FD: '3' })
       expect(result.stdout).not.toContain('private-test-value')
       expect(result.stdout).not.toContain('DVBFIXER_ARGS')
-    } finally { delete process.env.PILOT_TEST_MARKER }
+    } finally { delete process.env.ONEQ_TEST_MARKER }
   })
   it('receives real child stage events on a separate pipe without contaminating logs', async () => {
     useNode(`const fs=require('node:fs'); console.log('ordinary output');

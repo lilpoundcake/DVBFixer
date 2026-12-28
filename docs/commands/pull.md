@@ -9,6 +9,9 @@ Pulls atoms together to form bonds (disulfide bridges, glycosidic bonds) using O
 Select actual atom endpoints from your structure; the residue numbers below
 are examples. The default output is `<input>_pulled.pdb`. Review geometry and
 valence warnings afterward; they do not make the proposed chemistry valid.
+Endpoint matching uses case-sensitive chain IDs, integer residue numbers
+and atom names. Insertion codes cannot disambiguate `H:82` and `H:82A`;
+assign unique numbers before pulling if both contain the requested atom.
 
 ```bash
 # Form a disulfide bond between CYS residues (--bond takes TWO tokens)

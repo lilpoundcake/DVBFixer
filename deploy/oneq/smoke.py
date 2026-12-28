@@ -16,19 +16,20 @@ if not __debug__:
     raise RuntimeError("Run without -O: assertions check the smoke results")
 
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument("image", nargs="?", default="dvbfixer:oneq-local")
-parser.add_argument("--demo", action="store_true", help="Run without any persistent volume")
-parser.add_argument("--full", action="store_true", help="Run CPU image without a license")
+parser.add_argument("image", nargs="?", help="Local image (default: dvbfixer:oneq-demo or dvbfixer:oneq-full)")
+profile = parser.add_mutually_exclusive_group()
+profile.add_argument("--demo", action="store_true", help="Run the temporary demo image (default)")
+profile.add_argument("--full", action="store_true", help="Run CPU image without a license")
 parser.add_argument("--browser", action="store_true", help="Only check account switching with Chrome and playwright-core")
 parser.add_argument("--persistent", action="store_true", help="Test --full with a disposable /data volume")
 args = parser.parse_args()
 if args.persistent and not args.full:
     parser.error("--persistent requires --full")
-IMAGE = args.image
 FULL = args.full
-DEMO = args.demo or FULL
-TEMPORARY = DEMO and not args.persistent
-ENV = Path(__file__).with_name("full.env.example" if FULL else "demo.env.example" if DEMO else "pilot.env.example")
+PROFILE_LABEL = "Full" if FULL else "Demo"
+IMAGE = args.image or ("dvbfixer:oneq-full" if FULL else "dvbfixer:oneq-demo")
+TEMPORARY = not args.persistent
+ENV = Path(__file__).with_name("full.env.example" if FULL else "demo.env.example")
 NAME = "oneq-smoke-" + secrets.token_hex(8)
 TOKENS = {user: secrets.token_urlsafe(32) for user in ("alice", "bob")}
 PDB = b"""SEQRES   1 A    2  ALA GLY
@@ -51,15 +52,18 @@ if args.persistent:
 
 
 def docker(*args, check=True):
+    env = {**os.environ, "DVBFIXER_AUTH_PRINCIPALS": REGISTRATION}
+    # A bare docker -e must unset the image default even on a configured host.
+    env.pop("DVBFIXER_SERVER_PROFILE", None)
     return subprocess.run(
-        ["docker", *args], env={**os.environ, "DVBFIXER_AUTH_PRINCIPALS": REGISTRATION},
+        ["docker", *args], env=env,
         capture_output=True, text=True, timeout=240 if FULL else 60, check=check,
     )
 
 
-def start(mount="/data", extra=()):
+def start(extra=()):
     global base
-    storage = [] if TEMPORARY else ["-v", NAME + ":" + mount, "-e", "DVBFIXER_GUI_DATA_DIR=" + mount]
+    storage = [] if TEMPORARY else ["-v", NAME + ":/data"]
     docker(*RUN, "-d", "--read-only", "--name", NAME, *storage, *extra,
            "-p", "127.0.0.1::5173", IMAGE)
     base = "http://" + docker("port", NAME, "5173/tcp").stdout.strip()
@@ -156,8 +160,9 @@ if full:
     assert GAFFTemplateGenerator(molecules=Molecule.from_smiles('CCO')).forcefield.startswith('gaff')
     assert Path('cpu-linux-64.lock').is_file() and Path('wheel-inventory.txt').is_file()
 else:
-    data = Path('/data').stat()
-    assert (data.st_uid, data.st_gid) == (10001, 10001)
+    import os
+    assert os.environ['DVBFIXER_SERVER_PROFILE'] == 'oneq-demo'
+    assert os.environ['DVBFIXER_GUI_DATA_DIR'] == '/tmp/dvbfixer'
 assert ob.OBConversion().SetInFormat('pdb') and Chem.MolFromSmiles('CC')
 assert (Path(sys.prefix) / 'share/dvbfixer/FF/amber19sb.ff/forcefield.itp').is_file()
 def output(*args):
@@ -184,30 +189,44 @@ assert sorted(packages.splitlines()) == sorted(Path('os-inventory.txt').read_tex
 
 
 def check_storage():
+    if not FULL:
+        for suffix in ("=oneq-full", "=", ""):
+            # An --env-file entry survives a bare -e on some Docker clients.
+            # Test the image entrypoint without the example file or credentials.
+            result = docker("run", "--platform=linux/amd64", "--pull=never", "--network=none",
+                            "--rm", "--name", NAME, "-e", "DVBFIXER_SERVER_PROFILE" + suffix,
+                            IMAGE, check=False)
+            assert result.returncode == 1 and (
+                "Demo image requires DVBFIXER_SERVER_PROFILE=oneq-demo" in result.stderr
+            ), result.stderr[:400]
+        print("Demo rejected overridden, empty and missing profiles")
     if TEMPORARY:
         invalid_path = "/data/sub" if FULL else "/data"
         for invalid in ("DVBFIXER_GUI_DATA_DIR=" + invalid_path, "DVBFIXER_AUTH_PRINCIPALS="):
             result = docker(*RUN, "--rm", "-e", invalid, IMAGE, check=False)
             assert result.returncode and invalid.split("=")[0] in result.stderr, result.stderr[:400]
-        for setup in ("ln -s /data /tmp/dvbfixer", "mkdir -m 755 /tmp/dvbfixer"):
+        for setup in ("mkdir -m 700 /tmp/other && ln -s /tmp/other /tmp/dvbfixer",
+                      "mkdir -m 755 /tmp/dvbfixer"):
             result = docker(*RUN, "--rm", "--entrypoint", "sh", IMAGE, "-ec",
                             setup + "\nexec node dist-server/server.js", check=False)
             assert result.returncode and "mode 0700" in result.stderr, result.stderr[:400]
         print("Rejected unsupported path, empty credentials, symlink and shared directory")
         return
-    for mount, reason in [((), "dedicated mount"), (("-v", NAME + ":/data:ro"), "EROFS")]:
+    for mount, reason in [
+        ((), "dedicated mount"),
+        (("-v", NAME + ":/data/dvbfixer"), "dedicated mount at /data; found /data/dvbfixer"),
+        (("-v", NAME + ":/data:ro"), "EROFS"),
+    ]:
         result = docker(*RUN, "--rm", *mount, IMAGE, check=False)
         assert result.returncode and reason in result.stderr, result.stderr[:400]
-    mismatch = docker(*RUN, "--rm", "-v", NAME + ":/data/dvbfixer", IMAGE, check=False)
-    assert mismatch.returncode and "found /data/dvbfixer" in mismatch.stderr
-    print("Missing, mismatched and read-only mounts rejected")
+    print("Missing, nested and read-only mounts rejected")
 
 
 DEMO_TOOLS = set("split renumber altlocs prepare minimize protonate diagnose rename atom-names "
                  "top conect puppet pull convert transplant doctor zbs".split())
 
 
-def demo_tools(spec):
+def web_tools(spec):
     root, jobs, _ = workspace("Tools")
     fixture = Path(__file__).resolve().parents[2] / "tests/fixtures/regressions/1FR2.pdb"
     atoms = b"".join(line for line in fixture.read_bytes().splitlines(True)
@@ -241,7 +260,7 @@ def demo_tools(spec):
             assert f"; Force field: {bundle}".encode() in content
             assert any(o["file"].endswith(".itp") for o in result["provenance"]["outputs"])
             assert any(o["file"].endswith("/conf.pdb") for o in result["provenance"]["outputs"])
-        print("Demo passed:", name, flush=True)
+        print(f"{PROFILE_LABEL} passed:", name, flush=True)
         return output
 
     for route, payload in [
@@ -334,7 +353,7 @@ def exercise():
         lipid_coverage()
         stop()
     start()
-    root, jobs, file = workspace("Pilot")
+    root, jobs, file = workspace("OneQ")
     assert docker("exec", NAME, "id", "-u").stdout.strip() == "10001"
     if TEMPORARY:
         assert docker("exec", NAME, "stat", "-c", "%a", "/tmp/dvbfixer").stdout.strip() == "700"
@@ -358,14 +377,11 @@ def exercise():
         api(root + "/import", "POST", b"x" * 1048577, 413, filename="large.pdb")
     spec = api("/api/dvbfixer-spec")
     full_tools = DEMO_TOOLS | {"msa", "parametrize", "cluster", "component-info", "reconstruct-component", "salign"}
-    assert {c["name"] for c in spec} == (full_tools if FULL else DEMO_TOOLS if DEMO else {"diagnose", "renumber"})
+    assert {c["name"] for c in spec} == (full_tools if FULL else DEMO_TOOLS)
     api("/api/v1/openapi.json", status=404)
     api("/api/homology/engines", status=200 if FULL else 404)
-    if not DEMO:
-        api(jobs.removesuffix("/jobs") + "/naming-conversions", "POST", {}, 404)
-        api(root + "/altlocs", "POST", {}, 404)
     api(jobs.removesuffix("/jobs") + "/homology/jobs", "POST", {}, 404)
-    for cmd, values in [("model" if DEMO else "prepare", {}), ("renumber", {"--scheme": "unknown" if FULL else "kabat"}),
+    for cmd, values in [("model", {}), ("renumber", {"--scheme": "unknown" if FULL else "kabat"}),
                         ("prepare", {"--backend": "unknown" if FULL else "tleap-reduce"}), ("top", {"--ff-dir": "/tmp"}),
                         ("minimize", {"--no-solvent": False}), ("zbs", {"--skip-model": False}),
                         ("transplant", {"--donor": "missing.pdb", "--select": "B"}),
@@ -426,22 +442,14 @@ for p in Path('/proc').glob('[0-9]*/cmdline'):
         assert all(item["id"] != root.rsplit("/", 1)[1] for item in api("/api/workspaces"))
         docker("exec", NAME, "test", "!", "-e", "/tmp/dvbfixer/projects/Renamed")
         # A separate session keeps both scenarios below the normal API rate limit.
-        demo_tools(spec)
+        web_tools(spec)
         stop()
-        print("Demo queue, cancellation, SIGTERM and clean replacement without PVC passed")
+        print(f"{PROFILE_LABEL} queue, cancellation, SIGTERM and clean replacement without PVC passed")
         return
-    if FULL:
-        start()
-        api(root, status=404, user="bob")
-        assert api(root + "/files/" + imported["file"], raw=True) == large
-        docker("exec", NAME, "test", "-f", "/data/projects/Renamed/workspace.json")
-    else:
-        # Mimic a historical ID-named directory on this disposable volume alone.
-        wid = root.rsplit("/", 1)[1]
-        docker("run", "--rm", "--pull=never", "--network=none", "-v", NAME + ":/data",
-               "--entrypoint", "mv", IMAGE, "/data/projects/Renamed", "/data/projects/" + wid)
-        start("/data/dvbfixer")
-        docker("exec", NAME, "test", "-f", "/data/dvbfixer/projects/Renamed/workspace.json")
+    start()
+    api(root, status=404, user="bob")
+    assert api(root + "/files/" + imported["file"], raw=True) == large
+    docker("exec", NAME, "test", "-f", "/data/projects/Renamed/workspace.json")
     assert api(interrupted)["status"] in ("failed", "cancelled")
     assert api(root)["name"] == "Renamed"
     assert api(root + "/files/" + file, raw=True) == PDB
@@ -449,8 +457,7 @@ for p in Path('/proc').glob('[0-9]*/cmdline'):
     assert api(root + "/files/" + report["outputFile"]) == payload
     assert api(jobs + "/" + report["id"])["timings"] == report["timings"]
     terminal(submit(jobs, file), "succeeded")
-    if FULL:
-        demo_tools(spec)
+    web_tools(spec)
     stop()
     print("Queue, cancellation, SIGTERM, replacement, stable paths and lock reuse passed")
 

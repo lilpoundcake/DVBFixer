@@ -41,11 +41,12 @@ FF_CHOICES = {name: descriptor.bundle for name, descriptor in TOPOLOGY_FORCE_FIE
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         prog="dvbfixer top",
-        description="Generate GROMACS topology files from PDB",
+        description="Generate GROMACS topology files from a structure",
     )
     io = parser.add_argument_group("Input / output")
-    io.add_argument("input", help="Input PDB, PDBx/mmCIF, or crystallographic CIF file")
-    io.add_argument("-o", "--output", help="Output .top file (default: topol.top)")
+    io.add_argument("input", help="Input PDB, GRO, PDBx/mmCIF, or crystallographic CIF file")
+    io.add_argument("-o", "--output", help="Output .top filename in an existing directory "
+                    "(default: topol.top beside input). ACPYPE writes topol.top in that directory.")
     io.add_argument("--pdb", help="Output PDB file with topology-matched atom names")
 
     ff = parser.add_argument_group("Force field / solvation")
@@ -67,14 +68,16 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     protonation.add_argument("--his", action="append", default=[], type=histidine_spec,
                              help="HIS protonation: CHAIN:NUM:STATE (HIE/HID/HIP, repeatable)")
     protonation.add_argument("--protonate", default=None, type=protonation_spec,
-                             help="Protonate residues. \"all\" protonates every ASP->ASPP, "
-                                  "GLU->GLUP, HIS->HSP. Comma-separated list protonates "
+                             help="Protonate residues. \"all\" selects ASH/GLH/HIP for AMBER "
+                                  "or ASPP/GLUP/HSP for CHARMM. Comma-separated list protonates "
                                   "specific residues: CHAIN:NUM[:STATE],... "
-                                  "(e.g. --protonate all, --protonate H:66,K:50:GLUP).")
+                                  "(e.g. --protonate all, --protonate H:66,K:50:GLUP). "
+                                  "ACPYPE requires explicit CHAIN:NUM:STATE entries.")
 
     content = parser.add_argument_group("Content / behaviour")
     content.add_argument("--ignh", action="store_true",
-                         help="Ignore hydrogens in input PDB")
+                         help="Ignore input protein hydrogens in the RTP pipeline; "
+                              "does not rebuild hydrogen coordinates")
     content.add_argument("--keep-all-hydrogens", dest="keep_all_hydrogens",
                          action="store_true",
                          help="Do not remove any hydrogen atoms from the "

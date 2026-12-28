@@ -8,7 +8,7 @@ archive alongside its extracted dataset. The
 [recovery checker](../../scripts/check_local_asset_recovery.py) compares every
 regular archive member with its extracted file without extracting or unpickling
 anything. Results are retained in
-[recovery evidence](storage-recovery-check-2026-11-22.json).
+recovery evidence ([external evidence](README.md#external-evidence): `storage-recovery-check-2026-11-22.json`).
 
 ## Exact proposed targets
 
@@ -75,7 +75,7 @@ No inference or scientific replay is claimed by this storage check.
 ## Execution result
 
 The user explicitly approved only the two archive hardlink names. The
-[execution journal](storage-cleanup-batch-1-execution.json) records the repeated
+execution journal ([external evidence](README.md#external-evidence): `storage-cleanup-batch-1-execution.json`) records the repeated
 full archive/member comparison, unchanged target inode/size/mtime, expected link
 counts, empty active-reader check, and each individual unlink operation.
 

@@ -6,6 +6,15 @@ not a prebuilt scientific environment/container. See the
 adaptations and known changes are recorded in [FORCE-FIELDS.md](FORCE-FIELDS.md).
 These records preserve third-party scope; they do not grant missing permissions.
 
+For OneQ **Full, Demo and CLI**, see the [profile guide](../docs/profiles.md)
+and [image inventory](../deploy/oneq/INVENTORY.md). The Dockerfile and
+`deploy/oneq/cpu-linux-64.lock` are review inputs. Check the actual image,
+including base layers, native libraries and any bundled web assets, for
+notices, source obligations and permissions before distribution. Full and CLI
+include MODELLER even without a runtime key. Confirm installation and hosting
+rights for all intended users before building; a key gives no redistribution
+permission. Demo omits MODELLER.
+
 This notice set is not yet a complete component inventory or release license
 clearance. See the [preliminary audit](../docs/research/third-party-license-audit.md)
 and [licensing plan](../docs/plans/licensing-and-attribution.md) for additional

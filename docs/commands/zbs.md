@@ -5,6 +5,9 @@
 Runs the combined structure-preparation pipeline:
 **renumber → model → prepare → minimize**.
 Use individual commands when you need to inspect or customize each intermediate.
+If chain IDs are missing, run [split](split.md) separately before ZBS.
+Check the assigned IDs against your FASTA. For an ensemble, first export the
+desired MODEL as a single structure; `split` retains multiple MODEL blocks.
 
 ## Quick start
 

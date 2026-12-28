@@ -1,5 +1,8 @@
 # Corrected cc89 public Apple integration
 
+Historical acceptance record. This profile now requires explicit frozen replay.
+New Apple requests use [cc94](../../deploy/protpardelle-1c/cc94.md).
+
 The versioned experimental **`protpardelle-1c-mps-local-v1`** profile passes public
 integration checks for **5/5 candidates across four model/Homology workflows**.
 All five pass independent geometry/source-preservation gates with zero detectable

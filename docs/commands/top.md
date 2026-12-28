@@ -7,7 +7,8 @@ Generates GROMACS topology files directly from PDB or GRO files by parsing force
 ## Quick start
 
 ```bash
-dvbfixer top prepared.pdb --ff amber -o gmx/
+mkdir -p gmx
+dvbfixer top prepared.pdb --ff amber -o gmx/topol.top
 ```
 
 **Input:** an inspected, prepared structure with supported chemistry.
@@ -19,7 +20,15 @@ OpenMM force-field aliases.
 
 ## Defaults and limits
 
-ACE/NME-capped protein chains are accepted directly for both bundled force
+Give `-o` a **file path** and create its parent first. Use a separate directory
+per system: RTP writes the requested topology and sibling includes plus `conf.pdb`
+by default. ACPYPE always writes `topol.top` in the selected directory and uses
+the requested stem for coordinates and restraints (e.g. `topol.gro` and
+`posre_topol.itp`). Without `-o`, both routes put `topol.top` beside the
+original input, including CIF and GRO. ACPYPE uses the original input stem
+for its other files. Check the directory for previous results first.
+
+ACE/NME-capped protein chains are accepted directly for the bundled force
 fields. The caps remain explicit residues, their peptide bonds are retained,
 and charged NH3+/COO- terminal patches are not applied at capped ends. Generate
 caps with `dvbfixer prepare --cap-termini` or supply a pre-capped PDB.
@@ -52,11 +61,13 @@ dvbfixer top input.pdb --ff charmm --protonate all
 dvbfixer top input.pdb --ff charmm --protonate A:66,A:46:GLUP
 
 # Glycolipid from CHARMM-GUI (ceramide + sugar tree as one moleculetype)
-dvbfixer top glycolipid_charmm.pdb --ff charmm -o glycolipid_top/
+mkdir -p glycolipid_top
+dvbfixer top glycolipid_charmm.pdb --ff charmm -o glycolipid_top/topol.top
 
 # ACPYPE mode: full AMBER14+GLYCAM parametrization via OpenMM
 # Handles mixed 1-4 scaling for glycoproteins via [ pairs_nb ]
-dvbfixer top input.pdb --acpype
+mkdir -p gmx_acpype
+dvbfixer top input.pdb --acpype -o gmx_acpype/topol.top
 
 # Custom output
 dvbfixer top input.pdb -o my_topology.top --pdb my_conf.pdb
@@ -71,15 +82,24 @@ dvbfixer top input.pdb -o my_topology.top --pdb my_conf.pdb
 | `--ff-dir` | (bundled) | Custom force field directory for legacy `amber`/`charmm`; rejected for `amber19sb` so its verified inventory cannot be replaced silently. |
 | `--water` | `tip3p` | Union of descriptor water choices. Amber19SB permits only `opc`, `opc3`, `spc`, `spce`, `tip3p`, and `tip4pew`; CHARMM permits `tip3p`/`spc`/`spce`; legacy AMBER behavior is unchanged. |
 | `--ion-set` | `auto` | Descriptor-matched ion set. Amber19SB accepts only the exact `amber19sb-<water>` set (normally selected by `auto`); all cross-pairs are rejected. Legacy AMBER retains JC/LM/Dang choices; CHARMM uses bundled ions. |
-| `--ignh` | off | Ignore hydrogens in input PDB (strip all H and let the FF templates rebuild them) |
+| `--ignh` | off | RTP removes protein atoms named `H*`, `1H`, `2H`, or `3H` after protonation overrides. It does not rebuild a complete H set. ACPYPE ignores this flag. |
 | `--keep-all-hydrogens` | off | Preserve every input H atom (default OFF: `HO1`/`HO2`/`HO3`/`HO4`/`HO6` at glycosidic linkage sites are stripped and their charge is redistributed onto the linked O — matches the CHARMM RTP template for a formed glycosidic bond). See warning below |
 | `--ss` | auto | Disulfide bond: CHAIN1:NUM1:CHAIN2:NUM2 (repeatable) |
 | `--his` | auto | HIS protonation: CHAIN:NUM:STATE (HIE/HID/HIP, repeatable) |
-| `--protonate` | off | Protonate residues: `all` for every ASP/GLU/HIS, or `CHAIN:NUM[:STATE],...` for specific. H placed via OpenMM Modeller with CHARMM/AMBER FF |
+| `--protonate` | off | RTP: `all` selects ASH/GLH/HIP for AMBER or ASPP/GLUP/HSP for CHARMM; use `CHAIN:NUM[:STATE],...` for specific residues. ACPYPE requires explicit states. |
 | `--merge` | off | Merge all chains into single moleculetype |
 | `--pdb` | `conf.pdb` | Output PDB with topology-matched atom names |
 | `--acpype` | off | Use ACPYPE pipeline (AMBER14+GLYCAM -> ParmEd -> GROMACS) with per-pair 1-4 scaling |
 | `-v`, `--verbose` | off | Print detailed progress |
+
+For an all-atom topology, [prepare](prepare.md) hydrogens first and omit
+`--ignh`. RTP can skip unmatched template atoms and redistribute their charges
+to bonded neighbors. Check the exported atom count and charge.
+
+`--ss`, `--his`, and targeted `--protonate` use case-sensitive chain IDs and
+integer residue numbers. They cannot distinguish `H:82` from `H:82A` even when
+output preserves insertion codes. Resolve ambiguous numbering first and update
+selectors and bond records. For CIF see [chain mapping](../cif-input.md#chain-identifiers).
 
 ## Preserving all input hydrogens (`--keep-all-hydrogens`)
 
@@ -103,10 +123,12 @@ O keeps its `OC311` hydroxyl type + full RTP charge. Use this when:
 
 ```bash
 # Default — HO atoms stripped at detected linkages
-dvbfixer top glycan.pdb --ff charmm -o gmx/
+mkdir -p gmx
+dvbfixer top glycan.pdb --ff charmm -o gmx/topol.top
 
 # Preserve every input H
-dvbfixer top glycan.pdb --ff charmm --keep-all-hydrogens -o gmx/
+mkdir -p gmx_keep
+dvbfixer top glycan.pdb --ff charmm --keep-all-hydrogens -o gmx_keep/topol.top
 ```
 
 **Warning**: at a REAL glycosidic linkage this produces an over-valent O
@@ -137,7 +159,9 @@ component and suggest `amber`, `charmm`, or separate parameterization.
 
 The upstream bundle has no ARN file and empty TDB files; those facts are
 represented explicitly. R2B/RTP terminal blocks drive termini. CMAP is required:
-both `cmap.itp` parameter tables and per-chain `[ cmap ]` terms are emitted.
+the `cmap.itp` tables are embedded in `ffparams.itp` and each applicable
+chain carries `[ cmap ]` terms. Selected water and ion definitions are
+exported as `water.itp` and `ions.itp`.
 
 | Water | Required ion set | Upstream files |
 |---|---|---|
@@ -148,11 +172,17 @@ both `cmap.itp` parameter tables and per-chain `[ cmap ]` terms are emitted.
 | `tip3p` | `amber19sb-tip3p` | `tip3p.itp`, `ions_tip3p.itp` |
 | `tip4pew` | `amber19sb-tip4pew` | `tip4pew.itp`, `ions_tip4pew.itp` |
 
-No cross-product, fallback, or AMBER99 `ION_PARAMS` substitution is used. Full
-hashes, notices, license assessment, and the outstanding external GROMACS
-acceptance are in the [provenance record](../provenance/amber19sb-gromacs.md).
+Use `--ion-set auto` or the exact set above. Plain `tip4p`, cross-pairs,
+legacy AMBER ion sets, `--ff-dir`, and `--acpype` are rejected. Recognized
+water and simple `NA`, `K`, `CL` ions are exceptions to protein-only admission.
+The [provenance record](../provenance/amber19sb-gromacs.md) documents external
+`gmx grompp` peptide preprocessing for all six pairs. This evidence does not
+establish solvated simulation stability or mixed-system support.
 
 ## Water-matched ions (AMBER)
+
+The following substitutions apply to `--ff amber` only. For `amber19sb` use
+the [exact pairs above](#amber19sb-admission-and-compatibility).
 
 By default, `--water` only swapped the water moleculetype; ion atom types were
 loaded unchanged from the bundled `ffnonbonded.itp` (Aqvist Na⁺, Dang Cl⁻ — fit
@@ -189,7 +219,18 @@ M-site as a `virtual_sites3` particle.
 
 ## ACPYPE mode (`--acpype`)
 
-Uses OpenMM to parametrize with AMBER14 + GLYCAM_06j-1, converts via ParmEd to AMBER prmtop/inpcrd, then ACPYPE generates GROMACS `topol.top`/`.gro` with `[ pairs_nb ]` directive for per-pair 1-4 parameters. This solves the mixed 1-4 scaling problem (AMBER fudgeLJ=0.5 vs GLYCAM fudgeLJ=1.0) that GROMACS cannot express globally. Output includes position restraints (`#ifdef POSRES` / `#include "posre_{stem}.itp"` / `#endif`) and water/ion moleculetypes ready for `gmx solvate`/`genion`. Best for glycoprotein systems. Ignores `--ff`/`--water`/`--merge` flags.
+OpenMM assigns AMBER14 + GLYCAM_06j-1 parameters. ParmEd converts them to
+AMBER prmtop/inpcrd and ACPYPE writes `topol.top` and `.gro` coordinates.
+`[ pairs_nb ]` handles the different AMBER and GLYCAM 1–4 scaling factors.
+Output includes position restraints and water/ion molecule types.
+
+Force-field option validation still runs first, so `--ff amber19sb` is
+rejected. ACPYPE uses TIP3P and its own ions regardless of accepted RTP
+settings. It ignores `--merge`, `--ignh` and `--pdb`. For `--protonate`,
+specify `CHAIN:NUM:STATE` with an eligible variant (`ASH`, `GLH`, `HIE`,
+`HID`, `HIP`, `CYX`, `LYN`); `all` and state-free entries produce no ACPYPE
+overrides. `--ss` marks both residues for CYX treatment; verify the actual
+bond partners in the result.
 
 ## Glycolipid support (CHARMM36)
 
@@ -207,7 +248,8 @@ Automatically detects glycolipids — ceramide residues (CER1, CER160, CER180, e
 
 **Example** (Fucosyl-GM1 ganglioside from CHARMM-GUI):
 ```bash
-dvbfixer top FucGM1_Charmm.pdb --ff charmm -o gmx_top/ -v
+mkdir -p gmx_top
+dvbfixer top FucGM1_Charmm.pdb --ff charmm -o gmx_top/topol.top -v
 # Output: Glycolipid_ _1.itp (251 atoms, 256 bonds, charge -1.0)
 # Residues: CER160 + BGLC + BGAL + BGALNA + AFUC + ANE5AC
 ```
@@ -216,7 +258,7 @@ dvbfixer top FucGM1_Charmm.pdb --ff charmm -o gmx_top/ -v
 
 ## See also
 
-- [`parametrize`](parametrize.md) — GAFF2 small molecules to `#include` from `topol.top`
+- [`parametrize`](parametrize.md#integration-with-dvbfixer-top) — reconcile GAFF2 defaults and atom types before including ligand parameters
 - [`transplant`](transplant.md) — `--gromacs` uses the same ACPYPE export pipeline
 - [BEST_PRACTICES.md](../../BEST_PRACTICES.md) — CHARMM-GUI alternative path
 

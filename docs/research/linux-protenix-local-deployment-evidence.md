@@ -2,6 +2,11 @@
 
 ## Status
 
+**Scope:** this report preserves the original local result. In the
+[later Linux investigation](../installation-profile-acceptance.md#final-linux-acceptance-before-return-to-mac-2026-10-30),
+valid matching repeats under v8 and separately at `05c16c9` failed the
+unchanged v6 expected PDB hash. The historical digest gate remains failed.
+
 Local checkpoint-backed deployment checks are complete on the frozen A100 host.
 The full 231-case public replay, independent revalidation, two fresh public-CLI
 seed-7 repeats, full package exports, and the `9eho` ordering investigation have

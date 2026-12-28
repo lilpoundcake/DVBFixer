@@ -84,10 +84,12 @@ To opt out (e.g. for debugging what the input actually declared), pass
 
 ```bash
 # Default: auto-infer runs
-dvbfixer top input.pdb --acpype -o gmx/
+mkdir -p gmx
+dvbfixer top input.pdb --acpype -o gmx/topol.top
 
-# Disable: strict CONECT-only behaviour
-dvbfixer top input.pdb --acpype -o gmx/ --no-infer-conect
+# Skip initial inference; downstream distance-based detection can still run
+mkdir -p gmx_no_infer
+dvbfixer top input.pdb --acpype -o gmx_no_infer/topol.top --no-infer-conect
 ```
 
 ## What's NOT inferred

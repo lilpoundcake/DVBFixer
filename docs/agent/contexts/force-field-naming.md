@@ -2,9 +2,9 @@
 
 Status: partial
 
-Verified on: 2026-09-18
+Verified on: 2026-12-28
 
-Verified at commit: `5478403ee139cb8e4245e84eef1ed3927417e863`
+Verified at commit: `db9aaeec407a4a9cbbfca41c7479c257d39e2b9d`
 
 ## Purpose
 
@@ -156,18 +156,14 @@ public `--atom-naming` option as the legacy backend.
   not replace `top --ff amber19sb` protein-only compatibility validation.
 - `tleap-reduce` is an AMBER-only preparation backend; its naming option changes
   the final AMBER atom-name profile and does not select a CHARMM preparation FF.
-- The HTTP adapter is available through Vite and the standalone host with static
-  bearer authentication and workspace ACL enforcement. Cross-process locking is
-  not implemented.
+- Vite and standalone share the profile-aware API boundary and workspace
+  authorization. Manifest locks coordinate same-host processes only.
 
 ## Proposed Work
 
-The API design is in [`../../plans/api-roadmap.md`](../../plans/api-roadmap.md).
-Phases 1 and 2, the core Phase 3 HTTP vertical slice, route composition, and
-authentication/authorization, restrictive CORS, workspace limits, and process
-concurrency and request-rate controls are implemented. Observability, OS-level limits, and
-distributed coordination remain. Do not expose the in-place
-compatibility wrapper as an HTTP handler.
+See [workflow execution](workflow-execution.md) for deployment acceptance and
+distributed coordination limits. Keep the in-place compatibility wrapper
+out of HTTP handlers.
 
 ## Focused Verification
 

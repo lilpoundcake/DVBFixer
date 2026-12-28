@@ -16,8 +16,12 @@ explicit frozen-request replay. Their acceptance counts do not transfer to cc94.
 
 ### Historical cc89 CUDA profile
 
-`protpardelle-1c-cuda` is available through `model`, mosaic-first `homology`,
-their existing batch/ZBS adapters, and the GUI's **Protpardelle** selection.
+`protpardelle-1c-cuda` was tested through `model`, mosaic-first `homology`,
+their batch/ZBS adapters, and the GUI. Today the GUI's **Protpardelle**
+selection and new CLI requests use cc94. The remaining sections document
+historical cc89 behavior and require separately retained cc89 assets.
+Both replay examples require a profile-bound request and the exact normalized
+PDB referenced by it. See [frozen request rules](../../docs/commands/model.md).
 Its validated slice is **one CYS-free internal gap of 5–10 residues**, a whole canonical-protein
 source of at most **512 residues**, and the fixed source-only local context
 policy. Surrounding protein chains are retained. Terminal OXT stays preserved-only;
@@ -58,11 +62,8 @@ micromamba run -n dvbfixer-protpardelle-cuda python \
   "$DVBFIXER_ROOT/scripts/install_diffusion_backend.py" protpardelle-cuda-cc89-legacy "$CHECKPOINT" \
   --engine-root "$PROTPARDELLE_ROOT" --refinement-python "$REFINEMENT_PYTHON"
 
-dvbfixer model gapped.pdb --fasta target.fasta --backend diffusion \
-  --diffusion-model protpardelle -o repaired_bundle
-
-dvbfixer homology target.fasta --template-plan template-plan.json \
-  --backend diffusion --diffusion-model protpardelle -o repaired
+dvbfixer model workspace/input/normalized.pdb --backend diffusion \
+  --diffusion-request FROZEN_CC89_REQUEST.json -o repaired_bundle
 ```
 
 The installer supplies core DVBFixer's source via `PYTHONPATH`; do not install
@@ -124,8 +125,8 @@ It uses fixed source-only local
 context, neutral denoiser chain phase and physical source positions.
 
 The qualified slice remains one CYS-free internal 5–10-residue gap and at most
-512 whole-source canonical residues. New multi-gap, terminal or larger-source
-requests declare `cc89_gap_execution=independent-local-v1`: each gap is sampled
+512 whole-source canonical residues. Historical multi-gap, terminal or larger-source
+requests declared `cc89_gap_execution=independent-local-v1`: each gap is sampled
 separately from the same immutable source, with its own bounded local context
 and at most 512 engine-axis residues. Other missing regions never become fake
 conditioning residues. Partial observed sidechains contribute only their actual
@@ -154,10 +155,9 @@ retained separately; broader memory/latency/operational acceptance remains pendi
 The historical **`protpardelle-1c-mps`** profile keeps its native-phase/native-position
 semantics, old trace contract and separate launcher. It is not silently relabeled
 or converted into corrected requests. To register that historical path explicitly,
-use `protpardelle-mps-legacy` instead of `protpardelle` below (without
-`--refinement-python`). When both Apple versions are installed, new requests
-require corrected local-v1; only an explicit frozen legacy request selects its original
-launcher or fails rather than switching profiles.
+use `protpardelle-mps-legacy` without `--refinement-python`. Corrected local-v1
+uses `protpardelle-mps-cc89-legacy` below. A frozen request requires its exact
+launcher; neither registration changes the cc94 selection for new requests.
 
 Use a native arm64 Python environment and apply the Apple patch to the clean,
 pinned upstream checkout:
@@ -273,7 +273,7 @@ and required MPS environment. Normal use therefore contains no deployment
 paths:
 
 ```bash
-dvbfixer model INPUT.pdb --fasta TARGET.fasta \
+dvbfixer model workspace/input/normalized.pdb \
   --backend diffusion --diffusion-request FROZEN_CC89_REQUEST.json -o OUTPUT_BUNDLE
 ```
 

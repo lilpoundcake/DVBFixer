@@ -1,5 +1,8 @@
 # Public corrected cc89 CUDA integration acceptance
 
+Historical acceptance record. This profile now requires explicit frozen replay.
+New CUDA Protpardelle requests use [cc94](../../deploy/protpardelle-1c/cc94.md).
+
 The experimental `protpardelle-1c-cuda` profile is exposed through installed
 runtime discovery, `model`, mosaic-first `homology`, the existing workflow
 adapters, and the GUI. MODELLER remains the default; MPS behavior is unchanged.

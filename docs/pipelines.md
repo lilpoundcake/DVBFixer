@@ -85,7 +85,8 @@ dvbfixer convert crystal.pdb -o glycam.pdb
 dvbfixer prepare glycam.pdb -o prepared.pdb
 dvbfixer minimize prepared.pdb --dat prepared.dat --no-solvent -o minimized.pdb
 dvbfixer diagnose minimized.pdb
-dvbfixer top minimized.pdb --acpype -o gmx/
+mkdir -p gmx
+dvbfixer top minimized.pdb --acpype -o gmx/topol.top
 ```
 
 Skip conversion if input already uses correct GLYCAM naming. Preparation assigns
@@ -108,6 +109,7 @@ This is an alternative export path, not an additional required GLYCAM step:
 
 ```bash
 dvbfixer convert minimized.pdb --to-charmm -o charmm.pdb
+mkdir -p gmx_charmm
 dvbfixer top charmm.pdb --ff charmm -o gmx_charmm/topol.top
 ```
 
@@ -126,7 +128,8 @@ dvbfixer transplant protein.pdb --donor donor.pdb --graft glycam_output.pdb \
 dvbfixer prepare grafted.pdb -o prepared.pdb
 dvbfixer minimize prepared.pdb --dat prepared.dat --no-solvent -o minimized.pdb
 dvbfixer diagnose minimized.pdb
-dvbfixer top minimized.pdb --acpype -o gmx/
+mkdir -p gmx
+dvbfixer top minimized.pdb --acpype -o gmx/topol.top
 ```
 
 The donor must identify the matching acceptor residues. Inspect the graft and
@@ -163,18 +166,21 @@ None of these naming operations assigns force-field parameters by itself.
 Start with a prepared, inspected structure. Choose **one** compatible route:
 
 ```bash
-dvbfixer top prepared.pdb --ff amber -o gmx_amber/
+mkdir -p gmx_amber
+dvbfixer top prepared.pdb --ff amber -o gmx_amber/topol.top
 ```
 
 For CHARMM-compatible input instead:
 
 ```bash
-dvbfixer top charmm.pdb --ff charmm -o gmx_charmm/
+mkdir -p gmx_charmm
+dvbfixer top charmm.pdb --ff charmm -o gmx_charmm/topol.top
 ```
 
 For GLYCAM input, use the [glycoprotein recipe](#glycoprotein-preparation-with-glycam).
 The optional `--ff amber19sb` route is protein-only with stricter admission rules;
-it is not the same namespace as OpenMM's `--ff amber19`.
+use one of its [six exact water/ion pairs](commands/top.md#amber19sb-admission-and-compatibility).
+OpenMM's `--ff amber19` belongs to a separate namespace.
 
 **Results:** topology, modular includes, and topology-matched coordinates.
 Use the generated coordinates rather than assuming the source PDB has the same
@@ -187,14 +193,15 @@ For the AMBER RTP route, select a water model with `--water`; the default ion
 set is matched automatically. For example:
 
 ```bash
-dvbfixer top prepared.pdb --ff amber --water opc -o gmx_opc/
+mkdir -p gmx_opc
+dvbfixer top prepared.pdb --ff amber --water opc -o gmx_opc/topol.top
 ```
 
 Do not mix unrelated ion and water parameter sets. CHARMM has its own supported
 water choices. ACPYPE uses TIP3P and ignores `--water`/`--ion-set`; see
 [water-matched ions](commands/top.md#water-matched-ions-amber).
 
-For ACPYPE outputs with an `interchain_ss.itp` include containing
+For RTP outputs with an `interchain_ss.itp` include containing
 `[ intermolecular_interactions ]`, keep that include after all molecule entries,
 including solvent/ions added by GROMACS. See [known issues](known-issues.md).
 
@@ -239,8 +246,9 @@ dvbfixer parametrize acetate.pdb -n ACET --net-charge -1
 **Results:** `ACET.itp`, `ACET.gro`, and `posre_ACET.itp` in the selected output
 directory. The default AM1-BCC path requires AmberTools. RESP is an explicit
 alternative with a selected QM engine, not a universally better default.
-See [parametrize](commands/parametrize.md) for charge methods, admission limits,
-and combining ligand parameters with protein topology.
+For a combined system, reconcile `[ defaults ]` and atom types before including
+the ligand, then match coordinates to the final molecule order. See
+[ligand integration](commands/parametrize.md#integration-with-dvbfixer-top).
 
 ## See also
 

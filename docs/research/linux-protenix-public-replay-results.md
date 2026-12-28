@@ -1,6 +1,6 @@
 # Linux Protenix Public-CLI 231-Case Replay
 
-- Status: completed replay and independent revalidation; deployment acceptance pending.
+- Status: completed replay and independent revalidation. See [local deployment evidence](linux-protenix-local-deployment-evidence.md) for the original A100 smoke, later frozen-hash failure and separate OCI/GitHub checks.
 - Profile: `protenix-v1-cuda`, seed 7, one candidate per case.
 - Runner change group: `b7675b6` (persistent archive support).
 - Membership: all 231 frozen v5 cases, in screening-index order, without replacements.

@@ -29,8 +29,8 @@ Update generated pages through `scripts/gen_cli_reference.py`, never by hand.
 - Use `--no-solvent` in short minimize/ZBS examples and explain the vacuum scope.
 - Avoid version-history paragraphs in user introductions and unsupported claims
   such as "arbitrary ligand", "higher quality", or "MD ready" without evidence.
-- Keep tables short and decision-oriented. Escape literal pipes outside code
-  spans. Leave blank lines around headings and between paragraphs and lists.
+- Keep tables short and decision-oriented. Escape literal pipes in tables,
+  including inside code spans. Leave blank lines around headings and between paragraphs and lists.
 - Use short paragraphs, sentence-case section headings for new sections, and
   consistent labels. Keep legacy linked headings when renaming would break anchors.
   Do not add decorative emoji or rely on color to communicate warnings.
@@ -48,12 +48,23 @@ python scripts/gen_gui_spec.py --check
 python scripts/check_agent_docs.py
 ```
 
-The lightweight checker covers root entry points, the GUI README, selected shared
-user guides, and every command guide. It validates local paths, heading fragments,
-fences, heading spacing, table cell counts, whitespace, and JSON examples. It does
-not fetch remote URLs, execute examples, or replace visual GitHub rendering review.
-Generated CLI references are checked as link targets, not reformatted. Historical,
-research, API, and deployment pages are outside this style migration's scope.
+The lightweight checker enforces style on maintained guides. The repository
+check below validates local links and Markdown anchors across all tracked
+Markdown, including generated references and historical pages. It checks
+literal `dvbfixer` commands in shell fences in the command guides, recipes,
+quick start, batch and CIF guides, README and best practices against the
+generated long options and checks `top` output filenames. Add new pages
+to Git before checking. Machine-local evidence belongs in a documented
+[external evidence index](README.md#external-evidence). These checks run offline.
+The link checker also requires each numbered ADR in the decision index and
+reports pages unreachable from the root README. Review the weekly
+[external link report](../../.github/workflows/documentation-links.yml) in
+GitHub Actions. Check redirects, rate limits and access restrictions manually
+before replacing a URL.
+
+```bash
+python scripts/check_doc_links.py
+```
 
 Before finishing, inspect rendered heading hierarchy, tables, nested lists and
 code fences, including narrow windows. Smoke-test representative documented CLI

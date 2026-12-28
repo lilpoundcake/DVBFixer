@@ -114,6 +114,71 @@ def test_command_wrapper_keeps_original_default_output_and_translates_chain(tmp_
         assert argv[argv.index("-o") + 1] == str(tmp_path / "complex_prepared.pdb")
 
 
+@pytest.mark.parametrize("options,filename", [([], "topol.top"), (["--acpype"], "complex.top")])
+def test_cif_topology_bundle_survives_normalization(tmp_path: Path, options, filename):
+    source = tmp_path / "complex.cif"
+    source.write_text(_mmcif())
+    with normalized_command_inputs("top", [str(source), *options]) as argv:
+        normalized = Path(argv[0])
+        output = Path(argv[argv.index("-o") + 1])
+        assert output == tmp_path / filename
+        bundle = output.parent / "topol.top"
+        bundle.write_text("test topology")
+    assert not normalized.exists()
+    assert bundle.read_text() == "test topology"
+
+
+@pytest.mark.parametrize("prefix", ["--output=", "-o"])
+def test_cif_topology_respects_attached_output(tmp_path: Path, prefix: str):
+    source = tmp_path / "complex.cif"
+    source.write_text(_mmcif())
+    output = tmp_path / "out" / "explicit.top"
+    with normalized_command_inputs("top", [str(source), prefix + str(output)]) as argv:
+        assert argv[1:] == [prefix + str(output)]
+        assert Path(argv[0]).is_relative_to(output.parent)
+
+
+def test_top_annotates_only_successful_rtp_output(tmp_path: Path):
+    source = tmp_path / "input.cif"
+    source.write_text(_mmcif())
+    existing = tmp_path / "conf.pdb"
+    existing.write_text("KEEP\n")
+    with pytest.raises(RuntimeError, match="failed"):
+        with normalized_command_inputs("top", [str(source)]):
+            raise RuntimeError("failed")
+    with normalized_command_inputs("top", [str(source), "--acpype"]):
+        pass
+    assert existing.read_text() == "KEEP\n"
+    custom = tmp_path / "other.pdb"
+    with normalized_command_inputs(
+        "top", ["--his=AA:64:HID", str(source), f"--pdb={custom}"],
+    ) as argv:
+        assert argv[:2] == ["--his", "A:64:HID"]
+        custom.write_text("END\n")
+    assert "CIF_CHAIN_MAP A AA" in custom.read_text()
+    assert existing.read_text() == "KEEP\n"
+
+
+@pytest.mark.parametrize("suffix", [".pdb", ".cif"])
+def test_top_acpype_defaults_follow_original_input(tmp_path: Path, monkeypatch, suffix):
+    from dvbfixer import acpype_export, pdbutils
+    from dvbfixer.top import pipeline
+
+    source = tmp_path / ("complex" + suffix)
+    source.write_text(_mmcif() if suffix == ".cif" else "END\n")
+    inferred = tmp_path / "scratch" / "inferred.pdb"
+    monkeypatch.setattr(pdbutils, "_materialise_inferred_pdb", lambda *a, **kw: str(inferred))
+    calls = []
+
+    def export(path, directory, *, basename, **kwargs):
+        calls.append((path, directory, basename))
+
+    monkeypatch.setattr(acpype_export, "export_gromacs", export)
+    with normalized_command_inputs("top", [str(source), "--acpype"]) as argv:
+        pipeline.main(argv)
+    assert calls == [(inferred, tmp_path, "complex")]
+
+
 def test_command_wrapper_translates_fasta_headers(tmp_path: Path):
     source = tmp_path / "complex.cif"
     source.write_text(_mmcif(chains=("AA",)))

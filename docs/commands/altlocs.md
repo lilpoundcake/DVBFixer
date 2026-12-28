@@ -49,6 +49,8 @@ dvbfixer altlocs input.pdb --policy first --select C:82A:B --select c:15:A -o se
 Selectors are case-sensitive and preserve insertion codes. `_` selects a blank
 chain. Use an exact JSON plan when multiple MODELs or repeated occurrences make
 the shorthand ambiguous. Duplicate selections are rejected.
+For CIF, use the mapped chain shown in the analysis report's `chainMap` and
+residue inventory. A long source chain name will not match the PDB selector.
 
 ## Analysis and JSON plans
 

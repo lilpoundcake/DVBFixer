@@ -11,11 +11,22 @@ construction, and Modeller comparative modeling.
 For importing files, opening viewers, running ordinary tools, and downloading
 results, start with [GUI basics](gui.md). This page covers template-based modeling.
 
+## Availability
+
+Use Desktop or OneQ Full. OneQ Demo has no Homology panel. Full supports
+project editing, alignment and fitting on CPU. **License required** means
+the server has no validated MODELLER key. Ask the operator to check
+[OneQ configuration](../deploy/oneq/DEPLOYMENT.md). Diffusion requires a
+separately configured unrestricted installation. See [profiles](profiles.md).
+
 ## Start with MODELLER
 
 Prepare a full target sequence and one or more related template structures.
 Check the requirements below, then follow **Target → Templates → Alignment → Model**.
 Inspect chain assignments and selected template regions before building a model.
+
+Review [modeling and results](#6-modeling-and-results) before changing
+the serial sampling default.
 
 ## Persistent modeling jobs
 
@@ -34,15 +45,18 @@ Each run freezes its project settings, target FASTA, alignment/masks and copied
 template inputs before scientific execution. Editing the project afterward does
 not change that run. The snapshot and input digests are retained with diagnostics
 and output provenance. Workspace isolation, one-active-workflow leases and existing
-process admission limits still apply; this is not a new parallel scheduler.
+process admission limits still apply. Diagnose can run alongside a scientific
+workflow if process capacity permits.
 
 This survives a **browser** disconnect, not a server/process crash. Interrupted
 server work is marked failed on recovery, never silently restarted. MSA and
 structural-fitting actions retain their existing request-bound interfaces.
 API callers can use the [persistent Homology endpoint](api.md#persistent-homology-modeling);
-the legacy synchronous modeling endpoint remains compatible and request-bound.
+the legacy synchronous modeling endpoint is available only on unrestricted servers.
 
 ## Experimental diffusion
+
+This section applies only to installations with a configured diffusion runner.
 
 The Model toolbar exposes **Anchor repair** (geometry-gated by default, or keep
 anchors fixed) and **Anchor restraints** (experimental B / fallback, or uniform).
@@ -84,6 +98,8 @@ Model/ZBS and Job Monitor use the same report; its link remains valid after GUI
 run-storage relocation. Process completion and scientific acceptance are separate.
 
 ## Requirements
+
+For a local installation, check the following on the server:
 
 - A working DVBfixer environment on the GUI server's `PATH`.
 - Modeller and its license for the default comparative-modeling step, or an
@@ -265,8 +281,8 @@ errors are not hidden.
 
 Each run records its arguments, stdout, stderr, target FASTA, plan, mosaic,
 PIR, fitted structures, and final PDB under the workspace run directory. The
-final model is registered as a visible workspace artifact; helper files stay
-hidden but remain available for diagnosis on disk.
+final model is registered as a visible workspace artifact. Expand the run
+to inspect its summary and [diagnostic archive](gui.md#compact-run-storage).
 
 ## Validation and failure messages
 

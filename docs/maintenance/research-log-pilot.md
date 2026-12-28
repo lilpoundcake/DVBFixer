@@ -35,7 +35,7 @@ python3 -B scripts/restore_research_study.py \
 
 The retained first restoration is at
 `.artifacts/research-log-1he8-restore-2026-11-26/tmp/joint-gap-pilot-1HE8-v1/`.
-Its [receipt](research-log-pilot-restore-2026-11-26.json) records every path,
+Its receipt ([external evidence](README.md#external-evidence): `research-log-pilot-restore-2026-11-26.json`) records every path,
 size and SHA-256. The restorer intentionally caps total payload at 128 MiB for
 this pilot; larger studies need a bounded streaming implementation, not more
 RAM allocated implicitly. Failed writes leave the new destination for inspection.
@@ -95,7 +95,7 @@ Before removing any local scientific copy:
 
 Native stdlib restorer tests cover successful readback, unsafe paths, archive links,
 missing/extra/duplicate members, wrong sizes/hashes and existing-destination refusal.
-All **13 tests** passed. The [audit receipt](research-log-pilot-audit-2026-11-26.json)
+All **13 tests** passed. The audit receipt ([external evidence](README.md#external-evidence): `research-log-pilot-audit-2026-11-26.json`)
 records the checked claims and provenance gaps. The archived final/trace/summary
 counts agree; visual-review
 structure hashes and both saved code-snapshot hashes match their declarations.

@@ -341,9 +341,13 @@ def _split_template_reference(value: str) -> tuple[Path, str | None] | None:
 
 
 def _output_argument(argv: Sequence[str]) -> Path | None:
-    for index, token in enumerate(argv[:-1]):
-        if token in {"-o", "--output"}:
+    for index, token in enumerate(argv):
+        if token in {"-o", "--output"} and index + 1 < len(argv):
             return Path(argv[index + 1]).expanduser()
+        if token.startswith("--output="):
+            return Path(token.split("=", 1)[1]).expanduser()
+        if token.startswith("-o") and len(token) > 2:
+            return Path(token[2:].removeprefix("=")).expanduser()
     return None
 
 
@@ -431,7 +435,13 @@ _DEFAULT_FILE_SUFFIX = {
 @contextmanager
 def normalized_command_inputs(command: str, argv: Sequence[str]) -> Iterator[list[str]]:
     """Rewrite CIF path arguments to temporary PDBs for one CLI invocation."""
-    original = list(argv)
+    original: list[str] = []
+    for token in argv:
+        option, sep, value = token.partition("=")
+        if command == "top" and sep and option in {"--ss", "--his", "--protonate", "--pdb"}:
+            original.extend([option, value])
+        else:
+            original.append(token)
     non_input_path_options = {
         "-o", "--output", "--pdb", "--dat", "--fit-dir", "--gromacs",
         "--postflight-report",
@@ -447,7 +457,7 @@ def normalized_command_inputs(command: str, argv: Sequence[str]) -> Iterator[lis
     plan_path = Path(plan_option[1]).resolve() if plan_option else None
     has_cif_plan = bool(plan_path and plan_path.is_file() and _plan_contains_cif(plan_path))
     if not cif_refs and not has_cif_plan:
-        yield original
+        yield list(argv)
         return
 
     explicit_output = _output_argument(original)
@@ -471,6 +481,13 @@ def normalized_command_inputs(command: str, argv: Sequence[str]) -> Iterator[lis
     if explicit_output is None and command == "parametrize":
         explicit_output = Path.cwd() / primary.stem
         original.extend(["-o", primary.stem])
+    if explicit_output is None and command == "top":
+        # Both topology backends derive the bundle directory from the input
+        # when -o is omitted. Preserve it across temporary CIF normalization.
+        explicit_output = (
+            primary.with_suffix(".top") if "--acpype" in original else primary.parent / "topol.top"
+        )
+        original.extend(["-o", str(explicit_output)])
     if explicit_output is None and command in _DEFAULT_FILE_SUFFIX:
         if command == "model" and (
             "--backend=diffusion" in original
@@ -597,24 +614,26 @@ def normalized_command_inputs(command: str, argv: Sequence[str]) -> Iterator[lis
             elif previous in bare_chain_options:
                 rewritten[index] = combined_mapping.get(token, token)
 
+        coordinates = None
+        if command == "top" and "--acpype" not in original:
+            coordinates = Path(top_pdb_option[1]) if top_pdb_option else work_parent / "conf.pdb"
+            previous_mtime = coordinates.stat().st_mtime_ns if coordinates.is_file() else None
         previous_original = os.environ.get(_ORIGINAL_INPUT_ENV)
         os.environ[_ORIGINAL_INPUT_ENV] = str(primary.resolve())
         try:
             yield rewritten
+            if (coordinates and coordinates.is_file()
+                    and coordinates.stat().st_mtime_ns != previous_mtime):
+                _insert_mapping_remarks(coordinates, combined_mapping)
         finally:
             if previous_original is None:
                 os.environ.pop(_ORIGINAL_INPUT_ENV, None)
             else:
                 os.environ[_ORIGINAL_INPUT_ENV] = previous_original
-            if combined_mapping:
+            if combined_mapping and command != "top":
                 candidates = set(work_parent.glob("*.pdb")) - before_pdbs
                 if explicit_output and explicit_output.suffix.lower() == ".pdb":
                     candidates.add(explicit_output)
-                if command == "top":
-                    pdb_option = _option_value(rewritten, "--pdb")
-                    candidates.add(
-                        Path(pdb_option[1]) if pdb_option else work_parent / "conf.pdb"
-                    )
                 for output in candidates:
                     _insert_mapping_remarks(output, combined_mapping)
 

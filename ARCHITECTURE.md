@@ -27,19 +27,21 @@ exact PDB instance and atomically publishes a whole-PDB/provenance bundle. The
 `component-info` and `reconstruct-component` commands expose those opt-in
 boundaries; no existing preparation default or MD adapter changed.
 
-`model --backend diffusion` is an explicit experimental path with profile-specific
-scope: internal gaps and, on admitted Protpardelle profiles, multi-chain or terminal
-reconstruction. The [model guide](docs/commands/model.md#experimental-diffusion-scope)
+`model --backend diffusion` is experimental. Model, sequential directory batch
+with resume, ZBS, Homology and eligible GUI workflows share profile-specific
+admission. The [model guide](docs/commands/model.md#experimental-diffusion-scope)
 is the current scope reference; the original single-gap boundary in ADR 0011 is
 historical. `model/diffusion_cli.py` builds the request;
 `model/diffusion/` owns scope admission, the versioned external-runner boundary,
-independent validation, provenance, and atomic directory-bundle publication.
-The Protenix CUDA and Protpardelle MPS runners live in separate environments
+independent validation, provenance, and publication. Only a verified
+`bundle.json` establishes readiness, including on filesystems where
+`bundle_commit.py` reserves the directory and commits the index last.
+The Protenix CUDA and Protpardelle cc94 CUDA/MPS runners live in separate environments
 under `deploy/`; ML frameworks and checkpoints are not core dependencies.
 `model/diffusion/preflight.py` owns immutable profile metadata and the strict,
 bounded no-inference handshake contract exposed by the additive Doctor report.
 MODELLER remains the default and keeps its existing PDB-file output contract.
-See [ADR 0011](docs/adr/0011-experimental-diffusion-cli.md).
+See [ADR 0015](docs/adr/0015-diffusion-workflows.md).
 
 OpenMM is the current minimizer. The optional OpenBabel pass runs after it;
 `legacy` and `tleap-reduce` select preparation, not minimization. There is no
@@ -55,6 +57,8 @@ for task-to-symbol navigation, contracts, invariants, and safe delegation.
 ```
 src/dvbfixer/
 ├── cli.py                         — entry point, runtime options and subcommand dispatch
+├── gui_launcher.py                — installed Desktop readiness, reuse and restart
+├── desktop_shortcuts.py           — prefix-bound optional Desktop shortcuts
 ├── command_registry.py            — authoritative public command/module/category/batch/output metadata
 ├── cli_types.py                   — shared argparse numeric and structured-selector validators
 ├── force_field_naming.py          — pure typed PDB naming conversion application service
@@ -68,6 +72,8 @@ src/dvbfixer/
 │   STRUCTURE PREP PIPELINE (composable subcommands)
 ├── split_chains.py                — empirical chain splitting; assembly dispatch
 ├── biological_assembly.py         — REMARK 350 parsing, BIOMT transforms, assembly rendering
+├── altlocs.py                     — alternate-state CLI, analysis and apply
+├── altloc_selection.py            — residue-level selection and plan validation
 ├── renumber.py                    — FASTA/SEQRES and antibody numbering
 ├── model/                         — default Modeller loop/gap rebuilding plus the explicit
 │                                     experimental diffusion CLI and isolated diffusion package
@@ -82,7 +88,7 @@ src/dvbfixer/
 ├── zbs.py                         — renumber→model→prepare→minimize orchestration
 │
 │   FF / TOPOLOGY GENERATION
-├── top/                           — RTP-based GROMACS topology; types, glycan detection,
+├── top/                           — RTP-based GROMACS topology; capabilities, glycan detection,
 │                                     topology_builder, writers and pipeline orchestration
 ├── rtp_parser.py                  — GROMACS RTP/ARN/R2B/TDB/ATP parsing
 ├── acpype_export.py               — OpenMM→ParmEd→ACPYPE topology export
@@ -111,6 +117,7 @@ src/dvbfixer/
 ├── structure_input.py             — CLI-boundary CIF normalization and identity mapping
 ├── runtime.py                     — fd-level stdout/stderr capture and diagnostic summaries
 ├── batch.py                       — directory execution, resume and output isolation
+├── batch_workers.py               — restricted POSIX parallel execution
 ├── align.py                       — sequence-paired Kabsch fitting with header preservation
 ├── conect.py                      — standalone CONECT inference CLI
 │
@@ -140,7 +147,7 @@ input.pdb ──split──→ split.pdb
             │                                                                          │
             │                                                                          └── minimize ──→ minimized.pdb
             │
-            └── For glycoproteins: glycam ─→ ... ─→ transplant ─→ minimize ─→ top
+            └── For glycoproteins: convert ─→ ... ─→ transplant ─→ minimize ─→ top
 
 input.pdb + target sequence ──model --backend diffusion──→ validated directory bundle
                                                     ├── candidate PDB + .dat
@@ -163,10 +170,17 @@ additions with upstream `.dat` so `minimize` can apply tiered restraints:
 
 ## Three force-field paths
 
-dvbfixer supports three independent paths to a GROMACS topology, chosen
-by `dvbfixer top` flags:
+`top` exports GROMACS topology via RTP or ACPYPE. GAFF2 template
+registration is a separate OpenMM minimization path.
 
-### 1. RTP path (`--ff amber` or `--ff charmm`) — `top/` + `rtp_parser.py`
+### 1. RTP path (`--ff amber|amber19sb|charmm`) — `top/` + `rtp_parser.py`
+
+`top/capabilities.py` distinguishes legacy `amber` (default AMBER99SB-ILDN
+with Lipid21), CHARMM and opt-in [Amber19SB](docs/provenance/amber19sb-gromacs.md).
+For Amber19SB, `_preflight_amber19sb` checks the pinned bundle, supported
+protein/caps, water and simple ions before output. Preserve CMAP and exact
+upstream water/ion pairs. Unsupported chemistry fails before writing.
+The broad component support and warning behavior below concern legacy routes.
 
 Parses GROMACS `.rtp`/`.arn`/`.r2b`/`.tdb`/`.atp` files directly in Python
 (no `pdb2gmx`, no GROMACS install). Builds bond graphs, enumerates angles
@@ -190,7 +204,7 @@ topology entirely, with a `WARNING` naming the chain and its resname(s)
 ligand with no RTP entry). Use `--acpype` or `minimize
 --parametrize-ligands` (GAFF2) for arbitrary organic ligands instead.
 
-**Water + ion handling (AMBER):** `--water` choices `{tip3p, spc, spce,
+**Water + ion handling (legacy `amber`):** `--water` choices `{tip3p, spc, spce,
 tip4p, tip4pew, opc}` drive both the water moleculetype AND the ion LJ
 parameters via the `ION_PARAMS` dict in `top/ff_data.py`. `--ion-set auto`
 (default) selects the JC/LM set matched to the water model; manual
@@ -234,7 +248,8 @@ Pipeline:
    arg to `create_forcefield_with_openff`, then `createSystem` runs.
 
 Cached to `~/.cache/dvbfixer/lig_params/gaff_ligands.json` (override
-`$DVBFIXER_LIG_CACHE`). Strict-mode by default: any extraction /
+`$DVBFIXER_LIG_CACHE`). Automatic attempts are non-strict. With explicit
+`--parametrize-ligands`, any extraction /
 generator failure raises `LigandParamError` — no silent strip-heterogens
 fallback when the user explicitly asked for parametrisation.
 
@@ -659,7 +674,7 @@ own. `main()` no longer calls `_run_propka_reduce_variants` itself —
 it only passes through the raw args (`his_default`, `cys_ss_pka`,
 `use_propka`, `use_reduce`) for `run_pdbfixer` to use internally.
 
-**Step 1's internal order (0.7.12, `fix/seeded-atom-rebuild` branch).**
+**Step 1's internal order.**
 Through 0.7.11, `findMissingAtoms()` was called BEFORE
 `removeHeterogens()`/`replaceNonstandardResidues()`. Both of those two
 PDBFixer methods rebuild an entirely new `Topology` internally
@@ -703,11 +718,12 @@ attempt — safe because PDBFixer builds an entirely new `Topology` per
 call and only reassigns those two attributes at the very end, never
 mutating the pre-call objects. All 5 `addMissingAtoms()` call sites
 (`prepare/pipeline.py`, `minimize/pipeline.py` ×2, `protonate.py`,
-`top/pipeline.py`) route through it. This fixes the rebuild's own
-non-determinism at the source; it does not touch or replace
-`minimize`'s existing reflect/re-minimize/force-reflect logic, which
-remains the last-resort safety net for the separate (much rarer) case
-of a residue whose full-system FF minimum genuinely prefers D.
+`top/pipeline.py`) route through it. Standalone prepare/protonate can repair
+or warn without a final hard assertion. Minimize checks L geometry before
+optimization and protects initially L centers with a signed-volume force.
+Residual D-Cα triggers one audited reflection and guarded local minimization.
+Persistent inversion raises `ChiralityError`; successful emergency repairs
+are recorded in `REMARK 999 DVBFIXER CHIRALITY_REPAIR`.
 
 ### `prepare.find_glycosylated_atoms_with_sugar` — FF-agnostic detection
 
@@ -771,12 +787,14 @@ Auto-detection scanner in `detect_ff_from_pdb`:
   (CHARMM-GUI 4-char sugars), `CER1/CER160/CER180/…` (ceramides).
 - GLYCAM markers (any hit → `amber+glycam`): `NLN/OLS/OLT` (glycoproteins),
   `ROH/OME/TBT/CMET` (caps), any 3-char sugar matching `is_glycam_sugar`.
-- Ambiguous PDB sugar names (`NAG/BMA/MAN/…`): NEVER auto-select an FF
-  (neither AMBER+GLYCAM nor CHARMM36 has templates for bare PDB names).
-  Falls through to `amber` with a `dvbfixer convert` hint.
-- CHARMM markers win over GLYCAM (unambiguous FF-prep signal).
+- Recognized PDB sugars (`NAG/BMA/MAN/…`) also select `amber+glycam`;
+  selection and conversion of residue names are separate operations.
+- Priority: CHARMM, GLYCAM, Lipid17, nucleic acids, then `amber` (ff19SB).
+  `amber14-all.xml` includes protein, DNA, RNA and Lipid17. Avoid duplicate
+  XML loads. See the [selection matrix](docs/force-fields.md).
 
-Every tool prints a two-line banner: `FF: <alias> (<reason>)` + `→ <XML list>`.
+`atom-names` selects a naming dialect. Changing names alone cannot establish
+compatibility with the separate `top --ff amber19sb` topology contract.
 
 ### `ffutils.sanitize_protein_hetatm(pdb_path)` — shared HETATM/TER fix
 
@@ -905,6 +923,13 @@ commands include the directory keys while unsupported commands explicitly say
 that directory batch input is unavailable. The GUI generator omits these
 runtime-only help groups from its command forms.
 
+`command_registry.py` declares batch support and backend-specific output
+suffixes. `batch.py` defaults to sequential execution; diffusion builds a
+bundle per input and records `diffusion-batch.json`. `batch_workers.py`
+allows 2–4 workers only for POSIX flat PDB/ENT runs into a new directory:
+`rename` and `puppet` require default options, while `diagnose` permits
+selected report options and fail-fast. See [batch limits](docs/batch-mode.md).
+
 `--number-from-1` is a final-output normalization boundary. Renumber and model
 normalize their completed artifacts (model also synchronizes `.dat`); ZBS
 normalizes only its final copied PDB before postflight diagnose.
@@ -1020,7 +1045,7 @@ before + `restore_variants_post_addhydrogens` after.
 
 - `top/pipeline.py` parses RTP files directly — no dependency on
   `pdb2gmx` or a GROMACS installation.
-- FF files bundled in `FF/amber99sb-ildn-lipid21.ff/` and
+- FF files bundled in `FF/amber99sb-ildn-lipid21.ff/`, `FF/amber19sb.ff/` and
   `FF/charmm36_ljpme-jul2022.ff/`. Used at build time for RTP parsing;
   output is modular `.itp` files, so no external FF directory is needed
   at runtime.
@@ -1155,51 +1180,6 @@ these:
   `add_glycam_bonds`) into one call so every GLYCAM-aware tool uses
   the same defensive try/except semantics.
 
-### Shared FF selection (`ffutils.resolve_ff`)
-
-Every OpenMM-using tool (`prepare`, `minimize`, `protonate`, `pull`,
-`zbs`) accepts `--ff` as either a short-name alias (`auto`, `amber`,
-`amber+glycam`, `amber+lipid`, `amber+nucleic`, `charmm`,
-`charmm2024`, …) or an explicit list of OpenMM XML paths (backward
-compat). Default: `auto`. Wired at the top of each tool's `main()`:
-
-```python
-from dvbfixer.ffutils import resolve_ff, print_ff_selection
-args.ff, alias, reason = resolve_ff(args.ff, args.input, verbose=args.verbose)
-print_ff_selection(alias, reason, args.ff)
-```
-
-`FF_ALIASES` in `ffutils/__init__.py` maps short names → XML lists.
-`detect_ff_from_pdb(pdb_path)` scans residue names for **unambiguous**
-markers:
-
-- **CHARMM** (any hit → `charmm`): protonation names
-  `HSD/HSE/HSP/ASPP/GLUP/LSN`; CHARMM-GUI 4-char sugar names
-  `BGLC/AGLC/BMAN/AMAN/BGAL/AGAL/BFUC/AFUC/BGLCNA/AGLCNA/BGALNA/
-  AGALNA/ANE5/BNE5/ANE5AC/BNE5AC/AIDO/BIDO`; ceramides
-  `CER1/CER160/CER180/…`.
-- **GLYCAM** (any hit → `amber+glycam`): protein `NLN/OLS/OLT`; caps
-  `ROH/OME/TBT/CMET`; 3-char sugar codes matching `[linkage][sugar]
-  [anomer]` via `is_glycam_sugar`.
-- **Ambiguous PDB sugars** (`NAG/BMA/MAN/GAL/FUC/…`): NEVER
-  auto-select an FF. Neither `amber+glycam` (needs GLYCAM 3-char
-  codes) nor `charmm36.xml` (needs 4-char names) has templates for
-  these bare names. Falls through to `amber` with a warning telling
-  the user to `dvbfixer convert --to-amber` or `--to-charmm` first.
-
-Precedence: CHARMM markers win over GLYCAM (protonation names are
-full-file FF-prep signals). If the user asked for
-`amber`/`amber19`/`amber14` but the input clearly has CHARMM or
-GLYCAM markers, `resolve_ff` *upgrades* the choice and logs why. If
-the user asked for `charmm` on a plain-protein input, no downgrade —
-user's explicit choice wins.
-
-`top/` uses a separate `--ff` namespace (`amber` or `charmm` mapping
-to bundled GROMACS FF directories in `FF/`, parsed via
-`rtp_parser.py`) — different format (RTP not XML), different set of
-supported FFs, different alias-to-file mapping. See
-`docs/force-fields.md` for the side-by-side.
-
 ## PDB format notes
 
 - Residue identity = `(resSeq, iCode)` not just `resSeq`. Column 26
@@ -1241,46 +1221,16 @@ supported FFs, different alias-to-file mapping. See
   record dropped) rather than a partially-correct line whenever any
   referenced serial isn't a real atom.
 
-## Recommended areas for future work
-
-Historical items 3 ("Tests") and 4 ("Stand-alone modular monolith")
-were resolved in the Phase 0 – Phase 2 revision work: a pytest suite
-covers the lightweight subcommands, and `top.py` / `prepare.py` /
-`model.py` / `minimize.py` are now packages with the boundaries
-called out in each `__init__.py`.
-
-1. **Per-ligand antechamber for arbitrary ligands** — the
-   `GAFFTemplateGenerator` integration landed as
-   `minimize --parametrize-ligands`. Remaining polish: expose the same
-   path on `prepare` for whole-system H-addition, and cache the
-   antechamber output under a hash of the ligand's atom set to avoid
-   re-running on identical residues across a pipeline.
-
-2. **xTB upgrade proposal superseded** — the subsequent native-constraint fix
-   did not establish an accepted complex-polishing profile. Production refinement
-   and its managed dependency were removed; see ADR 0012 and the completed study.
-
-3. ~~**Remaining top extraction**~~ — done. `ff_data.py`, `writers.py`,
-   `acpype.py`, and now `types.py` / `glycan.py` / `topology_builder.py`
-   are all split out of `top.py`. `top/pipeline.py` shrank from ~2900
-   to ~1300 lines and is now CLI orchestration + PDB I/O only; the
-   `TopologyBuilder` class (`build_chain` / `build_glycan_chain` /
-   `build_glycolipid_chain`) lives in `top/topology_builder.py`, and
-   glycan-tree detection (`detect_glycan_links` / `build_glycan_trees`)
-   lives in `top/glycan.py`. See `top/__init__.py` for the current
-   module map.
-
-4. ~~**Docs migration**~~ — done. Per-command behavior now lives under
-   `docs/commands/`, current architecture lives here and in `docs/domain-model.md`,
-   and `docs/DESIGN_NOTES.md` remains only as a historical migration stub.
-   `AGENTS.md` is the canonical coding-agent instruction source; `CLAUDE.md` is a
-   compact harness compatibility entry point.
-
 ## GUI workspace boundary
 
-The GUI's Vite middleware uses `gui/server/workspace-api.ts` as the only
-runtime authority for workspace files and artifact metadata. Each workspace
-has a revisioned `structures/projects/<workspace-name>/workspace.json`; file reads go
+Installed [Desktop](docs/commands/gui.md) uses `gui_launcher.py` to manage a
+loopback standalone process by installation, data root and build identity.
+[OneQ Full and Demo](docs/profiles.md) serve authenticated CPU web workflows.
+The terminal CLI starts no web service. See [ADR 0013](docs/adr/0013-runtime-profiles.md).
+
+Both server adapters use `gui/server/workspace-api.ts` for workspace files
+and artifact metadata. Resolve the stable manifest ID through `workspaceRoot`
+under the configured data root's `projects/` directory. File reads go
 through a containment-checked `/api/workspaces/:id/files/...` route. The old
 global `/structures/index.json` scanner and `/api/library/{meta,star,folder,move}`
 routes have been removed. Legacy top-level and per-workspace indexes are read
@@ -1300,15 +1250,23 @@ Scientific naming policy remains in Python.
 Node HTTP and Connect to serve the complete API plus the built `dist/` client.
 The standalone process defaults to loopback, rejects overlapping static/data
 roots, terminates tracked DVBFixer children during shutdown, and drains HTTP.
-`auth.ts` authenticates configured static bearer principals
-at the shared route boundary. Version 2 workspace manifests carry an owner and
+`api-routes.ts` selects local, static bearer or OneQ Full password sessions
+according to configuration. `accounts.ts` owns SQLite-backed administration,
+revocation and session checks. Workspace manifests carry an owner and
 reader/writer ACL; authorization occurs before workspace path resolution.
 Restrictive CORS, bounded requests/workspace publication, process admission,
 request-rate limiting, and same-host cross-process manifest locking are shared
 across both hosts. `deployment-limits.ts` supplies the standalone server's
-opt-in fail-closed check for the systemd/cgroup-v2 resource profile. TLS, audit
-retention, durable scheduling/event delivery, and distributed coordination
-remain deployment gaps.
+opt-in fail-closed check for the systemd/cgroup-v2 resource profile.
+Optional JSONL request audit and password-mode SQLite access/events have
+retention controls separate from trash expiry and platform logs. See
+[ADR 0014](docs/adr/0014-oneq-administration.md). TLS termination and
+target-host resource verification remain deployment responsibilities.
+Same-host coordination does not provide distributed scheduling.
+
+`gui/server/altloc-api.ts` passes workspace-scoped selection plans to
+`altlocs.py`. `altloc_selection.py` selects a whole labeled state per
+residue, retains common atoms and writes a separate result on apply.
 
 `dvbfixer-runner.ts` owns one process-wide active permit limit and bounded FIFO
 waiting queue. Vite and standalone initialize the same limits; both terminate

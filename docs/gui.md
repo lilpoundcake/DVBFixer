@@ -3,7 +3,27 @@
 [User guide](README.md) · [Installation](installation.md) · [GUI Homology](gui-homology.md)
 
 The GUI provides workspace files, two Mol* viewers, and forms for DVBfixer tools.
-For server configuration rather than daily use, see the [GUI README](../gui/README.md).
+Choose a [profile](profiles.md) before starting. For server configuration,
+see the [GUI README](../gui/README.md).
+
+## Use a hosted GUI
+
+Open the HTTPS address supplied by your operator. Sign in with your individual
+token or username and password. Change a temporary password and sign in again.
+With password accounts, **My account** opens `/account` for profile details,
+storage usage, password changes and signing out other sessions. Save edits
+before switching accounts. An expired or changed session can reload the page.
+
+- **OneQ Demo** accepts PDB uploads and offers a smaller tool set. Fetch
+  from PDB, trash management and Homology are unavailable.
+- **OneQ Full** supports attachments and CPU tools. Available options depend
+  on server policy and licensing. Neither hosted profile offers diffusion.
+- **Temporary storage** applies to Demo and can also apply to Full. Download
+  inputs and results before the container is replaced. Remembering a login
+  does not preserve temporary files.
+
+Readers can view and download results. Ask the workspace owner for writer
+access to import, edit or submit jobs. See [workspace roles](api/authentication.md#workspace-roles).
 
 ## Start the local GUI
 
@@ -98,11 +118,13 @@ Desktop and OneQ Full share the form schema. The server limits choices
 according to installed runtimes and licensing. A new GUI server checks that
 the CLI release matches its package version; restart after updating both.
 
-Open **Trash** at the bottom of Library or Workspace to restore a file or
+On Desktop or Full, open **Trash** at the bottom of Library or Workspace to restore a file or
 workspace, delete individual entries permanently, or empty the trash across
 your workspaces. The arrow beside the title opens a separate tab. Restore a
 deleted workspace first to access its file trash. Desktop keeps deleted items
-until you explicitly remove them. Internal manifests and temporary helper
+until you explicitly remove them. In password mode, check the retention
+period before relying on recovery. Moving files to trash still uses quota.
+Internal manifests and temporary helper
 files stay hidden from ordinary file pickers.
 
 ### Compact run storage
@@ -163,6 +185,11 @@ Start with MODELLER; experimental diffusion requires separately installed runner
 and has profile-specific limits.
 
 ## If something fails
+
+On a hosted server, check Job Monitor before submitting again. For an
+upload or quota error check [profile limits](profiles.md). Send the operator
+the time, job ID and request ID if available. Omit credentials. For local
+installations:
 
 1. Read the selected tool's log and diagnostic report.
 2. Run `dvbfixer doctor` in the environment used to start the server.

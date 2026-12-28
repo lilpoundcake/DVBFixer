@@ -8,6 +8,9 @@ GROMACS topologies. Use the command line or the browser-based GUI with Mol*.
 
 Current release: **0.12.2**.
 
+Choose a [local installation or OneQ profile](docs/profiles.md). For OneQ,
+start with the [container guide](deploy/oneq/README.md) for Full, Demo or CLI.
+
 ## Install
 
 Install [micromamba](https://mamba.readthedocs.io/en/latest/installation/micromamba-installation.html),
@@ -29,8 +32,8 @@ Actions, profiles and managers are selected from numbered lists.
 
 The helper installs the package and dependencies, builds Desktop when selected,
 offers hidden MODELLER license entry, and runs functional checks. No separate
-`pip install` or npm setup is needed. MODELLER requires an appropriate license
-for gap rebuilding and comparative modeling; deferring it leaves action required
+`pip install` or npm setup is needed. The default modeling backend requires an
+appropriate MODELLER license; deferring it leaves action required
 (exit **2**), not a fully licensed installation.
 
 See [installation](docs/installation.md#standarddesktop-source-checkout-helper)
@@ -124,8 +127,12 @@ results. Only contributors need the separate [source-development setup](gui/READ
 - [Contributing](CONTRIBUTING.md)
 - [Software citation](CITATION.cff)
 - [GUI setup and server configuration](gui/README.md)
-- [API](docs/api.md) and [public deployment](docs/deployment.md)
+- [API](docs/api.md) and [Ubuntu/systemd deployment](docs/deployment.md)
+- [OneQ Full deployment](deploy/oneq/DEPLOYMENT.md), [administration](docs/administration/README.md)
+  and [terminal-only CLI](deploy/oneq/CLI.md)
 - [Architecture](ARCHITECTURE.md) and [domain policies](docs/domain-model.md)
+- [Architecture decisions](docs/adr/README.md), [research](docs/research/README.md)
+  and [release notes](CHANGELOG.md)
 - [Agent instructions](AGENTS.md) and [task map](docs/agent/README.md)
 
 Scientific inputs are tracked in [tests/fixtures](tests/fixtures/README.md).
@@ -155,6 +162,7 @@ distribution or restricted scientific backend.
 
 The primary delivery route is source plus the existing Standard/Desktop installer,
 which obtains dependencies into the user's environment under their own terms.
-This licensing work does not publish a prebuilt scientific environment/container.
+Before building or sharing a container, review the
+[OneQ inventories and distribution requirements](deploy/oneq/INVENTORY.md).
 Bundled FF sets remain included with upstream attribution; wheel support remains
 available but is not a complete scientific-stack installer.

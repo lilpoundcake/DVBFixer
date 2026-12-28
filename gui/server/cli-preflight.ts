@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import type { ServerProfile } from './pilot'
+import type { ServerProfile } from './oneq'
 import { childEnvironment, commandConfiguration } from './dvbfixer-runner'
 
 /** Fail before listening/opening a browser, without importing scientific backends. */

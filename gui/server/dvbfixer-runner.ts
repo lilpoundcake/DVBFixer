@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process'
-import type { ServerProfile } from './pilot'
+import type { ServerProfile } from './oneq'
 import { createJobProgressDecoder, type JobProgress, type JobTimings } from './job-progress'
 
 const DEFAULT_MAX_CONCURRENT_PROCESSES = 2

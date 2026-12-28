@@ -16,13 +16,15 @@ mode below for metadata-defined biological assemblies instead.
 
 ## Biological assemblies
 
-For deposited PDB files with biological-assembly metadata, explicit
+For deposited PDB files or [normalized mmCIF](../cif-input.md) with biological-assembly metadata, explicit
 `--assembly ID|all` mode reads `REMARK 350`, selects the declared chains, and
 applies every BIOMT rotation/translation. This mode preserves source residue
 numbers by default and does not use empirical distance cutoffs. Existing
 `split` behavior is unchanged when `--assembly` is absent.
 
-Chain breaks are detected by three criteria, applied in priority order:
+## Empirical chain assignment
+
+Without `--assembly`, chain breaks are detected by three criteria, applied in priority order:
 
 1. **Residue number backward jump** — residue sequence number decreases (insertion codes like 82->82A are handled correctly and NOT treated as breaks)
 2. **C->N peptide bond distance** — distance exceeds 2.5 A (any residue with backbone C/N atoms)
@@ -31,6 +33,11 @@ Chain breaks are detected by three criteria, applied in priority order:
 **Multi-MODEL inputs** (multi-state PDBs, NMR ensembles, GROMACS trajectory exports with MODEL records) are handled as one complex sampled at multiple states: every MODEL gets the SAME chain IDs (A, B, C in every MODEL — not A B C / D E F / G H I as a naive walk would produce). The per-MODEL chain signature (atom count + residue count + first/last resname per chain) is compared across MODELs; when all match, chain IDs are reused. If MODELs differ structurally the tool falls back to independent per-MODEL chain IDs with a warning. Input atom serials are preserved within each MODEL.
 
 **Small-molecule threshold (`--max-chains`)** — when more than N chains are detected (default 26), only **protein** chains get chain IDs. Small-molecule chains (ions, ligands, lipids, single-residue HETATMs, glycan trees) keep a blank chain ID. A chain is classified "protein" when ≥50% of its residues are standard amino acids (incl. AMBER protonation variants HID/HIE/HIP/ASH/GLH/CYX/CYM/LYN, GLYCAM glycoprotein NLN/OLS/OLT, ACE/NME caps, MSE). Useful for structures with dozens of crystallographic ions/ligands/lipids that don't need their own letter. Raise the threshold with `--max-chains 62` to keep the original assign-all behaviour (cap is `len(CHAIN_IDS) = 62`: A-Z + a-z + 0-9).
+
+Empirical splitting writes **one file containing the MODEL blocks**. For
+per-frame analysis, export individual structures with a trajectory or ensemble
+editor first. `--keep-water` alone appends only the first MODEL's solvent once
+outside the blocks. Use `--keep-heterogens` to preserve solvent in each MODEL.
 
 ## Usage
 
@@ -72,12 +79,12 @@ dvbfixer split 8XJ0.pdb --assembly all
 | Flag | Default | Description |
 |------|---------|-------------|
 | `-o`, `--output` | `<input>_split.pdb` | Output file path |
-| `--assembly ID\|all` | none | Extract one or all PDB biological assemblies from REMARK 350/BIOMT. With `all`, `-o` is treated as an output prefix. PDB only. |
+| `--assembly ID\|all` | none | Extract one or all assemblies from PDB REMARK 350/BIOMT or normalized mmCIF assembly metadata. With `all`, `-o` is an output prefix. GRO has no assembly metadata. |
 | `-d`, `--distance-cutoff` | 2.5 | C->N peptide bond cutoff (angstroms) |
 | `-g`, `--gap-cutoff` | 15.0 | Nearest-atom gap cutoff for non-protein residues (angstroms) |
 | `--no-distance` | off | Disable all distance-based detection |
 | `--renumber` / `--no-renumber` | mode-dependent | Empirical mode renumbers by default; assembly mode preserves deposited numbering by default. |
-| `--keep-water` | off | Keep water and ions in output (removed by default) |
+| `--keep-water` | off | Re-append removed solvent in empirical mode. For multiple MODELs, only the first MODEL's solvent is appended outside the blocks. |
 | `--keep-heterogens` | off | Keep all input heterogens, including waters, ions and buffers, inside their original MODEL blocks. Preserve atom serials so CONECT references remain valid. Combine with `--unique-molecule-chains` to assign non-solvent molecules distinct IDs. |
 | `--unique-molecule-chains` | off | Preserve polymer chains and assign unique IDs to non-solvent heterogen molecules. Assembly metadata IDs are reserved, CONECT is preserved, and a REMARK 999 provenance record is added. |
 | `--max-chains` | 26 | Above this many detected chains, small-molecule chains (ions, ligands, lipids, single-residue HETATMs, glycan trees) get blank chain ID; only protein chains get IDs. |
@@ -87,7 +94,7 @@ dvbfixer split 8XJ0.pdb --assembly all
 
 - [`renumber`](renumber.md) — SEQRES-based residue renumbering after chain splitting
 - [`model`](model.md) — rebuild missing loops in the split structure
-- [`zbs`](zbs.md) — full pipeline that includes splitting + renumbering + modeling
+- [`zbs`](zbs.md) — renumber → model → prepare → minimize. Run `split` separately beforehand if chain assignment is needed.
 - [Scientific domain model](../domain-model.md) — structure identity and parameterization invariants
 
 ## How it works
@@ -122,6 +129,6 @@ output is written.
 
 ## Batch mode
 
-`split` can process every `.pdb`, `.ent`, or `.gro` in a directory independently:
+`split` can process every `.pdb`, `.ent`, `.cif`, `.mmcif`, or `.gro` in a directory independently:
 `dvbfixer split --input-dir structures --output-dir split --recursive`.
 See [Batch mode](../batch-mode.md) for failure policy and shared keys.

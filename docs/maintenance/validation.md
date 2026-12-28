@@ -1,7 +1,7 @@
 # Storage audit validation
 
 Scope: the [audit report](storage-audit-2026-11-22.md), its
-[JSON inventory](storage-audit-2026-11-22.json) and the
+JSON inventory ([external evidence](README.md#external-evidence): `storage-audit-2026-11-22.json`) and the
 [read-only collector](../../scripts/audit_local_storage.py). This is an inspection
 gate, not cleanup acceptance or a scientific qualification run.
 
@@ -70,7 +70,7 @@ worktree filenames; review those before publishing externally.
 ## Recovery continuation
 
 The [recovery checker](../../scripts/check_local_asset_recovery.py) and
-[retained evidence](storage-recovery-check-2026-11-22.json) extend the initial
+retained evidence ([external evidence](README.md#external-evidence): `storage-recovery-check-2026-11-22.json`) extend the initial
 inspection. Five focused tests passed: identical extracted tree accepted;
 changed bytes, extra files, path-traversal members and symlinks each rejected.
 The checker never extracts archives or deserializes pickle/checkpoint contents.
@@ -98,7 +98,7 @@ also checked to be absent from persisted probe results.
 45,227-member comparison was repeated, the pinned archive digest and unchanged
 inode states were checked, and `lsof` found no open readers. Exactly
 `mols.tar` and `mols.tar.part` were unlinked, with each operation recorded in
-the [execution journal](storage-cleanup-batch-1-execution.json). Extracted
+the execution journal ([external evidence](README.md#external-evidence): `storage-cleanup-batch-1-execution.json`). Extracted
 `mols/` remained present and both checkpoint state records were unchanged.
 Measured free-space increase was 1,857,859,584 bytes, subject to concurrent
 filesystem activity. No other cleanup is authorized by this result.
@@ -114,9 +114,9 @@ immediate pre-unlink check recorded in the journal.
 
 **Inspection only; no additional cleanup or ref mutation.** The
 [research catalogue](research-data-catalogue.md), [branch review](branch-review.md),
-[JSON evidence](research-storage-catalogue-2026-11-22.json),
-[dataset TSV](research-datasets-2026-11-22.tsv) and
-[compressed per-file manifest](research-files-2026-11-22.jsonl.gz) cover the
+JSON evidence ([external evidence](README.md#external-evidence): `research-storage-catalogue-2026-11-22.json`),
+dataset TSV ([external evidence](README.md#external-evidence): `research-datasets-2026-11-22.tsv`) and
+compressed per-file manifest ([external evidence](README.md#external-evidence): `research-files-2026-11-22.jsonl.gz`) cover the
 explicitly listed project/research roots, not the entire laptop.
 
 Seven focused catalogue tests passed: path-reference extraction, payload scanning
@@ -142,7 +142,7 @@ deviations/errors. The 317 unhashed entries and unlisted `_virtualenv.py`/
 `_virtualenv.pth` bootstrap files remain explicitly identified. These findings
 do not qualify exact environment recreation or the base interpreter.
 
-The [archive readback](git-research-archive-verification-2026-11-22.json) streamed
+The archive readback ([external evidence](README.md#external-evidence): `git-research-archive-verification-2026-11-22.json`) streamed
 all ten Git-held archives: every ordered part hash/length and 12,489 tar-member
 hashes/lengths passed, with decompression drained through gzip trailers. All
 12,489 corresponding local files matched; 26 other local files were `.DS_Store`.
@@ -173,8 +173,8 @@ unchanged by this catalogue pass.
 
 **Preparation only: zero original replacements, no new deletion.** The
 [COW preparation](apfs-dedup-preparation.md) retains a
-[strict zero-candidate result](apfs-dedup-plan-2026-11-22.json) and a separate
-[exact-provenance proposal](apfs-dedup-plan-provenance-2026-11-22.json).
+strict zero-candidate result ([external evidence](README.md#external-evidence): `apfs-dedup-plan-2026-11-22.json`) and a separate
+exact-provenance proposal ([external evidence](README.md#external-evidence): `apfs-dedup-plan-provenance-2026-11-22.json`).
 
 Eleven focused tests passed: scope boundaries, nested-worktree/browser/source
 exclusions, accepted payload scope, destination traversal refusal, actual ACL
@@ -227,7 +227,7 @@ reader-scope logging, partial-prefix refusal and full-union gap/overlap/status
 preservation. Source uses direct native clones, not hardlinks or full-copy
 fallback. No scientific dependency, CLI pipeline or model was run by these tests.
 
-The [complete independent postflight](apfs-dedup-complete-readback-2026-11-22.json)
+The complete independent postflight ([external evidence](README.md#external-evidence): `apfs-dedup-complete-readback-2026-11-22.json`)
 rehashed **11,507** canonical/target files, **11,821,039,188 bytes**. Every original
 content digest, ordinary metadata and permitted provenance fingerprint matched;
 all files remained single-linked/distinct-inode, and no managed staging,
@@ -238,7 +238,7 @@ read-only plumbing, and no scientific-quality reevaluation is claimed.
 Measured operation-window gains total **8.556 GiB** (first-pilot-to-final net
 **8.507 GiB** including activity between runs); cumulative measured deltas with
 the earlier archive cleanup are **10.287 GiB**. The
-[aggregate JSON](apfs-dedup-result-2026-11-22.json) retains exact bytes and source
+aggregate JSON ([external evidence](README.md#external-evidence): `apfs-dedup-result-2026-11-22.json`) retains exact bytes and source
 report hashes. These are observed free-space changes, not guaranteed independent
 extent accounting. Inode/ctime and some birthtimes changed as disclosed; no
 historical scientific receipt or frozen request was rewritten. Weights,
@@ -270,9 +270,9 @@ lock timeout; its incidental delta is excluded from reclaimed-space claims.
 No force or manual uv mutation occurred and no uv process was terminated.
 **uv remains deferred** pending normal lock release and fresh safety checks.
 
-Evidence: [pip journal](pip-http-cache-cleanup-2026-11-23.json),
-[uv timeout](uv-cache-prune-2026-11-22.json),
-[complete cache readback](python-cache-postflight-2026-11-23.json).
+Evidence: pip journal ([external evidence](README.md#external-evidence): `pip-http-cache-cleanup-2026-11-23.json`),
+uv timeout ([external evidence](README.md#external-evidence): `uv-cache-prune-2026-11-22.json`),
+complete cache readback ([external evidence](README.md#external-evidence): `python-cache-postflight-2026-11-23.json`).
 
 ## Research-log retrospective restoration pilot (2026-11-26)
 
@@ -292,6 +292,6 @@ The draft follows upstream experiment prose without inventing unknown execution
 date/commit metadata. Restoring evidence from the same laptop does not qualify
 independent backup, complete runtime reproducibility or scientific validity.
 
-Evidence: [full restoration receipt](research-log-pilot-restore-2026-11-26.json),
-[claim/custody audit](research-log-pilot-audit-2026-11-26.json),
+Evidence: full restoration receipt ([external evidence](README.md#external-evidence): `research-log-pilot-restore-2026-11-26.json`),
+claim/custody audit ([external evidence](README.md#external-evidence): `research-log-pilot-audit-2026-11-26.json`),
 [retrospective experiment draft](joint-gap-1he8-experiment-draft.md).

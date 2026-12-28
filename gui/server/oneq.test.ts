@@ -1,14 +1,22 @@
 import { describe, expect, it, vi } from 'vitest'
 import { buildArgs } from './command-args'
-import { demoCommands, fullCommands, pilotRequest } from './pilot'
+import { assertFullMount, demoCommands, fullCommands, oneqRequest, type ServerProfile } from './oneq'
 import { childEnvironment } from './dvbfixer-runner'
 
 const request = { workspaceId: 'w', inputFile: 'files/a.pdb' }
 
+it('denies a retired profile even for a command available in both profiles', () => {
+  expect(() => oneqRequest({ ...request, command: 'diagnose' }, 'oneq-pilot' as ServerProfile))
+    .toThrow(expect.objectContaining({ statusCode: 422, code: 'PILOT_OPERATION_DENIED' }))
+})
+
 describe('OneQ full CPU', () => {
+  it('only accepts /data as the persistent mount path', () => {
+    expect(() => assertFullMount('/data/dvbfixer')).toThrow(/requires DVBFIXER_GUI_DATA_DIR=\/data /)
+  })
   it.each(['minimize', 'zbs'])('enforces CPU and no solvent in actual %s argv even for sparse requests', command => {
     const argv = (values: Record<string, unknown>) =>
-      buildArgs(command, pilotRequest({ ...request, command, values }, 'oneq-full').values!)
+      buildArgs(command, oneqRequest({ ...request, command, values }, 'oneq-full').values!)
     for (const values of [{}, { '--ff': 'charmm36', '--max-iter': 1000 }]) {
       const args = argv(values)
       expect(args.filter(arg => arg === '--no-solvent')).toHaveLength(1)
@@ -29,7 +37,7 @@ describe('OneQ full CPU', () => {
           'amber+lipid', 'amber+nucleic', 'charmm', 'charmm36', 'charmm2024']
       expect(field).toMatchObject({ type: 'select', multi: false, options: expected,
         default: command === 'top' ? 'amber19sb' : 'auto' })
-      const select = (ff: unknown) => pilotRequest({ ...request, command, values: {
+      const select = (ff: unknown) => oneqRequest({ ...request, command, values: {
         '--ff': ff, ...(command === 'pull' && { '--bond': 'A:3:CA A:4:CA' }),
       } }, 'oneq-full')
       for (const ff of expected) {
@@ -49,7 +57,7 @@ describe('OneQ full CPU', () => {
     expect(flags).toHaveLength(19)
     expect(command.groups.flatMap(group => group.fields)).toEqual(flags)
     const minimize = (values: Record<string, unknown>) =>
-      pilotRequest({ ...request, command: 'minimize', values }, 'oneq-full')
+      oneqRequest({ ...request, command: 'minimize', values }, 'oneq-full')
     const defaults = Object.fromEntries(command.flags.filter(f => f.default !== undefined).map(f => [f.flag, f.default]))
     expect(minimize(defaults).values).toMatchObject({ '--ff': 'auto', '--platform': 'CPU', '--no-solvent': true })
     const args = buildArgs('minimize', minimize({ '--dat': 'runs/a.dat', '--ff': 'amber14', '--weak-k': 0,
@@ -64,7 +72,7 @@ describe('OneQ full CPU', () => {
     try {
       vi.stubEnv('DVBFIXER_MODELLER_FILE', undefined)
       const cpu = (command: string, values = {}, inputFile = request.inputFile) =>
-        pilotRequest({ ...request, command, inputFile, values }, 'oneq-full')
+        oneqRequest({ ...request, command, inputFile, values }, 'oneq-full')
       expect(fullCommands()).toHaveLength(23)
       expect(() => cpu('model')).toThrow()
       expect(cpu('zbs').values?.['--skip-model']).toBe(true)
@@ -79,7 +87,7 @@ describe('OneQ full CPU', () => {
       expect(cpu('zbs').values?.['--skip-model']).toBeUndefined()
       expect(() => cpu('model', { '--backend': 'diffusion' })).toThrow()
       expect(() => cpu('minimize', { '--platform': 'CUDA' })).toThrow()
-      expect(() => pilotRequest({ ...request, command: 'model' }, 'oneq-demo')).toThrow()
+      expect(() => oneqRequest({ ...request, command: 'model' }, 'oneq-demo')).toThrow()
     } finally { vi.unstubAllEnvs() }
   })
 
@@ -92,18 +100,15 @@ describe('OneQ full CPU', () => {
   })
 })
 function demo(command: string, values: Record<string, unknown> = {}) {
-  return pilotRequest({ ...request, command, values }, 'oneq-demo')
+  return oneqRequest({ ...request, command, values }, 'oneq-demo')
 }
 
 describe('OneQ demo command admission', () => {
-  it('accepts rendered defaults and keeps the pilot separate', () => {
+  it('accepts rendered defaults and disables batch mode', () => {
     for (const command of demoCommands) {
       expect(command.batch).toBe(false)
       const fields = command.groups.flatMap(group => group.fields)
       expect(fields.sort()).toEqual(command.flags.map(f => f.flag).sort())
-      if (!['diagnose', 'renumber'].includes(command.name)) {
-        expect(() => pilotRequest({ ...request, command: command.name })).toThrow(/oneq-pilot/)
-      }
       if (['altlocs', 'atom-names'].includes(command.name)) continue
       const defaults = Object.fromEntries(command.flags.filter(f => f.default !== undefined)
         .map(f => [f.flag, f.default]))

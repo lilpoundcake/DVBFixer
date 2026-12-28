@@ -8,14 +8,13 @@ that discover that filename.
 
 **dvbfixer** — a Python package providing CLI tools for preparing PDB
 (Protein Data Bank) structural biology files. Installed as a single
-`dvbfixer` command with 26 subcommands, plus the React/Node GUI in `gui/`.
+`dvbfixer` command (inventory: `src/dvbfixer/command_registry.py`), plus the
+React/Node GUI in `gui/`.
 
 ## Prep backends: `legacy` (default) vs `tleap-reduce` (opt-in)
 
-`feat/tleap-reduce-backend` was merged into `main` (`5ca7e17`) — it is
-**not** a separate in-progress branch anymore; `src/dvbfixer/
-prep_backend.py` and `--backend {legacy,tleap-reduce}` on `prepare`/
-`zbs` ship on `main` today. `tleap-reduce` swaps
+`src/dvbfixer/prep_backend.py` implements the preparation choice on `prepare`
+and `zbs`. `tleap-reduce` swaps
 `PDBFixer.addMissingAtoms` + `Modeller.addHydrogens` for **AmberTools
 `tleap` + MolProbity `reduce`** (subprocess-based, deterministic,
 L-only by construction), fixing the D-Cα (openmm/pdbfixer#145) and
@@ -41,7 +40,10 @@ non-canonical residues.
 | Accepted architecture decisions | [`docs/adr/`](docs/adr/) |
 | Historical documentation migration stub | [`docs/DESIGN_NOTES.md`](docs/DESIGN_NOTES.md) |
 | Installation + Modeller license | [`docs/installation.md`](docs/installation.md) |
-| Approved Standard/Desktop installation-profile implementation handoff | [`docs/plans/installation-profiles-handoff.md`](docs/plans/installation-profiles-handoff.md) |
+| Desktop launcher and installation | [`docs/commands/gui.md`](docs/commands/gui.md), `src/dvbfixer/gui_launcher.py` |
+| OneQ Full/Demo web and terminal CLI | [Profiles](docs/profiles.md), [administration](docs/administration/README.md), [deployment](deploy/oneq/README.md) |
+| Alternate states | [Altlocs](docs/commands/altlocs.md), `src/dvbfixer/altloc_selection.py` |
+| Amber19SB topology | [Bundle provenance](docs/provenance/amber19sb-gromacs.md), `src/dvbfixer/top/capabilities.py` |
 | Implemented domain policies | [`docs/domain-model.md`](docs/domain-model.md) |
 | Agent task/contract/invariant map | [`docs/agent/README.md`](docs/agent/README.md) |
 | Relaxation research and proposed benchmarks | [`docs/research/whole-complex-relaxation.md`](docs/research/whole-complex-relaxation.md) |
@@ -49,7 +51,7 @@ non-canonical residues.
 | Force-field selection matrix | [`docs/force-fields.md`](docs/force-fields.md) |
 | GUI button, control, and toolbar layout rules | [`docs/gui-design-system.md`](docs/gui-design-system.md) |
 | Tracked structural test inputs, provenance, and checksums | [`tests/fixtures/README.md`](tests/fixtures/README.md) |
-| Corrected cc89 Apple Silicon restart, portable controls, and remaining MPS port | [`docs/plans/apple-cc89-handoff.md`](docs/plans/apple-cc89-handoff.md) |
+| Experimental diffusion scope and replay | [Model guide](docs/commands/model.md), [publication decision](docs/adr/0015-diffusion-workflows.md) |
 
 ## Environment
 
@@ -131,10 +133,8 @@ call bare `dvbfixer` resolve it. See
 
 - **Default prep backend is `legacy`** (Modeller+PDBFixer). Handles
   every input class dvbfixer supports (glycans, ligands, PTMs,
-  covalent HETATM links). The chirality invariant is guaranteed by
-  minimize's post-phase-2 unconditional force-reflect (0.7.4+), so
-  PDBFixer's D-Cα risk is neutralised downstream — legacy is safe
-  by construction now. **`tleap-reduce`** is retained as opt-in
+  covalent HETATM links). Standalone prepare/protonate can repair or warn;
+  preserve minimize's separate guarded chirality check. **`tleap-reduce`** is retained as opt-in
   (`--backend tleap-reduce`) for pure-protein inputs where the user
   specifically wants deterministic L-only heavy atoms from tleap
   itself; it rejects non-canonical residues. When the tleap-reduce
@@ -181,8 +181,7 @@ call bare `dvbfixer` resolve it. See
   once inside it. `run_pdbfixer` (`prepare/pipeline.py`) now calls
   PROPKA/Reduce on a temp PDB written from `fixer`'s state right after
   `addMissingAtoms()` + the chirality fix — not on `input_path`.
-- **Never call `fixer.addMissingAtoms()` directly (since 0.7.12,
-  `fix/seeded-atom-rebuild` branch) — call
+- **Never call `fixer.addMissingAtoms()` directly — call
   `dvbfixer.ffutils.geometry.rebuild_missing_atoms_with_retry(fixer,
   ...)` instead.** PDBFixer's own `addMissingAtoms(seed=None)` rebuilds
   a missing sidechain via template-overlay + local minimization; if
@@ -200,11 +199,7 @@ call bare `dvbfixer` resolve it. See
   cheap way to retry without reconstructing PDBFixer). All 5 call
   sites (`prepare/pipeline.py`, `minimize/pipeline.py` ×2,
   `protonate.py`, `top/pipeline.py`) route through it. This fixes the
-  *rebuild's* non-determinism at the source — it does not replace or
-  weaken `minimize`'s existing reflect/re-minimize/force-reflect
-  safety net, which still fires (rarely) for residues whose full-
-  system FF minimum genuinely prefers D, a separate phenomenon this
-  doesn't (and isn't meant to) eliminate.
+  rebuild's unseeded retry independently of minimize's chirality guard.
 - **`prepare.pipeline.run_pdbfixer`'s call order must be
   `findMissingResidues()` (+ deletion-scrub) ->
   `findNonstandardResidues()` -> `replaceNonstandardResidues()` ->
@@ -252,8 +247,10 @@ call bare `dvbfixer` resolve it. See
   arguments before subcommand parsing. `runtime.tee_output` captures Python and
   inherited child-process stdout/stderr at file-descriptor level. Every parser
   calls `batch.add_runtime_help`; every tool's help therefore states whether
-  directory batch input is supported. Supported tools show the four batch keys;
-  unsupported tools show an explicit status description. The GUI generator
+  directory batch input is supported. Default execution is sequential.
+  Only `rename`, `puppet` and `diagnose` expose restricted POSIX parallel
+  execution (`--batch-workers` 2–4); diffusion batch/resume stays sequential.
+  Unsupported tools show an explicit status description. The GUI generator
   excludes the informational `Global logging` and `Batch mode` groups.
 - **CIF is normalized once at the CLI boundary.** `structure_input.py` uses
   Gemmi for PDBx/mmCIF and Open Babel for small-molecule crystallographic CIF,
@@ -416,20 +413,6 @@ call bare `dvbfixer` resolve it. See
   or the next physical line merges directly onto it
   (`TER    4748HETATM 4749  C1  ...`) and every downstream parser
   silently drops that atom.
-- **`minimize`'s post-reflect local relax re-anchors restraints to
-  the NEW position, never the old one.** After the unconditional
-  force-reflect fallback (chirality invariant above), a plain
-  follow-up `minimizeEnergy` would pull the reflected sidechain back
-  toward the FF's D-preferring minimum — because the restraint's
-  anchor (`x0,y0,z0`) still points at the pre-reflection coordinate.
-  Update `restraint`'s per-particle anchor to the reflected residue's
-  current position FIRST (backbone atoms are untouched by
-  `fix_ca_chirality` so this is a no-op for them), then minimize —
-  this lets genuinely unrestrained neighbours (hydrogens) relax out
-  of any inter-residue clash the rigid reflection introduced, with no
-  energetic path back to D. Still followed by a `find_d_residues`
-  sanity check with unconditional re-reflect (no minimize) as a
-  fallback — the zero-D-Cα guarantee stays non-negotiable either way.
 - **`renumber.py`'s `update_conect` drops a CONECT record rather than
   partially rewriting it when any referenced serial isn't a real atom
   in the file.** Some deposited PDBs carry stale/dangling CONECT
@@ -560,7 +543,11 @@ call bare `dvbfixer` resolve it. See
   key is now `(chain, resid, parent_resname, atomname)` as
   defense-in-depth, but the root-cause fix belongs in
   `build_resnum_mapping`, not there.
-- **`top/pipeline.py`'s chain classifier must WARN, never silently
+- **`top --ff amber19sb` fails before output on unsupported components.**
+  Preserve verified upstream assets, protein/cap restrictions, CMAP and exact
+  water/ion pairs. Keep the `atom-names` dialect, OpenMM `amber19` XML alias
+  and GROMACS topology capabilities separate.
+- **Legacy `top/pipeline.py` chain classification must WARN, never silently
   drop, a chain it can't build a topology for (fixed 0.7.15).** A
   chain whose residues aren't protein, a single known small molecule,
   a sugar, or a ceramide used to vanish from the output `.top`'s
@@ -616,13 +603,11 @@ command parser merely to inspect generated labels.
 
 ## Current agent notes and recently established invariants
 
-- **Installation profiles are approved for implementation (2026-10-28).** Continue
-  on `feature/installation-profiles` from `cc0716c` using
-  `docs/plans/installation-profiles-handoff.md`. Standard includes **PySCF/RESP**,
+- **Installation profiles.** Standard includes **PySCF/RESP**,
   MDAnalysis/Plotly and the normal scientific stack; Desktop inherits Standard
   and adds GUI. Do not follow the superseded core/full/extras proposal or move
-  PySCF into an add-on. xTB is removed; Probe stays optional. Implementation is
-  underway: the stdlib-only TOML composition, generated specs and installer live
+  PySCF into an add-on. xTB is removed; Probe stays optional.
+  The stdlib-only TOML composition, generated specs and installer live
   in `installation_profiles.py`, `data/installation-profiles.toml` and `install.py`.
   Evidence and remaining gates: `docs/installation-profile-acceptance.md`.
   Use `openff-toolkit-base` plus pip openmmforcefields/ACPYPE/openbabel-wheel:
@@ -635,11 +620,9 @@ command parser merely to inspect generated labels.
   WP3 diffusion provisioning is implemented in `runtime_install.py`: owned clones,
   maintained patches, isolated envs, checked assets and staged/preflighted launcher
   publication. Both CUDA routes passed clean provisioning through all three Linux
-  managers and checkpoint-backed execution via new micromamba runtimes. Native MPS
-  remains not-tested. Preserve Protenix's frozen combined backend process layout;
-  cc94 gets a separate Reference/CPU refiner. WP4 preflights and extended Linux
-  scientific/format/QM/topology acceptance are implemented; native Apple
-  Standard/Desktop/MPS acceptance remains the platform gate.
+  managers and checkpoint-backed execution via new micromamba runtimes.
+  Preserve Protenix's frozen combined backend process layout; cc94 gets a
+  separate Reference/CPU refiner. Keep native Apple and Linux evidence separate.
   Real Protenix sampling exposed its Click/Requests consumers and the staged
   refiner's relative-output-path bug; preserve normalization/containment at the
   shared refiner entry point. Do not infer whole-plan completion from provisioning.
@@ -649,8 +632,8 @@ command parser merely to inspect generated labels.
   and Libint 2.9.0 (newer unconstrained Libint segfaulted). Use the public
   QCSchema/AtomicResult bridge and Job-owned psiresp orientation, retaining the
   input bond graph. PySCF/RESP remains included in Standard; never move it out.
-  Native Apple acceptance is underway; use
-  `docs/plans/installation-profiles-apple-acceptance.md`. Micromamba 2.9.0 native
+  Native Apple evidence: `docs/plans/installation-profiles-apple-acceptance.md`.
+  Micromamba 2.9.0 native
   Standard/Desktop passed licensed 14-step smokes, extended Standard passed
   27 checks, and installed Desktop passed 405 GUI tests plus a real Chrome
   workspace/import/diagnose job. Mamba 2.10.0 also passed both profiles and
@@ -727,9 +710,7 @@ command parser merely to inspect generated labels.
   Exact original `05c16c9` historical-source repeats are valid and identical but
   still fail the unchanged old PDB-hash gate; retain that Linux forensic failure.
   Upstream AmberTools auxiliary pip metadata conflicts also remain visible.
-  For the next Mac session start with the native continuation order at the top
-  of `docs/plans/installation-profiles-apple-acceptance.md`; local runtime trees
-  do not transfer through Git.
+  Local runtime trees do not transfer through Git.
 
 - **New Protpardelle production requests use cc94, not cc89.** Profiles are
   `protpardelle-1c-cc94-cuda-v1` / `protpardelle-1c-cc94-mps-v1`, 500 ODE
@@ -777,7 +758,12 @@ command parser merely to inspect generated labels.
   preserve shutdown ordering: stop intake, terminate tracked child processes,
   then drain HTTP. `auth.ts` owns static bearer authentication;
   workspace manifests own case-sensitive principal ownership and ACLs. Keep
-  credentials out of URLs, logs, manifests, and localStorage. Remote binding
+  credentials out of URLs, logs, manifests, and localStorage. OneQ Full also
+  supports password administration through `accounts.ts`; preserve same-origin
+  session binding, revocation and account database downgrade refusal. Demo uses
+  bearer principals. Terminal CLI has no web server. Never silently switch
+  storage or profile, expose child secrets, publish or deploy without approval.
+  Remote binding
   still lacks built-in TLS and target-host resource-enforcement acceptance.
   Restrictive CORS, application quotas, durable audit retention, and same-host
   multi-process job coordination are implemented; multi-host scheduling is not.

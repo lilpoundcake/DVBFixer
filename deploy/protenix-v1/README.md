@@ -1,4 +1,15 @@
-# Protenix v1 Hook Spike
+# Protenix v1: CUDA deployment and historical hook experiments
+
+For the installed backend use `scripts/install_dvbfixer.py --runtime protenix-cuda`
+with the [installation guide](../../docs/installation.md). Supply `--checkpoint`
+or select the managed weights download after reviewing the model terms
+(`--download-weights --accept-model-terms` for unattended use). The installer
+verifies SHA-256 and shares the cache under `models/`. Both routes still need
+`--auxiliary-root` containing the pinned `common/` data and `--kalign`.
+Registration alone does not acquire assets. See the [protocol runner](#experimental-cli-protocol-runner)
+for manual registration in an already provisioned environment.
+
+## Research hook smoke
 
 This directory contains the maintained patch, research drivers, and experimental
 protocol runner used to evaluate Protenix v1 for reconstructing experimentally
@@ -79,7 +90,7 @@ On the pinned Linux environment:
   --kalign /path/to/kalign
 
 dvbfixer model INPUT.pdb --fasta TARGET.fasta \
-  --backend diffusion -o OUTPUT_BUNDLE
+  --backend diffusion --diffusion-model protenix -o OUTPUT_BUNDLE
 ```
 
 The one-time installer verifies the frozen checkpoint and Kalign digests and
@@ -89,16 +100,15 @@ and digest are not per-run model options.
 
 The runner requires Linux amd64, Python 3.13.15, PyTorch 2.13.0, CUDA 12.9, the
 NVIDIA A100-SXM4-40GB device class, digest-pinned Kalign 3.6.0, the exact patched
-source tree, and the operator-provided checkpoint. DVBFixer does not download or
-redistribute the checkpoint. Remove existing `__pycache__` directories from the
+source tree, and the verified checkpoint. Remove existing `__pycache__` directories from the
 Protenix checkout before preflight; the wrapper disables bytecode writes before
 loading the engine so accepted runs do not recreate them.
 
 `profile-lock.json` is the tracked candidate profile identity. The runner
 verifies its digest, critical installed package versions, and Kalign executable
 before loading Protenix. It also records the pinned CUDA base-image digest; a
-built image's final digest and a complete accepted package export remain
-operator evidence. The image digest may be supplied as
+built image's final digest remains outstanding. The original host's package
+exports are recorded below. The image digest may be supplied as
 `DVBFIXER_PROTENIX_IMAGE_DIGEST`. The final image build and deployment acceptance
 remain pending; the full public cohort replay is complete.
 
@@ -139,9 +149,15 @@ This is a repeatability smoke, not full-cohort acceptance. The workflow and
 CPU-only evidence-gate tests are implemented; provisioning a GitHub runner and
 executing the workflow remain operator/hardware acceptance steps.
 
-The workflow's exact hardware step has also been executed locally, with two
+The original local execution of the workflow's hardware step produced two
 accepted, byte-identical public-CLI repeats. Full package exports and the
 controlled `9eho` ordering investigation are recorded in
 [`linux-protenix-local-deployment-evidence.md`](../../docs/research/linux-protenix-local-deployment-evidence.md).
 The GitHub dispatch and final OCI build remain separate infrastructure checks;
 native usage does not require either.
+
+**Later repeatability failure:** the [Linux follow-up](../../docs/installation-profile-acceptance.md#final-linux-acceptance-before-return-to-mac-2026-10-30)
+found valid, pairwise-identical `36hb` repeats under v8 and again using
+historical source `05c16c9`. Neither pair reproduced the frozen v6 PDB digest.
+Keep that check failed and its expected hash unchanged. The separate 231-case
+replay measured scientific outcomes, not exact reproduction of this digest.

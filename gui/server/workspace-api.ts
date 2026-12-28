@@ -7,7 +7,7 @@ import zlib from 'node:zlib'
 import { errorStatus, readRequestBody } from './request-body'
 import { downloadPdb } from './pdb-download'
 import { localFileManagerRequest, revealInFileManager } from './file-manager'
-import { capabilities, type ServerProfile } from '../src/lib/profile'
+import { capabilities, ONEQ_OPERATION_DENIED, type ServerProfile } from '../src/lib/profile'
 import type { ApiRouteHost } from './http-types'
 import {
   assertWorkspaceQuota, storageQuotaSettings, WorkspaceQuotaExceededError,
@@ -1564,7 +1564,7 @@ export function registerWorkspaceApi(
         ))
       }
       if (parts[1] === 'reveal' && parts.length === 2 && req.method === 'POST') {
-        if (!features.reveal) return sendJson(res, 403, { error: 'PILOT_OPERATION_DENIED' })
+        if (!features.reveal) return sendJson(res, 403, { error: ONEQ_OPERATION_DENIED })
         if (!localFileManagerRequest(req)) return sendJson(res, 403, { error: 'Requires a local GUI session' })
         const { artifactId } = JSON.parse((await readRequestBody(req, 4096)).toString('utf8'))
         const workspace = loadWorkspace(dataRoot, id, legacyOwnerPrincipalId)
@@ -1610,7 +1610,7 @@ export function registerWorkspaceApi(
         const encoded = Array.isArray(req.headers['x-file-name']) ? req.headers['x-file-name'][0] : req.headers['x-file-name']
         const limit = storageQuotaSettings().maxUploadBytes
         if (parts[1] === 'fetch-pdb' && !features.fetchPdb) {
-          return sendJson(res, 403, { error: 'PILOT_OPERATION_DENIED' })
+          return sendJson(res, 403, { error: ONEQ_OPERATION_DENIED })
         }
         const download = parts[1] === 'fetch-pdb'
           ? await downloadPdb(JSON.parse((await readRequestBody(req, 1024)).toString()), limit) : null
@@ -1618,8 +1618,8 @@ export function registerWorkspaceApi(
         const original = download?.name ?? decodeURIComponent(encoded || '')
         const safe = path.basename(original).replace(/[^a-zA-Z0-9._-]+/g, '_')
         if (!safe || safe === '.' || safe === '..') return sendJson(res, 400, { error: 'invalid filename' })
-        // Desktop and Full store arbitrary attachments. Only pilot/demo require PDB uploads.
-        if (!features.attachments && !/\.pdb$/i.test(safe)) return sendJson(res, 422, { error: 'PILOT_OPERATION_DENIED' })
+        // Desktop and Full store arbitrary attachments. Demo requires PDB uploads.
+        if (!features.attachments && !/\.pdb$/i.test(safe)) return sendJson(res, 422, { error: ONEQ_OPERATION_DENIED })
         if (isProtectedArtifactPath(safe)) return sendJson(res, 400, { error: 'reserved workspace metadata filename' })
         const content = download?.content ?? await readRequestBody(req, limit)
         if (!content.length) return sendJson(res, 400, { error: 'uploaded artifact is empty' })

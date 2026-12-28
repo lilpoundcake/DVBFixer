@@ -77,6 +77,72 @@ def test_maintained_user_documentation() -> None:
     assert docs.main() == 0
 
 
+def test_untracked_files_cannot_mask_broken_links(tmp_path: Path) -> None:
+    (tmp_path / "receipt.json").write_text("{}")
+    prose = docs.prose_lines("[receipt](receipt.json)\n[case](Receipt.json)")
+    errors = docs.check_links(tmp_path, Path("index.md"), prose, {"receipt.json"})
+    assert errors == ["index.md:2: target not in Git: Receipt.json"]
+    assert len(docs.check_links(tmp_path, Path("index.md"), prose, set())) == 2
+
+
+def test_cli_examples_detect_unknown_options_and_directory_outputs(monkeypatch) -> None:
+    monkeypatch.syspath_prepend(str(ROOT / "scripts"))
+    from check_doc_links import check_examples
+
+    text = (
+        "```bash\n"
+        "dvbfixer top input.pdb \\\n  --output=gmx/ --ff amber --bogus\n"
+        "dvbfixer top input.pdb -o gmx/topol.top  # --ignore-comments\n"
+        "```\n"
+    )
+    errors = check_examples(Path("guide.md"), text, {"top": {"--output", "--ff"}})
+    assert errors == [
+        "guide.md:2: top requires an output filename",
+        "guide.md:2: unknown top option --bogus",
+    ]
+
+
+def test_indented_chained_commands_and_option_declarations(monkeypatch) -> None:
+    monkeypatch.syspath_prepend(str(ROOT / "scripts"))
+    from check_doc_links import check_examples, declared_options
+
+    flags = declared_options("  -o OUTPUT, --output OUTPUT\n  --ff FF    see --no-\n")
+    assert flags == {"--output", "--ff"}
+    text = "  ```sh\n  dvbfixer top a -o --ff amber && \\\n  dvbfixer top a --output= --no-\n  ```"
+    errors = check_examples(Path("guide.md"), text, {"top": flags})
+    assert len(errors) == 3
+    assert "unknown top option --no-" in errors[-1]
+
+
+def test_oneq_profiles_match_deployment_examples() -> None:
+    deployment = ROOT / "deploy/oneq"
+    matrix = (ROOT / "docs/profiles.md").read_text()
+    recipe = (deployment / "Dockerfile").read_text()
+    for profile in ("full", "demo", "cli"):
+        assert f"FROM {profile} AS oneq-{profile}" in recipe
+        assert f"| `{profile}` |" in matrix
+    for profile in ("full", "demo"):
+        env = (deployment / f"{profile}.env.example").read_text()
+        assert f"DVBFIXER_SERVER_PROFILE=oneq-{profile}" in env
+        assert f"`oneq-{profile}`" in matrix
+    assert "oneq-pilot" not in recipe + matrix
+
+
+def test_maintenance_receipts_are_identified_by_digest() -> None:
+    import re
+
+    maintenance = ROOT / "docs/maintenance"
+    manifest = (maintenance / "evidence.sha256").read_text().splitlines()
+    assert all(re.fullmatch(r"[a-f0-9]{64}  [\w.-]+", line) for line in manifest)
+    references = {
+        name for page in maintenance.glob("*.md")
+        for name in re.findall(r"\[external evidence\]\(README.md#external-evidence\): `([^`]+)`",
+                               page.read_text())
+    }
+    assert references
+    assert sorted(references) == sorted(line.split()[1] for line in manifest)
+
+
 def test_readme_uses_interactive_profile_installation_without_explicit_prefixes() -> None:
     readme = (ROOT / "README.md").read_text()
     install = readme.split("## Install\n", 1)[1].split("## First structure\n", 1)[0]

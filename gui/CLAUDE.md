@@ -1,6 +1,7 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Read [repository rules](../AGENTS.md) and [agent routing](../docs/agent/README.md)
+first. Run commands below from `gui/`.
 
 ## Commands
 
@@ -10,19 +11,29 @@ npm run dev          # Start the Vite development server
 npm run build        # Type-check and build dist/ plus dist-server/server.js
 npm start            # Run the built loopback standalone GUI + API server
 npm run typecheck    # Type-check only
+npm test -- --run    # GUI and server tests
 npm run lint         # ESLint
 npm run preview      # Frontend-only Vite preview (no APIs)
 ```
 
 ## What This Is
 
-Tarantino is a mostly-local browser-based protein structure viewer with an
-optional Node-side dev backend (Vite middleware) for DVBFixer pipeline runs
-It loads PDB/mmCIF files and provides
-a dockable multi-panel workspace:
+DVBFixer serves the React workspace through Vite in development and a
+standalone Node server in installed builds. `server/api-routes.ts` composes
+the shared API. [Desktop](../docs/commands/gui.md) uses `dvbfixer gui` on
+loopback. Test installed build replacement and busy refusal separately from Vite.
+
+OneQ Full and Demo expose profile-filtered CPU web workflows; terminal CLI
+starts no server. Keep server-side admission synchronized with the returned
+spec. Full password administration uses `server/accounts.ts`,
+`server/admin-resources.ts`, `src/components/Administration.tsx` and
+`AuthGate.tsx`. Preserve same-origin session headers, revocation and workspace
+reset on identity changes. Keep bearer credentials out of URLs, logs and
+localStorage. See [account policy](../docs/adr/0014-oneq-administration.md).
 
 The Library lists workspaces. `server/workspace-api.ts` owns versioned
-manifests below `structures/projects/<workspace-name>/`; `stores/workspaceStore.ts` is the
+manifests below the configured data root's `projects/`; resolve `workspaceRoot`
+by stable manifest ID. `src/stores/workspaceStore.ts` is the
 frontend source of truth for the active workspace. Imports and every workflow
 request must carry `workspaceId` and resolve paths inside that workspace. Do not
 reintroduce global `/structures/index.json` selectors in workflow panels.
@@ -43,8 +54,12 @@ than unlinking them.
   camera on that element
 - **Interactions**: computed H-bonds, ionic, cation-pi, pi-stacking, halogen,
   hydrophobic, metal coordination, disulfide, covalent
-- **DVBFixer**: form-driven UI for the DVBFixer CLI (split / renumber / model /
-  prepare / minimize / protonate / convert), outputs registered as child entries
+- **DVBFixer**: profile-aware command forms and managed workspace outputs.
+  For experimental diffusion keep validated bundles together and prevent
+  partial or rejected candidates from auto-loading.
+- **Altlocs**: `AltlocPanel.tsx` and `useAltlocViewer.ts` preview choices;
+  `server/altloc-api.ts` delegates source-bound plans to Python. Keep
+  occupancy policy in `altloc_selection.py`.
 - **Library**: ordered list of workspaces; files live in the separate Workspace panel
 - **Info**: stats summary at the top, single-field metadata (Name + Notes),
   and an **Equivalent chains** section that auto-groups multimeric copies
@@ -454,7 +469,7 @@ is empty, the picker mirrors the active structure. Selecting from the dropdown
 sets `userPickedInputRef.current = true` and stops the auto-mirror.
 
 **Managed jobs and output** — Run posts to `/api/v1/workspaces/{workspaceId}/jobs`. The panel restores an
-active workspace job after remount, follows state through EventSource with a
+active workspace job after remount, follows state through authenticated SSE with a
 polling fallback, exposes Cancel, and shows terminal logs. On success it reloads
 workspace artifacts, loads structure output into viewer A, and resets
 `userPickedInputRef` so the next command uses that output. Failures leave the
@@ -499,7 +514,7 @@ the boxes empty and let DVBFixer fall back to SEQRES from the input
 PDB.
 
 **Backend** (`server/api-routes.ts`, shared Node route composition):
-- `GET /api/dvbfixer-spec` — returns `COMMANDS` from `server/dvbfixer-spec.ts`.
+- `GET /api/dvbfixer-spec` — returns commands available to this profile.
 - `POST /api/v1/workspaces/{workspaceId}/jobs` starts a workspace-scoped DVBFixer job. `GET` on the same URL
   restores active jobs after a panel reload, job detail/events report status
   and logs, and `DELETE /api/v1/workspaces/{workspaceId}/jobs/{jobId}` requests cancellation. Successful output
@@ -511,7 +526,7 @@ PDB.
   removal; stale revisions return 409.
 
 **Spec format** (`server/dvbfixer-spec.ts`):
-- `FlagDef.type`: `'bool' | 'number' | 'text' | 'select'`
+- `FlagDef.type`: `'bool' | 'number' | 'text' | 'select' | 'artifact'`
 - `FlagDef.repeatable: true` — comma-split UI input becomes `--flag v1 --flag v2 --flag v3` (used by `--mutate`).
 - `FlagDef.multi: true` — value is whitespace-split and emitted as a single `--flag v1 v2 v3` (argparse `nargs='+'`). Works with both `type: 'text'` and `type: 'select'`; the latter lets a dropdown preset like `"amber19/protein.ff19SB.xml amber19/tip3p.xml"` resolve to the right multi-arg CLI form. Used by `--ff` (minimize + protonate).
 - Empty string in any `select`'s `options` is preserved as the "default" choice and the backend drops empty values before arg-building, so DVBFixer's built-in defaults apply.
@@ -642,7 +657,8 @@ server/
   standalone.ts                 # Loopback-default Node HTTP + static client host
   workspace-api.ts              # Revisioned workspace/artifact CRUD, contained file serving, recoverable trash, and legacy-index migrations
   homology-api.ts               # Homology project persistence; writes CLI template plans and registers run artifacts
-  dvbfixer-spec.ts              # CommandDef[] for split/renumber/model/prepare/minimize/protonate/convert (was `glycam` in older DVBFixer). renumber.--scheme options: seqres/kabat/chothia/imgt/martin/eu/aho. convert exposes --to-amber + --to-charmm + --no-roh. minimize + protonate `--ff` is a select-multi dropdown of OpenMM bundles (AMBER19/AMBER14/GLYCAM/CHARMM36 presets, empty = DVBFixer auto-pick). minimize defaults `--no-solvent` to ON for interactive development runs. prepare exposes --no-infer-conect. model exposes --num-output (top-N candidate save count; with N>1 the auxiliary _2.pdb/_3.pdb outputs stay on disk and Tarantino only auto-loads the first). Removed from UI: model --keep-workdir, minimize --dat/--padding/--platform, protonate --cys-disulfide-pka, protonate --protassign (DVBFixer now defaults it ON). Hidden flags are still valid on the CLI.
+  dvbfixer-spec.ts              # Runtime schema and command types
+  generated-dvbfixer-spec.ts    # Regenerate with scripts/gen_gui_spec.py from the repository root.
 
 scripts/
   fix-native-deps.mjs           # postinstall

@@ -2,7 +2,8 @@
 
 Date: 2026-09-22
 
-Status: Accepted.
+Status: Accepted for the historical internal phase. For public callers and
+current publication rules see [ADR 0015](0015-diffusion-workflows.md).
 
 ## Context
 

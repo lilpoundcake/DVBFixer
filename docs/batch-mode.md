@@ -85,7 +85,7 @@ stages with the highest self time. Older jobs may have no timing data.
 |---|---:|---|
 | `split` | Yes | Accepts PDB, ENT, CIF/mmCIF, and GRO files. |
 | `renumber` | Yes | Renumbers each structure independently. |
-| `model` | Yes | Models each structure independently. |
+| `model` | Yes | Models each structure independently. Diffusion uses a separate output directory per input and runs sequentially. |
 | `pull` | Yes | Pulls each structure independently. |
 | `prepare` | Yes | Prepares each structure independently. |
 | `minimize` | Yes | Minimizes each structure independently. |
@@ -97,6 +97,7 @@ stages with the highest self time. Older jobs may have no timing data.
 | `diagnose` | Yes | Writes one diagnostic report per structure. |
 | `zbs` | Yes | Runs the selected ZBS stages independently per structure. |
 | `top` | No | Requires one explicit input per invocation. |
+| `atom-names` | No | Requires a single PDB/ENT input and explicit output for conversion. |
 | `altlocs` | No | Select states for one explicit source with source-specific overrides. |
 | `transplant` | No | Its source/target relationship is not a directory batch operation. |
 | `cluster` | No | Operates on an explicitly selected trajectory or structure set. |

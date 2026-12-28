@@ -8,6 +8,10 @@ the graphical workflow.
 
 ## Start here
 
+Choose a [profile](profiles.md) first. If you have a hosted OneQ workspace,
+open its URL and use the [GUI guide](gui.md). For a hosted terminal, see
+[OneQ CLI](../deploy/oneq/CLI.md). For a local installation:
+
 1. [Install DVBfixer](installation.md) and check the environment with `dvbfixer doctor`.
 2. [Process a first structure](quick-start.md), then inspect its diagnostic report.
 3. Choose a recipe below or open the [command index](commands/index.md).
@@ -53,10 +57,14 @@ the graphical workflow.
 
 ## Advanced material
 
-Server operators should use the [deployment guide](deployment.md); integrations
-use the [API guide](api.md). Implementation details live in
-[architecture](../ARCHITECTURE.md) and [domain policies](domain-model.md).
-Research notes describe experiments and proposals, not general user guarantees.
+- **Operators:** [OneQ containers](../deploy/oneq/README.md),
+  [Full deployment](../deploy/oneq/DEPLOYMENT.md), [administration](administration/README.md)
+  or [Ubuntu/systemd](deployment.md).
+- **Developers:** [API](api.md), [architecture](../ARCHITECTURE.md),
+  [decisions](adr/README.md), [domain policies](domain-model.md)
+  and [maintenance records](maintenance/README.md).
+- **Researchers:** [research index](research/README.md) and [plans](plans/README.md).
+  Check each study's scope and remaining qualification requirements.
 
 The [third-party licensing audit](research/third-party-license-audit.md) records
 component/model-weight findings and unresolved terms; the

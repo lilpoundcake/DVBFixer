@@ -3,13 +3,14 @@
 
 This deliberately checks our documented Markdown subset, not arbitrary GFM:
 ATX headings, fenced examples, pipe tables, inline/reference links and explicit
-HTML anchors. Remote URLs are not fetched. Generated references are link targets
-only; research, historical notes, API and deployment manuals are outside scope.
+HTML anchors. Remote URLs are not fetched. Generated references and historical
+studies are covered by the separate repository-wide link check.
 """
 
 from __future__ import annotations
 
 import json
+import posixpath
 import re
 import unicodedata
 from pathlib import Path
@@ -17,11 +18,13 @@ from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 PAGES = (
-    "README.md", "BEST_PRACTICES.md", "gui/README.md", "docs/README.md",
+    "README.md", "BEST_PRACTICES.md", "gui/README.md", "docs/README.md", "docs/profiles.md",
     "docs/quick-start.md", "docs/installation.md", "docs/pipelines.md",
     "docs/gui.md", "docs/gui-homology.md", "docs/known-issues.md",
     "docs/force-fields.md", "docs/cif-input.md", "docs/batch-mode.md",
     "docs/licensing-status.md", "THIRD_PARTY_NOTICES/README.md", "THIRD_PARTY_NOTICES/FORCE-FIELDS.md",
+    "docs/api.md", "docs/deployment.md", "docs/maintenance/README.md",
+    "docs/adr/README.md", "docs/research/README.md",
 )
 HEADING = re.compile(r"^(#{1,6}) (.+?)(?: +#+)?$")
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
@@ -151,6 +154,21 @@ def check_page(root: Path, relative: Path) -> list[str]:
         else:
             width = 0
 
+    errors.extend(check_links(root, relative, prose))
+    return errors
+
+
+def check_links(
+    root: Path, relative: Path, prose: list[tuple[int, str]],
+    tracked: set[str] | None = None,
+    destinations: set[str] | None = None,
+) -> list[str]:
+    """Optionally require exact, case-sensitive paths from Git (including directories)."""
+    errors: list[str] = []
+
+    def error(number: int, message: str) -> None:
+        errors.append(f"{relative}:{number}: {message}")
+
     references = {
         match[1].casefold(): match[2]
         for _, line in prose if (match := REFERENCE.match(line))
@@ -173,10 +191,19 @@ def check_page(root: Path, relative: Path) -> list[str]:
             parsed = urlsplit(link)
             if parsed.scheme or parsed.netloc:
                 continue
-            target = path.parent / unquote(parsed.path) if parsed.path else path
+            name = relative.as_posix()
+            if parsed.path:
+                name = posixpath.normpath(posixpath.join(relative.parent.as_posix(), unquote(parsed.path)))
+            target = root / name
+            if tracked is not None and name not in tracked:
+                error(number, f"target not in Git: {link}")
+                continue
             if not target.exists():
                 error(number, f"missing local target: {link}")
-            elif parsed.fragment and target.suffix.lower() == ".md":
+                continue
+            if destinations is not None:
+                destinations.add(name if target.is_file() else posixpath.join(name, "README.md"))
+            if parsed.fragment and target.suffix.lower() == ".md" and target.is_file():
                 anchors = heading_anchors(target.read_text(encoding="utf-8"))
                 if unquote(parsed.fragment) not in anchors:
                     error(number, f"missing heading anchor: {link}")
@@ -185,7 +212,8 @@ def check_page(root: Path, relative: Path) -> list[str]:
 
 def main() -> int:
     pages = [Path(page) for page in PAGES]
-    pages.extend(path.relative_to(ROOT) for path in sorted((ROOT / "docs/commands").glob("*.md")))
+    for folder in ("docs/commands", "docs/api", "docs/administration", "deploy/oneq"):
+        pages.extend(path.relative_to(ROOT) for path in sorted((ROOT / folder).glob("*.md")))
     errors = [error for page in pages for error in check_page(ROOT, page)]
     if errors:
         print("\n".join(errors))

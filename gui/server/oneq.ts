@@ -3,25 +3,10 @@ import path from 'node:path'
 import { COMMANDS } from './dvbfixer-spec'
 import type { ManagedJobRequest } from './managed-jobs'
 
-import { inputFormat, templateFile, type ServerProfile } from '../src/lib/profile'
+import { inputFormat, ONEQ_OPERATION_DENIED, templateFile, type ServerProfile } from '../src/lib/profile'
 export type { ServerProfile }
 export const modellerReady = () => Boolean(process.env.DVBFIXER_MODELLER_FILE)
 export const DEMO_ROOT = '/tmp/dvbfixer'
-
-const choices = new Map<string, Record<string, string[]>>([
-  ['diagnose', { '--format': ['text', 'json'] }],
-  ['renumber', { '--scheme': ['seqres'] }],
-])
-
-export const pilotCommands = COMMANDS.filter(c => choices.has(c.name)).map(command => {
-  const allowed = choices.get(command.name)!
-  const flags = command.flags.filter(f => Object.hasOwn(allowed, f.flag))
-    .map(f => ({ ...f, options: allowed[f.flag] }))
-  const groups = command.groups.map(group => ({
-    ...group, fields: group.fields.filter(key => Object.hasOwn(allowed, key)),
-  })).filter(group => group.fields.length)
-  return { ...command, flags, groups, batch: false }
-})
 
 // Explicit opt-in for each demo control. Never expose a new CLI path, executable
 // or backend merely because it was added to the generated GUI contract.
@@ -295,54 +280,35 @@ function demoRequest(request: ManagedJobRequest, deny: () => never, full: boolea
     ...(request.fastaContent && { fastaContent: request.fastaContent }), values }
 }
 
-/** Strip inert UI defaults. Only the canonical result may reach argv construction. */
-export function pilotRequest(request: ManagedJobRequest, profile: ServerProfile = 'oneq-pilot'): ManagedJobRequest {
+/** Only the canonical result may reach argv construction. */
+export function oneqRequest(request: ManagedJobRequest, profile: ServerProfile): ManagedJobRequest {
   const deny = (): never => {
     throw Object.assign(new Error(`Operation or parameters unavailable in ${profile}`), {
-      statusCode: 422, code: 'PILOT_OPERATION_DENIED',
+      statusCode: 422, code: ONEQ_OPERATION_DENIED,
     })
   }
+  if (profile !== 'oneq-demo' && profile !== 'oneq-full') return deny()
   if (request.workflow !== undefined || (request.fastaContent && !(profile === 'oneq-full' && request.command === 'model'
     && modellerReady() && typeof request.fastaContent === 'string' && request.fastaContent.length <= 65536))) return deny()
-  if (profile !== 'oneq-pilot') return demoRequest(request, deny, profile === 'oneq-full')
-  const command = COMMANDS.find(c => c.name === request.command)
-  const allowed = choices.get(request.command)
-  if (!command || !allowed) return deny()
-  const file = request.inputs?.input ?? request.inputFile
-  if (!isArtifact(file)
-      || (request.inputFile && request.inputFile !== file)
-      || Object.keys(request.inputs ?? {}).some(key => key !== 'input')) return deny()
-  const values: Record<string, string> = {}
-  for (const [key, value] of Object.entries(request.values ?? {})) {
-    const field = command.flags.find(f => f.flag === key)
-    if (!field) return deny()
-    if (value === '' || value === field.default || (Array.isArray(field.default)
-        && !field.default.length && Array.isArray(value) && !value.length)) continue
-    if (!Object.hasOwn(allowed, key) || typeof value !== 'string' || !allowed[key].includes(value)) return deny()
-    values[key] = value
-  }
-  return { workspaceId: request.workspaceId, command: command.name, inputFile: file, values }
+  return demoRequest(request, deny, profile === 'oneq-full')
 }
 
 export function temporaryStorage(profile: ServerProfile | undefined, root: string): boolean {
   return profile === 'oneq-demo' || (profile === 'oneq-full' && root === DEMO_ROOT)
 }
 
-export function assertPilotMount(root: string, profile: 'oneq-pilot' | 'oneq-full' = 'oneq-pilot'): void {
+export function assertFullMount(root: string): void {
   // Linux container contract: an exact mount, including bind mounts on the same device.
-  if (profile === 'oneq-full' && root !== '/data') {
+  if (root !== '/data') {
     throw new Error(`oneq-full requires DVBFIXER_GUI_DATA_DIR=/data or ${DEMO_ROOT}`)
-  }
-  if (root !== '/data' && root !== '/data/dvbfixer') {
-    throw new Error('oneq-pilot requires DVBFIXER_GUI_DATA_DIR to match a mount at /data or /data/dvbfixer')
   }
   const mounts = fs.readFileSync('/proc/self/mountinfo', 'utf8').split('\n').map(row => row.split(' ')[4])
   if (!mounts.includes(root) || fs.realpathSync(root) !== root) {
-    const other = root === '/data' ? '/data/dvbfixer' : '/data'
+    const other = '/data/dvbfixer'
     const hint = mounts.includes(other) ? `; found ${other}, check DVBFIXER_GUI_DATA_DIR` : ''
-    throw new Error(`${profile} requires a dedicated mount at ${root}${hint}`)
+    throw new Error(`oneq-full requires a dedicated mount at ${root}${hint}`)
   }
-  probeStorage(root, profile)
+  probeStorage(root, 'oneq-full')
 }
 
 export function prepareDemoStorage(root: string, profile: 'oneq-demo' | 'oneq-full' = 'oneq-demo'): void {

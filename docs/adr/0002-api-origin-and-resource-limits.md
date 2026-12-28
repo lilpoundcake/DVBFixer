@@ -1,6 +1,7 @@
 # ADR 0002: API Origin And Resource Limits
 
-Status: accepted
+Status: Accepted for the shared baseline. Hosted profiles apply additional
+limits and [Full account controls](0014-oneq-administration.md).
 
 Date: 2026-09-21
 
@@ -57,5 +58,5 @@ These controls are intentionally single-process and application-level. They do
 not provide TLS, OS CPU or memory isolation, hard
 filesystem quotas, or coordination across server instances. Child processes can
 create files before a publication-time workspace check; retained failed and
-trash files consume quota until an operator or future retention policy removes
+trash files consume quota until an operator or applicable expiry policy removes
 them.

@@ -23,11 +23,11 @@ afterEach(() => {
 describe('workspace manifest lock', () => {
   it('preserves diagnostic exclusion after the other lane drains', () => {
     const root = temp()
-    const release = acquireWorkspaceRunLock(root, 'pilot', 'diagnose')
-    acquireWorkspaceRunLock(root, 'pilot')()
-    expect(() => acquireWorkspaceRunLock(root, 'pilot', 'diagnose')).toThrow(WorkspaceRunLockError)
+    const release = acquireWorkspaceRunLock(root, 'workspace', 'diagnose')
+    acquireWorkspaceRunLock(root, 'workspace')()
+    expect(() => acquireWorkspaceRunLock(root, 'workspace', 'diagnose')).toThrow(WorkspaceRunLockError)
     release()
-    acquireWorkspaceRunLock(root, 'pilot', 'diagnose')()
+    acquireWorkspaceRunLock(root, 'workspace', 'diagnose')()
   })
   it('admits one independent diagnostic lane without weakening scientific exclusion', () => {
     const root = temp()

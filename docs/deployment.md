@@ -1,5 +1,11 @@
 # Resource-Bounded Deployment
 
+This page covers standalone Ubuntu hosting. For hosted containers, choose a
+[profile](profiles.md) and follow [OneQ deployment](../deploy/oneq/DEPLOYMENT.md),
+[administration](administration/README.md) and [upgrade](../deploy/oneq/UPGRADE.md).
+Password accounts require persistent OneQ Full. The systemd example below
+uses [bearer authentication](api/authentication.md).
+
 DVBFixer's supported public-deployment profile is one Ubuntu 24.04 host with
 systemd and cgroup v2, one Node service behind a same-host HTTPS reverse proxy,
 and a dedicated finite-capacity filesystem at `/var/lib/dvbfixer`. The service
@@ -94,6 +100,13 @@ proxy's direct address. Back up the dedicated data filesystem. Check
 versioned naming and job routes through the proxy before opening access.
 Document the host's TLS renewal, journal rotation, audit monitoring, and backup
 restore procedures as part of the deployment record.
+
+Before a migration, block new work, drain or cancel jobs and stop every
+writer sharing the data root. Snapshot the complete data filesystem and
+retain the corresponding release and protected configuration. Test recovery
+on an isolated copy: check the service identity's permissions, sign in with
+the original principal IDs, verify workspace sharing and compare downloaded
+artifacts. Interrupted jobs require explicit resubmission.
 
 ## Metrics
 

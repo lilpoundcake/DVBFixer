@@ -30,7 +30,7 @@ function temp(): string {
   return directory
 }
 
-async function apiRequest(root: string, method: string, url: string, body: unknown, principalId = 'local', localOrigin = false, profile?: 'oneq-pilot') {
+async function apiRequest(root: string, method: string, url: string, body: unknown, principalId = 'local', localOrigin = false, profile?: 'oneq-demo' | 'oneq-full') {
   let middleware: ((req: any, res: any, next: () => void) => Promise<void>) | undefined
   const server = { middlewares: { use: (_route: string, handler: typeof middleware) => { middleware = handler } } }
   registerWorkspaceApi(server as any, root, principalId, 'local', false, profile)
@@ -158,12 +158,13 @@ afterEach(() => {
 })
 
 describe('workspace storage', () => {
-  it('denies local file manager access even behind a local pilot proxy', async () => {
+  it.each(['oneq-demo', 'oneq-full'] as const)('denies local file manager access behind a local %s proxy', async profile => {
     const root = temp()
-    const workspace = createWorkspace(root, 'Pilot')
+    const workspace = createWorkspace(root, 'Hosted')
     const reveal = vi.spyOn(fileManager, 'revealInFileManager').mockResolvedValue(undefined)
-    const response = await apiRequest(root, 'POST', `/${workspace.id}/reveal`, {}, 'local', true, 'oneq-pilot')
+    const response = await apiRequest(root, 'POST', `/${workspace.id}/reveal`, {}, 'local', true, profile)
     expect(response.status).toBe(403)
+    expect(response.body).toEqual({ error: 'PILOT_OPERATION_DENIED' })
     expect(reveal).not.toHaveBeenCalled()
   })
   it('migrates ID folders and keeps files, stable IDs and distinct names through rename and restart', async () => {

@@ -1,6 +1,6 @@
 # Branch and worktree review
 
-Snapshot: 2026-11-22, from the [pinned catalogue](research-storage-catalogue-2026-11-22.json).
+Snapshot: 2026-11-22, from the pinned catalogue ([external evidence](README.md#external-evidence): `research-storage-catalogue-2026-11-22.json`).
 **No branches, tags, worktrees or remote refs changed.** The only prune command
 was `git worktree prune --dry-run --verbose`; its “Removing” output was a preview.
 
@@ -65,7 +65,7 @@ backs up those edits.
 
 Tip `fd48788fc60a2d4cdfb328c73545d21137cbfc6c` holds the ten verified split
 archives and their per-original-file manifest. The
-[archive readback](git-research-archive-verification-2026-11-22.json) passed all
+archive readback ([external evidence](README.md#external-evidence): `git-research-archive-verification-2026-11-22.json`) passed all
 12,489 files. Preserve this commit via an approved durable ref/archive copy before
 retiring the branch or its exact local experiment copies. Do not rewrite expected
 hashes or relabel historical refusals while consolidating notes.

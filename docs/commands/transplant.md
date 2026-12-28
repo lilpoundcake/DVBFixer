@@ -36,7 +36,7 @@ dvbfixer transplant protein.pdb --donor charmm_gui.pdb --select G,H --superpose
 |------|---------|-------------|
 | `--donor` | (required) | Donor PDB: original residues from acceptor (identifies replacement sites) |
 | `--graft` | none | Graft PDB: modified donor + added molecules (e.g. GLYCAM output) |
-| `--select` | none | Selection for simple transplant: chain IDs, residue names, or ranges |
+| `--select` | none | Comma-separated donor selectors: `G`, `A:NAG`, `A:301`, or `A:301-310`. A bare token means a chain ID. |
 | `--align` | none | Chain mapping for superposition: DONOR:ACCEPTOR (e.g. H:H, repeatable) |
 | `--superpose` | off | Enable Kabsch superposition (auto-detect chain mapping) |
 | `--relax` | off | Run OpenMM minimization with AMBER+GLYCAM after transplant |
@@ -44,6 +44,10 @@ dvbfixer transplant protein.pdb --donor charmm_gui.pdb --select G,H --superpose
 | `--gromacs` | none | Export GROMACS topology via ACPYPE to specified directory |
 | `-o`, `--output` | `<acceptor>_transplant.pdb` | Output PDB |
 | `-v`, `--verbose` | off | Print detailed progress |
+
+Chain IDs are case-sensitive. Numeric selections cannot distinguish insertion
+codes sharing a residue number. For a single bare CIF chain, use the mapped
+PDB ID; see [CIF selectors](../cif-input.md#chain-identifiers).
 
 ## Graft Workflow
 

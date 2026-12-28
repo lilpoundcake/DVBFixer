@@ -975,7 +975,9 @@ def parse_args(argv=None):
     io = p.add_argument_group('Input / output')
     io.add_argument('input', help='Input structure file (.pdb, .cif, .mmcif, .mol2, .sdf)')
     io.add_argument('-o', '--output', default=None,
-                    help='Output prefix (default: input stem)')
+                    help='Output prefix for intermediates (default: input stem). '
+                         'Final .itp, .gro and position restraints use the molecule '
+                         'name in the prefix directory.')
     io.add_argument('-n', '--name', default=None,
                     help='Molecule name for [ moleculetype ] '
                          '(default: from input filename, uppercased)')

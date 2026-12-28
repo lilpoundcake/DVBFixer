@@ -28,4 +28,4 @@ Static and SPA requests are excluded.
 
 Access records go to stdout. The deployment manager owns forwarding, access,
 rotation, and retention. These records are operational logs, not durable audit
-events; metrics and an authorization audit model remain separate work.
+events. See [metrics](0006-api-metrics.md) and [audit retention](0014-oneq-administration.md).

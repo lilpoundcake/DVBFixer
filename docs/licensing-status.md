@@ -1,8 +1,7 @@
 # Licensing and distribution policy
 
-Updated 2026-11-02. **The agreed licensing/documentation task is complete.**
-This records the project's distribution choice, not a legal opinion or blanket
-third-party license clearance.
+The November 2026 review covered source delivery and local installation.
+Its conclusions do not establish third-party clearance for a built image.
 
 ## What DVBFixer distributes
 
@@ -18,12 +17,16 @@ third-party license clearance.
 - **Wheel:** supported as a Python packaging mechanism, not a separate end-user
   installation solution or an additional publication target for this task.
   Existing wheel support and data inclusion are unchanged.
-- **No prebuilt scientific environment or container is published as part of
-  this task.** The Desktop profile means local installation/build, not delivery
-  of a pre-populated environment. No new Docker/container pipeline is introduced.
-- **MODELLER and model weights:** not copied into project release artifacts.
-  Installation/provisioning and use remain subject to the selected component's
-  own terms. Users obtain any required licenses themselves.
+- **OneQ:** the repository includes build instructions for Full, Demo and CLI.
+  Operators building these images assemble additional third-party software.
+  Compare the [profiles](profiles.md) and review the
+  [OneQ inventory](../deploy/oneq/INVENTORY.md) before building, hosting,
+  transferring or publishing an image.
+- **MODELLER and model weights:** the source checkout and DVBFixer wheel omit
+  these binaries and weights. Local Standard/Desktop and OneQ Full/CLI install
+  MODELLER even when key configuration is deferred. Demo omits MODELLER.
+  Confirm installation and use rights first, including coverage for every
+  service user. Supply OneQ `KEY_MODELLER` only as a runtime secret.
 
 ## What users need to know
 
@@ -42,21 +45,15 @@ construction and redistribution of a ready-made image are different actions;
 containers are not categorically forbidden by GPL. Restricted software and
 data terms still apply in the selected use/distribution context.
 
-## Completion and limits
+## Scope of the November 2026 review
 
-The owner has selected the license, attribution and source-plus-installer route;
-no further owner decision or recovery of old download history is needed for this
-task. License metadata, contributor terms, notices, model terms, provenance,
-inventory maintenance and packaging checks are in place. Scientific code,
-dependencies, force-field bytes and installer behavior were not changed to
-work around a license question.
+The [completion record](research/licensing-completion-2026-11-02.json) covers
+the source-plus-installer route. For OneQ, the declaration inventory hashes
+`deploy/oneq/cpu-linux-64.lock` as a pending review input. It does not enumerate
+the image contents or verify redistribution rights.
 
 Unresolved historical FF permissions and GPL combined-work interpretation remain
 recorded in the [evidence review](research/dependency-license-review-2026-11-02.md).
-Completion does **not** mean those third-party rights have been adjudicated.
-No upstream permission, legal opinion, completed exhaustive SBOM or source offer
-is invented. No emails were sent. Further forensic research is not an active
-deliverable or a request for action from the owner.
 
 If the project later distributes a prebuilt environment, restricted binaries,
 checkpoints or a proprietary combined application, assess that concrete artifact
@@ -67,11 +64,10 @@ changed dependency/model/data versions; do not inherit clearance from old hashes
 
 For a dependency, FF, model or asset update: preserve upstream notices, record
 the actual version/source and known modifications, update model/data terms where
-needed, regenerate `scripts/gen_license_inventory.py`, and run its `--check`
+needed, run `python scripts/gen_license_inventory.py`, and run its `--check`
 plus the license tests. Never label a scanner result as legal approval. A future
 release artifact must carry its declared notices; an optional wheel is not an
-exception to attribution requirements. No PyPI/GitHub release is made by closing
-this task, and no merge into `main` is implied.
+exception to attribution requirements.
 
 See [LICENSE](../LICENSE), [notices](../THIRD_PARTY_NOTICES/README.md),
 [installation](installation.md) and the

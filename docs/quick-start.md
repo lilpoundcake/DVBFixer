@@ -8,11 +8,13 @@ ligands, or cofactors, check the [appropriate recipe](pipelines.md) first.
 
 ## 1. Check the environment and input
 
-After [installation](installation.md), activate the prefix you installed and run
-(use `dvbfixer-desktop` and `--profile desktop` for Desktop):
+After [local installation](installation.md), activate the actual environment
+name or absolute prefix printed by the helper. These examples use the named
+Standard installation. For Desktop use your Desktop name and `--profile desktop`.
+For OneQ Full, Demo or CLI, see the [profile guide](profiles.md).
 
 ```bash
-micromamba activate "$HOME/micromamba/envs/dvbfixer-standard"
+micromamba activate dvbfixer-standard
 dvbfixer doctor --profile standard
 dvbfixer diagnose input.pdb
 ```
@@ -52,7 +54,10 @@ dvbfixer zbs input.pdb --no-terminal --no-solvent -o finished.pdb
 ```
 
 `--no-terminal` leaves missing terminal tails unmodeled while retaining internal
-gaps for reconstruction. MODELLER and its license are required when gaps are built.
+gaps for reconstruction. This example uses the default modeling backend, which
+requires an appropriate [MODELLER license](installation.md#modeller-installation-and-license)
+to build gaps. Experimental `--model-backend diffusion` requires a separate
+runner and eligible inputs. `--backend` selects preparation.
 The final structure is `finished.pdb`; the postflight report is
 `finished.pdb.diagnose.json`.
 

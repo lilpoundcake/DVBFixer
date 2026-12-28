@@ -4,7 +4,7 @@
 
 Parametrizes an eligible isolated small molecule with **GAFF2** force field (single
 point of compatibility with AMBER protein force fields) and writes a
-ready-to-use GROMACS topology bundle: `<name>.itp`, `<name>.gro`,
+GROMACS ligand files: `<name>.itp`, `<name>.gro`,
 `posre_<name>.itp`. Designed for the parts of a system that don't have
 RTP/template coverage in `dvbfixer top` — buffer components, drug molecules,
 co-factors, organic ligands.
@@ -38,28 +38,15 @@ All AmberTools binaries ship with the bundled environment (`antechamber`,
 
 ## Charge methods
 
-| Method | Flag | QM backend | Speed | Quality | When to use |
-|--------|------|-----|-------|---------|-------------|
-| **AM1-BCC** | `-c bcc` (default) | — (no QM) | Seconds | Within ~5% of RESP for organic molecules | Most cases. Default. |
-| **RESP via PySCF** | `-c resp --qm-engine pyscf` | Free (`pip install pyscf`) | ~2-4× slower than Gaussian, one-shot | Within ~0.02 e/atom of Gaussian-RESP on standard test molecules | **Recommended free RESP** — works cleanly on macOS arm64 and Linux. No conda env juggling. |
-| **RESP via Gaussian** | `-c resp --qm-engine gaussian` | Commercial license, manual two-step | Minutes + manual time | Reference standard | If you already have Gaussian + license |
-| **RESP via PSI4** | `-c resp --qm-engine psi4` | Free, separate conda env (`micromamba create -n psi4 -c conda-forge psi4 psiresp`) | Comparable to Gaussian | Reference psiresp implementation | Fragile on macOS arm64 (conda libint2 SONAME issues). Prefer `pyscf` there. |
+| Method | Flag | Requirements |
+|--------|------|--------------|
+| AM1-BCC | `-c bcc` (default) | AmberTools in the main environment |
+| RESP via PySCF | `-c resp --qm-engine pyscf` | Included in Standard and Desktop; uses input geometry |
+| RESP via Gaussian | `-c resp --qm-engine gaussian` | Licensed external Gaussian run |
+| RESP via PSI4 | `-c resp --qm-engine psi4` | Separate pinned PSI4/psiresp environment |
 
-If unsure: **start with AM1-BCC**. Per AMBER + OpenFF community
-benchmarks, AM1-BCC and HF/6-31G* RESP charges differ by < 5% for typical
-organic drug-like molecules, and MD ΔΔG differs by ~0.01-0.07 kcal/mol
-between the two. Switch to RESP only for:
-- Charged molecules (acetate, sulfates, phosphates)
-- Highly conjugated systems
-- Reproducing published RESP results
-
-If you DO need RESP, `--qm-engine psi4` is the friction-free path (no
-license, no manual external step). `--qm-engine gaussian` is for users
-who already have a Gaussian licence and prefer the reference recipe.
-
-**Both engines must be explicitly chosen.** Running `-c resp` without
-`--qm-engine` errors with a message listing both options and their
-trade-offs. Old scripts that pass `-c resp --gen-gaussian` or
+Use the charge method required by your protocol. For RESP, choose one of
+the three engines explicitly. Old scripts that pass `-c resp --gen-gaussian` or
 `-c resp --gaussian-log` auto-promote to `--qm-engine gaussian` (with an
 INFO line) for backwards compatibility.
 
@@ -78,8 +65,8 @@ dvbfixer parametrize acetate.pdb -n ACET --net-charge -1 -v
 dvbfixer parametrize radical.pdb -n RAD --net-charge 0 --multiplicity 2 -v
 ```
 
-Output (in current directory):
-- `ACET.itp` — `[ atomtypes ]` + `[ moleculetype ]` ready to `#include`
+Acetate output (in current directory):
+- `ACET.itp` — includes `[ defaults ]`; see [integration](#integration-with-dvbfixer-top) before combining
 - `ACET.gro` — coordinates with FF atom names
 - `posre_ACET.itp` — position restraints (`#ifdef POSRES`)
 
@@ -91,11 +78,6 @@ implements the AMBER-standard 2-stage RESP-A1 fit directly in numpy
 on top of PySCF's HF/6-31G* wavefunctions.
 
 ```bash
-# One-time install:
-pip install pyscf
-# Or, if that didn't auto-run with the env update: it's in environment.yml.
-
-# Use it:
 dvbfixer parametrize acetate.pdb -n ACET --net-charge -1 \
     -c resp --qm-engine pyscf -v
 ```
@@ -130,65 +112,36 @@ Tuning knobs (shared with the PSI4 backend):
 - `--qm-memory '4GB'` — memory cap (applies to PSI4; PySCF reads
   `PYSCF_MAX_MEMORY` env var if you need to tune).
 
-## RESP via PSI4 (free, separate env — fragile on macOS)
+## RESP via PSI4 (separate environment)
 
-PSI4 + psiresp produce AMBER-standard 2-stage RESP charges without
-needing Gaussian. **They live in a separate conda env** (PSI4 ships its
-own BLAS/MKL stack that conflicts with OpenMM's in a single env). One
-command to set up, then dvbfixer shells out to it via `micromamba run`:
-
-```bash
-# One-time setup (creates a dedicated env, ~5 minutes):
-micromamba create -n psi4 -c conda-forge psi4 psiresp
-
-# That's it. dvbfixer (in its main env) calls psi4 in that env:
-dvbfixer parametrize molecule.pdb -n MOL --net-charge -1 \
-    -c resp --qm-engine psi4 -v
-```
-
-The dvbfixer process stays in its own env (Python `>=3.11,<3.14` + OpenMM;
-Python 3.11 is the project baseline); the psi4 env stays separate (Python 3.9
-or whatever PSI4 pulls). They
-communicate via a temp XYZ file + JSON charges. No `pip install` of
-dvbfixer in the psi4 env is needed — only psi4 + psiresp belong there.
-
-If you named the env differently:
+Use the pinned environment from the repository root or the separate
+`--runtime psi4` installer described in [installation](../installation.md).
+The verified combination uses PSI4 1.9.1, psiresp 0.4.2, Pydantic <2 and
+Libint 2.9.0. Keep dvbfixer in its main environment.
 
 ```bash
-dvbfixer parametrize molecule.pdb -c resp --qm-engine psi4 \
-    --psi4-env my_custom_psi4_env
-```
+micromamba create -n psi4 -f environments/psi4.yml
 
-Missing env → dvbfixer prints the exact `micromamba create` command
-to copy-paste.
-
-```bash
-# Acetate, charged -1, free RESP via PSI4
+# From the main dvbfixer environment:
 dvbfixer parametrize acetate.pdb -n ACET --net-charge -1 \
-    -c resp --qm-engine psi4 -v
-# That's it. No external QM step, no .com/.log shuffle. ~1-3 min for
-# small organics on 4 cores.
+    -c resp --qm-engine psi4 --psi4-env psi4 -v
 ```
 
-What happens internally:
-1. antechamber runs in `bcc` mode to assign GAFF2 atom types (charges placeholder).
-2. PSI4 optimises geometry at HF/6-31G* with `psi4.optimize('hf', ...)`.
-3. psiresp fits 2-stage RESP charges from the PSI4 wavefunction at MK ESP grid.
-4. The MOL2 from step 1 has its BCC charges overwritten with PSI4-RESP.
-5. parmchk2 → tleap → ParmEd continue as for the BCC path.
+`--psi4-env` accepts a name or environment prefix. For an installer runtime,
+pass its `environment` subdirectory. A conda-family runner must be on `PATH`.
+If preflight fails, check the selected environment and both imports.
 
-Tuning knobs:
-- `--qm-method 'HF/6-31G*'` (default; the AMBER recipe — change only if you know why)
-- `--qm-nthreads 4` (default; OpenMP, ~30% speedup at 4 cores; not linear)
-- `--qm-memory '4GB'` (default; raise for larger molecules)
-
-Quality: per-atom charges within 0.05 e of Gaussian-RESP on standard
-AMBER test molecules. Use whichever engine is more convenient.
+PSI4 optimizes geometry at the requested level (default HF/6-31G*). The
+worker retains the input bond graph in QCSchema and uses QCEngine's
+`AtomicResult` to construct the wavefunction. It computes the grid and ESP
+on the orientation owned by `psiresp.configs.TwoStageRESP`, then calls
+`compute_charges()`. The fitted charges replace the initial typing-pass
+charges before `parmchk2`, `tleap` and ParmEd.
 
 ## RESP via Gaussian (commercial, three-step)
 
 Use this path if you already have a Gaussian licence. Otherwise prefer
-`--qm-engine psi4`.
+the included `--qm-engine pyscf` route.
 
 ### Step 1 — generate the Gaussian input
 
@@ -271,14 +224,14 @@ RESP backend selector, then per-backend tuning knobs.
 | Flag | Default | Description |
 |------|---------|-------------|
 | `input` | (required) | Input structure: `.pdb`, `.mol2`, `.sdf`, or `.mol` |
-| `-o`, `--output` | input stem | Output file prefix |
-| `-n`, `--name` | input stem (uppercased) | Name for `[ moleculetype ]` (≤4 chars works best) |
+| `-o`, `--output` | input stem | Prefix for Gaussian `.com` and retained intermediates; its parent selects the destination for final files. |
+| `-n`, `--name` | input stem (uppercased) | Name for `[ moleculetype ]` and final `.itp`, `.gro`, and `posre_*.itp` filenames |
 
 ### Chemistry
 
 | Flag | Default | Description |
 |------|---------|-------------|
-| `-c`, `--charge-method` | `bcc` | `bcc` (AM1-BCC, default — fast, ~95% RESP accuracy) or `resp` (slower, needs `--qm-engine`) |
+| `-c`, `--charge-method` | `bcc` | `bcc` (AM1-BCC) or `resp` (choose a QM engine) |
 | `--net-charge` | `0` | Net molecular charge (integer) |
 | `--multiplicity` | `1` | Spin multiplicity (1 = singlet, 2 = doublet, …) |
 
@@ -286,7 +239,7 @@ RESP backend selector, then per-backend tuning knobs.
 
 | Flag | Default | Description |
 |------|---------|-------------|
-| `--qm-engine` | (required for `-c resp`) | `pyscf` (recommended — `pip install pyscf`, pure-Python), `gaussian` (commercial license, two-step), or `psi4` (separate conda env). All opt-in. |
+| `--qm-engine` | (required for `-c resp`) | `pyscf` (included), `gaussian` (commercial license), or `psi4` (separate conda environment) |
 
 ### QM compute knobs (shared by `pyscf` and `psi4` backends)
 
@@ -295,7 +248,7 @@ RESP backend selector, then per-backend tuning knobs.
 | `--qm-method` | `HF/6-31G*` | QM method/basis. AMBER RESP-A1 standard. |
 | `--qm-nthreads` | `4` | OpenMP threads (PSI4 only; PySCF reads `OMP_NUM_THREADS`) |
 | `--qm-memory` | `4GB` | Memory cap (PSI4 only; PySCF reads `PYSCF_MAX_MEMORY`) |
-| `--psi4-env` | `psi4` | Name of the conda env with `psi4 + psiresp` (only for `--qm-engine psi4`) |
+| `--psi4-env` | `psi4` | Name or prefix of the separate PSI4/psiresp environment |
 
 ### Gaussian-specific (only when `--qm-engine gaussian`)
 
@@ -343,46 +296,44 @@ directory:
 | `MOL.gro` | Coordinates with FF atom names |
 | `posre_MOL.itp` | Position restraints for `#ifdef POSRES` blocks |
 
-The `.itp` includes its own `[ atomtypes ]` block, so it can be `#include`-d
-**before** the protein moleculetype in a `topol.top`. Example combined
-with `dvbfixer top` output:
-
-```text
-#include "ffparams.itp"        ; from dvbfixer top
-#include "MOL.itp"              ; from dvbfixer parametrize
-#include "Protein_chain_A.itp" ; from dvbfixer top
-#include "water.itp"
-#include "ions.itp"
-
-[ system ]
-my_complex
-
-[ molecules ]
-Protein_chain_A   1
-MOL               2     ; two copies of the ligand
-SOL              12345
-NA                  17
-CL                  15
-```
+For example, `-n MOL -o gmx/trial --keep-intermediate` writes those three
+files under `gmx/` plus intermediates such as `gmx/trial_mol.mol2`.
+Create `gmx/` first. The Gaussian generation step would write `gmx/trial.com`.
+Without `-o`, final files go to the current directory. Conversion stages
+name-based files there before moving them, so use a clean working directory
+and distinct molecule names to avoid overwriting an earlier run.
 
 ## Integration with `dvbfixer top`
 
-`dvbfixer top` builds protein/glycan/lipid topology but can't parametrize
-arbitrary organic molecules. The pattern:
+For an isolated, noncovalently bound ligand and a compatible AMBER protein,
+start from separate inputs in the intended complex coordinate frame:
 
 ```bash
-# 1. Parametrize each ligand / buffer component separately
-dvbfixer parametrize acetate.pdb -n ACE --net-charge -1
-dvbfixer parametrize acetic_acid.pdb -n ACA
-dvbfixer parametrize my_drug.pdb -n DRG --net-charge 0 -c resp \
-    --gaussian-log my_drug.log
-
-# 2. Build the protein topology
-dvbfixer top complex.pdb --water opc -o gmx/
-
-# 3. Combine: copy the small-molecule .itp files into gmx/, add the
-#    #include lines and [ molecules ] entries to gmx/topol.top.
+mkdir -p gmx
+dvbfixer parametrize acetate.pdb -n ACET --net-charge -1 -o gmx/acetate
+dvbfixer top protein.pdb --ff amber --water opc -o gmx/topol.top
 ```
+
+These commands produce separate files. **Do not include `ACET.itp` unchanged:**
+it and `ffparams.itp` both contain `[ defaults ]`. Assemble a working copy:
+
+1. Compare nonbonded functions, combination rules, pair generation and 1–4
+   scaling. Stop if incompatible. Keep exactly one `[ defaults ]` section
+   at the start of the topology, supplied by `ffparams.itp`.
+2. Collect ligand `[ atomtypes ]` in `ligand_types.itp`, resolving duplicate
+   names and checking parameters across all components. Include it after
+   `ffparams.itp` and before **any** `[ moleculetype ]`. Keep each ligand's
+   `[ moleculetype ]` and subsequent interaction and POSRES sections together
+   in a separate file, e.g. `ACET_molecule.itp`, with `posre_ACET.itp` available.
+3. Include the molecule files before `[ system ]`. Add `ACET 1` for one copy
+   under `[ molecules ]`. Retain the actual generated protein names and counts.
+4. Assemble matching coordinates from `conf.pdb` and `ACET.gro` in that same
+   molecule and atom order, accounting for Å versus nm. Verify the ligand pose,
+   atom counts, charge and restraints. Preprocess with `gmx grompp` using
+   appropriate simulation inputs and investigate all warnings before MD.
+
+This example does not validate GAFF2 mixing with CHARMM, Amber19SB's restricted
+route, ACPYPE mixed scaling, or a covalently attached component.
 
 ## Common gotchas
 
@@ -405,11 +356,10 @@ dvbfixer top complex.pdb --water opc -o gmx/
   it complains about open valences. Run `dvbfixer prepare` first if your
   input is a heavy-atom-only structure.
 
-- **Gaussian normal termination** is REQUIRED for the RESP path.
+- **Gaussian normal termination** is required for the Gaussian RESP path.
   `tail molecule.log` should show `Normal termination of Gaussian`. If
-  it failed (SCF convergence, memory, etc.), antechamber will fall back
-  silently to AM1-BCC — verify with `grep "Charge Method:" mol.mol2`
-  (should say `RESP` not `AM1-BCC`).
+  it failed (SCF convergence, memory, etc.), correct the problem before
+  supplying `--gaussian-log`.
 
 - **RESP charges are conformation-dependent.** The geometry that
   Gaussian optimises (and therefore the ESP) reflects the input
@@ -417,8 +367,8 @@ dvbfixer top complex.pdb --water opc -o gmx/
   multiple conformers (RESP-C1) is more rigorous but requires multiple
   Gaussian jobs — out of scope for this tool.
 
-- **`-n NAME` truncation.** GROMACS allows 4-character moleculetype names;
-  longer names are truncated by `gmx grompp`. Pick names ≤4 chars.
+- **`-n NAME`**: choose a short, unique identifier and use it consistently
+  in `[ molecules ]`.
 
 ## See also
 
@@ -438,20 +388,6 @@ dvbfixer top complex.pdb --water opc -o gmx/
   (1993) — original RESP methodology.
 - Cornell WD, Cieplak P, Bayly CI, Kollman PA. *J Am Chem Soc* 115,
   9620 (1993) — application of RESP to amino acid charges.
-
-## How it works
-
-Parametrises small molecules with GAFF2 force field and AM1-BCC or RESP charges for GROMACS MD. Wraps the AmberTools pipeline: `antechamber` (atom types + charges) → `parmchk2` (missing parameter check) → `tleap` (AMBER topology) → ParmEd (AMBER→GROMACS conversion). Output: standalone `.itp` file (with `[ defaults ]`, `[ atomtypes ]`, `[ moleculetype ]` sections), `.gro` coordinates, and `posre_*.itp` position restraints. **AM1-BCC is the default** (`-c bcc`, fast, no QM needed, ~95% of RESP accuracy per published OpenFF/AMBER benchmarks). For RESP charges (`-c resp`), the user must explicitly choose `--qm-engine gaussian` (commercial license, existing two-step `--gen-gaussian`/`--gaussian-log` workflow) or `--qm-engine psi4` (free PSI4+psiresp via conda, one-shot, ~5-7× slower than Gaussian). Both engines produce charges within 0.05 e/atom of each other. Supports PDB, MOL2, and SDF input formats.
-
-**PySCF backend (`--qm-engine pyscf`, RECOMMENDED for macOS arm64)**: pure-Python pipeline in the main dvbfixer env. `_compute_resp_charges_pyscf()` (a) loads coords + bond graph via OpenBabel, (b) builds `pyscf.gto.Mole` + runs HF/6-31G* SCF (uses input geometry — no geom opt; pre-minimise externally if needed), (c) generates Merz-Kollman ESP grid via `_generate_mk_grid()` (4 shells at 1.4-2.0× vdW radii, Connolly exclusion at 1.4× — implemented with Fibonacci sphere via `_fibonacci_sphere()`), (d) evaluates ESP via `_evaluate_esp()` using `mol.intor('int1e_grids')` contracted with the SCF density matrix + analytic nuclear sum, (e) runs `_stage1_resp_fit()` (KKT system: linear least-squares with charge-sum + H-equivalence constraints from `_h_equivalence_groups()`), (f) runs `_stage2_resp_fit()` (iterated hyperbolic restraint on heavy atoms, AMBER defaults a=0.001 Ha, b=0.1 e, max_iter=50, tol=1e-6). Quality on acetate test: net charge -0.999998 (target -1), methyl-H equivalent at +0.040 each, per-atom within ~0.01 e of published RESP-A1. PySCF in `environment.yml` pip section (`pip install pyscf` — wheels on PyPI for macOS arm64 + Linux x86_64, no conda dylib hell). Use `--qm-method` for the QM method (default HF/6-31G*); PySCF reads `OMP_NUM_THREADS` and `PYSCF_MAX_MEMORY` when those environment variables are set.
-
-**PSI4 backend (`--qm-engine psi4`)**: invokes psi4 + psiresp in a SEPARATE conda env via subprocess (`micromamba run -n <env> python worker.py …`). Required because (a) psi4's MKL/BLAS stack conflicts with OpenMM's in a single env, and (b) psi4 conda-forge builds pull Python 3.9 which dvbfixer's pyproject.toml rejects. `_compute_resp_charges_psi4()` lives in the MAIN env: it loads coords via OpenBabel (already a dvbfixer dep), writes a temp XYZ file + a worker script + an output JSON path, finds a conda runner via `_find_env_runner()` (micromamba > mamba > conda on PATH), and runs `<runner> run -n <psi4_env> python worker.py xyz q m method nthreads memory out.json`. The worker script (`_PSI4_WORKER_SCRIPT`, a string literal at module scope) runs INSIDE the psi4 env: `psi4.optimize('hf', ...)` for HF/6-31G* geometry, then `psiresp.Job(config=psiresp.configs.TwoStageRESP())` for AMBER-standard 2-stage RESP. Worker writes JSON `{energy_hartree, charges}` on success or `{error: str}` on failure. Main env reads the JSON, calls `_patch_mol2_charges()` to overwrite antechamber's GAFF2-typed mol2 charges with the PSI4-RESP values; downstream parmchk2/tleap/ParmEd see the patched mol2. CLI flags: `--qm-method` (default `HF/6-31G*`), `--qm-nthreads` (default 4), `--qm-memory` (default `4GB`), `--psi4-env` (default `psi4` — name of the dedicated conda env). Missing env → error message containing the exact `micromamba create -n <name> -c conda-forge psi4 psiresp` command. Missing micromamba/mamba/conda on PATH → "no env runner found" error.
-
-**Setup (user side, one-time):** `micromamba create -n psi4 -c conda-forge psi4 psiresp`. Don't pip-install dvbfixer in that env — dvbfixer stays in its main env and only shells out for the QM step.
-
-**`-c resp` without `--qm-engine` → error** listing both backend options + trade-offs. Auto-promotion preserves backwards compat: `-c resp --gen-gaussian` or `-c resp --gaussian-log` without `--qm-engine` auto-sets `--qm-engine gaussian` with an INFO log. `--qm-engine psi4` + any `--gaussian-*` flag → warning that the Gaussian flag is ignored.
-
-**QM-engine survey (June 2026)** — 16 engines evaluated for free-RESP backend. See `memory/reference_qm_engines_for_resp.md` for the full comparison table. Decision rationale: PSI4 picked over GPU4PySCF (NVIDIA GPU only), MOPAC (Merz-Kollman ≠ true RESP), ORCA/GAMESS/NWChem (manual install friction, no conda), R.E.D. Server (web/privacy concerns), DALTON (CMake build only), and the niche multiconfigurational/coupled-cluster engines (OpenMolcas/MRCC/CFOUR — overkill for RESP).
 
 ## Batch mode
 

@@ -2,7 +2,9 @@
 
 Date: 2026-10-02
 
-Status: Accepted.
+Status: Accepted for the initial CLI rollout. The profiles, exclusions,
+hardware evidence and rename-only publication below are historical.
+[ADR 0015](0015-diffusion-workflows.md) records current behavior.
 
 ## Context
 

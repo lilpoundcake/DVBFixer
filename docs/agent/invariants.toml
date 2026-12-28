@@ -1,6 +1,33 @@
 schema_version = 1
-verified_on = "2026-11-10"
-verified_at_commit = "9fef1f155e0c94b3e79816605639a8f4e167c0b7"
+verified_on = "2026-12-28"
+verified_at_commit = "db9aaeec407a4a9cbbfca41c7479c257d39e2b9d"
+
+[invariants.INV-DESKTOP-INSTANCE]
+status = "implemented"
+statement = "Only reuse a verified loopback instance and restart it only after confirming idle activity."
+owner = "src/dvbfixer/gui_launcher.py::launch"
+enforcement = ["src/dvbfixer/gui_launcher.py", "gui/server/standalone.ts"]
+failure_mode = "A stale server opens with the wrong authentication configuration or interrupts active work."
+known_exceptions = ["Explicit stop requests shutdown even with active jobs."]
+test_files = ["tests/test_gui_launcher.py"]
+
+[invariants.INV-ONEQ-SESSION]
+status = "implemented"
+statement = "Full password mode binds protected requests to the current same-origin session and checks administrator privileges for admin operations."
+owner = "gui/server/accounts.ts::accountMiddleware"
+enforcement = ["gui/server/api-routes.ts", "gui/server/accounts.ts", "gui/src/components/AuthGate.tsx"]
+failure_mode = "An old tab acts as another user or a revoked session retains privileges."
+known_exceptions = ["Login establishes a session and session discovery supplies the tab binding. Public health and OpenAPI GETs bypass account checks."]
+test_files = ["gui/server/accounts.test.ts", "gui/src/components/AuthGate.test.tsx"]
+
+[invariants.INV-ALTLOC-WHOLE-STATE]
+status = "implemented"
+statement = "Select one labeled state per residue and retain shared atoms. Exact plans must match the source digest."
+owner = "src/dvbfixer/altloc_selection.py"
+enforcement = ["src/dvbfixer/altlocs.py", "gui/server/altloc-api.ts"]
+failure_mode = "Atomwise choices mix conformers or apply a stale plan to a different source."
+known_exceptions = ["Analysis alone may leave choices unresolved."]
+test_files = ["tests/test_altlocs.py", "gui/server/altloc-api.test.ts"]
 verification_note = "Validated against this base plus the uncommitted private-portfolio publication continuation; metadata does not claim those new files exist in the base commit."
 
 [invariants.INV-PORTFOLIO-CUSTODY-AND-MOBILITY]
@@ -337,10 +364,12 @@ known_exceptions = []
 
 [invariants.INV-API-WORKSPACE-AUTHORIZATION]
 status = "implemented"
-statement = "Every non-public API request has an authenticated principal, and every workspace operation checks that principal's manifest role before resolving workspace paths or starting work."
-owner = "gui/server/auth.ts::createAuthMiddleware"
+statement = "Resolve a principal before protected operations. Ordinary workspace routes check manifest roles before path access or execution; dedicated administrative routes require separate authorization."
+owner = "gui/server/api-routes.ts::registerApiRoutes"
 enforcement = [
-  "gui/server/api-routes.ts::registerApiRoutes",
+  "gui/server/auth.ts::createAuthMiddleware",
+  "gui/server/accounts.ts::accountMiddleware",
+  "gui/server/admin-resources.ts",
   "gui/server/workspace-api.ts::assertWorkspaceAccess",
   "gui/server/managed-jobs.ts::registerManagedJobApi",
   "gui/server/homology-api.ts::registerHomologyApi",
@@ -352,7 +381,7 @@ test_files = [
   "gui/server/workspace-api.test.ts",
   "gui/server/standalone.test.ts",
 ]
-known_exceptions = ["Active jobs and event subscribers remain process-local and are not safe for multi-instance deployment."]
+known_exceptions = ["Local unauthenticated mode supplies a local principal. OneQ web requires authentication."]
 
 [invariants.INV-API-BOUNDED-BODY]
 status = "implemented"
@@ -453,7 +482,7 @@ test_files = [
   "gui/server/request-observability.test.ts",
   "gui/server/standalone.test.ts",
 ]
-known_exceptions = ["Metrics reset on restart, are not aggregated across instances, and are readable by every authenticated principal because operator roles do not yet exist."]
+known_exceptions = ["Metrics reset on restart, are not aggregated across instances and have no separate administrator check."]
 
 [invariants.INV-FIXTURE-PROVENANCE-CHECKSUM]
 status = "implemented"
@@ -470,7 +499,7 @@ known_exceptions = ["Golden outputs require explicit justification and may need 
 
 [invariants.INV-DIFFUSION-NO-PARTIAL-PUBLICATION]
 status = "implemented"
-statement = "An internal diffusion request publishes no public coordinate, DatRecord, provenance, or bundle index unless scope admission, runner verification, independent hard gates, staging, and one-directory commit all succeed."
+statement = "Only admitted and independently validated diffusion candidates with a verified committed bundle.json and matching payloads may be consumed."
 owner = "src/dvbfixer/model/diffusion/pipeline.py::run_diffusion_pipeline"
 enforcement = [
   "src/dvbfixer/model/diffusion/scope.py::assess_diffusion_scope",
@@ -485,7 +514,7 @@ test_files = [
   "tests/test_diffusion_scope.py",
   "tests/test_diffusion_validate.py",
 ]
-known_exceptions = ["The internal pipeline has no public CLI caller and has not passed external GPU acceptance."]
+known_exceptions = ["An interrupted exclusive reservation may contain files without a completion index. Never adopt it."]
 
 [invariants.INV-DIFFUSION-PROVENANCE-SEPARATE]
 status = "implemented"

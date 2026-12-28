@@ -14,7 +14,8 @@ general commands require persisted progress, cancellation, and artifact records.
 ## Decision
 
 - `/api/v1/workspaces/{workspaceId}/naming-conversions` is the synchronous
-  transform. All other current CLI operations use versioned managed jobs. The
+  naming transform. General long-running CLI operations use versioned managed
+  jobs. Dedicated adapters such as [altlocs](0017-altlocs.md) also exist. The
   former `/api/jobs` and `/api/dvbfixer/:command` routes are retired; clients
   migrate to `/api/v1/workspaces/{workspaceId}/jobs`.
 - Job requests, records, errors, and naming operations use runtime TypeBox

@@ -5,7 +5,7 @@
 ARG PROFILE=full
 
 # Build settings
-ARG PILOT_PLATFORM=linux/amd64
+ARG ONEQ_PLATFORM=linux/amd64
 ARG NODE_IMAGE=node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e
 ARG PYTHON_IMAGE=python:3.12-slim-bookworm@sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae7809f096f50e36311ac3d0b2
 
@@ -30,16 +30,16 @@ RUN node -e "const p=require('./package.json'); const dependencies=Object.fromEn
 RUN test -z "$(find node_modules -type f \( -name '*.node' -o -name '*.so*' -o -perm /111 \) -print -quit)"
 
 # Copy the target binary without executing it under the builder's QEMU.
-FROM --platform=${PILOT_PLATFORM} ${NODE_IMAGE} AS runtime-node
+FROM --platform=${ONEQ_PLATFORM} ${NODE_IMAGE} AS runtime-node
 
-FROM --platform=${PILOT_PLATFORM} ${PYTHON_IMAGE} AS runtime-python
+FROM --platform=${ONEQ_PLATFORM} ${PYTHON_IMAGE} AS runtime-python
 
 FROM --platform=$BUILDPLATFORM mambaorg/micromamba:2.9.0@sha256:7b93def90e48d6d7744938e31c29172e03b19bc9f56f0db512039f18efd21529 AS mamba
 FROM --platform=$BUILDPLATFORM ${PYTHON_IMAGE} AS cpu
-ARG PILOT_PLATFORM
+ARG ONEQ_PLATFORM
 COPY --from=mamba /bin/micromamba /bin/micromamba
 COPY deploy/oneq/cpu-linux-64.lock /
-RUN test "$PILOT_PLATFORM" = linux/amd64 && micromamba create -y --no-rc --platform linux-64 --no-pyc --skip-run-link-scripts \
+RUN test "$ONEQ_PLATFORM" = linux/amd64 && micromamba create -y --no-rc --platform linux-64 --no-pyc --skip-run-link-scripts \
     -r /mamba -p /opt/cpu -f /cpu-linux-64.lock >/tmp/install.log && \
     test "$(find /opt/cpu -name '*post-link*' -printf '%f\n' | sort | xargs)" = ".modeller-post-link.sh .openmpi-post-link.sh" && \
     rm -rf /mamba
@@ -64,9 +64,9 @@ RUN sed -i 's|http://deb.debian.org|https://deb.debian.org|g' /etc/apt/sources.l
 # resolve the entire runtime in one transaction using only x86-64 or pure wheels.
 FROM --platform=$BUILDPLATFORM ${PYTHON_IMAGE} AS science
 ARG BUILDPLATFORM
-ARG PILOT_PLATFORM
+ARG ONEQ_PLATFORM
 ENV PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
-RUN test "$PILOT_PLATFORM" = linux/amd64 && echo "Preparing amd64 wheels on $BUILDPLATFORM" && \
+RUN test "$ONEQ_PLATFORM" = linux/amd64 && echo "Preparing amd64 wheels on $BUILDPLATFORM" && \
     pip install setuptools==80.9.0 wheel==0.45.1 && \
     pip wheel --no-build-isolation --no-deps --wheel-dir=/wheels pdbfixer==1.12.0
 RUN pip install --target=/packages --no-compile --only-binary=:all: \
@@ -80,7 +80,7 @@ RUN pip install --target=/packages --no-compile --only-binary=:all: \
     rm /packages/OpenMM.libs/lib/plugins/*OpenCL.so
 COPY --from=runtime-python /var/lib/dpkg/status /target-dpkg/status
 COPY --from=runtime-python /usr/local/lib/python3.12/site-packages/pip-*.dist-info/ /base/pip.dist-info/
-RUN mkdir -p /rootfs/app /rootfs/usr/local/bin && install -d -o 10001 -g 10001 /rootfs/data && \
+RUN mkdir -p /rootfs/app /rootfs/usr/local/bin && \
     printf '#!/usr/local/bin/python\nfrom dvbfixer.cli import main\nraise SystemExit(main())\n' >/rootfs/usr/local/bin/dvbfixer && \
     printf '#!/usr/local/bin/python\nfrom dvbfixer.openbabel_cli import obminimize\nobminimize()\n' >/rootfs/usr/local/bin/obminimize && \
     chmod 755 /rootfs/usr/local/bin/dvbfixer /rootfs/usr/local/bin/obminimize && \
@@ -108,9 +108,10 @@ COPY THIRD_PARTY_NOTICES ./THIRD_PARTY_NOTICES
 COPY deploy/oneq/OpenMM-Licenses.txt ./THIRD_PARTY_NOTICES/
 # The GUI and CLI share the same BSD-3-Clause text.
 COPY LICENSE GUI-LICENSE
-ENV DVBFIXER_SERVER_PROFILE=oneq-pilot DVBFIXER_GUI_DATA_DIR=/data HOME=/tmp TMPDIR=/tmp XDG_CACHE_HOME=/tmp/cache
+ENV DVBFIXER_SERVER_PROFILE=oneq-demo DVBFIXER_GUI_DATA_DIR=/tmp/dvbfixer HOME=/tmp TMPDIR=/tmp XDG_CACHE_HOME=/tmp/cache
 USER 10001:10001
-ENTRYPOINT ["node","dist-server/server.js"]
+# Reserve $0 for the launcher name and replace the shell so Node receives signals directly.
+ENTRYPOINT ["/bin/sh", "-c", "if [ \"${DVBFIXER_SERVER_PROFILE-}\" != oneq-demo ]; then echo 'Demo image requires DVBFIXER_SERVER_PROFILE=oneq-demo' >&2; exit 1; fi; exec /usr/local/bin/node /app/dist-server/server.js \"$@\"", "oneq-demo"]
 
 FROM --platform=$BUILDPLATFORM ${PYTHON_IMAGE} AS cpu-wheels
 RUN pip wheel --no-deps -w /wheels openmmforcefields==0.15.1 && \

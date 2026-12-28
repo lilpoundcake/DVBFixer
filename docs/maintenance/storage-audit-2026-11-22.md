@@ -5,7 +5,7 @@ separately approved [first cleanup batch](storage-cleanup-batch-1.md) removed
 only two Boltz archive hardlink names, reclaiming about 1.73 GiB. No branches,
 worktrees, environments, checkpoints or scientific results were removed.
 This document is a preservation checklist, not general deletion approval. A recorded checksum does not
-replace the corresponding artifact. See the [machine-readable inventory](storage-audit-2026-11-22.json),
+replace the corresponding artifact. See the machine-readable inventory ([external evidence](README.md#external-evidence): `storage-audit-2026-11-22.json`),
 [collector](../../scripts/audit_local_storage.py) and [validation](validation.md).
 
 ## Scope and accounting
@@ -204,7 +204,7 @@ immediately before executing any separately approved cleanup.
 
 ## Recovery verification follow-up
 
-The [bounded recovery checks](storage-recovery-check-2026-11-22.json) passed for
+The bounded recovery checks ([external evidence](README.md#external-evidence): `storage-recovery-check-2026-11-22.json`) passed for
 all seven URLs (HTTP 206, expected length and matching first 1,024 bytes).
 All 45,227 Boltz tar file members matched their extracted counterparts, with no
 extra files or unsafe entries; archive SHA-256 also matched. These checks narrow

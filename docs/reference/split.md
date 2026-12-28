@@ -27,8 +27,8 @@ Input / output:
   -o OUTPUT, --output OUTPUT
                         Output PDB file (default: <input>_split.pdb)
   --assembly ID|all     Extract one REMARK 350 biological assembly, or all
-                        assemblies. PDB input only; empirical splitting
-                        remains the default.
+                        assemblies. Accepts PDB or normalized mmCIF assembly
+                        metadata; empirical splitting remains the default.
 
 Chain-break detection:
   -d DISTANCE_CUTOFF, --distance-cutoff DISTANCE_CUTOFF
@@ -52,8 +52,10 @@ Content / renumbering:
                         mode)
   --no-renumber         Keep original residue numbers (default in assembly
                         mode)
-  --keep-water          Keep water molecules (HOH, WAT, TIP3, SOL) in output
-                        (default: remove)
+  --keep-water          Keep water (default: remove). Empirical multi-MODEL
+                        input appends only the first model's solvent outside
+                        the blocks; use --keep-heterogens for per-model
+                        placement.
   --keep-heterogens     Keep all input heterogens, including ligands, waters,
                         ions and buffers. Preserve atom serials and retain
                         solvent within each MODEL. Combine with --unique-

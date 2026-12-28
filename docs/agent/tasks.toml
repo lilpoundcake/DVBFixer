@@ -1,6 +1,6 @@
 schema_version = 1
-verified_on = "2026-11-10"
-verified_at_commit = "9fef1f155e0c94b3e79816605639a8f4e167c0b7"
+verified_on = "2026-12-28"
+verified_at_commit = "db9aaeec407a4a9cbbfca41c7479c257d39e2b9d"
 verification_note = "Validated against this base plus the uncommitted private-portfolio publication continuation; metadata does not claim those new files exist in the base commit."
 
 [change_groups.private-gap-portfolio-publication]
@@ -94,6 +94,50 @@ verification = [
   "cd gui && npm test -- --run server/naming-api.test.ts server/naming-retention.test.ts server/dvbfixer-runner.test.ts",
 ]
 
+[tasks.change-desktop-launcher]
+status = "implemented"
+context = "docs/agent/contexts/workflow-execution.md"
+start = ["src/dvbfixer/gui_launcher.py", "src/dvbfixer/desktop_shortcuts.py", "gui/server/standalone.ts"]
+callers = ["src/dvbfixer/cli.py", "src/dvbfixer/install.py"]
+contracts = ["desktop-instance"]
+invariants = ["INV-DESKTOP-INSTANCE"]
+change_group = "api-deployment-boundary"
+test_files = ["tests/test_gui_launcher.py", "scripts/smoke_desktop_launcher.py"]
+verification = ["pytest -q tests/test_gui_launcher.py"]
+
+[tasks.change-oneq-administration]
+status = "implemented"
+context = "docs/agent/contexts/workflow-execution.md"
+start = ["gui/server/api-routes.ts", "gui/server/auth.ts", "gui/server/accounts.ts", "gui/server/admin-resources.ts", "gui/server/audit-log.ts", "deploy/oneq/DEPLOYMENT.md"]
+callers = ["gui/src/components/Administration.tsx", "gui/src/components/AuthGate.tsx", "gui/src/lib/profile.ts"]
+contracts = ["oneq-accounts", "workspace-manifest-artifact-identity"]
+invariants = ["INV-ONEQ-SESSION", "INV-API-WORKSPACE-AUTHORIZATION", "INV-API-ORIGIN-POLICY", "INV-API-RESOURCE-LIMITS"]
+change_group = "api-deployment-boundary"
+test_files = ["gui/server/accounts.test.ts", "gui/server/auth.test.ts", "gui/server/audit-log.test.ts", "gui/src/components/AuthGate.test.tsx", "deploy/oneq/admin-smoke.cjs", "deploy/oneq/session-smoke.cjs"]
+verification = ["cd gui && npm test -- --run server/accounts.test.ts server/auth.test.ts server/audit-log.test.ts src/components/AuthGate.test.tsx"]
+
+[tasks.change-altlocs]
+status = "implemented"
+context = "docs/agent/contexts/structure-preparation.md"
+start = ["src/dvbfixer/altloc_selection.py", "src/dvbfixer/altlocs.py", "gui/server/altloc-api.ts"]
+callers = ["gui/src/components/AltlocPanel.tsx", "gui/src/hooks/useAltlocViewer.ts", "src/dvbfixer/cli.py"]
+contracts = ["altloc-selection", "workspace-manifest-artifact-identity"]
+invariants = ["INV-ALTLOC-WHOLE-STATE", "INV-API-WORKSPACE-CONTAINMENT"]
+change_group = "structure-identity"
+test_files = ["tests/test_altlocs.py", "gui/server/altloc-api.test.ts", "gui/src/lib/altloc-selection.test.ts"]
+verification = ["pytest -q tests/test_altlocs.py", "cd gui && npm test -- --run server/altloc-api.test.ts src/lib/altloc-selection.test.ts"]
+
+[tasks.change-batch-execution]
+status = "implemented"
+context = "docs/agent/contexts/workflow-execution.md"
+start = ["src/dvbfixer/batch.py", "src/dvbfixer/batch_workers.py", "src/dvbfixer/command_registry.py"]
+callers = ["src/dvbfixer/cli.py"]
+contracts = ["cif-to-pdb-normalization", "diffusion-runner-publication-provenance"]
+invariants = ["INV-ZBS-ARTIFACT-LOCATION", "INV-DIFFUSION-NO-PARTIAL-PUBLICATION"]
+change_group = "public-command-surface"
+test_files = ["tests/test_batch.py", "tests/test_batch_workers.py", "tests/test_batch_diagnose_workers.py"]
+verification = ["pytest -q tests/test_batch.py tests/test_batch_workers.py tests/test_batch_diagnose_workers.py"]
+
 [tasks.add-public-command]
 status = "implemented"
 context = "docs/agent/README.md"
@@ -117,6 +161,8 @@ parallel_policy = "exclusive-owner"
 reason = "Argparse, dispatch metadata, generated reference, and the GUI command schema must stay synchronized."
 files = [
   "src/dvbfixer/command_registry.py",
+  "src/dvbfixer/batch.py",
+  "src/dvbfixer/batch_workers.py",
   "src/dvbfixer/cli.py",
   "scripts/gen_cli_reference.py",
   "scripts/gen_gui_spec.py",
@@ -289,8 +335,9 @@ verification = [
 status = "partial"
 context = "docs/agent/contexts/structure-preparation.md"
 start = [
-  "docs/adr/0010-experimental-diffusion-gap-reconstruction-boundary.md",
-  "docs/adr/0011-experimental-diffusion-cli.md",
+  "docs/adr/0015-diffusion-workflows.md",
+  "docs/commands/model.md",
+  "src/dvbfixer/model/diffusion/bundle_commit.py",
   "docs/plans/diffusion-gap-reconstruction.md",
   "docs/research/reconstruction-and-modeling-backends.md",
   "docs/research/diffusion-gap-reconstruction-inventory.toml",
@@ -322,6 +369,10 @@ start = [
 callers = [
   "src/dvbfixer/model/pipeline.py::main",
   "src/dvbfixer/model/diffusion_cli.py::run_diffusion_model",
+  "src/dvbfixer/batch.py",
+  "src/dvbfixer/zbs.py",
+  "src/dvbfixer/homology.py",
+  "gui/server/homology-api.ts",
 ]
 contracts = [
   "dat-record-lifecycle",
@@ -343,6 +394,7 @@ test_files = [
   "tests/test_diffusion_contract.py",
   "tests/test_diffusion_geometry.py",
   "tests/test_diffusion_cli.py",
+  "tests/test_cc94_production_profile.py",
   "tests/test_diffusion_masks.py",
   "tests/test_diffusion_pipeline.py",
   "tests/test_diffusion_preflight.py",
@@ -367,7 +419,7 @@ test_files = [
   "tests/test_protpardelle_research_scripts.py",
 ]
 verification = [
-  "pytest -q tests/test_known_sequence_holdout.py tests/test_cc89_prospective_holdout.py tests/test_cc89_cuda_profile.py tests/test_protein_context.py",
+  "pytest -q tests/test_cc94_production_profile.py tests/test_known_sequence_holdout.py tests/test_cc89_prospective_holdout.py tests/test_cc89_cuda_profile.py tests/test_protein_context.py",
   "pytest -q tests/test_diffusion_benchmark.py tests/test_diffusion_benchmark_scripts.py tests/test_diffusion_cli.py tests/test_diffusion_confirmatory_runner.py tests/test_diffusion_contract.py tests/test_diffusion_geometry.py tests/test_diffusion_masks.py tests/test_diffusion_pipeline.py tests/test_diffusion_preflight.py tests/test_diffusion_provenance.py tests/test_diffusion_research_inventory.py tests/test_diffusion_rfdiffusion_v1.py tests/test_diffusion_runner.py tests/test_diffusion_runner_refinement.py tests/test_diffusion_sampler.py tests/test_diffusion_scope.py tests/test_diffusion_validate.py tests/test_protenix_research_scripts.py tests/test_protpardelle_research_scripts.py tests/test_sequence_alignment.py",
   "python scripts/check_agent_docs.py",
   "git diff --check",
@@ -454,6 +506,8 @@ verification = [
 status = "implemented"
 context = "docs/agent/contexts/topology-generation.md"
 start = [
+  "docs/provenance/amber19sb-gromacs.md",
+  "docs/provenance/amber19sb-v2026.3.sha256",
   "src/dvbfixer/top/capabilities.py",
   "src/dvbfixer/top/pipeline.py::_preflight_amber19sb",
   "src/dvbfixer/top/writers.py::write_top",
@@ -693,6 +747,9 @@ verification = [
 parallel_policy = "exclusive-owner"
 reason = "Identity changes must remain synchronized across PDB/mmCIF adapters and sidecars."
 files = [
+  "src/dvbfixer/altloc_selection.py",
+  "src/dvbfixer/altlocs.py",
+  "gui/server/altloc-api.ts",
   "src/dvbfixer/domain/structure_identity.py",
   "src/dvbfixer/molecule_chains.py",
   "src/dvbfixer/structure_input.py",
@@ -828,6 +885,12 @@ files = [
 parallel_policy = "exclusive-owner"
 reason = "Standalone startup checks, service-manager limits, mutable state paths, and deployment claims must remain aligned."
 files = [
+  "src/dvbfixer/gui_launcher.py",
+  "src/dvbfixer/desktop_shortcuts.py",
+  "gui/server/accounts.ts",
+  "gui/server/admin-resources.ts",
+  "gui/server/auth.ts",
+  "deploy/oneq",
   "gui/server/standalone.ts",
   "gui/server/deployment-limits.ts",
   "gui/server/api-routes.ts",

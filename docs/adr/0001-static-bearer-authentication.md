@@ -1,6 +1,8 @@
 # ADR 0001: Static Bearer Principals And Workspace Ownership
 
-Status: Accepted
+Status: Accepted for static bearer mode. The original rollout below predates
+[Full password administration](0014-oneq-administration.md). Its exclusions
+describe this mechanism alone.
 
 Date: 2026-09-18
 

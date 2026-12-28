@@ -83,12 +83,15 @@ describe('standalone configuration', () => {
       DVBFIXER_GUI_WORKSPACE_QUOTA_BYTES: '2048' }).storageQuota)
       .toEqual({ maxUploadBytes: 512, workspaceQuotaBytes: 2048 })
   })
-  it('rejects unknown profiles, anonymous loopback and an ordinary writable directory', () => {
+  it('rejects retired and unknown profiles before storage initialization', () => {
     expect(() => loadStandaloneConfig({ DVBFIXER_SERVER_PROFILE: 'typo' })).toThrow(/SERVER_PROFILE/)
-    expect(() => loadStandaloneConfig({ DVBFIXER_SERVER_PROFILE: 'oneq-pilot' })).toThrow(/AUTH_PRINCIPALS/)
+    expect(() => loadStandaloneConfig({ DVBFIXER_SERVER_PROFILE: 'oneq-pilot' })).toThrow(/SERVER_PROFILE/)
     const root = temp()
-    expect(() => createStandaloneServer({ ...fixture(), dataRoot: root, profile: 'oneq-pilot' })).toThrow(/mount/)
+    expect(() => createStandaloneServer({ ...fixture(), dataRoot: root, profile: 'oneq-pilot' as StandaloneConfig['profile'] })).toThrow(/SERVER_PROFILE/)
     expect(fs.readdirSync(root)).toEqual([])
+  })
+  it.each(['oneq-demo', 'oneq-full'])('requires authentication on loopback for %s', profile => {
+    expect(() => loadStandaloneConfig({ DVBFIXER_SERVER_PROFILE: profile })).toThrow(/AUTH_PRINCIPALS/)
   })
   it('only notifies Desktop readiness through an explicit inherited descriptor', () => {
     expect(desktopReadyFd({})).toBeUndefined()

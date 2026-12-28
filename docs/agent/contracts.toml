@@ -1,6 +1,39 @@
 schema_version = 1
-verified_on = "2026-11-10"
-verified_at_commit = "9fef1f155e0c94b3e79816605639a8f4e167c0b7"
+verified_on = "2026-12-28"
+verified_at_commit = "db9aaeec407a4a9cbbfca41c7479c257d39e2b9d"
+
+[contracts.desktop-instance]
+status = "implemented"
+owner = "src/dvbfixer/gui_launcher.py::launch"
+description = "Installed Desktop manages a private loopback instance with build-aware reuse and idle-only restart."
+identity_keys = ["resolved installation prefix", "resolved data root"]
+source_mutation = "Control state and logs are private; restart preserves workspace data."
+commit_behavior = "Verify ready URL and build before opening a restarted instance."
+failure_behavior = "Reject mismatched authentication or port; defer restart on busy or unknown activity."
+known_divergences = ["Explicit stop can terminate work; Vite is a separate development process."]
+test_files = ["tests/test_gui_launcher.py"]
+
+[contracts.oneq-accounts]
+status = "implemented"
+owner = "gui/server/accounts.ts::accountMiddleware"
+description = "Full password mode owns account lifecycle, session checks, administrator actions and retained SQLite access and event records."
+identity_keys = ["case-sensitive principal", "session digest", "tab binding"]
+source_mutation = "Account writes update SQLite; explicit storage operations can change workspace files."
+commit_behavior = "Recheck authority at mutation, audit administrative actions and preserve identity reservations during purge."
+failure_behavior = "Reject stale sessions, unauthorized administration, loss of the last permanent active admin and downgrade with an existing database."
+known_divergences = ["SQLite and filesystem deletion are separate operations. Optional request JSONL is independent of SQLite events."]
+test_files = ["gui/server/accounts.test.ts", "gui/server/audit-log.test.ts", "gui/server/standalone.test.ts"]
+
+[contracts.altloc-selection]
+status = "implemented"
+owner = "src/dvbfixer/altloc_selection.py"
+description = "Resolve one alternate state per residue while retaining shared atoms."
+identity_keys = ["sourceSha256", "model ordinal", "case-sensitive chain", "residue number", "insertion code", "occurrence"]
+source_mutation = "The source is read-only. Selected coordinates, serials and occupancies are preserved."
+commit_behavior = "Analyze for a report or apply complete selections to a separate structure."
+failure_behavior = "Refuse stale plans and unresolved selections on apply."
+known_divergences = ["Analysis may report unresolved states. No directory batch execution."]
+test_files = ["tests/test_altlocs.py", "gui/server/altloc-api.test.ts"]
 verification_note = "Validated against this base plus the uncommitted private-portfolio publication continuation; metadata does not claim those new files exist in the base commit."
 
 [contracts.diagnostic-geometry-evidence]
@@ -357,7 +390,7 @@ known_divergences = [
 [contracts.diffusion-runner-publication-provenance]
 status = "partial"
 owner = "src/dvbfixer/model/diffusion/pipeline.py::run_diffusion_pipeline"
-description = "Public opt-in experimental diffusion request/runner/validation boundary with fail-closed scope admission, candidate-matched DatRecord generation, bounded digest-linked sampler traces, separate provenance, and one-rename result-bundle publication."
+description = "Public opt-in experimental diffusion with fail-closed admission, candidate-matched DatRecord generation, digest-linked traces, separate provenance and indexed publication."
 producers = [
   "src/dvbfixer/model/diffusion_cli.py::run_diffusion_model",
   "src/dvbfixer/model/diffusion/runner.py::run_diffusion_runner",
@@ -374,11 +407,11 @@ identity_keys = [
   "residue=(case-sensitive chain,residue_number,insertion_code)",
   "candidate=(candidate_id,seed,coordinate SHA-256)",
   "sampler trace=(candidate_id,trace SHA-256)",
-  "bundle=destination directory committed by one same-parent rename",
+  "bundle=verified bundle.json and its digest-bound payloads",
 ]
-source_mutation = "The normalized source is read-only. Runner and validation artifacts remain in a removable isolated workspace; publication writes a new destination directory and rejects an existing one."
-commit_behavior = "Each selected candidate and sampler trace is re-read as a private regular digest-matched file; PDB, DatRecord JSON, bounded trace, sanitized provenance, and bundle index are fsynced in a hidden same-parent directory, then exposed by one directory rename."
-failure_behavior = "Unsupported scope does not launch a runner. Runner, parsing, validation, digest, file-type, staging, or rename failure publishes no destination bundle and cleans hidden staging; there is no automatic backend or device fallback."
+source_mutation = "Keep the original immutable and record any input preparation separately. Replay never silently repairs a frozen request."
+commit_behavior = "Validate staged payloads and publish by no-replace directory rename or, where unsupported, exclusively reserve a fresh directory, persist payloads and commit bundle.json atomically last."
+failure_behavior = "No automatic backend or device fallback. Reject incomplete reservations. Resume revalidates the index and referenced artifacts; private diagnostics can remain."
 test_files = [
   "tests/test_diffusion_cli.py",
   "tests/test_diffusion_pipeline.py",
@@ -391,6 +424,6 @@ test_files = [
 ]
 known_divergences = [
   "Model, sequential batch/resume, ZBS, Homology, and GUI expose scoped experimental diffusion; wider scientific strata require separate acceptance.",
-  "Atomic directory rename assumes one local filesystem; durability still depends on host filesystem semantics.",
-  "CUDA cc89 retains one CYS-free internal gap, frozen local/physical-position policy and isolated CUDA refinement. Lengths outside the validated 5-10 range warn and are attempted experimentally, without promoting scientific acceptance. Adaptive/full-context cc89 and joint gap-bearing chains retain their research gates. Geometry acceptance alone does not establish withheld-coordinate accuracy.",
+  "Durability depends on host filesystem semantics. Directory presence alone cannot establish completion.",
+  "New Protpardelle requests use cc94; cc89 is explicit frozen replay only. Geometry acceptance alone does not establish withheld-coordinate accuracy.",
 ]

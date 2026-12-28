@@ -1,10 +1,28 @@
-export type ServerProfile = 'oneq-pilot' | 'oneq-demo' | 'oneq-full'
+export type ServerProfile = 'oneq-demo' | 'oneq-full'
+
+// Stable public error code (ADR 0009), independent of the server profile.
+export const ONEQ_OPERATION_DENIED = 'PILOT_OPERATION_DENIED'
+
+export function parseServerProfile(value: unknown): ServerProfile | undefined {
+  if (value === undefined || value === 'oneq-demo' || value === 'oneq-full') return value
+  throw new Error('Unknown DVBFIXER_SERVER_PROFILE')
+}
+
+export function healthProfile(health: { profile?: unknown, cpu?: unknown, restricted?: boolean, temporaryStorage?: boolean }) {
+  const profile = parseServerProfile(health.profile)
+  if (profile) return profile
+  if (health.cpu) return 'oneq-full'
+  if (!health.restricted) return undefined
+  if (health.temporaryStorage === true) return 'oneq-demo'
+  throw new Error('Unsupported restricted server profile')
+}
 
 export function capabilities(profile?: ServerProfile) {
+  parseServerProfile(profile)
   const full = !profile || profile === 'oneq-full'
   return {
     attachments: full, fetchPdb: full, trash: full, homology: full,
-    altlocs: profile !== 'oneq-pilot', reveal: !profile, diffusion: !profile,
+    altlocs: true, reveal: !profile, diffusion: !profile,
   }
 }
 
