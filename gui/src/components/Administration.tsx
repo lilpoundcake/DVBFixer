@@ -9,19 +9,19 @@ import { accountRequest, bytes } from '../lib/accounts'
 import { downloadApiBlob } from '../lib/api-client'
 import { DiagnosticViewport } from './RunStructureInspection'
 
-type User = { id: string; name: string; email: string; quota: number | null; admin: boolean; disabled: boolean
+type User = { id: string; name: string; email: string; quota: number | null; admin: boolean; disabled: boolean; deletedAt: number
   expires: number; last: number; reset: boolean; locked: number }
 type Job = { workspace: string; project: string; directory: string; id: string; actor: string; command: string
   created: string; started: string | null; finished: string | null; status: string; exit: number | null }
 type Project = { id: string; owner: string; name: string; trashed: boolean; bytes: number }
-type Overview = { users: User[]; jobs: Job[]; projects: Project[]; version: string; now: number; capacity: number; free: number
+type Overview = { users: User[]; viewer: string; jobs: Job[]; projects: Project[]; version: string; now: number; capacity: number; free: number
   settings: Record<string, number>; workspaceQuota: number; used: number }
 type Entry = { name: string; directory: boolean; bytes: number; modified: number }
 type Event = { time: number; actor: string; action?: string; target?: string; method?: string; route?: string; status?: number; request?: string }
 type Folder = { workspace: string; name: string; file: string }
 const sections = ['Dashboard', 'Users', 'Storage', 'Jobs', 'Files', 'Logs', 'Audit']
 const gib = 1024 ** 3
-const blank: User = { id: '', name: '', email: '', admin: false, disabled: false, expires: 0, last: 0, quota: null, reset: true, locked: 0 }
+const blank: User = { id: '', name: '', email: '', admin: false, disabled: false, expires: 0, last: 0, quota: null, reset: true, locked: 0, deletedAt: 0 }
 const date = (n: number | string) => n ? new Date(n).toLocaleString() : '—'
 const admin = <T,>(route: string, data?: unknown) => accountRequest<T>(`v1/admin/${route}`, data)
 const row = { display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }
@@ -127,6 +127,10 @@ export function Administration({ logout }: { logout: () => void }) {
   const [days, setDays] = useState(30)
   const [error, setError] = useState('')
   const [editing, setEditing] = useState<User>()
+  const [deleted, setDeleted] = useState(false)
+  const [targetUser, setTargetUser] = useState<User>()
+  const [confirmation, setConfirmation] = useState('')
+  const [saving, setSaving] = useState(false)
   const [folder, setFolder] = useState<Folder>()
   const [entries, setEntries] = useState<Entry[]>([])
   const [structure, setStructure] = useState<Folder>()
@@ -171,11 +175,12 @@ export function Administration({ logout }: { logout: () => void }) {
   }
   if (!overview) return error ? <Alert severity="error" action={<Button onClick={reload}>Retry</Button>}>{error}</Alert> : <LinearProgress />
   const { projects, users, settings, jobs, now } = overview
+  const viewer = users.find(u => u.id === overview.viewer)
   const matches = (item: unknown) => JSON.stringify(item).toLowerCase().includes(query.trim().toLowerCase())
   const recent = jobs.filter(j => !days || Date.parse(j.created) >= now - days * 86400000)
   const active = (j: Job) => j.status === 'running' || j.status === 'queued'
   const cards = [
-    ['Accounts', users.length], ['Active workspaces', projects.filter(p => !p.trashed).length],
+    ['Accounts', users.filter(u => !u.deletedAt).length], ['Active workspaces', projects.filter(p => !p.trashed).length],
     ['Running / queued now', jobs.filter(active).length], ['Jobs in period', recent.length],
     ['Failed in period', recent.filter(j => j.status === 'failed').length], ['Free on /data', bytes(overview.free)],
   ]
@@ -185,7 +190,7 @@ export function Administration({ logout }: { logout: () => void }) {
     <Box sx={{ ...row, bgcolor: '#162f55', color: 'white', py: 1.5, px: 3 }}>
       <Typography variant="h6" sx={{ flex: 1 }}>DVBFixer · Administration</Typography>
       <Typography variant="caption">v{overview.version}</Typography>
-      <Button color="inherit" href="/">Workspace</Button><Button color="inherit" href="/account">My account</Button>
+      <Button color="inherit" href="/">Workspace</Button><Button color="inherit" href="/account" title="My account">{viewer?.name || overview.viewer}</Button>
       <Button color="inherit" onClick={logout}>Sign out</Button>
     </Box>
     <Stack spacing={2.5} sx={{ mx: 'auto', maxWidth: 1380, px: { xs: 2, md: 4 }, pb: 5 }}>
@@ -198,7 +203,12 @@ export function Administration({ logout }: { logout: () => void }) {
         {tab === 'Dashboard' && [1, 7, 30, 0].map(n => <Button key={n} variant={n === days ? 'contained' : 'text'}
           onClick={() => setDays(n)}>{n ? `${n}d` : 'All'}</Button>)}
         <Button onClick={reload}>Refresh</Button>
-        {tab === 'Users' && <Button variant="contained" onClick={() => setEditing(blank)}>Add user</Button>}
+        {tab === 'Users' && <>
+          <Button variant="outlined" onClick={() => { setDeleted(!deleted); setQuery('') }}>
+            {deleted ? 'Back to users' : `Deleted (${users.filter(u => u.deletedAt).length})`}
+          </Button>
+          {!deleted && <Button variant="contained" onClick={() => setEditing(blank)}>Add user</Button>}
+        </>}
       </Box>
       {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
       {tab === 'Dashboard' && <>
@@ -216,16 +226,42 @@ export function Administration({ logout }: { logout: () => void }) {
           })} />
       </>}
       {tab === 'Users' && <Grid columns={['Username', 'Role', 'Status', 'Last login', 'Storage', 'Projects', 'Jobs', 'Actions']}
-        rows={users.filter(matches).map(u => {
+        rows={users.filter(u => !!u.deletedAt === deleted && matches(u)).map(u => {
           const owned = projects.filter(p => p.owner === u.id)
-          return [u.id, u.admin ? 'Admin' : 'User', u.disabled ? 'Disabled' : u.locked > now ? 'Locked' :
+          return [u.id, u.admin ? 'Admin' : 'User', u.deletedAt ? `Deleted ${date(u.deletedAt)}` : u.disabled ? 'Disabled' : u.locked > now ? 'Locked' :
             u.expires && u.expires < now ? 'Expired' : u.reset ? 'Password change' : 'Active', date(u.last),
           <Meter used={owned.reduce((n, p) => n + p.bytes, 0)} max={u.quota ?? settings.defaultQuota} />,
           owned.length, jobs.filter(j => j.actor === u.id).length,
-          <><Button onClick={() => setEditing(u)}>Edit</Button><Button onClick={() => {
+          <>{!deleted && <><Button onClick={() => setEditing(u)}>Edit</Button><Button onClick={() => {
             if (confirm(`Sign ${u.id} out everywhere?`)) void update('users', { id: u.id, create: false, revoke: true }).catch(fail)
-          }}>Revoke sessions</Button></>]
+          }}>Revoke sessions</Button></>}
+          {u.id !== overview.viewer && <Button color={deleted ? 'primary' : 'error'} onClick={() => {
+            setConfirmation(''); setTargetUser(u); setError('')
+          }}>{deleted ? 'Restore' : 'Delete'}</Button>}</>]
         })} />}
+      {targetUser && <Dialog open maxWidth="xs" fullWidth onClose={() => { if (!saving) setTargetUser(undefined) }}>
+        <DialogTitle>{deleted ? 'Restore' : 'Delete'} {targetUser.id}?</DialogTitle>
+        <DialogContent><Stack spacing={2} sx={{ pt: 1 }}>
+          <Alert severity="warning">{deleted
+            ? 'The account will be disabled with no admin privileges. Set a temporary password and enable it in Edit to restore access to its projects.'
+            : 'This removes the password and admin privileges and ends all sessions. Projects and files remain on disk. The username stays reserved for recovery.'}</Alert>
+          <TextField autoFocus label={`Type ${targetUser.id} to confirm`} value={confirmation}
+            onChange={event => setConfirmation(event.target.value)} />
+        </Stack></DialogContent>
+        <DialogActions>
+          <Button disabled={saving} onClick={() => setTargetUser(undefined)}>Cancel</Button>
+          <Button disabled={saving || confirmation !== targetUser.id} color={deleted ? 'primary' : 'error'} variant="contained"
+            onClick={async () => {
+              setSaving(true)
+              try {
+                await update('users', { id: targetUser.id, action: deleted ? 'restore' : 'delete', confirm: confirmation })
+                setDeleted(false)
+                setQuery('')
+              } catch (e) { fail(e) }
+              finally { setTargetUser(undefined); setSaving(false) }
+            }}>{deleted ? 'Restore user' : 'Delete user'}</Button>
+        </DialogActions>
+      </Dialog>}
       {editing && <UserDialog user={editing} close={() => setEditing(undefined)} save={data => update('users', data)} />}
       {tab === 'Storage' && <>
         <Paper variant="outlined" sx={{ p: 2 }}>

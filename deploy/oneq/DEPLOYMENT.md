@@ -111,6 +111,12 @@ opens `/account` with editable display name and contact email, per-workspace
 storage and active sessions. Users can sign out other sessions or explicitly
 choose **Change password**. Only temporary passwords trigger a mandatory change.
 
+**Users → Delete** requires the exact username. It removes the password,
+sessions and administrator role while retaining the identity, project data
+and ACLs. Files still count toward storage. **Deleted → Restore** returns
+the account to the list as a disabled user. Enable it with a new temporary
+password only after confirming the owner's identity. Both actions are audited.
+
 **Storage** sets the default per owner (5 GiB), aggregate project quota
 (0 = unlimited) and minimum free reserve (64 MiB). **Users** overrides the
 default per account (blank = inherit, zero = block writes). Shared projects

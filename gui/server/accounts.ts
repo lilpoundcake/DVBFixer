@@ -39,11 +39,13 @@ function transaction(db: DatabaseSync, run: () => void) {
 }
 
 type Account = {
+  deletedAt: number
   id: string; hash: string | null; admin: number; disabled: number; reset: number
   quota: number | null; locked: number; last: number; expires: number; name: string; email: string
 }
 type Session = Account & { sid: string; until: number }
 const visible = (u: Account) => ({
+  deletedAt: u.deletedAt,
   id: u.id, admin: !!u.admin, disabled: !!u.disabled, reset: !!u.reset, quota: u.quota,
   last: u.last, expires: u.expires, name: u.name, email: u.email, locked: u.locked,
 })
@@ -76,6 +78,9 @@ export function accountMiddleware(root: string, config: Extract<AuthConfig, { en
     db.prepare('INSERT INTO events VALUES(?,?,?,?)').run(Date.now(), actor, action, target)
   }
   transaction(db, () => {
+    if (!db.prepare("SELECT 1 FROM pragma_table_info('users') WHERE name='deletedAt'").get()) {
+      db.exec('ALTER TABLE users ADD COLUMN deletedAt INTEGER NOT NULL DEFAULT 0')
+    }
     if (db.prepare('SELECT 1 FROM users LIMIT 1').get()) return
     if (!config.bootstrapHash || !config.bootstrapAdmin) throw new Error('First start requires DVBFIXER_BOOTSTRAP_ADMIN_PASSWORD')
     db.prepare('INSERT INTO users(id,hash,admin) VALUES(?,?,1)').run(config.bootstrapAdmin, config.bootstrapHash)
@@ -143,7 +148,7 @@ export function accountMiddleware(root: string, config: Extract<AuthConfig, { en
         const { id, password, remember } = await body()
         check(typeof id === 'string' && PRINCIPAL_ID_PATTERN.test(id) && typeof password === 'string' && password.length <= 256)
         const u = user(id)
-        const hash = u?.hash || (db.prepare('SELECT hash FROM users WHERE admin=1 LIMIT 1').get()!.hash as string)
+        const hash = u?.hash || (db.prepare('SELECT hash FROM users WHERE admin=1 AND hash IS NOT NULL LIMIT 1').get()!.hash as string)
         const valid = await limited(id, () => argon2Verify({ password, hash }))
         if (!u || !valid || u.disabled || u.locked > Date.now() || (u.expires && u.expires <= Date.now()) ||
             !u.hash || user(id)?.hash !== hash || user(id)?.disabled) {
@@ -237,7 +242,7 @@ export function accountMiddleware(root: string, config: Extract<AuthConfig, { en
       const log = (action: string, target: string) => audit(u.id, action, target)
       if (get && route === '/v1/admin/overview') {
         const users = db.prepare('SELECT * FROM users ORDER BY id').all().map(row => visible(row as Account))
-        return send({ users, settings: settings(), version, now: Date.now(), ...usage(root) })
+        return send({ users, viewer: u.id, settings: settings(), version, now: Date.now(), ...usage(root) })
       }
       if (get && route === '/v1/admin/audit') {
         return send(db.prepare('SELECT * FROM events ORDER BY time DESC LIMIT 500').all())
@@ -260,6 +265,25 @@ export function accountMiddleware(root: string, config: Extract<AuthConfig, { en
         const { id, password, quota, admin, disabled, expires, name, email, create } = data
         check(typeof id === 'string' && PRINCIPAL_ID_PATTERN.test(id))
         const prior = user(id)
+        if (data.action === 'delete' || data.action === 'restore') {
+          const deleting = data.action === 'delete'
+          check(data.confirm === id && id !== u.id, 'Confirm another account by typing its exact username')
+          transaction(db, () => {
+            const target = user(id)
+            check(current()?.admin && target && !!target.deletedAt !== deleting, 'Account changed. Refresh first.')
+            if (deleting && target.admin) {
+              check(db.prepare('SELECT 1 FROM users WHERE admin=1 AND disabled=0 AND expires=0 AND id<>?').get(id),
+                'Keep at least one active administrator without an expiration date')
+            }
+            // Reserve the identity: reusing it would grant access to existing workspaces and ACLs.
+            db.prepare(`UPDATE users SET deletedAt=?,disabled=1,admin=0,hash=NULL,reset=1,
+              attempts=0,locked=0 WHERE id=?`).run(deleting ? Date.now() : 0, id)
+            revoke(id)
+            log(deleting ? 'delete user' : 'restore user', id)
+          })
+          return send({ ok: true })
+        }
+        check(!prior?.deletedAt, 'This username is reserved. Restore it from Deleted first.')
         check(create === !prior, 'Account already exists or was removed')
         if (prior && data.revoke === true) {
           revoke(id)
