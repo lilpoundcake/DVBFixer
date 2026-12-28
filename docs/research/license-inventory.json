@@ -33,10 +33,10 @@
     "environments/standard-probe.yml": "d5304ab275a5987c4cae68b329f42bbed855694a78dcd796924b5186e559848b",
     "environments/standard.yml": "413f9bbd8d17c0f90e632460a1c77ba9eaae1da741ae6ba2fac6abe1470445c2",
     "gui/LICENSE": "38956e39a1e8aaa69f298c335c312cad66335fa04e73dc37b677827ce5f33900",
-    "gui/package-lock.json": "554bf28cd3c30343a72424ad6871333e612a75993e29e909ab428f7e20e5314e",
-    "gui/package.json": "295ee47bb9fee7307cf1d2cd707f7f39d3ad457dcbf7e69ca077114666e37567",
+    "gui/package-lock.json": "de6c32ba8c3a750209715c55523f79b0e28bd79279adb648b1fbac087ce34677",
+    "gui/package.json": "fe10f357edd93ae6c336233056a2e2af540cce441334577a836179be2fef9c35",
     "gui/public/LICENSE": "38956e39a1e8aaa69f298c335c312cad66335fa04e73dc37b677827ce5f33900",
-    "pyproject.toml": "54c037c573d0cb7a8ec857beca92808eb7da64fe2a3bf933dd0e5bb241bb7d7b",
+    "pyproject.toml": "474b45e76a4b7f296407ce6a3377c689eeb85ed1637986ce0d1264cba751ce0b",
     "src/dvbfixer/data/installation-profiles.toml": "0be7b52ff41e99ba604b3ab56e94a47822cff3a6b43763afe2cabeb1784a3f7a"
   },
   "kind": "declaration-inventory-not-sbom",
@@ -58,7 +58,7 @@
   "project_license_declaration": {
     "text": "BSD-3-Clause"
   },
-  "project_version": "0.12.2",
+  "project_version": "0.13.0",
   "record_count": 820,
   "records": [
     {

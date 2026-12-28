@@ -8,6 +8,28 @@ Backfilled from git history — commits before v0.3.0 are grouped by
 feature area rather than by strict release. Older entries are
 best-effort summaries; consult `git log` for exact provenance.
 
+## [0.13.0] — 2026-12-29
+
+### Removed
+
+- OneQ Pilot has been retired. The server rejects the old profile. Follow
+  the [migration guide](deploy/oneq/UPGRADE.md) before moving existing
+  projects to persistent Full. Demo uses disposable storage only.
+
+### Changed
+
+- Demo rejects server profile overrides. The Vite development server rejects
+  hosted profiles. Full and Demo retain the existing V1 denial code.
+- Reorganized the [documentation](docs/README.md) around profiles and tasks.
+  Added administration, recovery and API guides, plus automated checks for
+  repository links and CLI examples.
+
+### Fixed
+
+- `top` keeps default output beside the original input after CIF conversion
+  or ACPYPE input preprocessing. CIF chain mapping no longer annotates
+  unrelated coordinates after a failed run or ACPYPE export.
+
 ## [0.12.2] — 2026-12-28
 
 ### Added
