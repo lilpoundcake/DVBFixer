@@ -69,7 +69,7 @@ def start(mount="/data", extra=()):
             if health["status"] == "ready":
                 assert health["restricted"] and health["authenticationRequired"]
                 assert health.get("temporaryStorage", False) is TEMPORARY
-                assert health["version"] == "0.11.0"
+                assert health["version"] == "0.12.0"
                 if FULL:
                     assert health["cpu"] == {"modeller": False}
                 return
@@ -165,7 +165,7 @@ def output(*args):
 
 assert output('node', '-p', 'process.arch').strip() == 'x64'
 assert 'Open Babel' in output('obabel', '-V')
-assert output('dvbfixer', '--version').strip() == 'dvbfixer 0.11.0'
+assert output('dvbfixer', '--version').strip() == 'dvbfixer 0.12.0'
 if full:
     help_text = output('dvbfixer', 'homology', '--help')
     assert all(flag in help_text for flag in ('--num-loops', '--no-loop-refine', '--modeller-workers'))
