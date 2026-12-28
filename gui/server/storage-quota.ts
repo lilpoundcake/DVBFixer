@@ -117,9 +117,16 @@ export function workspaceLogicalBytes(root: string): number {
       return
     }
     if (!stat.isDirectory()) return
-    for (const entry of fs.readdirSync(candidate)) visit(path.join(candidate, entry))
+    for (const entry of fs.readdirSync(candidate)) {
+      try { visit(path.join(candidate, entry)) }
+      catch (error) {
+        // Jobs may rename temporary children between readdir and lstat.
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+      }
+    }
   }
   visit(root)
+  if (!fs.lstatSync(root).isDirectory()) throw new Error('Workspace disappeared during quota scan')
   return total
 }
 
@@ -129,8 +136,15 @@ export function availableWorkspaceBytes(root: string): number | null {
   return Math.max(0, settings.workspaceQuotaBytes - usedBytes)
 }
 
-export function assertWorkspaceQuota(root: string, additionalBytes = 0): void {
+type OwnerCheck = (root: string, additional: number, owner?: string) => void
+const ownerChecks = new Map<string, OwnerCheck>()
+export function registerOwnerQuota(projects: string, check: OwnerCheck) {
+  ownerChecks.set(path.resolve(projects), check)
+}
+
+export function assertWorkspaceQuota(root: string, additionalBytes = 0, owner?: string): void {
   validateOption('additionalBytes', additionalBytes, true)
+  ownerChecks.get(path.dirname(path.resolve(root)))?.(root, additionalBytes, owner)
   const usedBytes = workspaceLogicalBytes(root)
   if (settings.workspaceQuotaBytes === 0) return
   const projectedBytes = usedBytes + additionalBytes

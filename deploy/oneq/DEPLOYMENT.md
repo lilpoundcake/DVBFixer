@@ -75,6 +75,62 @@ Temporary projects are never copied automatically to `/data`.
 
 ## 3. Set up users and secrets
 
+### Password accounts and administration (persistent OneQ)
+
+Use one replica, TLS at the ingress and a dedicated `/data` volume supporting
+SQLite file locking, durable sync and rollback journals. Verify these properties
+on the target storage class before enabling accounts. Back up the entire volume
+with the application stopped. Keep the application and API on the same origin
+and configure the public HTTPS origin as described below.
+
+1. Set `DVBFIXER_BOOTSTRAP_ADMIN_USERNAME=operator`. For a new installation set
+   `DVBFIXER_LEGACY_WORKSPACE_OWNER=operator` too. Inject
+   `DVBFIXER_BOOTSTRAP_ADMIN_PASSWORD` through OneQ Secrets (12–256 characters).
+   Never put passwords in the image, checked-in environment file or URL.
+2. For migration, preserve the original legacy owner and supply the existing
+   `DVBFIXER_AUTH_PRINCIPALS` at first startup. The database imports their
+   case-sensitive IDs once. Use a distinct bootstrap ID to avoid assigning an
+   existing account administrator privileges. Bearer clients stop working in
+   password mode. Imported users start disabled. Workspace ownership and ACLs
+   continue to reference their original IDs.
+3. Open `/admin`, change the initial password, then sign in again. In **Users**,
+   set temporary passwords and enable migrated accounts. Deliver each password
+   privately. New and reset passwords require a change on the next sign-in.
+   Keep a second administrator for recovery. The bootstrap password cannot
+   reset an existing database.
+4. Remove the bootstrap password and old principal secret after setup. Keep the
+   bootstrap username and legacy owner configured. Replace the Pod and verify
+   that `/data/_admin/accounts.sqlite`, accounts, limits and workspaces persist.
+   Startup refuses a switch back to bearer mode while the database is present.
+
+Sessions use Secure, HttpOnly, SameSite=Strict cookies. They expire after 24 h
+or 30 days with Remember me. Five failed logins lock an account for 15 minutes.
+Password changes, blocking and role changes revoke sessions. `/account` shows
+the current user's storage, password form and active sessions.
+
+**Storage** sets the default per owner (5 GiB), aggregate project quota
+(0 = unlimited) and minimum free reserve (64 MiB). **Users** overrides the
+default per account (blank = inherit, zero = block writes). Shared projects
+count once against the owner. Trash, failed runs and diagnostics count too.
+The deployment's per-workspace quota still applies independently. These are
+application checks at admission and publication. Running subprocesses can
+temporarily exceed limits; maintain physical storage limits and monitoring.
+Lowering quotas preserves existing files. Size the reserve for runtime peaks.
+
+**Dashboard** and **Jobs** summarize managed runs in retained active projects.
+**Files** allows audited read-only access including hidden diagnostics. Debug
+archives include available logs, job metadata and recorded inputs/outputs with
+matching digests; inspect `export-report.json` for omissions. Treat exports
+as confidential. **Logs** shows recent API activity and **Audit** shows
+account operations and administrative access (latest 500 each, retention via
+`DVBFIXER_AUDIT_RETENTION_DAYS`, default 90). Platform logs stay in OneQ.
+
+For local acceptance with Chrome and `playwright-core` available to Node:
+`node deploy/oneq/admin-smoke.cjs dvbfixer:oneq-full`. This uses a disposable
+Docker volume and replaces the container during the test.
+
+### Bearer accounts (legacy mode and disposable sessions)
+
 Generate a distinct token for each user in a private terminal outside CI:
 
 ```sh
@@ -95,6 +151,8 @@ use ASCII letters, digits, `.`, `_` and `-`. Keep IDs stable when rotating
 tokens. Set `DVBFIXER_LEGACY_WORKSPACE_OWNER` to the registered ID that
 should own older workspaces without an owner. This is required with multiple
 principals. Existing workspace owners control reader and writer access.
+
+### Shared settings
 
 Optionally inject `KEY_MODELLER` as a separate runtime secret after confirming
 licensing for all service users. The launcher validates it and keeps accepted
@@ -123,7 +181,9 @@ precedence over server defaults, subject to temporary storage caps.
 | `DVBFIXER_ALLOW_INSECURE_REMOTE` | `1` | Acknowledge internal HTTP behind TLS termination. |
 | `DVBFIXER_PORT` | `5173` | Match the service target port. |
 | `DVBFIXER_CORS_ALLOWED_ORIGINS` | JSON array | Allowed browser origins; see section 3. |
-| `DVBFIXER_AUTH_PRINCIPALS` | Required secret | Individual bearer token digests. |
+| `DVBFIXER_AUTH_PRINCIPALS` | Bearer mode or initial migration | Individual bearer token digests. |
+| `DVBFIXER_BOOTSTRAP_ADMIN_USERNAME` | Password mode | Enables persistent account management. |
+| `DVBFIXER_BOOTSTRAP_ADMIN_PASSWORD` | First startup only | Temporary administrator password, supplied as a secret. |
 | `DVBFIXER_LEGACY_WORKSPACE_OWNER` | `alice` (example) | Owner for legacy data. |
 | `KEY_MODELLER` | Optional secret | Enables licensed modeling after validation. |
 | `DVBFIXER_MAX_CONCURRENT_PROCESSES` | `1` | Active child processes, 1–64. |

@@ -3,6 +3,12 @@ export const API_TOKEN_STORAGE_KEY = 'dvbfixer.apiToken'
 type TokenSubscriber = () => void
 
 const tokenSubscribers = new Set<TokenSubscriber>()
+let passwordSession: string | undefined
+
+export function bindPasswordSession(tab: string) {
+  clearApiToken()
+  passwordSession = tab
+}
 
 function getSessionStorage(): Storage | null {
   if (typeof window === 'undefined') return null
@@ -69,9 +75,14 @@ export async function apiFetch(input: RequestInfo | URL, init?: RequestInit): Pr
   const apiRequest = isSameOriginApiRequest(input)
   const token = apiRequest ? getApiToken() : null
   const headers = mergedHeaders(input, init)
+  if (apiRequest && passwordSession) {
+    headers.set('X-Dvb-Client', 'workspace')
+    headers.set('X-Dvb-Session', passwordSession)
+  }
   if (token) headers.set('Authorization', `Bearer ${token}`)
 
   const response = await fetch(input, { ...init, headers })
+  if (apiRequest && passwordSession && response.status === 401) window.location.reload()
   // Do not let an old in-flight request clear a credential entered more recently.
   if (apiRequest && token && response.status === 401 && getApiToken() === token) clearApiToken()
   return response

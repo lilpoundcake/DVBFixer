@@ -13,7 +13,7 @@ import { apiFetch } from '../lib/api-client'
 import { panelToolbarSx } from '../ui/layout'
 
 /** Isolated preview: never writes a workspace artifact or replaces either viewer. */
-function DiagnosticViewport({ url, label }: { url: string; label: string }) {
+export function DiagnosticViewport({ url, label }: { url: string; label: string }) {
   const target = useRef<HTMLDivElement>(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
@@ -33,7 +33,7 @@ function DiagnosticViewport({ url, label }: { url: string; label: string }) {
       } })
       if (controller.signal.aborted) { plugin.dispose(); plugin = undefined; return }
       const data = await plugin.builders.data.rawData({ data: pdb, label })
-      const trajectory = await plugin.builders.structure.parseTrajectory(data, 'pdb')
+      const trajectory = await plugin.builders.structure.parseTrajectory(data, /\.(?:mm)?cif$/i.test(label) ? 'mmcif' : 'pdb')
       await plugin.builders.structure.hierarchy.applyPreset(trajectory, 'default')
       if (!controller.signal.aborted) setLoading(false)
     }

@@ -764,6 +764,7 @@ export function saveWorkspace(
     } else if (secured.revision !== 0) {
       throw new WorkspaceRevisionConflictError(0, secured.revision)
     }
+    if (move) assertWorkspaceQuota(root, jsonByteLength({ ...secured, revision: 1 }), secured.ownerPrincipalId)
     fs.mkdirSync(path.join(root, 'files'), { recursive: true })
     fs.mkdirSync(path.join(root, 'runs'), { recursive: true })
     fs.mkdirSync(path.join(root, 'homology'), { recursive: true })
@@ -786,7 +787,7 @@ function publishWorkspaceUnlocked(
     updatedAt: new Date().toISOString(),
   }
   const existingBytes = fs.existsSync(file) ? fs.lstatSync(file).size : 0
-  assertWorkspaceQuota(root, Math.max(0, jsonByteLength(next) - existingBytes))
+  assertWorkspaceQuota(root, Math.max(0, jsonByteLength(next) - existingBytes), manifest.ownerPrincipalId)
   writeJsonAtomic(file, next)
   return next
 }

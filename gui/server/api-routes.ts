@@ -36,6 +36,7 @@ import {
   createRequestObservabilityMiddleware, ensureRequestId, parseAccessLogConfig, type AccessLogConfig,
 } from './request-observability'
 import { ApiMetrics, parseMetricsConfig, type MetricsConfig } from './metrics'
+import { accountMiddleware } from './accounts'
 import { createAuditSink, parseAuditLogConfig, type AuditLogConfig } from './audit-log'
 export { runDvbfixer } from './dvbfixer-runner'
 export { buildArgs } from './command-args'
@@ -114,7 +115,16 @@ export function registerApiRoutes(server: ApiRouteHost, options: ApiRouteOptions
       ))
       server.middlewares.use('/api', createCorsMiddleware(corsAllowedOrigins, rateLimitMiddleware))
       server.middlewares.use('/api', rateLimitMiddleware)
-      server.middlewares.use('/api', createAuthMiddleware(authConfig))
+      const passwords = authConfig.enabled && !!authConfig.bootstrapAdmin
+      if (passwords && (profile !== 'oneq-full' || temporaryStorage(profile, structuresDir))) {
+        throw new Error('Password accounts require persistent oneq-full storage')
+      }
+      if (!passwords && fs.existsSync(path.join(structuresDir, '_admin', 'accounts.sqlite'))) {
+        throw new Error('Password database exists; restore DVBFIXER_BOOTSTRAP_ADMIN_USERNAME')
+      }
+      server.middlewares.use('/api', passwords && authConfig.enabled
+        ? accountMiddleware(structuresDir, authConfig, legacyWorkspaceOwner, serviceVersion, auditLog.retentionDays)
+        : createAuthMiddleware(authConfig))
       if (metricsConfig.enabled) server.middlewares.use('/api/metrics', (req, res) => {
         if (req.method !== 'GET' && req.method !== 'HEAD') {
           res.setHeader('Allow', 'GET, HEAD')
@@ -140,6 +150,7 @@ export function registerApiRoutes(server: ApiRouteHost, options: ApiRouteOptions
         return sendJson(res, storageWritable ? 200 : 503, {
           status: storageWritable ? 'ready' : 'degraded', version: serviceVersion, storageWritable,
           authenticationRequired: authConfig.enabled,
+          ...(passwords && { passwords: true }),
           ...(profile && { restricted: true }),
           ...(temporaryStorage(profile, structuresDir) && { temporaryStorage: true }),
           ...(profile === 'oneq-full' && { cpu: { modeller: modellerReady() } }),

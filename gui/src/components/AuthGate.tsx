@@ -8,11 +8,13 @@ import Paper from '@mui/material/Paper'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined'
+import { PasswordGate } from './PasswordGate'
 import { apiFetch, clearApiToken, getApiToken, setApiToken } from '../lib/api-client'
 import { useApiToken } from '../hooks/useApiToken'
 import { CpuContext, LogoutContext, RestrictedContext, TemporaryStorageContext } from '../hooks/useRestricted'
 
 interface HealthResponse {
+  passwords?: boolean
   restricted?: boolean
   cpu?: { modeller: boolean }
   temporaryStorage?: boolean
@@ -32,6 +34,7 @@ async function validateSession(signal?: AbortSignal): Promise<Response> {
 
 export function AuthGate({ children, showLogout = true }: AuthGateProps) {
   const storedToken = useApiToken()
+  const [passwords, setPasswords] = useState(false)
   const [validatedToken, setValidatedToken] = useState<string | null>(null)
   const [restricted, setRestricted] = useState(false)
   const [cpu, setCpu] = useState<{ modeller: boolean }>()
@@ -59,6 +62,10 @@ export function AuthGate({ children, showLogout = true }: AuthGateProps) {
         setRestricted(health.restricted === true)
         setCpu(health.cpu)
         setTemporaryStorage(health.temporaryStorage === true)
+        if (health.passwords) {
+          setPasswords(true)
+          return
+        }
         const required = health.authenticationRequired === true
         setAuthenticationRequired(required)
         if (!required) {
@@ -129,6 +136,11 @@ export function AuthGate({ children, showLogout = true }: AuthGateProps) {
   }
 
   if (sessionEnded) return null
+  if (passwords) return (
+    <RestrictedContext.Provider value={restricted}>
+      <CpuContext.Provider value={cpu}><PasswordGate>{children}</PasswordGate></CpuContext.Provider>
+    </RestrictedContext.Provider>
+  )
   if (phase === 'authenticated') {
     return (
       <LogoutContext.Provider value={authenticationRequired && showLogout ? clearApiToken : null}>

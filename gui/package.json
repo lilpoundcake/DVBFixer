@@ -41,6 +41,7 @@
     "@sinclair/typebox": "^0.34.52",
     "connect": "^3.7.0",
     "flexlayout-react": "^0.8.19",
+    "hash-wasm": "4.13.0",
     "molstar": "^5.8.0",
     "openapi-fetch": "^0.17.0",
     "react": "^19.2.4",

@@ -1,0 +1,256 @@
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import {
+  Alert, Box, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel,
+  LinearProgress, Paper, Stack, Tab, Tabs, TextField, Typography,
+} from '@mui/material'
+import { accountRequest, bytes } from '../lib/accounts'
+import { downloadApiBlob } from '../lib/api-client'
+import { DiagnosticViewport } from './RunStructureInspection'
+
+type User = { id: string; name: string; email: string; quota: number | null; admin: boolean; disabled: boolean
+  expires: number; last: number; reset: boolean; locked: number }
+type Job = { workspace: string; project: string; directory: string; id: string; actor: string; command: string
+  created: string; started: string | null; finished: string | null; status: string; exit: number | null }
+type Project = { id: string; owner: string; name: string; trashed: boolean; bytes: number }
+type Overview = { users: User[]; jobs: Job[]; projects: Project[]; version: string; now: number; capacity: number; free: number
+  settings: Record<string, number>; workspaceQuota: number; used: number }
+type Entry = { name: string; directory: boolean; bytes: number; modified: number }
+type Event = { time: number; actor: string; action?: string; target?: string; method?: string; route?: string; status?: number; request?: string }
+type Folder = { workspace: string; name: string; file: string }
+const sections = ['Dashboard', 'Users', 'Storage', 'Jobs', 'Files', 'Logs', 'Audit']
+const gib = 1024 ** 3
+const blank: User = { id: '', name: '', email: '', admin: false, disabled: false, expires: 0, last: 0, quota: null, reset: true, locked: 0 }
+const date = (n: number | string) => n ? new Date(n).toLocaleString() : '—'
+const admin = <T,>(route: string, data?: unknown) => accountRequest<T>(`v1/admin/${route}`, data)
+const row = { display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }
+
+function Grid({ columns, rows }: { columns: string[]; rows: ReactNode[][] }) {
+  return <Paper variant="outlined" sx={{ overflow: 'auto', maxHeight: '68vh' }}>
+    <Box component="table" sx={{ width: '100%', borderCollapse: 'collapse', fontSize: 13,
+      '& td, & th': { textAlign: 'left', px: 2, py: 1, borderBottom: '1px solid #e4e9f1', whiteSpace: 'nowrap' },
+      '& th': { bgcolor: '#eef3fa', position: 'sticky', top: 0, zIndex: 1 }, '& tr:hover': { bgcolor: '#f6f9fd' } }}>
+      <thead><tr>{columns.map(c => <th key={c}>{c}</th>)}</tr></thead>
+      <tbody>{rows.map((r, i) => <tr key={i}>{r.map((v, j) => <td key={j}>{v}</td>)}</tr>)}</tbody>
+    </Box>
+    {!rows.length && <Typography sx={{ p: 3 }}>No matching records.</Typography>}
+  </Paper>
+}
+
+function Meter({ used, max }: { used: number; max: number }) {
+  const percent = max ? used / max * 100 : 100
+  return <Box sx={{ minWidth: 140 }}>
+    {bytes(used)} / {bytes(max)}
+    <LinearProgress variant="determinate" value={Math.min(100, percent)} sx={{ mt: 0.6 }}
+      color={percent >= 95 ? 'error' : percent >= 80 ? 'warning' : 'primary'} />
+  </Box>
+}
+
+function UserDialog({ user, close, save }: { user: User; close: () => void; save: (data: object) => Promise<void> }) {
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const f = new FormData(event.currentTarget)
+    setBusy(true)
+    try {
+      await save({ create: !user.id, id: user.id || f.get('id'), name: f.get('name'), email: f.get('email'),
+        password: f.get('password'), admin: f.has('admin'), disabled: f.has('disabled'),
+        quota: f.get('quota') ? Math.round(Number(f.get('quota')) * gib) : null,
+        expires: f.get('expires') ? Date.parse(String(f.get('expires'))) : 0 })
+      close()
+    } catch (e) { setError(String(e)); setBusy(false) }
+  }
+  return <Dialog open onClose={close} maxWidth="xs" fullWidth>
+    <form onSubmit={submit}>
+      <DialogTitle>{user.id ? `Edit ${user.id}` : 'New account'}</DialogTitle>
+      <DialogContent><Stack spacing={2} sx={{ pt: 1 }}>
+        {error && <Alert severity="error">{error}</Alert>}
+        {!user.id && <TextField name="id" label="Username" autoComplete="off" required />}
+        <TextField name="name" label="Display name" defaultValue={user.name} />
+        <TextField name="email" label="Email" defaultValue={user.email} type="email" />
+        <TextField name="password" label="Temporary password" required={!user.id} type="password" autoComplete="new-password"
+          helperText="12–256 characters. A new password requires a change at next login." />
+        <TextField name="quota" label="Storage (GiB)" defaultValue={user.quota === null ? '' : user.quota / gib}
+          helperText="Leave blank to inherit the default. Zero blocks new writes." />
+        <TextField name="expires" label="Expires at midnight UTC" type="date" slotProps={{ inputLabel: { shrink: true } }}
+          defaultValue={user.expires ? new Date(user.expires).toISOString().slice(0, 10) : ''} />
+        <Box sx={row}>{(['admin', 'disabled'] as const).map(key =>
+          <FormControlLabel key={key} control={<Checkbox name={key} defaultChecked={user[key]} />}
+            label={key === 'admin' ? 'Administrator' : 'Disabled'} />)}</Box>
+      </Stack></DialogContent>
+      <DialogActions><Button onClick={close}>Cancel</Button><Button disabled={busy} type="submit" variant="contained">Save</Button></DialogActions>
+    </form>
+  </Dialog>
+}
+
+export function Administration({ logout }: { logout: () => void }) {
+  const [overview, setOverview] = useState<Overview>()
+  const [tab, setTab] = useState('Dashboard')
+  const [query, setQuery] = useState('')
+  const [days, setDays] = useState(30)
+  const [error, setError] = useState('')
+  const [editing, setEditing] = useState<User>()
+  const [folder, setFolder] = useState<Folder>()
+  const [entries, setEntries] = useState<Entry[]>([])
+  const [structure, setStructure] = useState<Folder>()
+  const [preview, setPreview] = useState<{ name: string; text: string; truncated: boolean }>()
+  const [events, setEvents] = useState<Event[]>([])
+  const [revision, refresh] = useState(0)
+  const reload = () => refresh(n => n + 1)
+  const fail = (e: unknown) => setError(String(e))
+  useEffect(() => {
+    let valid = true
+    setError('')
+    admin<Overview>('overview').then(v => { if (valid) setOverview(v) }).catch(fail)
+    return () => { valid = false }
+  }, [revision])
+  useEffect(() => {
+    let valid = true
+    setEvents([])
+    setEntries([])
+    if (tab === 'Logs' || tab === 'Audit') {
+      admin<Event[]>(tab.toLowerCase()).then(v => { if (valid) setEvents(v) }).catch(fail)
+    }
+    if (folder && tab === 'Files') {
+      admin<Entry[]>(`files?${new URLSearchParams(folder)}`).then(v => { if (valid) setEntries(v) }).catch(fail)
+    }
+    return () => { valid = false }
+  }, [revision, tab, folder])
+  function navigate(section: string, directory?: Folder) {
+    setQuery('')
+    setTab(section)
+    setFolder(directory)
+    setError('')
+  }
+  async function update(route: string, data: object) {
+    await admin(route, data)
+    reload()
+  }
+  function showFile(location: Folder, download = false) {
+    const params = new URLSearchParams(location)
+    const name = location.file.split('/').pop()!
+    if (download) return void downloadApiBlob(`/api/v1/admin/download?${params}`, name).catch(fail)
+    admin<{ text: string; truncated: boolean }>(`preview?${params}`).then(v => setPreview({ name, ...v })).catch(fail)
+  }
+  if (!overview) return error ? <Alert severity="error" action={<Button onClick={reload}>Retry</Button>}>{error}</Alert> : <LinearProgress />
+  const { projects, users, settings, jobs, now } = overview
+  const matches = (item: unknown) => JSON.stringify(item).toLowerCase().includes(query.trim().toLowerCase())
+  const recent = jobs.filter(j => !days || Date.parse(j.created) >= now - days * 86400000)
+  const active = (j: Job) => j.status === 'running' || j.status === 'queued'
+  const cards = [
+    ['Accounts', users.length], ['Active workspaces', projects.filter(p => !p.trashed).length],
+    ['Running / queued now', jobs.filter(active).length], ['Jobs in period', recent.length],
+    ['Failed in period', recent.filter(j => j.status === 'failed').length], ['Free on /data', bytes(overview.free)],
+  ]
+  const projectRows = projects.filter(matches).map(p => [p.owner, p.name, bytes(p.bytes), p.trashed ? 'In trash' :
+    <Button onClick={() => navigate('Files', { workspace: p.id, name: p.name, file: '' })}>Browse</Button>])
+  return <Box sx={{ height: '100dvh', overflow: 'auto', bgcolor: '#f5f7fb', color: '#1d3255' }}>
+    <Box sx={{ ...row, bgcolor: '#162f55', color: 'white', py: 1.5, px: 3 }}>
+      <Typography variant="h6" sx={{ flex: 1 }}>DVBFixer · Administration</Typography>
+      <Typography variant="caption">v{overview.version}</Typography>
+      <Button color="inherit" href="/">Workspace</Button><Button color="inherit" href="/account">My account</Button>
+      <Button color="inherit" onClick={logout}>Sign out</Button>
+    </Box>
+    <Stack spacing={2.5} sx={{ mx: 'auto', maxWidth: 1380, px: { xs: 2, md: 4 }, pb: 5 }}>
+      <Tabs value={tab} variant="scrollable" onChange={(_, value) => navigate(value)}>
+        {sections.map(s => <Tab key={s} value={s} label={s} />)}
+      </Tabs>
+      <Box sx={row}>
+        <Typography variant="h5" sx={{ flex: 1 }}>{tab}</Typography>
+        {tab !== 'Dashboard' && <TextField label="Filter" value={query} onChange={e => setQuery(e.target.value)} />}
+        {tab === 'Dashboard' && [1, 7, 30, 0].map(n => <Button key={n} variant={n === days ? 'contained' : 'text'}
+          onClick={() => setDays(n)}>{n ? `${n}d` : 'All'}</Button>)}
+        <Button onClick={reload}>Refresh</Button>
+        {tab === 'Users' && <Button variant="contained" onClick={() => setEditing(blank)}>Add user</Button>}
+      </Box>
+      {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
+      {tab === 'Dashboard' && <>
+        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(170px,1fr))', gap: 2 }}>
+          {cards.map(([label, count]) => <Paper key={label} variant="outlined" sx={{ p: 2 }}>
+            <Typography color="text.secondary">{label}</Typography><Typography variant="h4">{count}</Typography>
+          </Paper>)}
+        </Box>
+        <Typography variant="h6">Managed jobs by tool · retained workspaces</Typography>
+        <Grid columns={['Tool', 'Runs', 'Succeeded', 'Failed', 'Cancelled', 'Share']} rows={
+          [...new Set(recent.map(j => j.command))].map(command => {
+            const group = recent.filter(j => j.command === command)
+            return [command, group.length, ...['succeeded', 'failed', 'cancelled'].map(s => group.filter(j => j.status === s).length),
+              <LinearProgress variant="determinate" value={group.length / recent.length * 100} sx={{ minWidth: 130 }} />]
+          })} />
+      </>}
+      {tab === 'Users' && <Grid columns={['Username', 'Role', 'Status', 'Last login', 'Storage', 'Projects', 'Jobs', 'Actions']}
+        rows={users.filter(matches).map(u => {
+          const owned = projects.filter(p => p.owner === u.id)
+          return [u.id, u.admin ? 'Admin' : 'User', u.disabled ? 'Disabled' : u.locked > now ? 'Locked' :
+            u.expires && u.expires < now ? 'Expired' : u.reset ? 'Password change' : 'Active', date(u.last),
+          <Meter used={owned.reduce((n, p) => n + p.bytes, 0)} max={u.quota ?? settings.defaultQuota} />,
+          owned.length, jobs.filter(j => j.actor === u.id).length,
+          <><Button onClick={() => setEditing(u)}>Edit</Button><Button onClick={() => {
+            if (confirm(`Sign ${u.id} out everywhere?`)) void update('users', { id: u.id, create: false, revoke: true }).catch(fail)
+          }}>Revoke sessions</Button></>]
+        })} />}
+      {editing && <UserDialog user={editing} close={() => setEditing(undefined)} save={data => update('users', data)} />}
+      {tab === 'Storage' && <>
+        <Paper variant="outlined" sx={{ p: 2 }}>
+          <Typography>Physical volume · /data</Typography>
+          <Meter used={overview.capacity - overview.free} max={overview.capacity} />
+          <Typography sx={{ my: 2 }}>Projects including trash: {bytes(overview.used)} · Per workspace: {overview.workspaceQuota ? bytes(overview.workspaceQuota) : 'unlimited'}</Typography>
+          <Box component="form" key={JSON.stringify(settings)} sx={row} onSubmit={e => {
+            e.preventDefault()
+            const data = Object.fromEntries([...new FormData(e.currentTarget)].map(([k, v]) => [k, Math.round(Number(v) * gib)]))
+            void update('settings', data).catch(fail)
+          }}>
+            {Object.entries({ defaultQuota: 'Default per user', totalQuota: 'All projects (0 = unlimited)', reserve: 'Free space reserve' }).map(([k, label]) =>
+              <TextField key={k} required name={k} label={`${label} · GiB`} defaultValue={settings[k] / gib} sx={{ minWidth: 230 }} />)}
+            <Button type="submit" variant="contained">Save limits</Button>
+          </Box>
+        </Paper>
+      </>}
+      {(tab === 'Storage' || (tab === 'Files' && !folder)) && <Grid columns={['Owner', 'Workspace', 'Storage', 'Files']} rows={projectRows} />}
+      {tab === 'Jobs' && <Grid columns={['Submitted', 'User', 'Project', 'Tool', 'Status', 'Duration', 'Exit', 'Inspect']}
+        rows={jobs.filter(matches).map(j => {
+          const dir = { workspace: j.workspace, name: j.project, file: j.directory }
+          return [date(j.created), j.actor, j.project, j.command, j.status,
+            j.started ? `${Math.round(((j.finished ? Date.parse(j.finished) : now) - Date.parse(j.started)) / 1000)} s` : '—',
+            j.exit ?? '—', <><Button onClick={() => navigate('Files', dir)}>Files</Button>
+              {['stdout.log', 'stderr.log', 'job.json'].map(file =>
+                <Button key={file} onClick={() => showFile({ ...dir, file: `${j.directory}/${file}` })}>{file}</Button>)}
+              {!active(j) && <Button onClick={() => void downloadApiBlob(
+                `/api/v1/admin/bundle?workspace=${j.workspace}&job=${j.id}`, `debug-${j.id}.tar.gz`,
+              ).catch(fail)}>Debug archive</Button>}
+              {active(j) && <Button color="error" onClick={() => {
+                if (confirm(`Cancel ${j.command} in ${j.project}?`)) void update(`cancel?workspace=${j.workspace}&job=${j.id}`, {}).catch(fail)
+              }}>Cancel</Button>}</>]
+        })} />}
+      {tab === 'Files' && folder && <>
+        <Box sx={row}><Button onClick={() => navigate('Files', folder.file ?
+          { ...folder, file: folder.file.split('/').slice(0, -1).join('/') } : undefined)}>↑ Up</Button>
+          <Typography>{folder.name} / {folder.file}</Typography></Box>
+        <Grid columns={['Name', 'Size', 'Modified', 'Read-only access']} rows={entries.filter(matches).map(e => {
+          const target = { ...folder, file: [folder.file, e.name].filter(Boolean).join('/') }
+          return [e.name, e.directory ? '—' : bytes(e.bytes), date(e.modified), e.directory ?
+            <Button onClick={() => navigate('Files', target)}>Open</Button> :
+            <><Button onClick={() => showFile(target)}>Preview</Button>
+              {/\.(pdb|cif|mmcif)$/i.test(e.name) && <Button onClick={() => setStructure(target)}>3D</Button>}
+              <Button onClick={() => showFile(target, true)}>Download</Button></>]
+        })} />
+      </>}
+      {['Logs', 'Audit'].includes(tab) && <>
+        <Typography>Latest 500 {tab === 'Logs' ? 'API requests. For stdout and stderr, open Jobs.' : 'account and administration events.'}</Typography>
+        <Grid columns={['Time', 'User', 'Action', 'Details', 'Status', 'Request']} rows={events.filter(matches).map(e =>
+          [date(e.time), e.actor, e.method ?? e.action, e.route ?? e.target, e.status, e.request])} />
+      </>}
+    </Stack>
+    <Dialog open={!!structure} maxWidth="lg" fullWidth onClose={() => setStructure(undefined)}>
+      <DialogTitle>Read-only · {structure?.file}</DialogTitle>
+      <DialogContent>{structure && <DiagnosticViewport label={structure.file}
+        url={`/api/v1/admin/download?${new URLSearchParams(structure)}`} />}</DialogContent>
+      <DialogActions><Button onClick={() => setStructure(undefined)}>Close</Button></DialogActions>
+    </Dialog>
+    <Dialog open={!!preview} maxWidth="lg" fullWidth onClose={() => setPreview(undefined)}>
+      <DialogTitle>{preview?.name}{preview?.truncated && ' · partial preview (128 KiB)'}</DialogTitle>
+      <DialogContent><pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{preview?.text}</pre></DialogContent>
+      <DialogActions><Button onClick={() => setPreview(undefined)}>Close</Button></DialogActions>
+    </Dialog>
+  </Box>
+}

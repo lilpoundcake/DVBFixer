@@ -5,6 +5,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import type { AddressInfo } from 'node:net'
 import connect, { type NextFunction } from 'connect'
 import serveStatic from 'serve-static'
+import { passwordHash } from './accounts'
 import { registerApiRoutes, resetApiShutdown, shutdownApiWork } from './api-routes'
 import type { ApiRouteHost } from './http-types'
 import { parseAuthConfig, resolveLegacyWorkspaceOwner, type AuthConfig } from './auth'
@@ -320,6 +321,12 @@ async function main(): Promise<void> {
   // The one-shot descriptor must not leak into later scientific child jobs.
   delete process.env.DVBFIXER_DESKTOP_READY_FD
   const config = loadStandaloneConfig()
+  const secret = process.env.DVBFIXER_BOOTSTRAP_ADMIN_PASSWORD
+  delete process.env.DVBFIXER_BOOTSTRAP_ADMIN_PASSWORD
+  if (secret) {
+    if (!config.authConfig.enabled || !config.authConfig.bootstrapAdmin) throw new Error('Missing bootstrap username')
+    config.authConfig = { ...config.authConfig, bootstrapHash: await passwordHash(secret) }
+  }
   assertDvbfixerAvailable(process.env, config.profile)
   const instance = createStandaloneServer(config)
   const address = await instance.start()

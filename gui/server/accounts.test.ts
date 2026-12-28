@@ -1,0 +1,115 @@
+import { it, expect } from 'vitest'
+import connect from 'connect'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { once } from 'node:events'
+import { createHash, randomUUID } from 'node:crypto'
+import { gunzipSync } from 'node:zlib'
+import { registerApiRoutes } from './api-routes'
+import { passwordHash } from './accounts'
+import { parseAuthConfig } from './auth'
+import { workspaceRoot } from './workspace-api'
+import { assertWorkspaceQuota } from './storage-quota'
+
+it('migrates users, enforces password sessions and owner quotas, audits read-only support access', async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'admin-test-'))
+  const config = parseAuthConfig({
+    DVBFIXER_SERVER_PROFILE: 'oneq-full', DVBFIXER_BOOTSTRAP_ADMIN_USERNAME: 'root',
+    DVBFIXER_AUTH_PRINCIPALS: JSON.stringify({ version: 1, principals: [{ id: 'Alice', tokenSha256: '0'.repeat(64) }] }),
+  })
+  if (!config.enabled) throw new Error('missing auth')
+  const temporary = 'temporary-password'
+  const changed = 'a-new-secret-phrase'
+  function start(bootstrapHash?: string) {
+    const app = connect()
+    registerApiRoutes({ middlewares: app }, { projectRoot: process.cwd(), profile: 'oneq-full', dataRoot: root,
+      authConfig: { ...config, bootstrapHash }, legacyWorkspaceOwner: 'Alice' })
+    return app.listen(0, '127.0.0.1')
+  }
+  let server = start(await passwordHash(temporary))
+  await once(server, 'listening')
+  function request(url: string, session: Record<string, string> = {}, data?: object) {
+    const address = server.address()
+    if (!address || typeof address === 'string') throw new Error('no port')
+    return fetch(`http://127.0.0.1:${address.port}/api/${url}`, {
+      headers: { 'X-Dvb-Client': 'workspace', ...session }, method: data ? 'POST' : 'GET',
+      body: data ? JSON.stringify(data) : undefined,
+    })
+  }
+  async function login(id: string, password: string) {
+    const response = await request('account/login', {}, { id, password })
+    expect(response.status).toBe(200)
+    const set = response.headers.get('set-cookie')!
+    expect(set).toContain('Secure; HttpOnly; SameSite=Strict')
+    const cookie = set.split(';')[0]
+    const { tab } = await (await request('session', { cookie })).json()
+    return { cookie, 'X-Dvb-Session': tab }
+  }
+  async function activate(id: string) {
+    const first = await login(id, temporary)
+    expect((await request('workspaces', first)).status).toBe(403)
+    expect((await request('account/password', first, { old: temporary, password: changed })).status).toBe(200)
+    expect((await request('session', first)).status).toBe(401)
+    return login(id, changed)
+  }
+  try {
+    const admin = await activate('root')
+    const overview = 'v1/admin/overview'
+    const report = await (await request(overview, admin)).json()
+    expect(report.users[0]).toMatchObject({ id: 'Alice', disabled: true })
+    expect(JSON.stringify(report)).not.toContain('argon2')
+    const alice = { id: 'Alice', disabled: false, admin: false, password: temporary, quota: 10000,
+      create: false, expires: 0, name: '', email: '' }
+    expect((await request('v1/admin/users', admin, alice)).status).toBe(200)
+    const user = await activate('Alice')
+    expect((await request(overview, user)).status).toBe(403)
+    expect((await request(overview, { ...admin, cookie: user.cookie })).status).toBe(401)
+    expect((await request('v1/admin/users', admin, { ...alice, id: 'root' })).status).toBe(400)
+    const create = async (name: string) => {
+      const response = await request('workspaces', user, { name })
+      expect(response.status).toBe(201)
+      return (await response.json()).id
+    }
+    const w = await create('First')
+    const other = await create('Second')
+    const dir = workspaceRoot(root, w)
+    fs.writeFileSync(path.join(dir, 'files', 'debug.txt'), 'hello')
+    expect(() => assertWorkspaceQuota(workspaceRoot(root, other), 9999)).toThrow(/quota/)
+    const preview = `v1/admin/preview?workspace=${w}&file=`
+    expect((await request(preview + 'files/debug.txt', user)).status).toBe(403)
+    expect(await (await request(preview + 'files/debug.txt', admin)).json()).toMatchObject({ text: 'hello' })
+    expect((await request(preview + '../../_admin/accounts.sqlite', admin)).ok).toBe(false)
+    expect(await (await request('v1/admin/audit', admin)).text()).toContain('files/debug.txt')
+    const job = randomUUID()
+    const run = path.join(dir, 'runs', `job_${job}`)
+    fs.mkdirSync(run)
+    fs.writeFileSync(path.join(run, 'stdout.log'), 'tool output')
+    fs.writeFileSync(path.join(run, 'job.json'), JSON.stringify({
+      id: job, status: 'failed', workspaceId: w, createdAt: new Date().toISOString(),
+      provenance: { resolvedInputs: [{ file: 'files/debug.txt', sha256: createHash('sha256').update('hello').digest('hex') }] },
+    }))
+    const bundle = `v1/admin/bundle?workspace=${w}&job=${job}`
+    const archive = async () => {
+      const response = await request(bundle, admin)
+      expect(response.status).toBe(200)
+      return gunzipSync(Buffer.from(await response.arrayBuffer())).toString()
+    }
+    expect(await archive()).toContain('hello')
+    fs.writeFileSync(path.join(dir, 'files', 'debug.txt'), 'replacement')
+    const updated = await archive()
+    expect(updated).toContain('tool output')
+    expect(updated).not.toContain('replacement')
+    expect(updated).not.toContain('accounts.sqlite')
+    expect((await request('v1/admin/users', admin, { ...alice, password: '', disabled: true })).status).toBe(200)
+    expect((await request('session', user)).status).toBe(401)
+    server.close()
+    server = start()
+    await once(server, 'listening')
+    expect((await request(overview, await login('root', changed))).status).toBe(200)
+    expect((await request('account/login', {}, { id: 'Alice', password: changed })).status).toBe(401)
+  } finally {
+    server.close()
+    fs.rmSync(root, { force: true, recursive: true })
+  }
+})
