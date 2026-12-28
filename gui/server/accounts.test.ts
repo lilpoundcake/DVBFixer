@@ -184,4 +184,4 @@ it('migrates users, enforces password sessions and owner quotas, audits read-onl
     server.close()
     fs.rmSync(root, { force: true, recursive: true })
   }
-})
+}, 15000) // Multiple real password hashes, HTTP sessions and durable filesystem operations.
