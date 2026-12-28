@@ -22,6 +22,7 @@ from dvbfixer.rtp_parser import (
 from dvbfixer.top.capabilities import TopologyForceField, resolve_force_field
 from dvbfixer.top.ff_data import (
     _EXPLICIT_RENAMES,
+    _TERMINAL_OXYGEN_NAMES,
     CARB_ATOM_MAP,
     PDB_TO_CARB,
     PDB_TO_GMX,
@@ -40,7 +41,7 @@ def _match_atom_names(rtp_names, pdb_names, arn_rtp_to_pdb=None):
 
     Also handles:
     - ILE CD/HD1-3 → CD1/HD11-13
-    - C-terminal OC1/OC2 → OXT/O
+    - C-terminal OC1/OC2 ↔ OXT/O
     - N-terminal H1 ← H (when only H exists in PDB)
     - ARN-based renames (e.g. CHARMM HN → PDB H)
 
@@ -71,6 +72,17 @@ def _match_atom_names(rtp_names, pdb_names, arn_rtp_to_pdb=None):
             if pdb_name in pdb_set and rtp_name not in pdb_set:
                 mapping[rtp_name] = pdb_name
                 used_pdb.add(pdb_name)
+
+    # Amber19SB templates use standard names, while prepare --atom-naming
+    # gromacs emits the reverse convention. Only translate a complete pair.
+    if "OXT" in rtp_set and all(
+        alias in pdb_set and alias not in used_pdb
+        and standard not in pdb_set and standard in rtp_set and standard not in mapping
+        for alias, standard in _TERMINAL_OXYGEN_NAMES.items()
+    ):
+        for alias, standard in _TERMINAL_OXYGEN_NAMES.items():
+            mapping[standard] = alias
+            used_pdb.add(alias)
 
     # Detect if shift mapping applies for H-atom prefixes:
     # RTP has HB1,HB2 and PDB has HB2,HB3 → shift applies for HB prefix
