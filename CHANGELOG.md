@@ -8,6 +8,22 @@ Backfilled from git history — commits before v0.3.0 are grouped by
 feature area rather than by strict release. Older entries are
 best-effort summaries; consult `git log` for exact provenance.
 
+## [0.12.2] — 2026-12-28
+
+### Added
+
+- OneQ builds accept `PROFILE=full` (default), `demo` or `cli`. The CLI
+  image supports interactive terminals and single commands with the Full
+  CPU environment.
+- OneQ administrators can permanently delete a previously deleted account
+  and its workspace data.
+
+### Fixed
+
+- `top --ff amber19sb` recognizes the terminal oxygen pair `OC1`/`OC2`
+  written by `prepare --atom-naming gromacs`.
+- The GUI displays Minimize errors in the tool output.
+
 ## [0.12.1] — 2026-12-28
 
 ### Added
