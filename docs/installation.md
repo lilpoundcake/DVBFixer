@@ -324,6 +324,12 @@ before package updates and restored afterward; it is not printed or logged.
 Workspace data and unrelated environments are not update targets. Existing
 shortcuts remain bound to the same prefix; no new shortcut is required.
 
+When rebuilding Desktop, the helper moves obsolete files from `server/`,
+`src/`, `scripts/` and `public/` into a `gui-obsolete-*` directory beside
+the installed `gui/`. This keeps retired modules out of the TypeScript build.
+The helper prints the backup path. Review it for local additions before
+discarding it. Workspace data in `structures/` and root `.env` files stay in place.
+
 Updates are **in-place, not transactional**: a failed package operation may leave
 the environment partially updated, and no automatic rollback is promised. Keep
 your license and important project backups. Retain the printed logs and use

@@ -212,6 +212,41 @@ def run_checked(command: list[str], *, cwd: Path | None = None, log: Path | None
         logged_run(command, cwd=cwd, env=child_environment(), log=log)
 
 
+def prepare_desktop_assets(source: Path, gui: Path) -> None:
+    """Keep local state, but remove obsolete build inputs from TypeScript and Vite."""
+    if gui.is_symlink() or source.resolve() == gui.resolve():
+        raise ValueError("Desktop assets need a separate, non-symlink installation directory")
+    backup: Path | None = None
+
+    def reconcile(directory: Path) -> None:
+        nonlocal backup
+        expected = source / directory.relative_to(gui)
+        if directory.is_symlink():
+            raise ValueError(f"Refusing to update linked Desktop directory: {directory}")
+        if not directory.is_dir():
+            return
+        if not expected.is_dir():
+            raise ValueError(f"Missing Desktop source directory: {expected}")
+        for item in directory.iterdir():
+            current = expected / item.name
+            if item.is_symlink() or not current.exists() or item.is_dir() != current.is_dir():
+                # Older installers did not record file ownership. Retain any
+                # local additions outside the build tree instead of deleting them.
+                if backup is None:
+                    backup = Path(tempfile.mkdtemp(prefix="gui-obsolete-", dir=gui.parent))
+                    print(f"Previous Desktop assets retained in {backup}", flush=True)
+                destination = backup / item.relative_to(gui)
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                item.rename(destination)
+            elif item.is_dir():
+                reconcile(item)
+
+    for folder in ("server", "src", "scripts", "public"):
+        reconcile(gui / folder)
+    shutil.copytree(source, gui, dirs_exist_ok=True,
+                    ignore=shutil.ignore_patterns("node_modules", "dist", "dist-server", "structures", ".env*"))
+
+
 def recorded_installation(prefix: Path) -> dict:
     """Read ownership without adopting an arbitrary conda environment."""
     prefix = prefix.expanduser().absolute()
@@ -648,8 +683,7 @@ def _main(argv: list[str] | None = None) -> int:
             gui = prefix / "share/dvbfixer/gui"
             gui.parent.mkdir(parents=True, exist_ok=True)
             with stage("Prepare Desktop assets (preserving workspaces and local settings)"):
-                shutil.copytree(root / "gui", gui, dirs_exist_ok=True,
-                                ignore=shutil.ignore_patterns("node_modules", "dist", "dist-server", "structures", ".env*"))
+                prepare_desktop_assets(root / "gui", gui)
             run("Install GUI dependencies", manager.run(prefix, ["npm", "ci"]), cwd=gui)
             run("Build Desktop GUI", manager.run(prefix, ["npm", "run", "build"]), cwd=gui)
         if not args.gui_only:

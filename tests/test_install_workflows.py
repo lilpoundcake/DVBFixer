@@ -248,11 +248,22 @@ def test_desktop_update_rebuilds_only_selected_prefix_and_keeps_workspace(tmp_pa
     (source / "gui/structures/unrelated").write_text("do not import")
     (source / "gui/.env").write_text("do not replace operator settings")
     (source / "gui/package.json").write_text("{}")
+    (source / "gui/server").mkdir()
+    (source / "gui/server/current.ts").write_text("new")
+    (gui / "server").mkdir()
+    (gui / "server/obsolete.ts").write_text("old")
+    (gui / "server/obsolete.test.ts").write_text("old tests")
     monkeypatch.setattr(install, "__file__", str(module))
     assert install.main(["--update", "--prefix", str(prefix), "--manager", "micromamba", "--non-interactive"]) == 0
     assert workspace.read_text() == "owned workspace"
     assert (gui / ".env").read_text() == "operator settings"
     assert not (gui / "structures/unrelated").exists()
+    assert sorted(p.name for p in (gui / "server").iterdir()) == ["current.ts"]
+    backup, = gui.parent.glob("gui-obsolete-*")
+    assert (backup / "server/obsolete.ts").read_text() == "old"
+    assert (backup / "server/obsolete.test.ts").read_text() == "old tests"
+    install.prepare_desktop_assets(source / "gui", gui)
+    assert list(gui.parent.glob("gui-obsolete-*")) == [backup]
     gui_calls = [(argv, kwargs) for argv, kwargs in calls if "npm" in argv]
     assert len(gui_calls) == 2
     assert all(kwargs["cwd"] == gui for _, kwargs in gui_calls)
