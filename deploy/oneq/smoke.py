@@ -296,15 +296,42 @@ print(Chem.MolToPDBBlock(m))
     assert api(root + "/files/" + source["file"], raw=True) == sample
 
 
+def lipid_coverage():
+    """Run the same protein + POPC control as the CLI regression through the API."""
+    generator = Path(__file__).resolve().parents[2] / "tests/lipid_control.py"
+    sample = docker("exec", NAME, "python", "-c", generator.read_text()).stdout.encode()
+    root, jobs, _ = workspace("Lipid")
+    source = api(root + "/import", "POST", sample, 201, filename="mixed.pdb")["file"]
+    prepared = terminal(submit(jobs, source, "prepare"), "succeeded")["outputFile"]
+    for field in ("auto", "amber19"):
+        url = submit(jobs, prepared, "minimize", **{"--ff": field, "--max-iter": 2})
+        result = terminal(url, "succeeded")
+        for key in ("outputFile", "stdoutLog"):
+            api(root + "/files/" + result[key], user="bob", status=404)
+        data = api(root + "/files/" + result["outputFile"], raw=True)
+        assert sum(line[17:22] == b"POPCd" for line in data.splitlines()
+                   if line.startswith((b"ATOM  ", b"HETATM"))) == 134
+        log = api(root + "/files/" + result["stdoutLog"], raw=True)
+        if field == "auto":
+            assert b"FF: amber+lipid" in log and b"WARNING: FF coverage:" not in log
+            assert b"OpenMM system built for 36 residues and 716 particles" in log
+        else:
+            assert b"FF: amber19" in log and b"excluded 1 residue from minimization (lipid: POPC)" in log
+            assert b"OpenMM system built for 35 residues and 582 particles" in log
+    print("POPC inclusion, fallback, output and log isolation passed")
+
+
 def exercise():
     verify_runtime()
     check_storage()
     if FULL:
         fake = "invalid-smoke-key-" + secrets.token_hex(8)
-        start(extra=("-e", "KEY_MODELLER=" + fake))
+        # A stale inherited path must not enable modeling after license rejection.
+        start(extra=("-e", "KEY_MODELLER=" + fake, "-e", "DVBFIXER_MODELLER_FILE=/tmp/stale-license"))
         logs = docker("logs", NAME)
         assert fake not in logs.stdout + logs.stderr
         assert not docker("exec", NAME, "find", "/tmp", "-name", "license").stdout
+        lipid_coverage()
         stop()
     start()
     root, jobs, file = workspace("Pilot")
