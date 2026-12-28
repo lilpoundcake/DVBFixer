@@ -9,7 +9,9 @@ import { gunzipSync } from 'node:zlib'
 import { registerApiRoutes } from './api-routes'
 import { passwordHash } from './accounts'
 import { parseAuthConfig } from './auth'
-import { deleteWorkspace, deleteWorkspaceArtifact, loadWorkspace, workspaceRoot } from './workspace-api'
+import { createWorkspace, deleteWorkspace, deleteWorkspaceArtifact, loadWorkspace, workspaceRoot,
+  workspaceOrderPath, writeJsonAtomic } from './workspace-api'
+import { acquireWorkspaceRunLock } from './workspace-lock'
 import { assertWorkspaceQuota } from './storage-quota'
 
 it('migrates users, enforces password sessions and owner quotas, audits read-only support access', async () => {
@@ -180,6 +182,56 @@ it('migrates users, enforces password sessions and owner quotas, audits read-onl
     expect((await request(`workspaces/${w}`, restored)).status).toBe(200)
     expect((await request('v1/admin/users', operator, { ...alice, password: '', disabled: true })).status).toBe(200)
     expect((await request('session', restored)).status).toBe(401)
+
+    const manage = async (data: object) => (await request('v1/admin/users', operator, data)).status
+    const snapshot = async () => (await request(overview, operator)).json()
+    const deletion = async (id: string) => (await snapshot()).users.find((u: { id: string }) => u.id === id)?.deletedAt
+    expect(await manage(remove)).toBe(200)
+    const deletedAt = await deletion('Alice')
+    expect(await manage({ ...remove, action: 'purgeUser', deletedAt })).toBe(400) // required at startup
+    deleteWorkspace(root, other, 'Alice')
+    const clear = { ...remove, action: 'purgeFiles', deletedAt }
+    expect(await manage({ ...clear, confirm: 'alice' })).toBe(400)
+    expect(await manage({ ...clear, deletedAt: deletedAt - 1 })).toBe(400)
+    for (const lane of [undefined, 'diagnose'] as const) {
+      const release = acquireWorkspaceRunLock(root, other, lane)
+      try { expect(await manage(clear)).toBe(409) } finally { release() }
+      expect(fs.existsSync(dir)).toBe(true)
+    }
+    expect(await manage(clear)).toBe(200)
+    expect(fs.existsSync(dir)).toBe(false)
+    expect(fs.readdirSync(path.join(root, '_workspace_trash'))).toEqual([])
+    expect((await snapshot()).used).toBe(0)
+    expect(await deletion('Alice')).toBe(deletedAt)
+
+    const bob = { ...alice, id: 'Bob', disabled: true, password: '', create: true }
+    expect(await manage(bob)).toBe(200)
+    const purge = { id: 'Bob', confirm: 'Bob', action: 'purgeUser' }
+    expect(await manage({ ...purge, deletedAt: 0 })).toBe(400)
+    const owned = createWorkspace(root, 'Owned', 'Bob')
+    const folder = workspaceRoot(root, owned.id)
+    const shared = createWorkspace(root, 'Shared', 'root')
+    const sharedDir = workspaceRoot(root, shared.id)
+    const acl = [{ principalId: 'Bob', role: 'writer' }, { principalId: 'Alice', role: 'reader' }]
+    writeJsonAtomic(path.join(sharedDir, 'workspace.json'), { ...shared, acl })
+    const archived = createWorkspace(root, 'Archived', 'root')
+    writeJsonAtomic(path.join(workspaceRoot(root, archived.id), 'workspace.json'), { ...archived, acl })
+    deleteWorkspace(root, archived.id, 'root')
+    writeJsonAtomic(workspaceOrderPath(root, 'Bob'), [owned.id])
+    expect(await manage({ ...purge, action: 'delete' })).toBe(200)
+    const bobDeletedAt = await deletion('Bob')
+    fs.symlinkSync(sharedDir, path.join(folder, 'external'))
+    expect(await manage({ ...purge, deletedAt: bobDeletedAt })).toBe(200)
+    expect(await deletion('Bob')).toBeUndefined()
+    expect(fs.existsSync(folder)).toBe(false)
+    expect(fs.existsSync(workspaceOrderPath(root, 'Bob'))).toBe(false)
+    expect(loadWorkspace(root, shared.id).acl).toEqual([acl[1]])
+    const trash = path.join(root, '_workspace_trash')
+    expect(JSON.parse(fs.readFileSync(path.join(trash, fs.readdirSync(trash)[0], 'workspace.json'), 'utf8')).acl).toEqual([acl[1]])
+    expect(await manage(bob)).toBe(200)
+    const events = await (await request('v1/admin/audit', operator)).text()
+    expect(events).toContain('purge files')
+    expect(events).toContain('purge user')
   } finally {
     server.close()
     fs.rmSync(root, { force: true, recursive: true })

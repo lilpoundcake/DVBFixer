@@ -6,7 +6,9 @@ import { pipeline } from 'node:stream/promises'
 import { createGzip } from 'node:zlib'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { cancelManagedJob, listManagedJobs } from './managed-jobs'
-import { resolveWorkspaceFile, tarHeader, workspaceIdAt, workspaceRoot, workspacesRoot } from './workspace-api'
+import { resolveWorkspaceFile, tarHeader, workspaceIdAt, workspaceOrderPath, workspaceRoot, workspacesRoot,
+  writeJsonAtomic, type WorkspaceAclEntry } from './workspace-api'
+import { acquireWorkspaceManifestLock, acquireWorkspaceRunLock, withWorkspaceDirectoryLock } from './workspace-lock'
 import { registerOwnerQuota, storageQuotaSettings, workspaceLogicalBytes, WorkspaceQuotaExceededError } from './storage-quota'
 
 function manifest(dir: string) {
@@ -17,7 +19,7 @@ function manifest(dir: string) {
   return { owner: ownerPrincipalId, name }
 }
 
-function inventory(root: string, owner?: string, measured?: Map<string, number>) {
+function projectDirectories(root: string) {
   return [workspacesRoot(root), path.join(root, '_workspace_trash')].flatMap((base, index) => {
     if (index && !fs.existsSync(base)) return []
     if (!fs.lstatSync(base).isDirectory()) throw new Error('Invalid project directory')
@@ -27,12 +29,72 @@ function inventory(root: string, owner?: string, measured?: Map<string, number>)
       const dir = path.join(base, entry.name)
       if (!fs.existsSync(path.join(dir, 'workspace.json'))) return []
       const info = manifest(dir)
-      if (owner && info.owner !== owner) return []
-      const trash = { bytes: 0 }
-      const bytes = workspaceLogicalBytes(dir, trash)
-      measured?.set(path.resolve(dir), bytes)
-      return [{ ...info, id: workspaceIdAt(dir), trashed: index === 1, bytes, trashBytes: index ? bytes : trash.bytes }]
+      return [{ ...info, dir, id: workspaceIdAt(dir), trashed: index === 1 }]
     })
+  })
+}
+
+function inventory(root: string, owner?: string, measured?: Map<string, number>) {
+  return projectDirectories(root).filter(p => !owner || p.owner === owner).map(({ dir, ...project }) => {
+    const trash = { bytes: 0 }
+    const bytes = workspaceLogicalBytes(dir, trash)
+    measured?.set(path.resolve(dir), bytes)
+    return { ...project, bytes, trashBytes: project.trashed ? bytes : trash.bytes }
+  })
+}
+
+function releaseLocks(locks: (() => void)[]) {
+  const failures = []
+  for (const release of locks.reverse()) {
+    try { release() } catch (error) { failures.push(error) }
+  }
+  if (failures.length) throw new AggregateError(failures, 'Could not release cleanup locks')
+}
+
+/** Call while the account is locked in Deleted. Never accept a client-supplied path. */
+export function purgeAccountStorage(root: string, owner: string, removeAccount: boolean) {
+  return withWorkspaceDirectoryLock(root, () => {
+    const unlock: (() => void)[] = []
+    try {
+      const projects = projectDirectories(root)
+      const owned = projects.filter(p => p.owner === owner)
+      const grants = []
+      // Acquire every affected lease before touching data, including the independent diagnose lane.
+      for (const { id, dir, owner: principal } of projects) {
+        const file = path.join(dir, 'workspace.json')
+        if (principal !== owner && !removeAccount) continue
+        const read = () => JSON.parse(fs.readFileSync(file, 'utf8'))
+        const exclude = (entry: WorkspaceAclEntry) => entry.principalId !== owner
+        if (principal !== owner && read().acl.every(exclude)) continue
+        unlock.push(acquireWorkspaceManifestLock(root, id))
+        if (!fs.lstatSync(dir).isDirectory() || workspaceIdAt(dir) !== id || manifest(dir).owner !== principal) {
+          throw new Error('Workspace changed')
+        }
+        if (principal === owner) {
+          unlock.push(acquireWorkspaceRunLock(root, id))
+          unlock.push(acquireWorkspaceRunLock(root, id, 'diagnose'))
+        } else {
+          const current = read()
+          grants.push({ file, current, acl: current.acl.filter(exclude) })
+        }
+      }
+      // A new account with the same name must not inherit shares, even after trash restoration.
+      for (const { file, current, acl } of grants) {
+        writeJsonAtomic(file, { ...current, acl, revision: current.revision + 1, updatedAt: new Date().toISOString() })
+      }
+      for (const { dir } of owned) {
+        // Keep ownership discoverable for retry if deleting any payload fails.
+        for (const name of fs.readdirSync(dir)) {
+          if (name !== 'workspace.json') fs.rmSync(path.join(dir, name), { recursive: true })
+        }
+        fs.unlinkSync(path.join(dir, 'workspace.json'))
+        fs.rmdirSync(dir)
+      }
+      fs.rmSync(workspaceOrderPath(root, owner), { force: true })
+      return { projects: owned.length, shares: grants.length }
+    } finally {
+      releaseLocks(unlock)
+    }
   })
 }
 

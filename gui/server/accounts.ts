@@ -8,7 +8,7 @@ import { attachAccount, PRINCIPAL_ID_PATTERN, type AuthConfig } from './auth'
 import { ensureRequestId, routeLabel } from './request-observability'
 import type { ApiMiddleware } from './http-types'
 import { readRequestBody, errorStatus } from './request-body'
-import { adminResources, installQuotas, usage } from './admin-resources'
+import { adminResources, installQuotas, purgeAccountStorage, usage } from './admin-resources'
 import { applyTrashAction, changeTrash, trashEntries, trashView } from './trash'
 
 const day = 86400000
@@ -273,7 +273,7 @@ export function accountMiddleware(root: string, config: Extract<AuthConfig, { en
       const log = (action: string, target: string) => audit(u.id, action, target)
       if (get && route === '/v1/admin/overview') {
         const users = db.prepare('SELECT * FROM users ORDER BY id').all().map(row => visible(row as Account))
-        return send({ users, viewer: u.id, settings: settings(), version, now: Date.now(), ...usage(root) })
+        return send({ users, viewer: u.id, legacyOwner, settings: settings(), version, now: Date.now(), ...usage(root) })
       }
       if (get && route === '/v1/admin/audit') {
         return send(db.prepare('SELECT * FROM events ORDER BY time DESC LIMIT 500').all())
@@ -298,6 +298,34 @@ export function accountMiddleware(root: string, config: Extract<AuthConfig, { en
         const { id, password, quota, admin, disabled, expires, name, email, create } = data
         check(typeof id === 'string' && PRINCIPAL_ID_PATTERN.test(id))
         const prior = user(id)
+        if (data.action === 'purgeFiles' || data.action === 'purgeUser') {
+          const remove = data.action === 'purgeUser'
+          const action = remove ? 'purge user' : 'purge files'
+          check(data.confirm === id && id !== u.id, 'Confirm another account by typing its exact username')
+          check(!remove || id !== legacyOwner, 'Change the configured legacy owner before deleting this account.')
+          let incomplete = false
+          transaction(db, () => {
+            const target = user(id)
+            check(current()?.admin && target?.deletedAt && target.deletedAt === data.deletedAt,
+              'Deleted account changed. Refresh first.')
+            let result
+            try {
+              result = purgeAccountStorage(root, id, remove)
+            } catch {
+              // Filesystem changes cannot be rolled back. Commit the failure audit and keep the identity reserved.
+              log(`${action} incomplete`, id)
+              incomplete = true
+              return
+            }
+            if (remove) {
+              revoke(id)
+              db.prepare('DELETE FROM users WHERE id=?').run(id)
+            }
+            log(action, JSON.stringify({ id, ...result }))
+          })
+          if (incomplete) throw new AccountError(409, 'Cleanup incomplete. Check running jobs and storage, then refresh and retry.')
+          return send({ ok: true })
+        }
         if (data.action === 'delete' || data.action === 'restore') {
           const deleting = data.action === 'delete'
           check(data.confirm === id && id !== u.id, 'Confirm another account by typing its exact username')

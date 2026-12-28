@@ -118,6 +118,18 @@ and ACLs. Files still count toward storage. **Deleted → Restore** returns
 the account to the list as a disabled user. Enable it with a new temporary
 password only after confirming the owner's identity. Both actions are audited.
 
+In **Users → Deleted**, type the exact username to confirm either irreversible action:
+
+- **Delete files** permanently removes all owned projects, runs and trash. The
+  account remains in Deleted and can be restored without those files.
+- **Delete permanently** also removes the account and its access to other
+  owners' projects (including trashed projects), freeing the username. The
+  configured legacy owner must remain available for server startup.
+
+Both operations check for active jobs before deleting files. If cleanup is
+interrupted, refresh the list and retry. The account stays reserved until
+cleanup succeeds. Audit and access records follow their normal retention policy.
+
 **Storage** sets the default per owner (5 GiB), aggregate project quota
 (0 = unlimited) and minimum free reserve (64 MiB). **Users** overrides the
 default per account (blank = inherit, zero = block writes). Shared projects

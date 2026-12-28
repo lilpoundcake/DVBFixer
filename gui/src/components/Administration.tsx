@@ -15,12 +15,13 @@ type User = { id: string; name: string; email: string; quota: number | null; adm
 type Job = { workspace: string; project: string; directory: string; id: string; actor: string; command: string
   created: string; started: string | null; finished: string | null; status: string; exit: number | null }
 type Project = { id: string; owner: string; name: string; trashed: boolean; bytes: number }
-type Overview = { users: User[]; viewer: string; jobs: Job[]; projects: Project[]; version: string; now: number; capacity: number; free: number
+type Overview = { users: User[]; viewer: string; legacyOwner: string; jobs: Job[]; projects: Project[]; version: string; now: number; capacity: number; free: number
   settings: Record<string, number>; workspaceQuota: number; used: number }
 type Entry = { name: string; directory: boolean; bytes: number; modified: number }
 type Event = { time: number; actor: string; action?: string; target?: string; method?: string; route?: string; status?: number; request?: string }
 type Folder = { workspace: string; name: string; file: string }
 const sections = ['Dashboard', 'Users', 'Storage', 'Jobs', 'Files', 'Logs', 'Audit']
+const userActions = { delete: 'Delete user', restore: 'Restore user', purgeFiles: 'Delete files', purgeUser: 'Delete permanently' }
 const gib = 1024 ** 3
 const blank: User = { id: '', name: '', email: '', admin: false, disabled: false, expires: 0, last: 0, quota: null, reset: true, locked: 0, deletedAt: 0 }
 const date = (n: number | string) => n ? new Date(n).toLocaleString() : '—'
@@ -131,6 +132,13 @@ export function Administration({ logout }: { logout: () => void }) {
   const [editing, setEditing] = useState<User>()
   const [deleted, setDeleted] = useState(false)
   const [targetUser, setTargetUser] = useState<User>()
+  const [action, setAction] = useState<keyof typeof userActions>('delete')
+  function confirmAction(user: User, operation: keyof typeof userActions) {
+    setAction(operation)
+    setConfirmation('')
+    setTargetUser(user)
+    setError('')
+  }
   const [confirmation, setConfirmation] = useState('')
   const [saving, setSaving] = useState(false)
   const [folder, setFolder] = useState<Folder>()
@@ -177,6 +185,8 @@ export function Administration({ logout }: { logout: () => void }) {
   }
   if (!overview) return error ? <Alert severity="error" action={<Button onClick={reload}>Retry</Button>}>{error}</Alert> : <LinearProgress />
   const { projects, users, settings, jobs, now } = overview
+  const affected = projects.filter(p => p.owner === targetUser?.id)
+  const purge = action === 'purgeFiles' || action === 'purgeUser'
   const viewer = users.find(u => u.id === overview.viewer)
   const matches = (item: unknown) => JSON.stringify(item).toLowerCase().includes(query.trim().toLowerCase())
   const recent = jobs.filter(j => !days || Date.parse(j.created) >= now - days * 86400000)
@@ -237,31 +247,40 @@ export function Administration({ logout }: { logout: () => void }) {
           <>{!deleted && <><Button onClick={() => setEditing(u)}>Edit</Button><Button onClick={() => {
             if (confirm(`Sign ${u.id} out everywhere?`)) void update('users', { id: u.id, create: false, revoke: true }).catch(fail)
           }}>Revoke sessions</Button></>}
-          {u.id !== overview.viewer && <Button color={deleted ? 'primary' : 'error'} onClick={() => {
-            setConfirmation(''); setTargetUser(u); setError('')
-          }}>{deleted ? 'Restore' : 'Delete'}</Button>}</>]
+          {u.id !== overview.viewer && <Button color={deleted ? 'primary' : 'error'}
+            onClick={() => confirmAction(u, deleted ? 'restore' : 'delete')}>{deleted ? 'Restore' : 'Delete'}</Button>}
+          {deleted && <>
+            <Button color="error" disabled={!owned.length} onClick={() => confirmAction(u, 'purgeFiles')}>Delete files</Button>
+            {u.id === overview.legacyOwner ? <Typography variant="caption">Configured legacy owner</Typography> :
+              <Button color="error" onClick={() => confirmAction(u, 'purgeUser')}>Delete permanently</Button>}
+          </>}</>]
         })} />}
       {targetUser && <Dialog open maxWidth="xs" fullWidth onClose={() => { if (!saving) setTargetUser(undefined) }}>
-        <DialogTitle>{deleted ? 'Restore' : 'Delete'} {targetUser.id}?</DialogTitle>
+        <DialogTitle>{userActions[action]}: {targetUser.id}?</DialogTitle>
         <DialogContent><Stack spacing={2} sx={{ pt: 1 }}>
-          <Alert severity="warning">{deleted
+          {purge ? <Alert severity="error">
+            Permanently delete all {affected.length} owned projects ({bytes(affected.reduce((n, p) => n + p.bytes, 0))}),
+            including files, runs and trash. This cannot be undone. {action === 'purgeFiles'
+              ? 'The account stays in Deleted. Restoring it will not recover these files.'
+              : 'The account and its access to shared projects will also be removed. The username can be reused.'}
+          </Alert> : <Alert severity="warning">{action === 'restore'
             ? 'The account will be disabled with no admin privileges. Set a temporary password and enable it in Edit to restore access to its projects.'
-            : 'This removes the password and admin privileges and ends all sessions. Projects and files remain on disk. The username stays reserved for recovery.'}</Alert>
+            : 'This removes the password and admin privileges and ends all sessions. Projects and files remain on disk. The username stays reserved for recovery.'}</Alert>}
           <TextField autoFocus label={`Type ${targetUser.id} to confirm`} value={confirmation}
             onChange={event => setConfirmation(event.target.value)} />
         </Stack></DialogContent>
         <DialogActions>
           <Button disabled={saving} onClick={() => setTargetUser(undefined)}>Cancel</Button>
-          <Button disabled={saving || confirmation !== targetUser.id} color={deleted ? 'primary' : 'error'} variant="contained"
+          <Button disabled={saving || confirmation !== targetUser.id} color={action === 'restore' ? 'primary' : 'error'} variant="contained"
             onClick={async () => {
               setSaving(true)
               try {
-                await update('users', { id: targetUser.id, action: deleted ? 'restore' : 'delete', confirm: confirmation })
-                setDeleted(false)
+                await update('users', { id: targetUser.id, action, confirm: confirmation, deletedAt: targetUser.deletedAt })
+                setDeleted(purge)
                 setQuery('')
               } catch (e) { fail(e) }
               finally { setTargetUser(undefined); setSaving(false) }
-            }}>{deleted ? 'Restore user' : 'Delete user'}</Button>
+            }}>{userActions[action]}</Button>
         </DialogActions>
       </Dialog>}
       {editing && <UserDialog user={editing} close={() => setEditing(undefined)} save={data => update('users', data)} />}

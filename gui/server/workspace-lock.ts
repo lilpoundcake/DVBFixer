@@ -242,16 +242,21 @@ function release(directory: string, owner: LockOwner): void {
   fs.rmSync(released, { recursive: true })
 }
 
+export function acquireWorkspaceManifestLock(dataRoot: string, workspaceId: string): () => void {
+  const lock = acquire(dataRoot, workspaceId, `workspace-${workspaceId}`)
+  return () => release(lock.directory, lock.owner)
+}
+
 export function withWorkspaceManifestLock<T>(
   dataRoot: string,
   workspaceId: string,
   callback: () => T,
 ): T {
-  const lock = acquire(dataRoot, workspaceId, `workspace-${workspaceId}`)
+  const unlock = acquireWorkspaceManifestLock(dataRoot, workspaceId)
   try {
     return callback()
   } finally {
-    release(lock.directory, lock.owner)
+    unlock()
   }
 }
 
