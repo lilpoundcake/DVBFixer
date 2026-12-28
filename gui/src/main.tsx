@@ -1,12 +1,11 @@
-import { StrictMode, Component, lazy, Suspense, type ReactNode } from 'react'
+import { StrictMode, Component, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ThemeProvider } from '@mui/material/styles'
 import CssBaseline from '@mui/material/CssBaseline'
 import { theme } from './theme'
 import './index.css'
 import { AuthGate } from './components/AuthGate'
-
-const App = lazy(() => import('./App'))
+import { LazyApp } from './LazyApp'
 
 class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
   state: { error: Error | null } = { error: null }
@@ -31,9 +30,7 @@ createRoot(document.getElementById('root')!).render(
       <ThemeProvider theme={theme}>
         <CssBaseline />
         <AuthGate>
-          <Suspense fallback={<div role="status" style={{ padding: 32 }}>Loading workspace…</div>}>
-            <App />
-          </Suspense>
+          <LazyApp />
         </AuthGate>
       </ThemeProvider>
     </ErrorBoundary>
