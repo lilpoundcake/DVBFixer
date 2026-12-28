@@ -23,6 +23,8 @@ best-effort summaries; consult `git log` for exact provenance.
 - `top --ff amber19sb` recognizes the terminal oxygen pair `OC1`/`OC2`
   written by `prepare --atom-naming gromacs`.
 - The GUI displays Minimize errors in the tool output.
+- Desktop sends the server its shutdown signal before closing the control
+  socket, so the server can finish cleanup.
 
 ## [0.12.1] — 2026-12-28
 

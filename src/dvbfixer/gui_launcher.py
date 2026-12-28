@@ -381,7 +381,7 @@ def _serve(prefix: Path, root: Path, data: Path, directory: Path, lock_fd: int, 
                                 restart = answer == b"R" and action == "restart"
                             except OSError:
                                 pass
-                        stop = action == "stop" or restart
+                        stop = stop or action == "stop" or restart
                         connection.sendall(json.dumps({"ok": True, "url": url, "auth_sha256": auth_sha256,
                             "build": build, "release": release, "activity": activity,
                             "restarting": restart}).encode() + b"\n")
@@ -394,12 +394,14 @@ def _serve(prefix: Path, root: Path, data: Path, directory: Path, lock_fd: int, 
                 process.wait(timeout=20)
         return restart
     finally:
-        channel.close()
         child.close()
         try:
+            # Deliver SIGTERM while the control socket is still open. Closing
+            # it first can make the server exit on EOF before graceful shutdown.
             if process is not None:
                 _shutdown(process)
         finally:
+            channel.close()
             if read_fd >= 0:
                 os.close(read_fd)
             if write_fd >= 0:
