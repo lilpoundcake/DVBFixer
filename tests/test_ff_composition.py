@@ -110,3 +110,69 @@ def test_failed_and_excluded_residue_diagnostics(capsys):
     output = capsys.readouterr().out
     assert "d/LIG82A" in output
     assert "excluded 1 residue from minimization" in output
+
+
+def test_all_registered_lipids_and_nucleotides_select_available_templates(tmp_path):
+    from dvbfixer.ffutils import load_forcefield
+    from dvbfixer.residue_registry import DNA_RESNAMES, LIPID17_RESNAMES, RNA_RESNAMES
+
+    for alias, names in (("amber+nucleic", DNA_RESNAMES | RNA_RESNAMES),
+                         ("amber+lipid", LIPID17_RESNAMES)):
+        ff = load_forcefield(*FF_ALIASES[alias])
+        assert not names.difference(ff._templates)
+        for name in sorted(names):
+            assert resolve_ff("auto", _input(tmp_path / "input.pdb", name))[1] == alias, name
+    assert resolve_ff("auto", _input(tmp_path / "ambiguous.pdb", "POP"))[1] == "amber"
+
+
+@pytest.mark.slow
+def test_minimize_lipid_coverage_and_restoration(tmp_path):
+    import os
+    import subprocess
+    import sys
+
+    from openmm.app import PDBFile
+
+    import dvbfixer
+    from tests.lipid_control import write_control
+
+    # Keep the subprocess on the same checkout even with a relative PYTHONPATH.
+    env = os.environ.copy()
+    root = str(Path(dvbfixer.__file__).resolve().parents[1])
+    env["PYTHONPATH"] = os.pathsep.join(filter(None, (root, env.get("PYTHONPATH"))))
+
+    def run(*args):
+        result = subprocess.run(
+            [sys.executable, "-m", "dvbfixer.cli", *args], cwd=tmp_path, env=env,
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=180,
+        )
+        assert result.returncode == 0, result.stdout
+        return result.stdout
+
+    def lipid_positions(file):
+        pdb = PDBFile(str(tmp_path / file))
+        atoms = [a for a in pdb.topology.atoms() if a.residue.name == "POPC"]
+        assert len(atoms) == 134 and {a.residue.chain.id for a in atoms} == {"d"}
+        return {a.name: pdb.positions[a.index] for a in atoms}
+
+    with (tmp_path / "input.pdb").open("w") as stream:
+        write_control(stream)
+    assert "FF: amber+lipid" in run("prepare", "input.pdb", "-o", "prepared.pdb")
+    original = lipid_positions("prepared.pdb")
+    for case, flags in (("auto", []), ("manual", ["--ff", "amber19"]), ("strip", ["--strip-heterogens"])):
+        output = case + ".pdb"
+        log = run("minimize", "prepared.pdb", "-o", output, "--no-solvent", "--max-iter", "2", *flags)
+        positions = lipid_positions(output)
+        assert positions.keys() == original.keys()
+        if case == "auto":
+            assert "FF: amber+lipid" in log
+            assert "OpenMM system built for 36 residues and 716 particles" in log
+            assert "WARNING: FF coverage:" not in log
+        else:
+            assert "excluded 1 residue from minimization (lipid: POPC)" in log
+            assert "OpenMM system built for 35 residues and 582 particles" in log
+            assert positions == original
+            if case == "manual":
+                assert "FF: amber19" in log and "strict template match: d/POPC1" in log
+            else:
+                assert "could not parameterize" not in log

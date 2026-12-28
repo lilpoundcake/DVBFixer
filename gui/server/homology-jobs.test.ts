@@ -58,11 +58,11 @@ function fixture() {
   return { root, workspace, directory, project }
 }
 
-async function api(root: string, route: string, body?: unknown, principal = 'local', method = body ? 'POST' : 'GET', contentType = 'application/json') {
+async function api(root: string, route: string, body?: unknown, principal = 'local', method = body ? 'POST' : 'GET', contentType = 'application/json', cpu = false) {
   let middleware: any
   const server = { middlewares: { use: (_prefix: string, handler: any) => { middleware = handler } } } as any
-  if (route.startsWith('/legacy/')) registerHomologyApi(server, root, () => principal)
-  else if (route.endsWith('/homology/jobs')) registerHomologyJobApi(server, root, () => principal, 'local', 'test-version')
+  if (route.startsWith('/legacy/')) registerHomologyApi(server, root, () => principal, 'local', cpu)
+  else if (route.endsWith('/homology/jobs')) registerHomologyJobApi(server, root, () => principal, 'local', 'test-version', cpu)
   else registerManagedJobApi(server, root, () => principal)
   const request = Readable.from(body === undefined ? [] : [typeof body === 'string' ? body : JSON.stringify(body)]) as any
   request.method = method; request.url = route.replace('/legacy', ''); request.headers = { 'content-type': contentType }
@@ -83,6 +83,21 @@ async function start(root: string, workspaceId: string, project: HomologyProject
 }
 
 describe('persistent Homology jobs', () => {
+  it('rejects legacy modeling and managed diffusion before creating a OneQ CPU job', async () => {
+    const { root, workspace, project } = fixture()
+    const post = (route: string, body: unknown) =>
+      api(root, route, body, 'local', 'POST', 'application/json', true)
+    expect((await post('/legacy/model', { ...project, workspaceId: workspace.id })).status).toBe(403)
+    const route = `/workspaces/${workspace.id}/homology/jobs`
+    for (const modelOptions of [{ '--backend': 'diffusion' }, { '--diffusion-model': 'protenix' }]) {
+      const result = await post(route, { project: { ...project, modelOptions } })
+      if (result.status === 202) jobs.push({ root, job: result.body })
+      expect(result.status).toBe(400)
+      expect(JSON.stringify(result.body)).toMatch(/MODELLER only|require --backend diffusion/)
+    }
+    expect(listManagedJobs(root, workspace.id)).toEqual([])
+  })
+
   it('survives HTTP disconnect, freezes inputs and publishes through shared jobs', async () => {
     const { root, workspace, directory, project } = fixture()
     const accepted = await start(root, workspace.id, project)

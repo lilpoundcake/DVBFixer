@@ -6,6 +6,21 @@ import { childEnvironment } from './dvbfixer-runner'
 const request = { workspaceId: 'w', inputFile: 'files/a.pdb' }
 
 describe('OneQ full CPU', () => {
+  it.each(['minimize', 'zbs'])('enforces CPU and no solvent in actual %s argv even for sparse requests', command => {
+    const argv = (values: Record<string, unknown>) =>
+      buildArgs(command, pilotRequest({ ...request, command, values }, 'oneq-full').values!)
+    for (const values of [{}, { '--ff': 'charmm36', '--max-iter': 1000 }]) {
+      const args = argv(values)
+      expect(args.filter(arg => arg === '--no-solvent')).toHaveLength(1)
+      expect(args.filter(arg => arg === '--platform')).toHaveLength(1)
+      expect(args[args.indexOf('--platform') + 1]).toBe('CPU')
+    }
+    for (const values of [{ '--platform': 'CUDA' }, { '--platform': 'OpenCL' }, { '--no-solvent': false },
+      { '--max-iter': 0 }, { '--max-iter': 1001 }, { '--max-iter': 1.5 }, { '--model-backend': 'diffusion' }]) {
+      expect(() => argv(values)).toThrow(/oneq-full/)
+    }
+  })
+
   it('keeps topology and OpenMM force fields separate and rejects custom paths', () => {
     for (const command of ['top', 'prepare', 'protonate', 'minimize', 'pull', 'zbs']) {
       const field = fullCommands().find(c => c.name === command)!.flags.find(f => f.flag === '--ff')!
