@@ -5,6 +5,10 @@ import { assertDvbfixerAvailable } from './cli-preflight'
 vi.mock('node:child_process', () => ({ spawn: vi.fn(), spawnSync: vi.fn() }))
 
 describe('GUI CLI startup prerequisite', () => {
+  it('rejects a stale CLI before accepting jobs', () => {
+    expect(() => assertDvbfixerAvailable({}, undefined, '0.9.2')).toThrow('matching CLI; found 0.9.1')
+    expect(assertDvbfixerAvailable({}, 'oneq-full', '0.9.1')).toBe('dvbfixer 0.9.1')
+  })
   beforeEach(() => {
     vi.mocked(spawnSync).mockReset()
     vi.mocked(spawnSync).mockReturnValue({

@@ -7,7 +7,7 @@ const AUTH_ENV_NAME = 'DVBFIXER_AUTH_PRINCIPALS'
 const LEGACY_OWNER_ENV_NAME = 'DVBFIXER_LEGACY_WORKSPACE_OWNER'
 const MAX_CONFIG_BYTES = 64 * 1024
 const MAX_PRINCIPALS = 256
-const PRINCIPAL_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/
+export const PRINCIPAL_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/
 const SHA256_PATTERN = /^[0-9a-f]{64}$/
 const BEARER_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/
 
@@ -29,6 +29,8 @@ export type AuthConfig =
     mode: 'enabled'
     enabled: true
     principals: readonly ConfiguredAuthPrincipal[]
+    bootstrapAdmin?: string
+    bootstrapHash?: string
   }>
 
 export class AuthConfigError extends Error {
@@ -62,6 +64,14 @@ function hasExactFields(value: Record<string, unknown>, fields: readonly string[
 }
 
 export function parseAuthConfig(source: AuthEnvironment | string | undefined): AuthConfig {
+  if (typeof source === 'object' && source.DVBFIXER_BOOTSTRAP_ADMIN_USERNAME !== undefined) {
+    const id = source.DVBFIXER_BOOTSTRAP_ADMIN_USERNAME
+    if (!PRINCIPAL_ID_PATTERN.test(id) || source.DVBFIXER_SERVER_PROFILE !== 'oneq-full') {
+      throw new AuthConfigError('Password administration requires oneq-full and a valid bootstrap username')
+    }
+    const legacy = parseAuthConfig(source[AUTH_ENV_NAME])
+    return { enabled: true, mode: 'enabled', bootstrapAdmin: id, principals: legacy.enabled ? legacy.principals : [] }
+  }
   const text = configText(source)
   if (text === undefined) {
     return Object.freeze({
@@ -126,6 +136,10 @@ export function resolveLegacyWorkspaceOwner(
 ): string {
   if (config.mode === 'disabled') return config.principal.id
   const configured = environment[LEGACY_OWNER_ENV_NAME]?.trim()
+  if (config.bootstrapAdmin && !config.principals.length) {
+    if (configured && !PRINCIPAL_ID_PATTERN.test(configured)) throw new AuthConfigError('Invalid legacy owner')
+    return configured || config.bootstrapAdmin
+  }
   if (configured) {
     if (!config.principals.some(principal => principal.id === configured)) {
       throw new AuthConfigError(`${LEGACY_OWNER_ENV_NAME} must name a configured principal`)
@@ -184,6 +198,7 @@ function rejectUnauthorized(request: IncomingMessage, response: ServerResponse):
 }
 
 export function createAuthMiddleware(config: AuthConfig): ApiMiddleware {
+  if (config.enabled && config.bootstrapAdmin) throw new AuthConfigError('Password authentication required')
   if (config.mode === 'disabled') {
     return (request, _response, next) => {
       requestPrincipals.set(request, config.principal)
@@ -221,6 +236,11 @@ export function createAuthMiddleware(config: AuthConfig): ApiMiddleware {
     setRequestPrincipal(request, configured[matchIndex].principal.id)
     next()
   }
+}
+
+export function attachAccount(request: IncomingMessage, id: string) {
+  requestPrincipals.set(request, frozenPrincipal(id))
+  setRequestPrincipal(request, id)
 }
 
 export function getApiPrincipal(request: IncomingMessage): ApiPrincipal {

@@ -8,6 +8,36 @@ Backfilled from git history — commits before v0.3.0 are grouped by
 feature area rather than by strict release. Older entries are
 best-effort summaries; consult `git log` for exact provenance.
 
+## [0.12.1] — 2026-12-28
+
+### Added
+
+- Desktop reports its running build in Settings and supports `gui --status`
+  and `gui --restart`. Launch and installation refresh stale builds on the
+  same port when idle. Active jobs and uploads defer the restart.
+- Desktop and OneQ Full support arbitrary workspace attachments, recoverable
+  trash and transfer history in Job Monitor.
+- OneQ Full adds Cluster, Component Info, Reconstruct Component, SALIGN
+  and licensed Homology commands.
+
+### Fixed
+
+- Desktop and OneQ Full share input filters and command defaults. GUI startup
+  checks the CLI version. Workspace switches invalidate pending viewer loads.
+- Altloc previews focus the selected state. Workspace exports preserve long
+  paths, and restoring trash no longer double-counts metadata against quotas.
+
+## [0.12.0] — 2026-12-28
+
+### Added
+
+- Persistent OneQ deployments can enable password accounts, temporary password
+  generation and session management. See the [migration guide](deploy/oneq/DEPLOYMENT.md#3-set-up-users-and-secrets).
+- Administrators can manage users and storage quotas, review job statistics
+  and logs, inspect workspace files and download diagnostic archives.
+- Users can edit their profile, manage sessions and check storage usage
+  in My account, Library and Workspace.
+
 ## [0.11.0] — 2026-12-24
 
 ### Added

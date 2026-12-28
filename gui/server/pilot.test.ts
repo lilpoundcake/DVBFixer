@@ -65,7 +65,7 @@ describe('OneQ full CPU', () => {
       vi.stubEnv('DVBFIXER_MODELLER_FILE', undefined)
       const cpu = (command: string, values = {}, inputFile = request.inputFile) =>
         pilotRequest({ ...request, command, inputFile, values }, 'oneq-full')
-      expect(fullCommands()).toHaveLength(19)
+      expect(fullCommands()).toHaveLength(23)
       expect(() => cpu('model')).toThrow()
       expect(cpu('zbs').values?.['--skip-model']).toBe(true)
       expect(() => cpu('zbs', { '--skip-model': false })).toThrow()
@@ -74,7 +74,7 @@ describe('OneQ full CPU', () => {
       expect(cpu('parametrize', { '--charge-method': 'resp' }).values?.['--qm-engine']).toBe('pyscf')
       expect(() => cpu('parametrize', { '--psi4-env': 'arbitrary' })).toThrow()
       vi.stubEnv('DVBFIXER_MODELLER_FILE', '/tmp/runtime/license')
-      expect(fullCommands()).toHaveLength(20)
+      expect(fullCommands()).toHaveLength(25)
       expect(cpu('model').command).toBe('model')
       expect(cpu('zbs').values?.['--skip-model']).toBeUndefined()
       expect(() => cpu('model', { '--backend': 'diffusion' })).toThrow()

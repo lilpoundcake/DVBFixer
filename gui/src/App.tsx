@@ -46,7 +46,9 @@ import { TextFileViewer } from './components/TextFileViewer'
 import { AltlocTable } from './components/AltlocTable'
 import { useAltlocViewer } from './hooks/useAltlocViewer'
 import LogoutIcon from '@mui/icons-material/Logout'
-import { useCpu, useLogout, useRestricted, useTemporaryStorage } from './hooks/useRestricted'
+import { useAccount, useCapabilities, useLogout, useTemporaryStorage } from './hooks/useRestricted'
+import Button from '@mui/material/Button'
+import { AccountButton } from './components/AccountStorage'
 import { focusAltlocTable, focusAltlocViewer } from './lib/focus-altloc-table'
 import { useStructureStore } from './stores/structureStore'
 import { useSelectionStore } from './stores/selectionStore'
@@ -153,12 +155,13 @@ const layoutJson = (restricted: boolean, altlocs: boolean): IJsonModel => ({
 })
 
 function App() { // @dsp obj-a1000002
-  const cpu = useCpu()
-  const restricted = useRestricted() && !cpu
+  const { homology, altlocs } = useCapabilities()
+  const restricted = !homology
   const logout = useLogout()
+  const account = useAccount()
   const temporaryStorage = useTemporaryStorage()
-  const altlocs = !restricted || temporaryStorage
-  const modelRef = useRef(Model.fromJson(layoutJson(restricted, altlocs)))
+  const [initialModel] = useState(() => Model.fromJson(layoutJson(restricted, altlocs)))
+  const modelRef = useRef(initialModel)
   const plugin = useStructureStore((s) => s.plugin)
   const secondaryPlugin = useStructureStore((s) => s.secondaryPlugin)
   const cameraSyncEnabled = useStructureStore((s) => s.cameraSyncEnabled)
@@ -338,6 +341,8 @@ function App() { // @dsp obj-a1000002
             </Tooltip>
           )}
           <FileLoader />
+          {account?.admin && <Button href="/admin" target="_blank" rel="noopener">Administration</Button>}
+          {account && <AccountButton id={account.id} name={account.name} />}
           {logout && (
             <Tooltip title="Sign out">
               <IconButton aria-label="Sign out" onClick={logout}>

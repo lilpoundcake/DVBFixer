@@ -22,7 +22,7 @@ export function buildArgs(commandName: string, values: Record<string, any>): str
       const items = value.map(String).filter(Boolean)
       if (items.length) args.push(flag.flag, ...items)
     } else if (flag.repeatable && typeof value === 'string') {
-      for (const item of value.split(',').map(item => item.trim()).filter(Boolean)) {
+      for (const item of value.split(flag.flag === '--scope-boundary' ? ';' : ',').map(item => item.trim()).filter(Boolean)) {
         args.push(flag.flag, ...(flag.multi ? item.split(/\s+/).filter(Boolean) : [item]))
       }
     } else if (flag.type === 'number') {

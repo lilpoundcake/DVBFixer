@@ -8,6 +8,7 @@ import { ColorNames } from 'molstar/lib/mol-util/color/names'
 import { createStructureRepresentationParams } from 'molstar/lib/mol-plugin-state/helpers/structure-representation-params'
 import '../molstar-theme.scss'
 import { TarantinoResidueColorThemeProvider } from '../lib/residue-color-theme'
+import { altlocPreviews } from '../lib/altloc-preview'
 import { useStructureStore, type ViewerSlot } from '../stores/structureStore'
 import { extractChains, extractElements, extractMeta, getFirstStructure } from '../lib/molstar-helpers'
 
@@ -206,12 +207,18 @@ export function MolstarViewer({ slot = 'primary' }: MolstarViewerProps) { // @ds
             // - autoOrientOnLoad ON  → OrientAxes (PCA-aligned view)
             // - autoOrientOnLoad OFF → plain camera.reset (fit-to-scene)
             const pluginNow = pluginRef.current
+            const loadedStructure = getFirstStructure(pluginNow)
+            if (loadedStructure && altlocPreviews.has(loadedStructure)) return
             const storeAtLoad = useStructureStore.getState()
             const wasSyncEnabled = storeAtLoad.cameraSyncEnabled
             if (storeAtLoad.autoOrientOnLoad) {
               if (wasSyncEnabled) storeAtLoad.setCameraSyncEnabled(false)
               setTimeout(() => {
                 if (cancelled) return
+                if (getFirstStructure(pluginNow) !== loadedStructure) {
+                  if (wasSyncEnabled) useStructureStore.getState().setCameraSyncEnabled(true)
+                  return
+                }
                 PluginCommands.Camera.OrientAxes(pluginNow)
                   .catch(() => {})
                   .finally(() => {
@@ -227,7 +234,7 @@ export function MolstarViewer({ slot = 'primary' }: MolstarViewerProps) { // @ds
               if (wasSyncEnabled) storeAtLoad.setCameraSyncEnabled(false)
               setTimeout(() => {
                 if (cancelled) return
-                pluginNow.managers.camera.reset(undefined, 0)
+                if (getFirstStructure(pluginNow) === loadedStructure) pluginNow.managers.camera.reset(undefined, 0)
                 setTimeout(() => {
                   if (wasSyncEnabled) useStructureStore.getState().setCameraSyncEnabled(true)
                 }, 100)

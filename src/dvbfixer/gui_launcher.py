@@ -38,6 +38,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--startup-timeout", type=float, default=30.0, help="Startup/readiness timeout in seconds")
     operation = parser.add_mutually_exclusive_group()
     operation.add_argument("--stop", action="store_true", help="Stop this installation's local GUI and its managed jobs")
+    operation.add_argument("--status", action="store_true", help="Show running Desktop URL, build and activity without starting")
+    operation.add_argument("--restart", action="store_true", help="Restart an idle Desktop on its current port, or start it")
     operation.add_argument("--check", action="store_true", help="Check installed Desktop assets and Node without starting")
     add_runtime_help(parser)
     args = parser.parse_args(argv)
@@ -217,11 +219,27 @@ def _shutdown(process: subprocess.Popen[bytes]) -> None:
         process.wait(timeout=5)
 
 
-def launch(prefix: Path, args: argparse.Namespace) -> int:
+def _build(root: Path) -> str:
+    digest = hashlib.sha256()
+    # Vite's entry point references content-hashed assets.
+    for name in ("package.json", "dist/index.html", "dist-server/server.js"):
+        digest.update(hashlib.sha256((root / name).read_bytes()).digest())
+    return digest.hexdigest()[:16]
+
+
+def refresh_desktop(prefix: Path) -> None:
+    """Installer hook: never start a stopped Desktop or cancel work."""
+    try:
+        launch(prefix.resolve(), parse_args(["--no-browser"]), refresh_only=True)
+    except (GuiLaunchError, OSError) as exc:
+        print(f"WARNING: Desktop refresh skipped: {exc}", file=sys.stderr)
+
+
+def launch(prefix: Path, args: argparse.Namespace, *, refresh_only: bool = False) -> int:
     import fcntl
 
     root = prefix / "share/dvbfixer/gui"
-    if not args.stop:
+    if not (args.stop or args.status):
         installed_gui(prefix)
         if os.environ.get("DVBFIXER_HOST", "127.0.0.1") not in {"127.0.0.1", "localhost", "::1"}:
             raise GuiLaunchError("dvbfixer gui is loopback-only; unset DVBFIXER_HOST for local Desktop launch")
@@ -246,6 +264,7 @@ def launch(prefix: Path, args: argparse.Namespace) -> int:
                     time.sleep(0.1)
             if args.stop:
                 print("GUI shutdown requested; the server will stop managed jobs before exiting.")
+                return 0
             else:
                 if reply.get("auth_sha256") != _auth_fingerprint(os.environ):
                     raise GuiLaunchError("GUI is already running with different authentication settings; stop it before changing authentication")
@@ -254,19 +273,50 @@ def launch(prefix: Path, args: argparse.Namespace) -> int:
                     raise GuiLaunchError("Existing launcher returned an invalid local URL")
                 if args.port and url != f"http://127.0.0.1:{args.port}":
                     raise GuiLaunchError("This GUI is already running on another port; stop it before changing --port")
+                installed = _build(root)
+                running = reply.get("build")
+                if args.status:
+                    print(f"Desktop running: {url} · version {reply.get('release', 'unknown')} · "
+                          f"build {running or 'unknown'} · installed {installed} · {reply.get('activity', 'unknown')}")
+                    return 0
+                if not running:
+                    raise GuiLaunchError("Legacy Desktop cannot confirm idle state. Check Job Monitor, then run "
+                                         "dvbfixer gui --stop and dvbfixer gui once.")
+                if args.restart or running != installed:
+                    result = _control(state, "restart")
+                    if not result.get("restarting"):
+                        raise GuiLaunchError("Desktop restart deferred: active jobs, transfers or unavailable activity "
+                                             "check. Retry dvbfixer gui --restart when idle.")
+                    while time.monotonic() < deadline:
+                        time.sleep(0.1)
+                        try:
+                            new = _read_state(lock_fd)
+                            if new["token"] == state["token"]:
+                                continue
+                            ready = _control(new, "status")
+                        except GuiLaunchError:
+                            continue
+                        if ready.get("build") != installed or ready.get("url") != url:
+                            raise GuiLaunchError("Unexpected Desktop build or URL after restart")
+                        print(f"Desktop restarted: build {installed}")
+                        break
+                    else:
+                        raise GuiLaunchError(f"Desktop restart timed out; see {directory / 'server.log'}")
                 _open_browser(url, not args.no_browser)
             return 0
-        if args.stop:
+        if args.stop or args.status or refresh_only:
             print("No GUI is running for this installation/data directory.")
             return 0
         root = installed_gui(prefix)
         _write_state(lock_fd, {})
-        return _serve(prefix, root, data, directory, lock_fd, args)
+        while _serve(prefix, root, data, directory, lock_fd, args):
+            args.no_browser = True
+        return 0
     finally:
         os.close(lock_fd)
 
 
-def _serve(prefix: Path, root: Path, data: Path, directory: Path, lock_fd: int, args: argparse.Namespace) -> int:
+def _serve(prefix: Path, root: Path, data: Path, directory: Path, lock_fd: int, args: argparse.Namespace) -> bool:
     stop = False
 
     def request_stop(_signal: int, _frame: Any) -> None:
@@ -275,9 +325,16 @@ def _serve(prefix: Path, root: Path, data: Path, directory: Path, lock_fd: int, 
 
     previous = {sig: signal.signal(sig, request_stop) for sig in (signal.SIGINT, signal.SIGTERM)}
     process: subprocess.Popen[bytes] | None = None
+    restart = False
+    channel, child = socket.socketpair()
+    channel.settimeout(1)
     read_fd, write_fd = os.pipe()
     try:
         env = launcher_environment(prefix, root, data, args.port, write_fd)
+        build = _build(root)
+        release = json.loads((root / "package.json").read_text()).get("version", "unknown")
+        env["DVBFIXER_DESKTOP_BUILD"] = build
+        env["DVBFIXER_DESKTOP_CONTROL_FD"] = str(child.fileno())
         log = directory / "server.log"
         with os.fdopen(_open_private(log, append=True), "ab") as stream, socket.socket() as control:
             control.bind(("127.0.0.1", 0))
@@ -285,7 +342,8 @@ def _serve(prefix: Path, root: Path, data: Path, directory: Path, lock_fd: int, 
             control.settimeout(0.2)
             print(f"GUI launcher log: {log}", flush=True)
             process = subprocess.Popen([str(prefix / "bin/node"), str(root / "dist-server/server.js")],
-                cwd=root, env=env, stdout=stream, stderr=stream, pass_fds=(write_fd,), start_new_session=True)
+                cwd=root, env=env, stdout=stream, stderr=stream, pass_fds=(write_fd, child.fileno()), start_new_session=True)
+            child.close()
             os.close(write_fd)
             write_fd = -1
             try:
@@ -310,17 +368,34 @@ def _serve(prefix: Path, root: Path, data: Path, directory: Path, lock_fd: int, 
                         message = _socket_message(connection, 512)
                         candidate = message.get("token") if isinstance(message, dict) else None
                         authorized = isinstance(candidate, str) and candidate.isascii() and len(candidate) == 64 and hmac.compare_digest(candidate, token)
-                        if not authorized or message.get("action") not in ("status", "stop"):
+                        if not authorized or message.get("action") not in ("status", "stop", "restart"):
                             connection.sendall(b'{"ok":false}\n')
                             continue
-                        connection.sendall(json.dumps({"ok": True, "url": url, "auth_sha256": auth_sha256}).encode() + b"\n")
-                        stop = message["action"] == "stop"
+                        action = message["action"]
+                        activity = "unknown"
+                        if action != "stop":
+                            try:
+                                channel.sendall(b"R" if action == "restart" else b"S")
+                                answer = channel.recv(1)
+                                activity = {b"I": "idle", b"B": "busy", b"R": "restarting"}.get(answer, "unknown")
+                                restart = answer == b"R" and action == "restart"
+                            except OSError:
+                                pass
+                        stop = action == "stop" or restart
+                        connection.sendall(json.dumps({"ok": True, "url": url, "auth_sha256": auth_sha256,
+                            "build": build, "release": release, "activity": activity,
+                            "restarting": restart}).encode() + b"\n")
                     except (OSError, ValueError):
                         continue
             if not stop and process.returncode:
                 raise GuiLaunchError(f"GUI server stopped unexpectedly; see {log}")
-        return 0
+            if restart:
+                args.port = int(url.rsplit(":", 1)[1])
+                process.wait(timeout=20)
+        return restart
     finally:
+        channel.close()
+        child.close()
         try:
             if process is not None:
                 _shutdown(process)

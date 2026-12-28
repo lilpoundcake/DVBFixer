@@ -5,6 +5,7 @@ import path from 'node:path'
 import os from 'node:os'
 import { Value } from '@sinclair/typebox/value'
 import { buildArgs } from './command-args'
+import { templateFile } from '../src/lib/profile'
 import { readDiffusionPublication } from './diffusion-bundle'
 import { COMMANDS } from './dvbfixer-spec'
 import { runDvbfixerArgs, type DvbfixerRunOptions } from './dvbfixer-runner'
@@ -79,6 +80,10 @@ export interface ManagedJobRequest {
 interface ActiveRun { owner: string; controller?: AbortController }
 const activeRuns = new Map<string, ActiveRun>()
 const activeJobWork = new Set<Promise<void>>()
+
+export function hasManagedWork(): boolean {
+  return activeRuns.size > 0 || activeJobWork.size > 0
+}
 interface JobSubscriber { response: ServerResponse; authorize(): void }
 const subscribers = new Map<string, Set<JobSubscriber>>()
 let acceptingManagedJobs = true
@@ -298,7 +303,13 @@ function prepareArgs(
     const raw = suppliedInputs[input.dest]
     const items = Array.isArray(raw) ? raw : (typeof raw === 'string' && raw ? [raw] : [])
     if (input.required && items.length === 0) throw httpError(400, `${input.label} is required`)
-    for (const item of items) {
+    for (const spec of items) {
+      const item = request.command === 'salign' ? templateFile(spec) : spec
+      if (input.dest === 'component') {
+        if (!/^[a-zA-Z0-9]{1,5}$/.test(item) || items.length !== 1) throw httpError(400, 'Invalid CCD component ID')
+        positional.push(item)
+        continue
+      }
       const resolved = resolveWorkspaceFile(dataRoot, request.workspaceId, item)
       let commandInput = resolved
       const bundleIndex = path.join(path.dirname(resolved), 'bundle.json')
@@ -310,7 +321,7 @@ function prepareArgs(
         const sidecar = publication.sidecars[resolved]
         fs.copyFileSync(sidecar, commandInput.replace(/\.pdb$/i, '.dat'), fs.constants.COPYFILE_EXCL)
       }
-      positional.push(commandInput)
+      positional.push(commandInput + spec.slice(item.length))
       const bytes = fs.readFileSync(resolved)
       resolvedInputs.push({
         artifactId: workspace.artifacts.find(artifact => artifact.file === item)?.id || null,
@@ -325,21 +336,17 @@ function prepareArgs(
   const values = { ...(request.values || {}) }
   for (const field of def.flags.filter(field => field.type === 'artifact')) {
     const raw = values[field.flag]
-    if (Array.isArray(raw)) {
-      values[field.flag] = raw.map(item => resolveWorkspaceFile(dataRoot, request.workspaceId, String(item)))
-    } else if (typeof raw === 'string' && raw.trim()) {
-      const items = field.repeatable ? raw.split(',').map(item => item.trim()).filter(Boolean) : [raw]
-      if (request.command === 'transplant' || (request.command === 'minimize' && field.flag === '--dat')) {
-        const source = resolveWorkspaceFile(dataRoot, request.workspaceId, raw)
-        resolvedInputs.push({
-          artifactId: workspace.artifacts.find(item => item.file === raw)?.id || null,
-          file: raw, sha256: crypto.createHash('sha256').update(fs.readFileSync(source)).digest('hex'),
-        })
-      }
-      values[field.flag] = field.repeatable
-        ? items.map(item => resolveWorkspaceFile(dataRoot, request.workspaceId, item))
-        : resolveWorkspaceFile(dataRoot, request.workspaceId, raw)
-    }
+    if (!Array.isArray(raw) && !(typeof raw === 'string' && raw.trim())) continue
+    const items = Array.isArray(raw) ? raw : field.repeatable ? raw.split(',').map(item => item.trim()).filter(Boolean) : [raw]
+    const paths = items.map(item => {
+      const source = resolveWorkspaceFile(dataRoot, request.workspaceId, item)
+      resolvedInputs.push({
+        artifactId: workspace.artifacts.find(a => a.file === item)?.id || null, file: item,
+        sha256: crypto.createHash('sha256').update(fs.readFileSync(source)).digest('hex'),
+      })
+      return source
+    })
+    values[field.flag] = field.repeatable || Array.isArray(raw) ? paths : paths[0]
   }
   if (typeof request.fastaContent === 'string' && request.fastaContent.trim()) {
     const fasta = path.join(directory, `${inputBase}.fasta`)
@@ -490,12 +497,18 @@ async function executeJob(
       const content = fs.readFileSync(report, 'utf8')
       const engines = ['dvbfixer-python-steric']
       if (profile === 'oneq-full') engines.push('molprobity-probe')
-      const valid = request.values?.['--format'] === 'json'
-        ? engines.includes(JSON.parse(content)?.steric?.actual_engine)
-        : engines.some(engine => content.includes(`Steric engine: ${engine} (`))
+      const noSterics = ['structural', 'chemistry'].includes(request.values?.['--only'])
+      const json = request.values?.['--format'] === 'json' ? JSON.parse(content) : undefined
+      const valid = noSterics
+        ? json ? json.steric?.status === 'not_requested' && Array.isArray(json.findings)
+          : content.includes('dvbfixer diagnose — ') && /^Loaded: \d+ atoms, \d+ residues, \d+ chains$/m.test(content)
+        : json ? engines.includes(json.steric?.actual_engine)
+          : engines.some(engine => content.includes(`Steric engine: ${engine} (`))
       if (!valid) throw new Error('Missing diagnostic report')
     }
-    if (succeeded && definition.outputMode === 'stdout' && result.stdout) {
+    const stdoutResult = definition.outputMode === 'stdout' || (record.command === 'zbs' && request.values?.['--dry-run'] === true)
+      || (record.command === 'msa' && request.values?.['--list-engines'] === true)
+    if (succeeded && stdoutResult && result.stdout) {
       const format = request.values?.['--format'] === 'json' ? 'json' : 'txt'
       fs.writeFileSync(path.join(directory, `${record.command}.${format}`), result.stdout, { mode: 0o600 })
     }
@@ -512,13 +525,20 @@ async function executeJob(
     const publications = manifests.map(file => readDiffusionPublication(path.join(directory, file)))
     let status: RunStatus = publications.some(item => item.status === 'validation_failed') ? 'validation_failed' : current.status as RunStatus
     const declaredPath = current.args.includes('-o') ? current.args[current.args.indexOf('-o') + 1] : null
-    const declared = definition.outputMode === 'stdout' ? `${record.command}.${request.values?.['--format'] === 'json' ? 'json' : 'txt'}`
+    const declared = stdoutResult ? `${record.command}.${request.values?.['--format'] === 'json' ? 'json' : 'txt'}`
       : declaredPath ? path.relative(nativeRoot || directory, declaredPath).split(path.sep).join('/') : null
     let outputs = current.status === 'succeeded' ? outputFiles(files, declared, manifests.map(file => path.dirname(file))) : []
-    // Parametrize writes beside the requested prefix using the fixed molecule name.
-    if (profile === 'oneq-full' && request.command === 'parametrize' && current.status === 'succeeded') {
-      outputs = files.filter(file => ['LIG.itp', 'LIG.gro', 'posre_LIG.itp'].includes(file))
-      if (!outputs.includes('LIG.itp') || !outputs.includes('LIG.gro')) throw new Error('Missing ligand topology or coordinates')
+    // Parametrize writes beside the requested prefix using the validated molecule name.
+    if (request.command === 'reconstruct-component' && current.status === 'succeeded') {
+      outputs = files.filter(file => file.startsWith(`${request.values?.['--bundle-name']}/`))
+      if (!outputs.some(file => file.endsWith('/provenance.json')) || !outputs.some(file => file.endsWith('.pdb'))) {
+        throw new Error('Missing component structure or provenance')
+      }
+    }
+    if (request.command === 'parametrize' && current.status === 'succeeded' && !request.values?.['--gen-gaussian']) {
+      const name = request.values?.['--name'] || prepared.inputBase.toUpperCase()
+      outputs = files.filter(file => [`${name}.itp`, `${name}.gro`, `posre_${name}.itp`].includes(file))
+      if (!outputs.includes(`${name}.itp`) || !outputs.includes(`${name}.gro`)) throw new Error('Missing ligand topology or coordinates')
     }
     const summary = await compactRun(directory, current.command, status, outputs)
     finalized = true
@@ -589,8 +609,12 @@ export function createManagedJob(
   const workspace = loadWorkspace(dataRoot, request.workspaceId)
   if (profile) {
     request = pilotRequest(request, profile)
-    for (const file of [request.inputFile, request.values?.['--donor'], request.values?.['--graft'], request.values?.['--dat']]) {
-      if (file === undefined) continue
+    const definition = COMMANDS.find(item => item.name === request.command)!
+    const positional = definition.inputs.filter(input => input.dest !== 'component').map(input => request.inputs?.[input.dest])
+    const artifacts = definition.flags.filter(field => field.type === 'artifact').map(field => request.values?.[field.flag])
+    for (const spec of new Set([request.inputFile, ...positional, ...artifacts].flat())) {
+      if (spec === undefined) continue
+      const file = request.command === 'salign' ? templateFile(spec) : spec
       if (!workspace.artifacts.some(item => item.file === file && !item.hidden)
           || !fs.statSync(resolveWorkspaceFile(dataRoot, workspace.id, file)).isFile()) {
         throw httpError(422, 'Expected a visible workspace artifact', 'PILOT_OPERATION_DENIED')

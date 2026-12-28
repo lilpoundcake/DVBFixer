@@ -6,8 +6,9 @@
 
 ```
 usage: dvbfixer gui [-h] [--no-browser] [--port PORT] [--data-dir DATA_DIR]
-                    [--startup-timeout STARTUP_TIMEOUT] [--stop | --check]
-                    [--timings] [--timings-json PATH] [--log-file PATH]
+                    [--startup-timeout STARTUP_TIMEOUT]
+                    [--stop | --status | --restart | --check] [--timings]
+                    [--timings-json PATH] [--log-file PATH]
 
 Launch the installed Desktop GUI without manager/npm command composition.
 
@@ -21,6 +22,10 @@ options:
                         Startup/readiness timeout in seconds
   --stop                Stop this installation's local GUI and its managed
                         jobs
+  --status              Show running Desktop URL, build and activity without
+                        starting
+  --restart             Restart an idle Desktop on its current port, or start
+                        it
   --check               Check installed Desktop assets and Node without
                         starting
 

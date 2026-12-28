@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useWorkspaceStore, type WorkspaceManifest } from './workspaceStore'
+import { useWorkspaceStore, workspaceLoadGuard, type WorkspaceManifest } from './workspaceStore'
 import { API_TOKEN_STORAGE_KEY } from '../lib/api-client'
 
 const workspace: WorkspaceManifest = {
@@ -35,6 +35,22 @@ function browserWindow(token: string | null = null) {
 }
 
 describe('workspace initialization', () => {
+  it('discards pending viewer loads across activation and return to the original workspace', async () => {
+    useWorkspaceStore.setState({ active: workspace })
+    const current = workspaceLoadGuard(workspace.id)
+    expect(current()).toBe(true)
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => jsonResponse({
+      ...workspace, id: String(url).endsWith('/b') ? 'b' : workspace.id,
+    })))
+    const switching = useWorkspaceStore.getState().activate('b')
+    expect(current()).toBe(false)
+    await switching
+    expect(useWorkspaceStore.getState().active?.id).toBe('b')
+    await useWorkspaceStore.getState().activate(workspace.id)
+    expect(current()).toBe(false)
+    expect(workspaceLoadGuard(workspace.id)()).toBe(true)
+  })
+
   it('does not queue autosaves for a read-only workspace', () => {
     const readOnly = { ...workspace, effectiveRole: 'reader' as const }
     useWorkspaceStore.setState({ active: readOnly })

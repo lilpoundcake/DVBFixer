@@ -56,6 +56,7 @@ export function setRequestPrincipal(request: IncomingMessage, principalId: strin
 
 export function routeLabel(url: string | undefined): string {
   const pathname = (url || '').split('?', 1)[0]
+  if (/^\/(?:account(?:\/(?:login|logout|revoke|revoke-others|profile|password))?|v1\/admin\/(?:users|settings|overview|audit|logs|cancel|files|preview|download|bundle))$/.test(pathname)) return `/api${pathname}`
   if (pathname === '/health' || pathname === '/session' || pathname === '/status' ||
       pathname === '/dvbfixer-spec' || pathname === '/metrics' || pathname === '/v1/openapi.json') return `/api${pathname}`
   if (/^\/v1\/workspaces\/[^/]+\/naming-conversions$/.test(pathname)) {

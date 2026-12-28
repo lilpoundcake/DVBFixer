@@ -87,6 +87,41 @@ afterEach(() => {
 })
 
 describe('managed DVBfixer jobs', () => {
+  it.each([undefined, 'oneq-full'] as const)('publishes the same component and parametrization outputs (%s)', async profile => {
+    const data = root()
+    const workspace = listWorkspaces(data)[0]
+    const workspaceId = workspace.id
+    const dir = workspaceRoot(data, workspaceId)
+    workspace.artifacts = ['ref.cif', 'input.pdb'].map(file => {
+      fs.writeFileSync(path.join(dir, file), 'fixture')
+      return { file, id: file, name: file, kind: 'structure' }
+    })
+    saveWorkspace(data, workspace)
+    useNode(`
+      const fs=require('node:fs'), args=process.argv.slice(1)
+      if(args[0]==='parametrize'){
+        for(const file of ['LIG.itp','LIG.gro','posre_LIG.itp']) fs.writeFileSync(file,'fixture')
+      } else {
+        if(args[2]!=='FAD'||!fs.existsSync(args[1])||!fs.existsSync(args[args.indexOf('--ccd-cif')+1])) process.exit(1)
+        fs.mkdirSync('fixed')
+        fs.writeFileSync('fixed/structure.pdb','END')
+        fs.writeFileSync('fixed/provenance.json','{}')
+      }`)
+    for (const command of ['reconstruct-component', 'parametrize']) {
+      const reconstruct = command === 'reconstruct-component'
+      const job = createManagedJob(data, { workspaceId, command, inputFile: 'input.pdb',
+        ...(reconstruct && { inputs: { component: 'FAD' } }),
+        values: reconstruct ? { '--ccd-cif': 'ref.cif', '--ccd-sha256': 'a'.repeat(64), '--chain': 'a',
+          '--residue': '123', '--bundle-name': 'fixed' } : { '--name': 'LIG' },
+      }, 'local', 'test', profile)
+      const finished = await terminal(data, workspaceId, job.id)
+      expect(finished.status, finished.error).toBe('succeeded')
+      const files = loadWorkspace(data, workspaceId).artifacts.filter(a => !a.hidden).map(a => path.basename(a.file))
+      expect(files).toEqual(expect.arrayContaining(reconstruct ? ['structure.pdb', 'provenance.json']
+        : ['LIG.itp', 'LIG.gro', 'posre_LIG.itp']))
+    }
+  })
+
   it('rejects pilot overrides before reservation and normalizes duplicate UI input and defaults', () => {
     const data = root()
     const workspaceId = createWorkspace(data, 'Pilot').id

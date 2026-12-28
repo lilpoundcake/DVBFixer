@@ -86,9 +86,24 @@ Use a file's context menu to download it. Download a workspace from Library
 as a `.tar.gz` archive. Rename and reorder files without relying on display names
 to identify their format. Shift and Cmd/Ctrl support multi-selection.
 
-Trash actions are recoverable; files move to workspace trash rather than being
-immediately erased. Internal manifests and temporary helper files are hidden
-from ordinary file pickers.
+Desktop accepts attachments with any extension, including files without an
+extension. Unknown formats download when opened. Reserved metadata names,
+upload limits and workspace quotas still apply.
+
+Command pickers filter workspace files by input type. For example, Cluster
+selects a topology and a trajectory separately. For SALIGN, select at least
+two templates and enter each chain ID with its original case. For Component Info, enter the
+CCD ID directly and select a CCD CIF file (or use online lookup on Desktop).
+Desktop and OneQ Full share the form schema. The server limits choices
+according to installed runtimes and licensing. A new GUI server checks that
+the CLI release matches its package version; restart after updating both.
+
+Open **Trash** at the bottom of Library or Workspace to restore a file or
+workspace, delete individual entries permanently, or empty the trash across
+your workspaces. The arrow beside the title opens a separate tab. Restore a
+deleted workspace first to access its file trash. Desktop keeps deleted items
+until you explicitly remove them. Internal manifests and temporary helper
+files stay hidden from ordinary file pickers.
 
 ### Compact run storage
 
@@ -134,8 +149,9 @@ archive utility. No automatic archive extraction is performed by the server.
 ## Alternate locations
 
 Use **DVBfixer → Altlocs** to analyze a structure, choose a policy and review
-exactly one checkbox per alternate residue. The embedded Mol* preview focuses
-the selected residue without replacing the main viewers. Apply creates a new
+exactly one checkbox per alternate residue. **Keep** focuses that state in
+the primary Mol* viewer. Click a row to preview a different state without
+changing the checkboxes. Apply creates a new
 single-state PDB and retains a selection report; source coordinates and occupancy
 are unchanged. See [altlocs](commands/altlocs.md) for policy and connectivity rules.
 

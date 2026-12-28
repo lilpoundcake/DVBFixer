@@ -8,11 +8,17 @@ import Paper from '@mui/material/Paper'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined'
+import { PasswordGate } from './PasswordGate'
+import { TrashSync } from './AccountStorage'
+import { Trash } from './Trash'
 import { apiFetch, clearApiToken, getApiToken, setApiToken } from '../lib/api-client'
 import { useApiToken } from '../hooks/useApiToken'
-import { CpuContext, LogoutContext, RestrictedContext, TemporaryStorageContext } from '../hooks/useRestricted'
+import { CpuContext, LogoutContext, ProfileContext, TemporaryStorageContext } from '../hooks/useRestricted'
+import { capabilities, type ServerProfile } from '../lib/profile'
 
 interface HealthResponse {
+  profile?: ServerProfile
+  passwords?: boolean
   restricted?: boolean
   cpu?: { modeller: boolean }
   temporaryStorage?: boolean
@@ -32,8 +38,9 @@ async function validateSession(signal?: AbortSignal): Promise<Response> {
 
 export function AuthGate({ children, showLogout = true }: AuthGateProps) {
   const storedToken = useApiToken()
+  const [passwords, setPasswords] = useState(false)
   const [validatedToken, setValidatedToken] = useState<string | null>(null)
-  const [restricted, setRestricted] = useState(false)
+  const [profile, setProfile] = useState<ServerProfile>()
   const [cpu, setCpu] = useState<{ modeller: boolean }>()
   const [temporaryStorage, setTemporaryStorage] = useState(false)
   const [phase, setPhase] = useState<GatePhase>('probing')
@@ -56,9 +63,14 @@ export function AuthGate({ children, showLogout = true }: AuthGateProps) {
         })
         if (!response.ok) throw new Error(`Health check failed: HTTP ${response.status}`)
         const health = await response.json() as HealthResponse
-        setRestricted(health.restricted === true)
+        setProfile(health.profile ?? (health.cpu ? 'oneq-full' : health.restricted
+          ? health.temporaryStorage ? 'oneq-demo' : 'oneq-pilot' : undefined))
         setCpu(health.cpu)
         setTemporaryStorage(health.temporaryStorage === true)
+        if (health.passwords) {
+          setPasswords(true)
+          return
+        }
         const required = health.authenticationRequired === true
         setAuthenticationRequired(required)
         if (!required) {
@@ -129,14 +141,25 @@ export function AuthGate({ children, showLogout = true }: AuthGateProps) {
   }
 
   if (sessionEnded) return null
+  if (passwords) return (
+    <ProfileContext.Provider value={profile}>
+      <CpuContext.Provider value={cpu}><PasswordGate>{children}</PasswordGate></CpuContext.Provider>
+    </ProfileContext.Provider>
+  )
   if (phase === 'authenticated') {
+    const workspaceTrash = capabilities(profile).trash
+    if (workspaceTrash && window.location.hash === '#trash') return (
+      <Paper sx={{ maxWidth: 760, mx: 'auto', my: 2, p: 2 }}><Trash standalone /></Paper>
+    )
     return (
       <LogoutContext.Provider value={authenticationRequired && showLogout ? clearApiToken : null}>
-        <RestrictedContext.Provider value={restricted}>
+        <ProfileContext.Provider value={profile}>
           <CpuContext.Provider value={cpu}>
-            <TemporaryStorageContext.Provider value={temporaryStorage}>{children}</TemporaryStorageContext.Provider>
+            <TemporaryStorageContext.Provider value={temporaryStorage}>
+              {workspaceTrash ? <TrashSync>{children}</TrashSync> : children}
+            </TemporaryStorageContext.Provider>
           </CpuContext.Provider>
-        </RestrictedContext.Provider>
+        </ProfileContext.Provider>
       </LogoutContext.Provider>
     )
   }

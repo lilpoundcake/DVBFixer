@@ -6,7 +6,7 @@
     "LICENSE": "38956e39a1e8aaa69f298c335c312cad66335fa04e73dc37b677827ce5f33900",
     "MANIFEST.in": "fbd5daabf6e189b5c29123e7838429f5d63b49b1bd63d893b17b42a92dc4db60",
     "deploy/boltz-2/per-step-callback.patch": "8e193714caae7815687506c92fe8c67cf6b43fee203f4b95f98ff73ce8418fc5",
-    "deploy/oneq/Dockerfile": "eacdcc1b20aedac22a8cb8a517a47ad0523f701f68e9a3bc8a9b3d75a25d85c8",
+    "deploy/oneq/Dockerfile": "955ce38062ec97a96f5d99bb2eb0c1ec8e2637328935c46134079886bde61796",
     "deploy/oneq/Dockerfile.dockerignore": "5400ee7f7ab50d15c5a7be791e32f55c2f4f3597eb3bca6b5ebb376a9664680c",
     "deploy/openmm-cuda122/environment.yml": "1c2e433f5eb12a6f837737e0755a1f003f37ad1d7629d4370117a4acb0496f17",
     "deploy/protenix-v1/environment.yml": "19b2a45d0d1709f5239258cb42597ad1db40c658aa3df9d9601ff8b4bb626f5f",
@@ -32,10 +32,10 @@
     "environments/standard-probe.yml": "d5304ab275a5987c4cae68b329f42bbed855694a78dcd796924b5186e559848b",
     "environments/standard.yml": "413f9bbd8d17c0f90e632460a1c77ba9eaae1da741ae6ba2fac6abe1470445c2",
     "gui/LICENSE": "38956e39a1e8aaa69f298c335c312cad66335fa04e73dc37b677827ce5f33900",
-    "gui/package-lock.json": "be0c351984c605b0d48e748638c05681d729c726cb143688f4d24fa1ef4924e9",
-    "gui/package.json": "50e859de9c56135a8094a7bf04644ea3eed5e60a3bd92a87f4797486e23d332d",
+    "gui/package-lock.json": "60e2a7b7c446903392f7eef38aa8564a236d2dc62cf8c7f005c90215065ccc5e",
+    "gui/package.json": "8a9936cc32fb162866a1f8d0a8d9f42e1200713f30f4b65326d5f7450dc8d8ac",
     "gui/public/LICENSE": "38956e39a1e8aaa69f298c335c312cad66335fa04e73dc37b677827ce5f33900",
-    "pyproject.toml": "9ab7e2765daff9b9755863045c6610a7d9db97e016717a6de420765f22f3abc1",
+    "pyproject.toml": "71e3e7b73f640cc68e53d5818c3df240863ecb78ea3cb20ace3dd43bfa88f8e3",
     "src/dvbfixer/data/installation-profiles.toml": "0be7b52ff41e99ba604b3ab56e94a47822cff3a6b43763afe2cabeb1784a3f7a"
   },
   "kind": "declaration-inventory-not-sbom",
@@ -57,8 +57,8 @@
   "project_license_declaration": {
     "text": "BSD-3-Clause"
   },
-  "project_version": "0.11.0",
-  "record_count": 817,
+  "project_version": "0.12.1",
+  "record_count": 819,
   "records": [
     {
       "addons": [],
@@ -2417,6 +2417,16 @@
       "license_review": "unknown",
       "name": "flexlayout-react",
       "requirement": "^0.8.19",
+      "resolution": "unresolved",
+      "source": "gui/package.json"
+    },
+    {
+      "boundary": "gui:dependencies",
+      "compatibility_review": "unknown",
+      "id": "gui:dependencies:hash-wasm",
+      "license_review": "unknown",
+      "name": "hash-wasm",
+      "requirement": "4.13.0",
       "resolution": "unresolved",
       "source": "gui/package.json"
     },
@@ -8103,6 +8113,21 @@
       "boundary": "gui:lockfile-not-shipping-proof",
       "compatibility_review": "unknown",
       "distribution_inclusion": "unverified",
+      "id": "npm-lock:node_modules/hash-wasm",
+      "license_review": "declared",
+      "package_metadata": {
+        "integrity": "sha512-GrWl7wsV46fKIXQZB5ebskLZLAmKL6d9RS0fspCxDeQyjoNu1AfTJTMLPOJyfzaQm0ldFiwFN21/w+sE/kgEFQ==",
+        "license": "MIT",
+        "resolved": "https://registry.npmjs.org/hash-wasm/-/hash-wasm-4.13.0.tgz",
+        "version": "4.13.0"
+      },
+      "package_path": "node_modules/hash-wasm",
+      "source": "gui/package-lock.json"
+    },
+    {
+      "boundary": "gui:lockfile-not-shipping-proof",
+      "compatibility_review": "unknown",
+      "distribution_inclusion": "unverified",
       "id": "npm-lock:node_modules/hasown",
       "license_review": "declared",
       "package_metadata": {
@@ -12043,7 +12068,7 @@
       "dependency_enumeration": "pending",
       "id": "review-input:deploy/oneq/Dockerfile",
       "license_review": "unknown",
-      "sha256": "eacdcc1b20aedac22a8cb8a517a47ad0523f701f68e9a3bc8a9b3d75a25d85c8",
+      "sha256": "955ce38062ec97a96f5d99bb2eb0c1ec8e2637328935c46134079886bde61796",
       "source": "deploy/oneq/Dockerfile"
     },
     {

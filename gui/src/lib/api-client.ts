@@ -3,6 +3,12 @@ export const API_TOKEN_STORAGE_KEY = 'dvbfixer.apiToken'
 type TokenSubscriber = () => void
 
 const tokenSubscribers = new Set<TokenSubscriber>()
+let passwordSession: string | undefined
+
+export function bindPasswordSession(tab: string) {
+  clearApiToken()
+  passwordSession = tab
+}
 
 function getSessionStorage(): Storage | null {
   if (typeof window === 'undefined') return null
@@ -64,14 +70,41 @@ function mergedHeaders(input: RequestInfo | URL, init?: RequestInit): Headers {
   return headers
 }
 
-/** Fetch with a session-scoped bearer credential for same-origin API routes. */
-export async function apiFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+function uploadFile(url: string, file: File, headers: Headers, signal: AbortSignal | null | undefined,
+  progress: (loaded: number) => void): Promise<Response> {
+  return new Promise((resolve, reject) => {
+    signal?.throwIfAborted()
+    const xhr = new XMLHttpRequest()
+    xhr.open('POST', url)
+    headers.forEach((value, key) => xhr.setRequestHeader(key, value))
+    xhr.upload.onprogress = event => progress(event.loaded)
+    xhr.upload.onload = () => progress(file.size)
+    xhr.onerror = () => reject(new Error('Upload connection failed'))
+    xhr.onabort = () => reject(new DOMException('Upload cancelled', 'AbortError'))
+    xhr.onload = () => resolve(new Response(xhr.status === 204 ? null : xhr.responseText, { status: xhr.status }))
+    const abort = () => xhr.abort()
+    signal?.addEventListener('abort', abort, { once: true })
+    xhr.onloadend = () => signal?.removeEventListener('abort', abort)
+    xhr.send(file)
+  })
+}
+
+/** Upload progress shares the same credential and session-expiry handling as fetch. */
+export async function apiFetch(input: RequestInfo | URL, init?: RequestInit,
+  onUpload?: (loaded: number) => void): Promise<Response> {
   const apiRequest = isSameOriginApiRequest(input)
   const token = apiRequest ? getApiToken() : null
   const headers = mergedHeaders(input, init)
+  if (apiRequest && passwordSession) {
+    headers.set('X-Dvb-Client', 'workspace')
+    headers.set('X-Dvb-Session', passwordSession)
+  }
   if (token) headers.set('Authorization', `Bearer ${token}`)
 
-  const response = await fetch(input, { ...init, headers })
+  const response = onUpload && apiRequest && init?.method === 'POST' && init.body instanceof File
+    ? await uploadFile(requestUrl(input).href, init.body, headers, init.signal, onUpload)
+    : await fetch(input, { ...init, headers })
+  if (apiRequest && passwordSession && response.status === 401) window.location.reload()
   // Do not let an old in-flight request clear a credential entered more recently.
   if (apiRequest && token && response.status === 401 && getApiToken() === token) clearApiToken()
   return response

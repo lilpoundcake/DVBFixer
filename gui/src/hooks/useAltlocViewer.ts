@@ -6,7 +6,7 @@ import type { PluginUIContext } from 'molstar/lib/mol-plugin-ui/context'
 import { useStructureStore } from '../stores/structureStore'
 import { useWorkspaceStore } from '../stores/workspaceStore'
 import { useAltlocStore } from '../stores/altlocStore'
-import { altlocSerialExpression, altlocStateOpacity, displayedAltloc } from '../lib/altloc-preview'
+import { altlocPreviews, altlocSerialExpression, altlocStateOpacity, displayedAltloc } from '../lib/altloc-preview'
 import { structureMetaFromArtifact } from '../lib/workspace-metadata'
 
 interface Overlay {
@@ -40,7 +40,7 @@ export function useAltlocViewer() {
   useEffect(() => {
     const counter = generation
     const token = ++counter.current
-    if (baseline.current.workspaceId !== workspaceId) baseline.current = { workspaceId, request }
+    if (!report || baseline.current.workspaceId !== workspaceId) baseline.current = { workspaceId, request }
     const explicitRequest = request > baseline.current.request
     queue.current = queue.current.catch(() => {}).then(async () => {
       await clearOverlay(overlay.current)
@@ -61,7 +61,9 @@ export function useAltlocViewer() {
         const data = await plugin.builders.data.rawData({ data: report.normalizedPdb, label: artifact.name })
         const trajectory = await plugin.builders.structure.parseTrajectory(data, 'pdb')
         const model = await plugin.builders.structure.createModel(trajectory, { modelIndex: row.model - 1 })
-        const structure = await plugin.builders.structure.createStructure(model)
+        // The report addresses one deposited model, never symmetry copies of its serials.
+        const structure = await plugin.builders.structure.createStructure(model, { name: 'model', params: {} })
+        if (structure.obj) altlocPreviews.add(structure.obj.data)
         await plugin.builders.structure.representation.applyPreset(structure, 'auto')
         ref = structure.ref
         loaded.current = { plugin, digest: report.normalizedSha256, model: row.model, ref }
@@ -86,23 +88,32 @@ export function useAltlocViewer() {
         0: MS.struct.modifier.includeSurroundings({ 0: focused, radius: 5, 'as-whole-residues': true }), by: focused,
       }), 'surroundings')
       if (surroundings) await plugin.builders.structure.representation.addRepresentation(surroundings, { type: 'ball-and-stick', color: 'element-symbol', typeParams: { alpha: .2 } })
-      const shared = await make(altlocSerialExpression(row.sharedSerials), 'shared')
-      if (shared) await plugin.builders.structure.representation.addRepresentation(shared, { type: 'ball-and-stick', color: 'element-symbol' })
       const colors = [0x36a2eb, 0xff9f40, 0x9966ff, 0x4bc0c0, 0xff6384]
       const tapped = displayedAltloc(row, session.focusLabel)
-      let focus = shared
+      // In comparison modes draw both halves of bonds between differently coloured
+      // components. In selected-only mode exclude all bonds to hidden alternatives.
+      const compare = session.mode !== 'selected'
+      const shared = compare && row.sharedSerials.length ? await make(altlocSerialExpression(row.sharedSerials), 'shared') : undefined
+      if (shared) await plugin.builders.structure.representation.addRepresentation(shared, {
+        type: 'ball-and-stick', color: 'element-symbol', typeParams: { includeParent: true },
+      })
+      let focus
       for (const [index, alternative] of row.states.entries()) {
         if (session.mode === 'selected' && alternative.label !== tapped) continue
-        const component = await make(altlocSerialExpression(alternative.serials), alternative.label)
+        const serials = compare ? alternative.serials : [...row.sharedSerials, ...alternative.serials]
+        const component = await make(altlocSerialExpression(serials), alternative.label)
         if (!component) continue
         await plugin.builders.structure.representation.addRepresentation(component, { type: 'ball-and-stick', color: 'uniform',
           colorParams: { value: colors[index % colors.length] },
-          typeParams: { alpha: altlocStateOpacity(session.mode, alternative.label, tapped) } })
-        if (alternative.label === tapped || !focus) focus = component
+          typeParams: { includeParent: compare, alpha: altlocStateOpacity(session.mode, alternative.label, tapped) } })
+        if (alternative.label === tapped) focus = component
       }
       if (token !== generation.current) return
+      if (!focus?.obj) throw new Error('Selected state is missing from the displayed model')
       for (const original of owner.originals) setSubtreeVisibility(plugin.state.data, original.ref, true)
-      if (focus?.obj) plugin.managers.camera.focusLoci(Structure.toStructureElementLoci(focus.obj.data), { minRadius: 8, extraRadius: 5 })
+      const loci = Structure.toStructureElementLoci(focus.obj.data)
+      plugin.managers.camera.focusLoci(shared?.obj ? [loci, Structure.toStructureElementLoci(shared.obj.data)] : loci,
+        { minRadius: 8, extraRadius: 5, durationMs: 200 })
     }).catch(async cause => {
       await clearOverlay(overlay.current).catch(() => {})
       overlay.current = null

@@ -1,11 +1,11 @@
-# OneQ closed pilot — DVBFixer 0.11.0
+# OneQ closed pilot — DVBFixer 0.12.1
 
 Local container candidate only. One Linux/amd64 replica, CPU, trusted pilot
 users and ordinary low-risk PDBs. No platform manifest or registry publication.
-Keep the Node port private. The application version is 0.11.0; record
+Keep the Node port private. The application version is 0.12.1; record
 `git rev-parse HEAD` and the registry digest together in the operator release log.
 
-## Full CPU image (`feat/oneq-full`, default build target)
+## Full CPU image (default build target)
 
 Start with the [OneQ deployment guide](DEPLOYMENT.md) for environment
 variables, secrets, storage, force fields, verification and troubleshooting.
@@ -60,8 +60,18 @@ and force ZBS to skip modeling. No valid license was used in the unlicensed smok
 The full profile adds FASTA MSA (MAFFT, MUSCLE 5, Clustal Omega), Homology
 alignment and Biopython structural fitting, CIF/mmCIF uploads, ANARCI/HMMER
 numbering, Reduce, Probe, the `tleap-reduce` preparation option, and ligand
-parameterization (GAFF2 with BCC or PySCF RESP; output molecule name `LIG`).
-Use the Library for FASTA, SDF and MOL2 uploads.
+parameterization (GAFF2 with BCC or PySCF RESP; molecule name defaults to `LIG`).
+The command list includes Cluster, SALIGN, Component Info and Reconstruct
+Component. Supply a workspace CCD CIF for component commands. Online CCD
+lookup is disabled. MODELLER validation enables the Model and Homology
+commands and the MODELLER engine in SALIGN. The Homology panel remains
+available for alignment without a license.
+
+Prepare uses the CLI default `gromacs` for new forms. Choose `standard`
+explicitly when preparing input for Top. Saved naming choices are preserved.
+OneQ Full accepts arbitrary file extensions and extensionless files in the
+workspace. Import files or drop files to store them. Unknown formats download
+as attachments. Tool-specific input formats, size limits and quotas still apply.
 The optional **Fetch from PDB** action needs outbound HTTPS to `files.rcsb.org`
 and uses the same upload limit. Pilot and demo retain local imports only.
 `top` defaults to Amber19SB and also offers Amber99SB-ILDN/Lipid21 and
@@ -70,6 +80,15 @@ full build context. See [force field choices](DEPLOYMENT.md#5-force-fields-in-th
 Minimization uses CPU without solvent. No diffusion weights, GPU, external
 GROMACS executable or PSI4 environment. Model and ZBS use MODELLER only
 when authorized and validated. No change to desktop defaults.
+
+The Full forms show the CLI spelling next to each setting. Expand **OneQ
+limits and server-managed options** to see which paths, runtimes or settings
+are fixed. Renumber, Model and ZBS can select a FASTA from the workspace.
+Model also supports pasted sequences when no FASTA file is selected.
+Use commas for repeated fields, except Diagnose `--scope-boundary`, which
+uses semicolons between pairs (for example `A:1,A:2;B:5,B:6`).
+ZBS dry runs return a text plan. Model and ZBS allow 1–4 MODELLER workers
+and 1–10 candidates per count field. The CLI checks combinations.
 
 Minimize exposes 19 controls, including OpenMM CPU or Reference, named force
 fields, restraint constants, hydrogen rebuilding, connectivity inference,

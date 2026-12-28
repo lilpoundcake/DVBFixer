@@ -105,21 +105,29 @@ export function storageQuotaSettings(): StorageQuotaSettings {
   return settings
 }
 
-export function workspaceLogicalBytes(root: string): number {
+export function workspaceLogicalBytes(root: string, trash?: { bytes: number }): number {
   if (!fs.existsSync(root)) return 0
   let total = 0
-  const visit = (candidate: string): void => {
+  const visit = (candidate: string, inTrash = false): void => {
     const stat = fs.lstatSync(candidate)
     if (stat.isSymbolicLink()) throw new Error(`workspace storage must not contain symlinks: ${candidate}`)
     if (stat.isFile()) {
       total += stat.size
+      if (trash && inTrash) trash.bytes += stat.size
       if (!Number.isSafeInteger(total)) throw new Error('workspace logical byte count exceeds safe integer range')
       return
     }
     if (!stat.isDirectory()) return
-    for (const entry of fs.readdirSync(candidate)) visit(path.join(candidate, entry))
+    for (const entry of fs.readdirSync(candidate)) {
+      try { visit(path.join(candidate, entry), inTrash || (candidate === root && entry === '.trash')) }
+      catch (error) {
+        // Jobs may rename temporary children between readdir and lstat.
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+      }
+    }
   }
   visit(root)
+  if (!fs.lstatSync(root).isDirectory()) throw new Error('Workspace disappeared during quota scan')
   return total
 }
 
@@ -129,10 +137,17 @@ export function availableWorkspaceBytes(root: string): number | null {
   return Math.max(0, settings.workspaceQuotaBytes - usedBytes)
 }
 
-export function assertWorkspaceQuota(root: string, additionalBytes = 0): void {
+type OwnerCheck = (root: string, additional: number, owner: string | undefined, staged: number) => number | undefined
+const ownerChecks = new Map<string, OwnerCheck>()
+export function registerOwnerQuota(projects: string, check: OwnerCheck) {
+  ownerChecks.set(path.resolve(projects), check)
+}
+
+export function assertWorkspaceQuota(root: string, additionalBytes = 0, owner?: string, stagedBytes = 0): void {
   validateOption('additionalBytes', additionalBytes, true)
-  const usedBytes = workspaceLogicalBytes(root)
+  const measured = ownerChecks.get(path.dirname(path.resolve(root)))?.(root, additionalBytes, owner, stagedBytes)
   if (settings.workspaceQuotaBytes === 0) return
+  const usedBytes = measured ?? workspaceLogicalBytes(root)
   const projectedBytes = usedBytes + additionalBytes
   if (!Number.isSafeInteger(projectedBytes) || projectedBytes > settings.workspaceQuotaBytes) {
     throw new WorkspaceQuotaExceededError({

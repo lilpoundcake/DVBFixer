@@ -676,6 +676,9 @@ def _main(argv: list[str] | None = None) -> int:
         install_result.readiness(result.returncode, logs / "Verify installation readiness.log")
         if args.profile == "desktop" and result.returncode in (0, 2):
             run("Check Desktop launcher", manager.run(prefix, ["python", "-m", "dvbfixer.gui_launcher", "--check"]))
+            if not args.configure_only:
+                from dvbfixer.gui_launcher import refresh_desktop
+                refresh_desktop(prefix)
             if args.desktop_shortcut:
                 from dvbfixer.desktop_shortcuts import install_or_keep_shortcut
                 with stage("Install Desktop shortcut"):

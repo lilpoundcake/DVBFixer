@@ -1,5 +1,15 @@
 import { expect, it } from 'vitest'
-import { workflowValues } from './workflow-backend-options'
+import { formValues, workflowValues } from './workflow-backend-options'
+
+it('fills new controls in existing workspaces without submitting hidden flags', () => {
+  const saved = { zbs: { '--ph': 6, '--pin-input': false, '--retired': true } }
+  const spec = [{ name: 'zbs', flags: [{ flag: '--ph', default: 7 }, { flag: '--pin-input', default: true },
+    { flag: '--align-to-input', default: true }] }]
+  const expected = { zbs: { '--ph': 6, '--pin-input': false, '--align-to-input': true } }
+  expect(formValues(spec, formValues([], saved))).toEqual(expected)
+  expect(formValues(spec, saved)).toEqual(expected)
+  expect(formValues(spec, {}).zbs['--ph']).toBe(7)
+})
 
 it('only exposes context overrides for explicitly selected Protenix', () => {
   for (const model of ['', 'protpardelle']) {

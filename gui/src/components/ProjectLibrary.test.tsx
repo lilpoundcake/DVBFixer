@@ -54,7 +54,7 @@ describe('Workspace import control', () => {
   it('keeps the compact filter and file ordering controls in indivisible toolbar groups', () => {
     const markup = renderToStaticMarkup(<ProjectLibrary mode="workspace" />)
     expect(markup).toContain('aria-label="Workspace files"')
-    expect(markup).toMatch(/<button[^>]*aria-pressed="false"[^>]*>Structures only<\/button>/)
+    expect(markup).toMatch(/<button[^>]*aria-pressed="false"[^>]*>.*?All files \(0\)<\/button>/)
     expect(markup).not.toContain('MuiDivider')
     expect(markup).not.toContain('>FILES<')
     expect(markup).toContain('flex:1 1 0')

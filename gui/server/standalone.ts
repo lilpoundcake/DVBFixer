@@ -2,14 +2,16 @@ import http, { type Server } from 'node:http'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import type { AddressInfo } from 'node:net'
+import { Socket, type AddressInfo } from 'node:net'
+import { hasManagedWork } from './managed-jobs'
 import connect, { type NextFunction } from 'connect'
 import serveStatic from 'serve-static'
-import { registerApiRoutes, resetApiShutdown, shutdownApiWork } from './api-routes'
+import { passwordHash } from './accounts'
+import { readServiceVersion, registerApiRoutes, resetApiShutdown, shutdownApiWork } from './api-routes'
 import type { ApiRouteHost } from './http-types'
 import { parseAuthConfig, resolveLegacyWorkspaceOwner, type AuthConfig } from './auth'
 import { parseCorsAllowedOrigins } from './cors'
-import { parseDvbfixerMaxConcurrentProcesses, parseDvbfixerMaxQueuedProcesses } from './dvbfixer-runner'
+import { getDvbfixerProcessAdmissionSnapshot, parseDvbfixerMaxConcurrentProcesses, parseDvbfixerMaxQueuedProcesses } from './dvbfixer-runner'
 import { parseStorageQuotaSettings, type StorageQuotaSettings } from './storage-quota'
 import { parseRateLimitConfig, type RateLimitConfig } from './rate-limit'
 import {
@@ -220,6 +222,21 @@ export function createStandaloneApplication(config: StandaloneConfig): connect.S
     auditLog: config.auditLog,
   })
   application.use('/api', (_request, response) => jsonNotFound(response))
+  // Only serve build-time compressed variants of public assets, never API data.
+  application.use((req, res, next) => {
+    const asset = req.url?.split('?')[0]
+    if (!asset || !/^\/assets\/[\w.-]+\.(js|css)$/.test(asset) || req.headers.range) return next()
+    res.setHeader('Vary', 'Accept-Encoding')
+    const accepted = (req.headers['accept-encoding'] ?? '').toLowerCase().split(',').map(s => s.trim())
+    for (const [encoding, suffix] of [['br', '.br'], ['gzip', '.gz']]) {
+      if (!accepted.includes(encoding) || !fs.existsSync(path.join(config.staticRoot, asset + suffix))) continue
+      req.url = asset + suffix
+      res.setHeader('Content-Encoding', encoding)
+      res.setHeader('Content-Type', asset.endsWith('.js') ? 'text/javascript' : 'text/css')
+      break
+    }
+    next()
+  })
   application.use(serveStatic(config.staticRoot, {
     index: false,
     setHeaders(response, file) {
@@ -317,10 +334,18 @@ export function notifyDesktopReady(fd: number, address: AddressInfo): void {
 
 async function main(): Promise<void> {
   const readyFd = desktopReadyFd()
+  const controlFd = process.env.DVBFIXER_DESKTOP_CONTROL_FD
+  delete process.env.DVBFIXER_DESKTOP_CONTROL_FD
   // The one-shot descriptor must not leak into later scientific child jobs.
   delete process.env.DVBFIXER_DESKTOP_READY_FD
   const config = loadStandaloneConfig()
-  assertDvbfixerAvailable(process.env, config.profile)
+  const secret = process.env.DVBFIXER_BOOTSTRAP_ADMIN_PASSWORD
+  delete process.env.DVBFIXER_BOOTSTRAP_ADMIN_PASSWORD
+  if (secret) {
+    if (!config.authConfig.enabled || !config.authConfig.bootstrapAdmin) throw new Error('Missing bootstrap username')
+    config.authConfig = { ...config.authConfig, bootstrapHash: await passwordHash(secret) }
+  }
+  assertDvbfixerAvailable(process.env, config.profile, readServiceVersion(config.projectRoot))
   const instance = createStandaloneServer(config)
   const address = await instance.start()
   console.log(`DVBFixer server listening on http://${address.address}:${address.port}`)
@@ -337,6 +362,27 @@ async function main(): Promise<void> {
   process.once('SIGINT', () => { void shutdown('SIGINT') })
   process.once('SIGTERM', () => { void shutdown('SIGTERM') })
   if (readyFd !== undefined) {
+    if (controlFd !== undefined) {
+      // Private inherited socket. Check and close admission in one event-loop turn.
+      const channel = new Socket({ fd: Number(controlFd), readable: true, writable: true })
+      channel.unref()
+      channel.on('error', () => channel.destroy())
+      let writes = 0
+      instance.server.prependListener('request', (req, res) => {
+        if (req.method === 'GET' || req.method === 'HEAD') return
+        writes++
+        res.once('close', () => { writes-- })
+      })
+      channel.on('data', data => {
+        const { active, queued } = getDvbfixerProcessAdmissionSnapshot()
+        if (stopping || writes || active || queued || hasManagedWork()) {
+          channel.write('B')
+        } else if (data.toString() === 'R') {
+          channel.write('R')
+          void shutdown('Desktop restart')
+        } else channel.write('I')
+      })
+    }
     try { notifyDesktopReady(readyFd, address) } catch (error) {
       await instance.close()
       throw error

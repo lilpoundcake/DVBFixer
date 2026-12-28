@@ -17,7 +17,7 @@ RUN find node_modules -type f \( -iname 'license*' -o -iname 'notice*' -o -iname
 # Use the root lock and just the external packages imported by the server.
 WORKDIR /runtime
 COPY gui/package*.json ./
-RUN node -e "const p=require('./package.json'); const dependencies=Object.fromEntries(['connect','serve-static','@sinclair/typebox'].map(k=>[k,p.dependencies[k]]));require('fs').writeFileSync('package.json',JSON.stringify({dependencies}))" && \
+RUN node -e "const p=require('./package.json'); const dependencies=Object.fromEntries(['connect','serve-static','@sinclair/typebox','hash-wasm'].map(k=>[k,p.dependencies[k]]));require('fs').writeFileSync('package.json',JSON.stringify({dependencies}))" && \
     npm ci --omit=dev --ignore-scripts --no-audit --no-fund && npm ls --all --json >node-inventory.json
 # Only portable JS dependencies can cross from the builder to the runtime.
 RUN test -z "$(find node_modules -type f \( -name '*.node' -o -name '*.so*' -o -perm /111 \) -print -quit)"

@@ -1,5 +1,5 @@
 import type { Plugin } from 'vite'
-import { registerApiRoutes, shutdownApiWork } from './api-routes'
+import { readServiceVersion, registerApiRoutes, shutdownApiWork } from './api-routes'
 import { parseAuthConfig, resolveLegacyWorkspaceOwner } from './auth'
 import { parseCorsAllowedOrigins } from './cors'
 import {
@@ -20,7 +20,7 @@ export function apiPlugin(environment: NodeJS.ProcessEnv = process.env): Plugin 
   return {
     name: 'tarantino-api',
     configureServer(server) {
-      assertDvbfixerAvailable(environment)
+      assertDvbfixerAvailable(environment, undefined, readServiceVersion(server.config.root))
       const authConfig = parseAuthConfig(environment)
       const corsAllowedOrigins = parseCorsAllowedOrigins(environment)
       const storageQuota = parseStorageQuotaSettings(environment)

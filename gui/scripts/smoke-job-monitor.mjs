@@ -14,7 +14,7 @@ const fixture = path.join(output, 'synthetic-cli.cjs')
 fs.writeFileSync(fixture, `
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const argv=process.argv.slice(2),command=argv[0];
-if(command==='--version'){console.log('dvbfixer 0.0.0 (synthetic browser smoke)');process.exit(0)}
+if(command==='--version'){console.log('dvbfixer ${JSON.parse(fs.readFileSync(path.join(gui, 'package.json'), 'utf8')).version} (synthetic browser smoke)');process.exit(0)}
 const emit=(stage)=>fs.writeSync(Number(process.env.DVBFIXER_JOB_PROGRESS_FD),JSON.stringify({version:1,stage,seed:19})+'\\n');
 emit('sampling');console.log('Synthetic work; no checkpoint sampling.');
 if(command==='doctor'){
@@ -165,6 +165,8 @@ try {
   assert.equal(rejected.kind, 'artifact')
   assert.ok(rejected.name.startsWith('[rejected]'))
   const checkOutcomes = async () => {
+    await evaluate(`document.querySelectorAll('[aria-label="Diffusion seed outcomes"] details:not([open]) > summary')
+      .forEach(summary => summary.click())`)
     const body = await text()
     return body.includes('Seed 7: Accepted') && body.includes('Seed 19: Rejected') &&
       body.includes('Seed 101: Not returned for final validation') && body.includes('d/ASP28A')
@@ -239,7 +241,7 @@ try {
   const oldPanel = savedWorkspace.toolState.dvbfixer || {}
   await api(`/api/workspaces/${secondWorkspace.id}`, 'PATCH', { revision: savedWorkspace.revision,
     toolState: { ...savedWorkspace.toolState, dvbfixer: { ...oldPanel, category: 'Glycoprotein preparation',
-      values: { ...(oldPanel.values || {}), convert: { '--navigation-smoke-marker': 'keep' } },
+      values: { ...(oldPanel.values || {}), convert: { '--no-roh': true, '--navigation-smoke-marker': 'obsolete' } },
     } },
   })
   await cdp.call('Page.navigate', { url: origin })
@@ -295,7 +297,8 @@ try {
     const state = (await api(`/api/workspaces/${secondWorkspace.id}`)).toolState.dvbfixer
     return state.category === 'Glycans' ? state : null
   }, 'renamed category was not persisted')
-  assert.equal(panelAfter.values.convert['--navigation-smoke-marker'], 'keep')
+  assert.equal(panelAfter.values.convert['--no-roh'], true)
+  assert.equal(panelAfter.values.convert['--navigation-smoke-marker'], undefined)
   checks.push('touch selection works in a narrow viewport and preserves per-tool saved values')
   const navigationScreenshot = await cdp.call('Page.captureScreenshot', { format: 'png' })
   fs.writeFileSync(path.join(output, 'glycans-navigation.png'), Buffer.from(navigationScreenshot.data, 'base64'))

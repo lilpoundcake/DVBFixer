@@ -1,7 +1,7 @@
 {
   "name": "dvbfixer-gui",
   "private": true,
-  "version": "0.11.0",
+  "version": "0.12.1",
   "license": "BSD-3-Clause",
   "description": "Graphical workspace for DVBfixer structure preparation and homology modeling",
   "type": "module",
@@ -41,6 +41,7 @@
     "@sinclair/typebox": "^0.34.52",
     "connect": "^3.7.0",
     "flexlayout-react": "^0.8.19",
+    "hash-wasm": "4.13.0",
     "molstar": "^5.8.0",
     "openapi-fetch": "^0.17.0",
     "react": "^19.2.4",

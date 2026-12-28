@@ -12,6 +12,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import path from 'node:path'
 import fs from 'node:fs'
 import { COMMANDS } from './dvbfixer-spec'
+import { capabilities } from '../src/lib/profile'
 import { demoCommands, fullCommands, modellerReady, pilotCommands, temporaryStorage, type ServerProfile } from './pilot'
 import {
   drainManagedJobs, registerManagedJobApi, resetManagedJobAdmission, shutdownManagedJobs,
@@ -36,6 +37,9 @@ import {
   createRequestObservabilityMiddleware, ensureRequestId, parseAccessLogConfig, type AccessLogConfig,
 } from './request-observability'
 import { ApiMetrics, parseMetricsConfig, type MetricsConfig } from './metrics'
+import { accountMiddleware } from './accounts'
+import { applyTrashAction, trashEntries, trashView } from './trash'
+import { errorStatus, readRequestBody } from './request-body'
 import { createAuditSink, parseAuditLogConfig, type AuditLogConfig } from './audit-log'
 export { runDvbfixer } from './dvbfixer-runner'
 export { buildArgs } from './command-args'
@@ -89,6 +93,7 @@ export function registerApiRoutes(server: ApiRouteHost, options: ApiRouteOptions
       const serviceVersion = readServiceVersion(options.projectRoot)
       const authConfig = options.authConfig || parseAuthConfig(process.env)
       const { profile } = options
+      const features = capabilities(profile)
       if (profile && !authConfig.enabled) throw new Error(`${profile} requires DVBFIXER_AUTH_PRINCIPALS`)
       const legacyWorkspaceOwner = options.legacyWorkspaceOwner || resolveLegacyWorkspaceOwner(authConfig)
       const corsAllowedOrigins = options.corsAllowedOrigins || parseCorsAllowedOrigins(process.env)
@@ -114,7 +119,16 @@ export function registerApiRoutes(server: ApiRouteHost, options: ApiRouteOptions
       ))
       server.middlewares.use('/api', createCorsMiddleware(corsAllowedOrigins, rateLimitMiddleware))
       server.middlewares.use('/api', rateLimitMiddleware)
-      server.middlewares.use('/api', createAuthMiddleware(authConfig))
+      const passwords = authConfig.enabled && !!authConfig.bootstrapAdmin
+      if (passwords && (profile !== 'oneq-full' || temporaryStorage(profile, structuresDir))) {
+        throw new Error('Password accounts require persistent oneq-full storage')
+      }
+      if (!passwords && fs.existsSync(path.join(structuresDir, '_admin', 'accounts.sqlite'))) {
+        throw new Error('Password database exists; restore DVBFIXER_BOOTSTRAP_ADMIN_USERNAME')
+      }
+      server.middlewares.use('/api', passwords && authConfig.enabled
+        ? accountMiddleware(structuresDir, authConfig, legacyWorkspaceOwner, serviceVersion, auditLog.retentionDays)
+        : createAuthMiddleware(authConfig))
       if (metricsConfig.enabled) server.middlewares.use('/api/metrics', (req, res) => {
         if (req.method !== 'GET' && req.method !== 'HEAD') {
           res.setHeader('Allow', 'GET, HEAD')
@@ -139,8 +153,11 @@ export function registerApiRoutes(server: ApiRouteHost, options: ApiRouteOptions
         try { fs.accessSync(structuresDir, fs.constants.R_OK | fs.constants.W_OK); storageWritable = true } catch { /* reported below */ }
         return sendJson(res, storageWritable ? 200 : 503, {
           status: storageWritable ? 'ready' : 'degraded', version: serviceVersion, storageWritable,
+          ...(/^[a-f0-9]{16}$/.test(process.env.DVBFIXER_DESKTOP_BUILD ?? '') &&
+            { build: process.env.DVBFIXER_DESKTOP_BUILD }),
           authenticationRequired: authConfig.enabled,
-          ...(profile && { restricted: true }),
+          ...(passwords && { passwords: true }),
+          ...(profile && { restricted: true, profile }),
           ...(temporaryStorage(profile, structuresDir) && { temporaryStorage: true }),
           ...(profile === 'oneq-full' && { cpu: { modeller: modellerReady() } }),
         })
@@ -150,13 +167,35 @@ export function registerApiRoutes(server: ApiRouteHost, options: ApiRouteOptions
         return sendJson(res, 200, { principal: getApiPrincipal(req) })
       })
       const principalId = (request: IncomingMessage) => getApiPrincipal(request).id
+      if (!passwords && features.trash) server.middlewares.use('/api/trash', async (req, res, next) => {
+        if (req.url?.split('?')[0] !== '/') return next()
+        if (req.method !== 'GET' && req.method !== 'POST') return sendJson(res, 405, { error: 'Method not allowed' })
+        try {
+          let data: unknown
+          if (req.method === 'POST') {
+            if (req.headers['content-type']?.split(';')[0].trim().toLowerCase() !== 'application/json') {
+              return sendJson(res, 415, { error: 'Expected JSON' })
+            }
+            const raw = await readRequestBody(req, 8192)
+            try { data = JSON.parse(raw.toString()) }
+            catch { return sendJson(res, 400, { error: 'Invalid JSON' }) }
+          }
+          const entries = trashEntries(structuresDir, { trashSince: 0, trashDays: 0 }, principalId(req))
+          if (req.method === 'GET') return sendJson(res, 200, { ...trashView(entries), days: 0 })
+          // Local and bearer sessions have no password account database or expiry worker.
+          const result = applyTrashAction(structuresDir, entries, data, () => {})
+          return sendJson(res, result.status, result.body)
+        } catch (error) {
+          return sendJson(res, errorStatus(error), { error: 'Could not access trash' })
+        }
+      })
       registerWorkspaceApi(server, structuresDir, principalId, legacyWorkspaceOwner, !authConfig.enabled, profile)
-      if (!profile || profile === 'oneq-full') {
+      if (features.homology) {
         const cpu = profile === 'oneq-full'
         registerHomologyApi(server, structuresDir, principalId, legacyWorkspaceOwner, cpu)
         if (!cpu || modellerReady()) registerHomologyJobApi(server, structuresDir, principalId, legacyWorkspaceOwner, serviceVersion, cpu)
       }
-      const transforms = profile !== 'oneq-pilot'
+      const transforms = features.altlocs
       const runner: typeof runDvbfixerArgs = profile
         ? (command, args, cwd, options) => runDvbfixerArgs(command, args, cwd, { ...options, profile })
         : runDvbfixerArgs
