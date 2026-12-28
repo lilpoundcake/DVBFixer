@@ -72,6 +72,8 @@ def validate_staged_evidence(
     assess = assessment_adapter(request, source_text)
     raw = assess(raw_text)
     if evidence.selected_stage == "generated-and-anchors":
+        if evidence.stage1_input_sha256 is None or evidence.stage2_input_sha256 is None:
+            raise DiffusionContractError("Staged anchor repair requires both input digests")
         audit = audit_staged_anchor_repair(
             request, source_text=source_text, raw_text=raw_text, stage1_text=first_text,
             candidate_text=candidate_text, stage1_input_sha256=evidence.stage1_input_sha256,

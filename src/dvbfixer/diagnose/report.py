@@ -250,7 +250,7 @@ def format_report(
         for f in findings:
             if f.severity == Severity.ERROR:
                 cat_counts[f.category] = cat_counts.get(f.category, 0) + 1
-        top_cat = max(cat_counts, key=cat_counts.get)
+        top_cat = max(cat_counts, key=cat_counts.__getitem__)
         tool = _FIX_TOOL.get(top_cat, "dvbfixer prepare")
         lines.append("")
         lines.append(f"Suggested next step: `{tool} {input_path}`")

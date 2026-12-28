@@ -93,7 +93,7 @@ def build_smiles_heterogen_contexts(
                 raise HeterogenContextError("malformed heterogen CONECT record") from exc
             if serials:
                 conect.update(
-                    tuple(sorted((serials[0], other)))
+                    (min(serials[0], other), max(serials[0], other))
                     for other in serials[1:]
                     if other != serials[0]
                 )
@@ -125,10 +125,8 @@ def build_smiles_heterogen_contexts(
                     "covalently attached heterogens are unsupported by the fixed-context slice"
                 )
             if first in entry_serials:
-                internal_edges.add(tuple(sorted((
-                    serial_to_index[first],
-                    serial_to_index[second],
-                ))))
+                left, right = sorted((serial_to_index[first], serial_to_index[second]))
+                internal_edges.add((left, right))
         pdb_atoms = [
             SimpleNamespace(
                 element=SimpleNamespace(

@@ -142,8 +142,8 @@ def _nw_align(query: str, ref: str) -> list[int] | None:
     IY = [[NEG] * (R + 1) for _ in range(Q + 1)]
     for j in range(R + 1):
         M[0][j] = 0
-    bt_M = [[None] * (R + 1) for _ in range(Q + 1)]
-    bt_IY = [[None] * (R + 1) for _ in range(Q + 1)]
+    bt_M: list[list[str | None]] = [[None] * (R + 1) for _ in range(Q + 1)]
+    bt_IY: list[list[str | None]] = [[None] * (R + 1) for _ in range(Q + 1)]
 
     for i in range(1, Q + 1):
         for j in range(1, R + 1):
@@ -180,22 +180,23 @@ def _nw_align(query: str, ref: str) -> list[int] | None:
     if best_score == NEG or best_score <= 0:
         return None
 
-    result: list[int | None] = [None] * Q
+    result: list[int] = []
     i, j = Q, best_j
     state = "M"
     while i > 0 and j > 0:
         if state == "M":
-            result[i - 1] = j - 1
+            result.append(j - 1)
             prev = bt_M[i][j]
             i -= 1
             j -= 1
-            state = prev
         else:  # IY: skip ref position
             prev = bt_IY[i][j]
             j -= 1
-            state = prev
+        if prev is None:
+            return None
+        state = prev
 
-    return result
+    return result[::-1] if len(result) == Q else None
 
 
 # ---------------------------------------------------------------------------
@@ -393,7 +394,7 @@ def number_chain_to_mapping(atom_residues, scheme, verbose=False):
     keys absent from the map; the caller should merge with a fallback.
     """
     # Build 1-letter sequence
-    from dvbfixer.renumber import _AA3TO1  # type: ignore[attr-defined]
+    from dvbfixer.renumber import _AA3TO1
     seq = "".join(_AA3TO1.get(rn, "X") for (_rs, _ic, rn) in atom_residues)
     info = number_chain(seq, scheme, verbose=verbose)
     mapping = {}

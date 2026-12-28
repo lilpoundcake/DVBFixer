@@ -10,6 +10,7 @@ import math
 from collections import Counter
 from dataclasses import dataclass, field
 from statistics import median
+from typing import TypedDict
 
 import numpy as np
 
@@ -17,6 +18,15 @@ from dvbfixer.model.diffusion.benchmark import _is_hydrogen, _residue
 from dvbfixer.model.diffusion.contract import AtomIdentity, ResidueIdentity
 
 LDDT_THRESHOLDS_ANGSTROM = (0.5, 1.0, 2.0, 4.0)
+
+
+class _ReferenceCounts(TypedDict):
+    reference_atom_count: int
+    matched_atom_count: int
+    reference_context_atom_count: int
+    matched_context_atom_count: int
+    missing_candidate_atom_count: int
+    missing_reference_atom_count: int | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -87,7 +97,8 @@ def _pairs(pairs: tuple[tuple[str, str], ...]) -> tuple[tuple[str, str], ...]:
     for pair in pairs:
         if len(pair) != 2 or any(not isinstance(chain, str) or len(chain) != 1 for chain in pair) or pair[0] == pair[1]:
             raise ValueError("interface declarations require distinct one-character PDB chain IDs")
-        normalized.append(tuple(sorted(pair)))
+        first, second = sorted(pair)
+        normalized.append((first, second))
     if len(set(normalized)) != len(normalized):
         raise ValueError("interface declarations repeat a chain pair")
     return tuple(sorted(normalized))
@@ -121,7 +132,7 @@ def local_lddt(
     centers = {atom for atom in centers if not _is_hydrogen(atom)}
     matched = set(reference) & set(candidate)
     missing_reference = len({atom for atom in expected_reference_atoms if not _is_hydrogen(atom)} - set(reference)) if expected_reference_atoms is not None else None
-    counts = dict(reference_atom_count=len(centers), matched_atom_count=len(centers & matched),
+    counts = _ReferenceCounts(reference_atom_count=len(centers), matched_atom_count=len(centers & matched),
                   reference_context_atom_count=len(reference), matched_context_atom_count=len(matched),
                   missing_candidate_atom_count=len(set(reference) - matched), missing_reference_atom_count=missing_reference)
     if _invalid_coordinates(reference):
@@ -267,7 +278,7 @@ def summarize_reference_metrics(rows: tuple[tuple[ReferenceMetrics, bool], ...])
     for name in ("generated_lddt", "junction_lddt", "interface_lddt", "interface_contact_precision", "interface_contact_recall"):
         values = []
         valid_values = []
-        reasons = Counter()
+        reasons: Counter[str] = Counter()
         missing_candidates = 0
         missing_references = 0
         reference_completeness_unknown = 0
@@ -275,6 +286,7 @@ def summarize_reference_metrics(rows: tuple[tuple[ReferenceMetrics, bool], ...])
             metric = (metrics.interface_contacts.precision if name == "interface_contact_precision" else
                       metrics.interface_contacts.recall if name == "interface_contact_recall" else getattr(metrics, name))
             if metric.value is None:
+                assert metric.undefined_reason is not None
                 reasons[metric.undefined_reason] += 1
             else:
                 values.append(metric.value)

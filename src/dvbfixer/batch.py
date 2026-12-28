@@ -9,6 +9,7 @@ import sys
 from collections.abc import Callable, Sequence
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from typing import TextIO
 
 from dvbfixer.command_registry import COMMAND_REGISTRY, get_command
 
@@ -22,7 +23,7 @@ OUTPUT_SUFFIXES = {
 class _Mirror(io.TextIOBase):
     """Forward command output unchanged while retaining it for failure summaries."""
 
-    def __init__(self, target: io.TextIOBase) -> None:
+    def __init__(self, target: TextIO) -> None:
         self.target = target
         self.parts: list[str] = []
 

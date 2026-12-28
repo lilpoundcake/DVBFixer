@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import math
+from collections.abc import Hashable
 from dataclasses import MISSING, dataclass, fields, is_dataclass
 from dataclasses import field as dataclass_field
 from enum import StrEnum
@@ -1244,6 +1245,8 @@ def _schema_fields(cls: type[Any]) -> tuple[frozenset[str], frozenset[str], tupl
 
 
 def _decode_dataclass(cls: type[Any], raw: dict[str, Any]) -> Any:
+    if not isinstance(cls, Hashable):
+        raise DiffusionContractError("Dataclass schema must be hashable")
     expected, required, annotations = _schema_fields(cls)
     unknown = raw.keys() - expected
     missing = required.difference(raw)

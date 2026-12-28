@@ -66,6 +66,8 @@ def check_missing_residues(fixer: Any) -> list[Finding]:
         left = residues[res_idx - 1] if res_idx else None
         right = residues[res_idx] if res_idx < len(residues) else None
         if left is None:
+            if right is None:
+                raise ValueError("Missing-residue gap has no flanking residue")
             location = f"N-terminal gap before {right.name} {_res_loc(right)[1]}"
         elif right is None:
             location = f"C-terminal gap after {left.name} {_res_loc(left)[1]}"

@@ -875,7 +875,7 @@ def main(
         ) as exc:
             print(f"ERROR: {exc}", file=sys.stderr)
             raise SystemExit(1) from exc
-        return
+        return None
     input_path = Path(args.input).resolve()
     if not input_path.exists():
         print(f"File not found: {input_path}", file=sys.stderr)
@@ -1163,10 +1163,10 @@ def main(
                 record.variant_overrides = {
                     f"{ch}:{rs}": var for (ch, rs), var in _input_variants.items()
                 }
-            dat_path = output_path.with_suffix('.dat')
-            record.save(dat_path, verbose=False)
-            print(f"Wrote {dat_path}")
-            return ModelOutput(output_path, dat_path)
+            output_dat = output_path.with_suffix('.dat')
+            record.save(output_dat, verbose=False)
+            print(f"Wrote {output_dat}")
+            return ModelOutput(output_path, output_dat)
 
         # Per-candidate post-processing loop. Each Modeller candidate gets the
         # same chain-ID / numbering / variant restoration, then writes its own
@@ -1303,9 +1303,9 @@ def main(
             assert_all_l(_mdl.topology, _pos)
 
             # Write .dat file only if there were actual gaps
-            dat_path = None
+            dat_path: Path | None = None
             if n_gaps > 0:
-                from dvbfixer.ffutils.dat import DatRecord
+                from dvbfixer.ffutils.dat import DatRecord, ResidueSummary
                 dat = build_model_dat(
                     result_lines, per_chain_masks, all_chains, protein_chains, resnum_mapping
                 )
@@ -1326,7 +1326,7 @@ def main(
                     for atom in record.added_atoms:
                         delta = deltas.get(atom["chain"], 0)
                         atom["resid"] = str(int(atom["resid"]) + delta)
-                    summary = {}
+                    summary: dict[str, ResidueSummary] = {}
                     for atom in record.added_atoms:
                         key = f"{atom['chain']}/{atom['resname']}{atom['resid']}"
                         bucket = summary.setdefault(key, {"heavy": 0, "hydrogen": 0})

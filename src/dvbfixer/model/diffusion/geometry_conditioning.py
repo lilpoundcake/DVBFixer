@@ -16,6 +16,7 @@ from openmm import (
 )
 
 from dvbfixer.model.diffusion.anchor_policy import AnchorMovementLimits, atom_residue
+from dvbfixer.model.diffusion.contract import ResidueIdentity
 
 GEOMETRY_CONDITIONING_REVISION = "bonded-softcore-full-v1"
 BONDED_GROUP = 0
@@ -64,7 +65,7 @@ def add_anchor_boundary_walls(system, topology, restraints, limits: AnchorMoveme
         "0.5*k*max(0,sqrt((x-x0)^2+(y-y0)^2+(z-z0)^2+1e-16)-radius)^2")
     for name in ("k", "x0", "y0", "z0", "radius"):
         force.addPerParticleParameter(name)
-    grouped = defaultdict(dict)
+    grouped: defaultdict[ResidueIdentity, dict[str, tuple[int, tuple[float, float, float]]]] = defaultdict(dict)
     for restraint in restraints:
         atom = restraint.atom
         index = atoms[(atom.chain, atom.residue_number, atom.insertion_code, atom.atom_name)]

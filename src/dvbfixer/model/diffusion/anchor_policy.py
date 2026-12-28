@@ -157,7 +157,7 @@ def build_anchor_restraints(
         element = line[76:78].strip().upper()
         if element in {"H", "D"} or (not element and atom.atom_name.lstrip("0123456789").startswith(("H", "D"))):
             raise ValueError("observed anchor policy requires heavy atoms")
-        xyz = tuple(float(line[i:i + 8]) for i in (30, 38, 46))
+        xyz = (float(line[30:38]), float(line[38:46]), float(line[46:54]))
         if not all(math.isfinite(x) for x in xyz):
             raise ValueError("nonfinite source coordinates")
         try:

@@ -84,11 +84,11 @@ def _graph_mappings(pdb_atoms: list[Any], pdb_edges: set[tuple[int, int]], mol: 
     if mol.GetNumAtoms() != n:
         return []
 
-    pdb_adj = [set() for _ in range(n)]
+    pdb_adj: list[set[int]] = [set() for _ in range(n)]
     for a, b in pdb_edges:
         pdb_adj[a].add(b)
         pdb_adj[b].add(a)
-    smi_adj = [set() for _ in range(n)]
+    smi_adj: list[set[int]] = [set() for _ in range(n)]
     for bond in mol.GetBonds():
         a, b = bond.GetBeginAtomIdx(), bond.GetEndAtomIdx()
         smi_adj[a].add(b)

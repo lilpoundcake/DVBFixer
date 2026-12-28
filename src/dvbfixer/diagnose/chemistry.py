@@ -132,11 +132,11 @@ def _res_loc(res: Any) -> tuple[str, str]:
 
 
 def _bond_key(a: Any, b: Any) -> tuple[str, str]:
-    return tuple(sorted([a.element.symbol, b.element.symbol]))  # type: ignore[return-value]
+    return tuple(sorted([a.element.symbol, b.element.symbol]))
 
 
 def _name_key(a: Any, b: Any) -> tuple[str, str]:
-    return tuple(sorted([a.name, b.name]))  # type: ignore[return-value]
+    return tuple(sorted([a.name, b.name]))
 
 
 def _canonical_length_nm(a: Any, b: Any) -> float | None:
@@ -298,17 +298,18 @@ def _peptide_links(topology: Any, *, canonical_only: bool = False) -> list[tuple
             c_atom, n_atom = second, first
         else:
             continue
-        if c_atom.residue is n_atom.residue:
+        c_residue, n_residue = c_atom.residue, n_atom.residue
+        if c_residue is n_residue:
             continue
-        if c_atom.residue.chain is not n_atom.residue.chain:
+        if c_residue.chain is not n_residue.chain:
             continue
-        if _find_atom(c_atom.residue, "C") is not c_atom:
+        if _find_atom(c_residue, "C") is not c_atom:
             continue
-        if _find_atom(n_atom.residue, "N") is not n_atom:
+        if _find_atom(n_residue, "N") is not n_atom:
             continue
         if canonical_only and (
-            c_atom.residue.name not in _CANONICAL_AMINO_ACIDS
-            or n_atom.residue.name not in _CANONICAL_AMINO_ACIDS
+            c_residue.name not in _CANONICAL_AMINO_ACIDS
+            or n_residue.name not in _CANONICAL_AMINO_ACIDS
         ):
             continue
         links.append((c_atom, n_atom))

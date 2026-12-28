@@ -152,6 +152,7 @@ def _pool(
             raise SystemExit(pending)
         yield children
         for child in children:
+            assert child.stdin is not None
             child.stdin.close()
         for child in children:
             if child.wait():
@@ -169,8 +170,10 @@ def _pool(
                     os.killpg(child.pid, signal.SIGKILL)
             for child in children:
                 child.wait()
-                child.stdin.close()
-                child.stdout.close()
+                if child.stdin is not None:
+                    child.stdin.close()
+                if child.stdout is not None:
+                    child.stdout.close()
         finally:
             for sig, handler in previous.items():
                 signal.signal(sig, handler)
@@ -239,6 +242,7 @@ def run_parallel(
                 submit(index)
             for index, (path, target) in enumerate(zip(inputs, targets, strict=True)):
                 child = children[index % count]
+                assert child.stdout is not None
                 line = child.stdout.readline()
                 if not line:
                     status = child.wait()

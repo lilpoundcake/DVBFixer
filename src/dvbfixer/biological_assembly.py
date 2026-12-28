@@ -91,9 +91,9 @@ def parse_biological_assemblies(lines: list[str]) -> dict[str, BiologicalAssembl
                 raise AssemblyError("BIOMT operator appears before an APPLY TO CHAINS record")
             row = int(match.group(1))
             operator_id = int(match.group(2))
-            values = tuple(float(match.group(i)) for i in range(3, 7))
+            x, y, z, offset = map(float, match.group(3, 4, 5, 6))
             for group in current_groups:
-                group.rows.setdefault(operator_id, {})[row] = values
+                group.rows.setdefault(operator_id, {})[row] = (x, y, z, offset)
 
     # A placeholder group is created at BIOMOLECULE so continuation parsing is
     # straightforward; remove it when the real APPLY group follows.

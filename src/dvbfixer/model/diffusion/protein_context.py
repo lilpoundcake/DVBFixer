@@ -340,9 +340,9 @@ def select_protein_context(
     if policy.name == TERMINAL_SHELL_CONTEXT.name and request.gaps[0].gap_kind is not GapKind.INTERNAL:
         gap = request.gaps[0]
         observed = placements[gap.chain].observed_residues
-        anchor = gap.right_anchor if gap.gap_kind is GapKind.N_TERMINAL else gap.left_anchor
-        assert anchor is not None
-        anchor_index = observed.index(anchor)
+        terminal_anchor = gap.right_anchor if gap.gap_kind is GapKind.N_TERMINAL else gap.left_anchor
+        assert terminal_anchor is not None
+        anchor_index = observed.index(terminal_anchor)
         flank = (observed[anchor_index:anchor_index + 8] if gap.gap_kind is GapKind.N_TERMINAL
                  else observed[max(0, anchor_index - 7):anchor_index + 1])
         # Only measured atoms from the terminal observed window, never from
@@ -404,13 +404,13 @@ def select_protein_context(
         if policy.partner_mode == "full" and chain not in gap_chains:
             selected.update((chain, i) for i in range(len(targets[chain].sequence)))
         else:
-            observed = set(placements[chain].observed_target_indices)
+            observed_indices = set(placements[chain].observed_target_indices)
             left = index
             right = index + 1
             for _ in range(policy.sequence_padding):
-                if left - 1 in observed:
+                if left - 1 in observed_indices:
                     left -= 1
-                if right in observed:
+                if right in observed_indices:
                     right += 1
             selected.update((chain, i) for i in range(left, right))
     spans: list[ProteinContextSpan] = []

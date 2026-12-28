@@ -209,7 +209,9 @@ def _finding_aggregates(
             if not (_finding_residues(finding) & selected):
                 continue
         item = aggregates.setdefault(finding.category, {"count": 0, "maxima": {}})
-        item["count"] = int(item["count"]) + 1
+        count = item["count"]
+        assert isinstance(count, int)
+        item["count"] = count + 1
         maxima = item["maxima"]
         assert isinstance(maxima, dict)
         for name, value in _numeric_maxima(finding).items():

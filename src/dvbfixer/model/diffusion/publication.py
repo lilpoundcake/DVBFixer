@@ -159,15 +159,15 @@ def _read_published_bundle(
                 raise PublicationError("staged evidence request binding differs from provenance")
             if request:
                 evidence.validate_request(request)
-            for reference in (staged_reference, evidence.raw, evidence.stage1, evidence.report):
-                if reference is None:
+            for staged in (staged_reference, evidence.raw, evidence.stage1, evidence.report):
+                if staged is None:
                     continue
-                if reference.path in artifact_paths:
+                if staged.path in artifact_paths:
                     raise PublicationError("staged evidence repeats an existing artifact path")
-                artifact_paths.add(reference.path)
-                staged_payloads[reference.path] = _read_contained_artifact(root, reference,
-                    max_bytes=(MAX_REFINEMENT_EVIDENCE_BYTES if reference == staged_reference else
-                        MAX_REFINEMENT_REPORT_BYTES if reference == evidence.report else 1_000_000_000))
+                artifact_paths.add(staged.path)
+                staged_payloads[staged.path] = _read_contained_artifact(root, staged,
+                    max_bytes=(MAX_REFINEMENT_EVIDENCE_BYTES if staged == staged_reference else
+                        MAX_REFINEMENT_REPORT_BYTES if staged == evidence.report else 1_000_000_000))
         if request:
             validate_sampler_trace_context(trace, request, BackendProvenance(**provenance["backend_provenance"]))
         dat_path = root / row["dat"]["path"]
