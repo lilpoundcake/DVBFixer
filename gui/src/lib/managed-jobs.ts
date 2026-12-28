@@ -62,7 +62,7 @@ export function managedJobProgress(job: ManagedJobRecord): { label: string; perc
 export interface ManagedJobRequestPayload {
   workspaceId: string
   command: string
-  inputFile: string
+  inputFile?: string
   inputs: Record<string, string | string[]>
   values: Record<string, unknown>
   fastaContent: string
@@ -73,7 +73,8 @@ export function createManagedJobRequest(
   command: string,
   request: Omit<ManagedJobRequestPayload, 'command'>,
 ): ManagedJobRequestPayload {
-  return { ...request, command }
+  const { inputFile, ...rest } = request
+  return { ...rest, command, ...(inputFile && { inputFile }) }
 }
 
 export function isActiveManagedJob(job: ManagedJobRecord | null | undefined): boolean {

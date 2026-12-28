@@ -32,13 +32,13 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import ChevronRightIcon from '@mui/icons-material/ChevronRight'
 import DownloadIcon from '@mui/icons-material/Download'
 import { useStructureStore, type ViewerSlot } from '../stores/structureStore'
-import { useWorkspaceStore, workspaceFileUrl, type WorkspaceArtifact, type WorkspaceManifest } from '../stores/workspaceStore'
+import { useWorkspaceStore, workspaceFileUrl, workspaceLoadGuard, type WorkspaceArtifact, type WorkspaceManifest } from '../stores/workspaceStore'
 import { useSelectionStore } from '../stores/selectionStore'
 import { reorderVisibleArtifacts } from '../lib/workspace-order'
 import { structureMetaFromArtifact } from '../lib/workspace-metadata'
 import { apiFetch, downloadApiBlob } from '../lib/api-client'
 import { useWorkspaceImportStore } from '../stores/workspaceImportStore'
-import { useCpu, useRestricted } from '../hooks/useRestricted'
+import { useCapabilities } from '../hooks/useRestricted'
 import { UI, actionGroupSx, panelToolbarSx, workspaceRowColors, workspaceRunColors } from '../ui/layout'
 import { ArtifactFileIdentity, LibraryName } from './ArtifactFileIdentity'
 import { WorkspaceUsageBar } from './AccountStorage'
@@ -47,8 +47,7 @@ import { selectWorkspaceContextRow, selectWorkspaceRows, workspaceRowArtifactIds
 
 export function ProjectLibrary({ mode = 'library' }: { mode?: 'library' | 'workspace' }) {
   const uploadRef = useRef<HTMLInputElement>(null)
-  const restricted = useRestricted()
-  const cpu = useCpu()
+  const features = useCapabilities()
   const renameInput = useRef<HTMLInputElement>(null)
   const importFiles = useWorkspaceImportStore(state => state.importFiles)
   const importing = useWorkspaceImportStore(state => state.importing)
@@ -89,6 +88,8 @@ export function ProjectLibrary({ mode = 'library' }: { mode?: 'library' | 'works
   const clearSelection = useSelectionStore(state => state.clearSelection)
 
   const loadArtifact = useCallback(async (workspace: WorkspaceManifest, artifact: WorkspaceArtifact, slot: ViewerSlot) => {
+    const current = workspaceLoadGuard(workspace.id)
+    if (!current()) return
     if (artifact.kind !== 'structure') {
       if (/\.(fasta|fa|faa|pir|aln|json|txt|html|csv|log|dat|top|itp|mdp|md|ya?ml|toml|xml|pml|py|sh|mol2|sdf)$/i.test(artifact.file)) {
         setTextPreview({ workspaceId: workspace.id, file: artifact.file, name: artifact.name })
@@ -105,13 +106,19 @@ export function ProjectLibrary({ mode = 'library' }: { mode?: 'library' | 'works
     try {
       const response = await apiFetch(workspaceFileUrl(workspace.id, artifact.file))
       if (!response.ok) throw new Error(`HTTP ${response.status}`)
+      const text = await response.text()
+      if (!current()) return
       await target.clear()
-      const data = await target.builders.data.rawData({ data: await response.text(), label: artifact.file })
+      if (!current()) return
+      const data = await target.builders.data.rawData({ data: text, label: artifact.file })
+      if (!current()) return
       const format = /\.(cif|mmcif)$/i.test(artifact.file) ? 'mmcif' : /\.gro$/i.test(artifact.file) ? 'gro' : 'pdb'
       const trajectory = await target.builders.structure.parseTrajectory(data, format)
+      if (!current()) return
       await target.builders.structure.hierarchy.applyPreset(trajectory, 'default', {
         structure: { name: 'model', params: {} },
       })
+      if (!current()) return
       if (slot === 'primary') {
         setMeta(structureMetaFromArtifact(artifact))
         setFileName(artifact.file)
@@ -121,7 +128,7 @@ export function ProjectLibrary({ mode = 'library' }: { mode?: 'library' | 'works
         updateWorkspace({ secondaryFile: artifact.file })
       }
     } catch (reason: any) {
-      setError(`Failed to load ${artifact.name}: ${reason.message || String(reason)}`)
+      if (current()) setError(`Failed to load ${artifact.name}: ${reason.message || String(reason)}`)
     } finally { setLoading(false) }
   }, [clearSelection, plugin, secondaryPlugin, setError, setFileName, setLoading, setMeta, setSecondaryFileName, setTextPreview, updateWorkspace])
 
@@ -129,10 +136,12 @@ export function ProjectLibrary({ mode = 'library' }: { mode?: 'library' | 'works
 
   const openWorkspace = useCallback(async (id: string) => {
     const workspace = await activate(id)
+    const current = workspaceLoadGuard(id)
     const primary = workspace.artifacts.find(item => item.file === workspace.primaryFile)
     const secondary = workspace.artifacts.find(item => item.file === workspace.secondaryFile)
     if (primary) await loadArtifact(workspace, primary, 'primary')
     else { setFileName(null); if (plugin) await plugin.clear() }
+    if (!current()) return
     if (secondary && secondaryPlugin) await loadArtifact(workspace, secondary, 'secondary')
     else { setSecondaryFileName(null); if (secondaryPlugin) await secondaryPlugin.clear() }
   }, [activate, loadArtifact, plugin, secondaryPlugin, setFileName, setSecondaryFileName])
@@ -281,6 +290,9 @@ export function ProjectLibrary({ mode = 'library' }: { mode?: 'library' | 'works
     selectionAnchor.current = next.anchor
   }
 
+  const readOnly = active?.effectiveRole === 'reader'
+  const menuRole = contextMenu?.kind === 'workspace'
+    ? workspaces.find(item => item.id === contextMenu.id)?.effectiveRole : active?.effectiveRole
   const reorderSelected = async (direction: -1 | 1) => {
     if (!active || !selectedArtifacts.size) return
     updateWorkspace({
@@ -300,7 +312,7 @@ export function ProjectLibrary({ mode = 'library' }: { mode?: 'library' | 'works
       {mode === 'library' ? (
         <Tooltip title="New workspace"><IconButton aria-label="New workspace" size="small" sx={{ ml: 'auto' }} onClick={() => createWorkspace()}><AddIcon fontSize="small" /></IconButton></Tooltip>
       ) : <>
-        <input ref={uploadRef} accept={restricted && !cpu ? '.pdb' : undefined} hidden multiple type="file" onChange={event => {
+        <input ref={uploadRef} accept={features.attachments ? undefined : '.pdb'} hidden multiple type="file" onChange={event => {
           const files = Array.from(event.target.files || [])
           event.target.value = ''
           void importFiles(files)
@@ -331,7 +343,7 @@ export function ProjectLibrary({ mode = 'library' }: { mode?: 'library' | 'works
           </Tooltip>
           <Menu anchorEl={importAnchor} open={!!importAnchor} onClose={() => setImportAnchor(null)}>
             <MenuItem onClick={() => { setImportAnchor(null); uploadRef.current?.click() }}>Local files…</MenuItem>
-            {(!restricted || cpu) && <MenuItem onClick={() => { setImportAnchor(null); setFetchWorkspace(active?.id ?? null) }}>Fetch from PDB…</MenuItem>}
+            {features.fetchPdb && <MenuItem onClick={() => { setImportAnchor(null); setFetchWorkspace(active?.id ?? null) }}>Fetch from PDB…</MenuItem>}
           </Menu>
           {active && fetchWorkspace === active.id && <FetchPdbDialog workspaceId={active.id}
             viewer={loadTarget === 'primary' ? 'A' : 'B'} onClose={() => setFetchWorkspace(null)}
@@ -381,8 +393,8 @@ export function ProjectLibrary({ mode = 'library' }: { mode?: 'library' | 'works
         </Box>
         <Box role="group" aria-label="Selected files" sx={{ ...actionGroupSx, flexWrap: 'nowrap', flexShrink: 0, gap: 0.5 }}>
           {!!selectedArtifacts.size && <Typography variant="caption" color="primary" sx={{ whiteSpace: 'nowrap' }}>{selectedArtifacts.size} selected</Typography>}
-          <Tooltip title="Move selected files up"><span><IconButton aria-label="Move selected files up" size="small" disabled={!selectedArtifacts.size} onClick={() => reorderSelected(-1)}><ArrowUpwardIcon fontSize="inherit" /></IconButton></span></Tooltip>
-          <Tooltip title="Move selected files down"><span><IconButton aria-label="Move selected files down" size="small" disabled={!selectedArtifacts.size} onClick={() => reorderSelected(1)}><ArrowDownwardIcon fontSize="inherit" /></IconButton></span></Tooltip>
+          <Tooltip title="Move selected files up"><span><IconButton aria-label="Move selected files up" size="small" disabled={readOnly || !selectedArtifacts.size} onClick={() => reorderSelected(-1)}><ArrowUpwardIcon fontSize="inherit" /></IconButton></span></Tooltip>
+          <Tooltip title="Move selected files down"><span><IconButton aria-label="Move selected files down" size="small" disabled={readOnly || !selectedArtifacts.size} onClick={() => reorderSelected(1)}><ArrowDownwardIcon fontSize="inherit" /></IconButton></span></Tooltip>
         </Box>
       </Box>
       <List dense disablePadding sx={{ flex: 1, overflow: 'auto' }}>
@@ -448,7 +460,7 @@ export function ProjectLibrary({ mode = 'library' }: { mode?: 'library' | 'works
           borderBottomColor: dropMarker?.kind === 'artifact' && dropMarker.id === artifact.id && dropMarker.position === 'after' ? 'primary.main' : 'transparent',
         }}
           onContextMenu={event => { event.preventDefault(); selectContextRow(index); setContextMenu({ mouseX: event.clientX + 2, mouseY: event.clientY - 6, kind: 'artifact', id: artifact.id, name: artifact.name }) }}>
-          <Box component="span" draggable onMouseDown={event => event.stopPropagation()}
+          <Box component="span" draggable={!readOnly} onMouseDown={event => event.stopPropagation()}
             onClick={event => event.stopPropagation()}
             onDragStart={event => { event.stopPropagation(); event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', artifact.id); setDraggedArtifact(artifact.id) }}
             onDragEnd={event => { event.stopPropagation(); setDraggedArtifact(null); setDropMarker(null) }}
@@ -467,13 +479,13 @@ export function ProjectLibrary({ mode = 'library' }: { mode?: 'library' | 'works
     </Box>
     <Menu open={!!contextMenu} onClose={() => setContextMenu(null)} anchorReference="anchorPosition"
       anchorPosition={contextMenu ? { top: contextMenu.mouseY, left: contextMenu.mouseX } : undefined}>
-      {contextMenu?.kind !== 'run' && <MenuItem onClick={() => {
+      {contextMenu?.kind !== 'run' && <MenuItem disabled={menuRole === 'reader'} onClick={() => {
         if (!contextMenu || contextMenu.kind === 'run') return
         setRenameTarget({ kind: contextMenu.kind, id: contextMenu.id, name: contextMenu.name })
         setRenameDraft(contextMenu.name)
         setContextMenu(null)
       }}>Rename</MenuItem>}
-      {!restricted && contextMenu && contextMenu.kind !== 'run' && ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname) &&
+      {features.reveal && contextMenu && contextMenu.kind !== 'run' && ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname) &&
         <MenuItem onClick={() => revealContextItem(contextMenu)}>
           {navigator.platform.startsWith('Mac') ? 'Show in Finder' :
             navigator.platform.startsWith('Win') ? 'Show in File Explorer' : 'Show in File Manager'}
@@ -482,7 +494,8 @@ export function ProjectLibrary({ mode = 'library' }: { mode?: 'library' | 'works
         onClick={() => contextMenu && downloadContextItem(contextMenu)}>
         {contextMenu?.kind === 'run' ? 'Download diagnostics' : `Download${contextMenu?.kind === 'workspace' ? ' archive' : ''}`}
       </MenuItem>
-      <MenuItem onClick={() => contextMenu && removeContextItem(contextMenu)}>Move {contextMenu?.kind === 'workspace' ? 'workspace' : contextMenu && (contextMenu.kind === 'run' || selectedArtifacts.has(contextMenu.id)) && selectedArtifacts.size > 1 ? `${selectedArtifacts.size} selected files` : 'file'} to trash</MenuItem>
+      <MenuItem disabled={contextMenu?.kind === 'workspace' ? menuRole !== 'owner' : readOnly}
+        onClick={() => contextMenu && removeContextItem(contextMenu)}>Move {contextMenu?.kind === 'workspace' ? 'workspace' : contextMenu && (contextMenu.kind === 'run' || selectedArtifacts.has(contextMenu.id)) && selectedArtifacts.size > 1 ? `${selectedArtifacts.size} selected files` : 'file'} to trash</MenuItem>
     </Menu>
     <Dialog open={!!renameTarget} onClose={() => setRenameTarget(null)} fullWidth maxWidth="xs"
       slotProps={{ transition: { onEnter: () => {

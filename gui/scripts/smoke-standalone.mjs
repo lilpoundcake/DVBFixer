@@ -7,7 +7,8 @@ const dataRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'dvbfixer-standalone-smok
 // This checks the Node host, not scientific execution; CI builds it without the
 // scientific environment. Supply an explicit version-only CLI test double.
 const cliStub = path.join(dataRoot, 'cli-version.cjs')
-fs.writeFileSync(cliStub, 'if (process.argv[2] !== "--version") process.exit(1); console.log("dvbfixer 0.0.0 (host smoke stub)")\n')
+const { version } = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, '../package.json'), 'utf8'))
+fs.writeFileSync(cliStub, `if (process.argv[2] !== "--version") process.exit(1); console.log("dvbfixer ${version} (host smoke stub)")\n`)
 const child = spawn(process.execPath, ['--enable-source-maps', 'dist-server/server.js'], {
   cwd: path.resolve(import.meta.dirname, '..'),
   env: {

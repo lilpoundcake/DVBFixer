@@ -12,6 +12,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import path from 'node:path'
 import fs from 'node:fs'
 import { COMMANDS } from './dvbfixer-spec'
+import { capabilities } from '../src/lib/profile'
 import { demoCommands, fullCommands, modellerReady, pilotCommands, temporaryStorage, type ServerProfile } from './pilot'
 import {
   drainManagedJobs, registerManagedJobApi, resetManagedJobAdmission, shutdownManagedJobs,
@@ -92,6 +93,7 @@ export function registerApiRoutes(server: ApiRouteHost, options: ApiRouteOptions
       const serviceVersion = readServiceVersion(options.projectRoot)
       const authConfig = options.authConfig || parseAuthConfig(process.env)
       const { profile } = options
+      const features = capabilities(profile)
       if (profile && !authConfig.enabled) throw new Error(`${profile} requires DVBFIXER_AUTH_PRINCIPALS`)
       const legacyWorkspaceOwner = options.legacyWorkspaceOwner || resolveLegacyWorkspaceOwner(authConfig)
       const corsAllowedOrigins = options.corsAllowedOrigins || parseCorsAllowedOrigins(process.env)
@@ -153,7 +155,7 @@ export function registerApiRoutes(server: ApiRouteHost, options: ApiRouteOptions
           status: storageWritable ? 'ready' : 'degraded', version: serviceVersion, storageWritable,
           authenticationRequired: authConfig.enabled,
           ...(passwords && { passwords: true }),
-          ...(profile && { restricted: true }),
+          ...(profile && { restricted: true, profile }),
           ...(temporaryStorage(profile, structuresDir) && { temporaryStorage: true }),
           ...(profile === 'oneq-full' && { cpu: { modeller: modellerReady() } }),
         })
@@ -163,7 +165,7 @@ export function registerApiRoutes(server: ApiRouteHost, options: ApiRouteOptions
         return sendJson(res, 200, { principal: getApiPrincipal(req) })
       })
       const principalId = (request: IncomingMessage) => getApiPrincipal(request).id
-      if (!passwords && (!profile || profile === 'oneq-full')) server.middlewares.use('/api/trash', async (req, res, next) => {
+      if (!passwords && features.trash) server.middlewares.use('/api/trash', async (req, res, next) => {
         if (req.url?.split('?')[0] !== '/') return next()
         if (req.method !== 'GET' && req.method !== 'POST') return sendJson(res, 405, { error: 'Method not allowed' })
         try {
@@ -186,12 +188,12 @@ export function registerApiRoutes(server: ApiRouteHost, options: ApiRouteOptions
         }
       })
       registerWorkspaceApi(server, structuresDir, principalId, legacyWorkspaceOwner, !authConfig.enabled, profile)
-      if (!profile || profile === 'oneq-full') {
+      if (features.homology) {
         const cpu = profile === 'oneq-full'
         registerHomologyApi(server, structuresDir, principalId, legacyWorkspaceOwner, cpu)
         if (!cpu || modellerReady()) registerHomologyJobApi(server, structuresDir, principalId, legacyWorkspaceOwner, serviceVersion, cpu)
       }
-      const transforms = profile !== 'oneq-pilot'
+      const transforms = features.altlocs
       const runner: typeof runDvbfixerArgs = profile
         ? (command, args, cwd, options) => runDvbfixerArgs(command, args, cwd, { ...options, profile })
         : runDvbfixerArgs

@@ -5,7 +5,7 @@ users and ordinary low-risk PDBs. No platform manifest or registry publication.
 Keep the Node port private. The application version is 0.12.0; record
 `git rev-parse HEAD` and the registry digest together in the operator release log.
 
-## Full CPU image (`feat/oneq-full`, default build target)
+## Full CPU image (default build target)
 
 Start with the [OneQ deployment guide](DEPLOYMENT.md) for environment
 variables, secrets, storage, force fields, verification and troubleshooting.
@@ -61,6 +61,14 @@ The full profile adds FASTA MSA (MAFFT, MUSCLE 5, Clustal Omega), Homology
 alignment and Biopython structural fitting, CIF/mmCIF uploads, ANARCI/HMMER
 numbering, Reduce, Probe, the `tleap-reduce` preparation option, and ligand
 parameterization (GAFF2 with BCC or PySCF RESP; molecule name defaults to `LIG`).
+The command list includes Cluster, SALIGN, Component Info and Reconstruct
+Component. Supply a workspace CCD CIF for component commands. Online CCD
+lookup is disabled. MODELLER validation enables the Model and Homology
+commands and the MODELLER engine in SALIGN. The Homology panel remains
+available for alignment without a license.
+
+Prepare uses the CLI default `gromacs` for new forms. Choose `standard`
+explicitly when preparing input for Top. Saved naming choices are preserved.
 OneQ Full accepts arbitrary file extensions and extensionless files in the
 workspace. Import files or drop files to store them. Unknown formats download
 as attachments. Tool-specific input formats, size limits and quotas still apply.

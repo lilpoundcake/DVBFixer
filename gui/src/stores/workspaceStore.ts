@@ -139,6 +139,12 @@ function staleRequest(message: string): Error {
   return error
 }
 
+/** A viewer load cannot publish after a switch, even if the user switches back. */
+export function workspaceLoadGuard(id: string) {
+  const generation = activationGeneration
+  return () => generation === activationGeneration && useWorkspaceStore.getState().active?.id === id
+}
+
 export function workspaceFileUrl(workspaceId: string, file: string): string {
   return `/api/workspaces/${encodeURIComponent(workspaceId)}/files/${file.split('/').map(encodeURIComponent).join('/')}`
 }
@@ -216,7 +222,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     const body = await response.json() as WorkspaceManifest & { error?: string }
     if (!response.ok) throw new Error(body.error || `HTTP ${response.status}`)
     await get().refresh()
-    set(state => ({ active: body, revision: state.revision + 1 }))
+    activationGeneration++
+    set(state => ({ active: body, loading: false, revision: state.revision + 1 }))
     return body
   },
   reorderWorkspaces: async (ids) => {

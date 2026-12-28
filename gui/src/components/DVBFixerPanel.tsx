@@ -31,7 +31,8 @@ import { v1Client } from '../lib/v1-client'
 import { formValues, workflowOptionActive, workflowValues } from '../lib/workflow-backend-options'
 import { ToolOutput } from './ToolOutput'
 import { AltlocPanel } from './AltlocPanel'
-import { useCpu, useRestricted } from '../hooks/useRestricted'
+import { useCapabilities } from '../hooks/useRestricted'
+import { inputFormat } from '../lib/profile'
 import { ToolGroupMenu } from './ToolGroupMenu'
 import { loadToolReports, type ToolReportPreview } from '../lib/tool-output'
 import { orderToolTabs } from '../lib/tool-tab-order'
@@ -275,8 +276,7 @@ function HighlightedFastaInput({
 }
 
 export function DVBFixerPanel() {
-  const cpu = useCpu()
-  const restricted = useRestricted() && !cpu
+  const restricted = !useCapabilities().attachments
   const [commands, setCommands] = useState<CommandDef[]>([])
   const [tabIdx, setTabIdx] = useState(0)
   const [category, setCategory] = useState('')
@@ -314,7 +314,7 @@ export function DVBFixerPanel() {
 
   const jobActive = job?.workspaceId === workspace?.id && isActiveManagedJob(job)
   const toolJobActive = isActiveManagedJob(toolJob)
-  const runBlocked = toolRunBlocked(knownJobs, workspace?.id, activeCmd?.name)
+  const runBlocked = workspace?.effectiveRole === 'reader' || toolRunBlocked(knownJobs, workspace?.id, activeCmd?.name)
   const hasActiveJobs = knownJobs.some(isActiveManagedJob)
   const activeJobId = jobActive ? job?.id : undefined
 
@@ -550,8 +550,8 @@ export function DVBFixerPanel() {
   // a non-dvb root file.
   useEffect(() => {
     if (inputFile === '' && structures.length > 0 && !primaryFileName) {
-      const pick = structures.find(d => !d.file.startsWith('dvb_')) ?? structures[0]
-      setInputFile(pick.file)
+      const pick = structures.find(d => inputFormat('', 'input').test(d.file))
+      if (pick) setInputFile(pick.file)
     }
   }, [structures, inputFile, primaryFileName])
 
@@ -669,10 +669,38 @@ export function DVBFixerPanel() {
     return parts.length === 0 ? '' : parts.join('\n') + '\n'
   }, [seqChains, fastaByChain, inputFile])
 
+  const inputOptions = useMemo(() => structures.filter(s => s.kind !== 'folder' && !!s.file), [structures])
+  const selectedInputs = useMemo(() => {
+    const selected: Record<string, string | string[]> = {}
+    if (!activeCmd) return selected
+    for (const [index, input] of activeCmd.inputs.entries()) {
+      const saved = inputsByCommand[activeCmd.name]?.[input.dest]
+      if (input.dest === 'component') {
+        selected.component = typeof saved === 'string' ? saved : ''
+        continue
+      }
+      if (activeCmd.name === 'msa' && activeValues['--list-engines']) continue
+      const valid = (file: string) => inputFormat(activeCmd.name, input.dest).test(file) &&
+        inputOptions.some(option => option.file === file)
+      if (input.multi) selected[input.dest] = Array.isArray(saved) ? saved.filter(valid) : []
+      else {
+        const file = index === 0 ? inputFile : saved
+        if (typeof file === 'string' && valid(file)) selected[input.dest] = file
+      }
+    }
+    return selected
+  }, [activeCmd, activeValues, inputsByCommand, inputFile, inputOptions])
   const handleRun = useCallback(async () => {
     if (!activeCmd || !workspace || runBlocked || submitInFlightRef.current) return
-    const runInputs: Record<string, string | string[]> = { ...(inputsByCommand[activeCmd.name] ?? {}) }
-    if (activeCmd.inputs[0] && !activeCmd.inputs[0].multi && inputFile) runInputs[activeCmd.inputs[0].dest] = inputFile
+    const runInputs = { ...selectedInputs }
+    if (activeCmd.name === 'salign' && Array.isArray(runInputs.template)) {
+      const chains = inputsByCommand.salign ?? {}
+      if (runInputs.template.length < 2) { setError('Select at least two templates'); return }
+      if (activeValues['--engine'] !== 'modeller' && runInputs.template.some(file => !chains[`chain:${file}`])) {
+        setError('Enter a chain ID for each template'); return
+      }
+      runInputs.template = runInputs.template.map(file => chains[`chain:${file}`] ? `${file}:${chains[`chain:${file}`]}` : file)
+    }
     const missing = activeCmd.inputs.find(input => input.required && (
       runInputs[input.dest] === undefined || runInputs[input.dest] === '' ||
       (Array.isArray(runInputs[input.dest]) && runInputs[input.dest].length === 0)
@@ -730,7 +758,8 @@ export function DVBFixerPanel() {
         params: { path: { workspaceId: workspace.id } },
         body: createManagedJobRequest(activeCmd.name, {
           workspaceId: workspace.id,
-          inputFile,
+          inputFile: activeCmd.inputs[0] && !activeCmd.inputs[0].multi && activeCmd.inputs[0].dest !== 'component'
+            ? String(runInputs[activeCmd.inputs[0].dest] || '') : '',
           inputs: runInputs,
           values: workflowValues(activeCmd.name, activeValues),
           fastaContent,
@@ -755,7 +784,7 @@ export function DVBFixerPanel() {
       submitInFlightRef.current = false
       setSubmitting(false)
     }
-  }, [activeCmd, inputFile, inputsByCommand, activeValues, buildFastaContent, runBlocked, workspace, reloadWorkspace, loadOutputStructure])
+  }, [activeCmd, inputFile, selectedInputs, inputsByCommand, activeValues, buildFastaContent, runBlocked, workspace, reloadWorkspace, loadOutputStructure])
 
   const cancelJob = useCallback(async () => {
     if (!toolJob || !workspace || !isActiveManagedJob(toolJob) || cancelling) return
@@ -775,7 +804,6 @@ export function DVBFixerPanel() {
     }
   }, [cancelling, toolJob, workspace])
 
-  const inputOptions = useMemo(() => structures.filter(s => s.kind !== 'folder' && !!s.file), [structures])
 
   if (commands.length === 0) {
     return (
@@ -830,9 +858,11 @@ export function DVBFixerPanel() {
             <Box sx={formActionRowSx}>
               {activeCmd.inputs.map((input, index) => {
                 const multiple = input.multi || input.nargs === '+' || input.nargs === '*'
-                const current = index === 0 && !multiple
-                  ? inputFile
-                  : (inputsByCommand[activeCmd.name]?.[input.dest] ?? (multiple ? [] : ''))
+                const current = selectedInputs[input.dest] ?? (multiple ? [] : '')
+                if (input.dest === 'component') return <TextField key={input.dest} label="CCD component ID"
+                  size="small" sx={commandInputSx} value={current} placeholder="FAD"
+                  onChange={event => setInputValue(activeCmd.name, input.dest, event.target.value)} />
+                if (activeCmd.name === 'msa' && activeValues['--list-engines']) return null
                 return (
                   <FormControl key={input.dest} size="small" sx={commandInputSx}>
                     <InputLabel sx={{ fontSize: '0.75rem' }}>{input.label}</InputLabel>
@@ -847,7 +877,7 @@ export function DVBFixerPanel() {
                       }}
                       sx={{ fontSize: '0.75rem' }}
                     >
-                      {inputOptions.map(s => (
+                      {inputOptions.filter(s => inputFormat(activeCmd.name, input.dest).test(s.file)).map(s => (
                         <MenuItem key={s.file} value={s.file} sx={{ fontSize: '0.75rem' }}>
                           {s.file}
                         </MenuItem>
@@ -858,6 +888,12 @@ export function DVBFixerPanel() {
                 )
               })}
 
+              {activeCmd.name === 'salign' && Array.isArray(selectedInputs.template) && selectedInputs.template.map(file =>
+                <TextField key={file} size="small" sx={commandInputSx} label={`Chain: ${file}`} title={file}
+                  value={inputsByCommand.salign?.[`chain:${file}`] ?? ''}
+                  onChange={event => {
+                    if (/^[A-Za-z0-9]?$/.test(event.target.value)) setInputValue('salign', `chain:${file}`, event.target.value)
+                  }} />)}
               <Box sx={commandActionGroupSx}>
                 <Tooltip title="Reload command specs (pick up new DVBFixer subcommands without page reload)">
                   <IconButton aria-label="Reload command specifications" size="small" onClick={() => { fetchSpec(); reloadWorkspace().catch(() => {}) }}>
@@ -874,10 +910,8 @@ export function DVBFixerPanel() {
                   sx={primaryActionSx}
                   variant="contained"
                   size="small"
-                  disabled={runBlocked || submitting || activeCmd.inputs.some((input, index) => input.required && (
-                    index === 0 && !(input.multi || input.nargs === '+' || input.nargs === '*')
-                      ? !inputFile : !inputsByCommand[activeCmd.name]?.[input.dest]
-                  ))}
+                  disabled={runBlocked || submitting || activeCmd.inputs.some(input => input.required &&
+                    !selectedInputs[input.dest]?.length)}
                   onClick={handleRun}
                   startIcon={toolJobActive || submitting ? <CircularProgress size={12} sx={{ color: 'white' }} /> : <PlayArrowIcon sx={{ fontSize: 16 }} />}
                 >
@@ -1088,10 +1122,7 @@ function FlagControl({ flag, value, artifactOptions, onChange }: {
           sx={{ fontSize: '0.75rem' }}
         >
           {['--dat', '--fasta', '--variant-overrides'].includes(flag.flag) && <MenuItem value="">Auto</MenuItem>}
-          {artifactOptions.filter(option => flag.flag === '--fasta' ? /\.(fa|faa|fasta)$/i.test(option.file)
-            : flag.flag === '--variant-overrides' ? /\.json$/i.test(option.file)
-            : flag.flag === '--template' ? /\.(pdb|cif|mmcif)$/i.test(option.file)
-            : flag.flag !== '--dat' || /\.dat$/i.test(option.file)).map(option => (
+          {artifactOptions.filter(option => inputFormat('', flag.flag).test(option.file)).map(option => (
             <MenuItem key={option.file} value={option.file} sx={{ fontSize: '0.75rem' }}>
               {option.file}
             </MenuItem>

@@ -5,7 +5,24 @@ import path from 'node:path'
 import { expect, it, vi } from 'vitest'
 import { changeTrash, emptyTrash, trashEntries } from './trash'
 import { acquireWorkspaceRunLock } from './workspace-lock'
-import { createWorkspace, deleteWorkspace, loadWorkspace, workspaceRoot } from './workspace-api'
+import { createWorkspace, deleteWorkspace, loadWorkspace, migrateWorkspaceOwnership, workspaceRoot } from './workspace-api'
+
+it('transfers only provisional deleted projects when authentication is enabled', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'trash-'))
+  const policy = { trashDays: 0, trashSince: 0 }
+  try {
+    for (const provisional of [true, false]) {
+      const { id } = createWorkspace(root, String(provisional), 'local', provisional)
+      deleteWorkspace(root, id, 'local')
+    }
+    migrateWorkspaceOwnership(root, 'Alice', true)
+    expect(trashEntries(root, policy, 'local').map(item => item.name)).toEqual(['false'])
+    const [item] = trashEntries(root, policy, 'Alice')
+    expect(item.name).toBe('true')
+    changeTrash(root, item, 'restore', vi.fn())
+    expect(loadWorkspace(root, item.id).ownerPrincipalId).toBe('Alice')
+  } finally { fs.rmSync(root, { recursive: true, force: true }) }
+})
 
 it('empties large file and project trash while preserving busy workspaces and other owners', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'trash-'))

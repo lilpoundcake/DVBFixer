@@ -4,7 +4,7 @@ import DeleteOutline from '@mui/icons-material/DeleteOutline'
 import AccountCircleOutlined from '@mui/icons-material/AccountCircleOutlined'
 import { accountRequest, bytes } from '../lib/accounts'
 import { useWorkspaceStore } from '../stores/workspaceStore'
-import { useCpu, useRestricted } from '../hooks/useRestricted'
+import { useCapabilities } from '../hooks/useRestricted'
 import { Trash } from './Trash'
 
 type Usage = {
@@ -77,9 +77,8 @@ export function TrashSync({ children }: { children: ReactNode }) {
 export function WorkspaceUsageBar({ workspace }: { workspace?: string }) {
   const state = useContext(UsageContext)
   const [open, setOpen] = useState(false)
-  const restricted = useRestricted()
-  const cpu = useCpu()
-  if (!state && restricted && !cpu) return null
+  const { trash } = useCapabilities()
+  if (!trash) return null
   const { usage, failed } = state ?? {}
   const project = workspace && usage?.projects.find(p => !p.trashed && p.id === workspace)
   return <Box sx={{ flex: '1 1 152px', minWidth: 0, mr: 'auto', fontVariantNumeric: 'tabular-nums' }}>

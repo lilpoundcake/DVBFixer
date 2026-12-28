@@ -4,9 +4,9 @@ import Button from '@mui/material/Button'
 import UploadFileIcon from '@mui/icons-material/UploadFile'
 import { useStructureStore } from '../stores/structureStore'
 import { useSelectionStore } from '../stores/selectionStore'
-import { useWorkspaceStore } from '../stores/workspaceStore'
+import { useWorkspaceStore, workspaceLoadGuard } from '../stores/workspaceStore'
 import { structureMetaFromArtifact } from '../lib/workspace-metadata'
-import { useCpu, useRestricted } from '../hooks/useRestricted'
+import { useCapabilities } from '../hooks/useRestricted'
 import { useWorkspaceImportStore } from '../stores/workspaceImportStore'
 
 function detectFormat(filename: string): 'pdb' | 'mmcif' {
@@ -16,8 +16,7 @@ function detectFormat(filename: string): 'pdb' | 'mmcif' {
 }
 
 export function FileLoader() { // @dsp obj-a1000005
-  const cpu = useCpu()
-  const restricted = useRestricted() && !cpu
+  const restricted = !useCapabilities().attachments
   const inputRef = useRef<HTMLInputElement>(null)
   const plugin = useStructureStore((s) => s.plugin)
   const secondaryPlugin = useStructureStore((s) => s.secondaryPlugin)
@@ -48,21 +47,26 @@ export function FileLoader() { // @dsp obj-a1000005
 
     try {
       if (!activeWorkspace) throw new Error('Create or select a workspace before importing files')
+      const current = workspaceLoadGuard(activeWorkspace.id)
       const { artifacts: [artifact] } = await useWorkspaceImportStore.getState().runBatch([file])
-      if (!artifact || useWorkspaceStore.getState().active?.id !== activeWorkspace.id) return
+      if (!artifact || !current()) return
       // Local imports are stored unchanged. Only open them after registration succeeds.
       const text = await file.text()
-      if (useWorkspaceStore.getState().active?.id !== activeWorkspace.id) return
+      if (!current()) return
       if (loadTargetSlot === 'primary') clearSelection()
       const format = detectFormat(artifact.file)
 
       await targetPlugin.clear()
+      if (!current()) return
       const data = await targetPlugin.builders.data.rawData({ data: text, label: file.name })
+      if (!current()) return
       const trajectory = await targetPlugin.builders.structure.parseTrajectory(data, format)
+      if (!current()) return
       await targetPlugin.builders.structure.hierarchy.applyPreset(trajectory, 'default', {
         structure: { name: 'model', params: {} },
       })
 
+      if (!current()) return
       if (loadTargetSlot === 'secondary') {
         setSecondaryFileName(artifact.file)
         updateWorkspace({ secondaryFile: artifact.file })
@@ -91,7 +95,7 @@ export function FileLoader() { // @dsp obj-a1000005
     <>
       <Button
         variant="outlined"
-        disabled={importing}
+        disabled={importing || !activeWorkspace || activeWorkspace.effectiveRole === 'reader'}
         size="small"
         startIcon={<UploadFileIcon />}
         onClick={() => inputRef.current?.click()}

@@ -46,7 +46,7 @@ import { TextFileViewer } from './components/TextFileViewer'
 import { AltlocTable } from './components/AltlocTable'
 import { useAltlocViewer } from './hooks/useAltlocViewer'
 import LogoutIcon from '@mui/icons-material/Logout'
-import { useAccount, useCpu, useLogout, useRestricted, useTemporaryStorage } from './hooks/useRestricted'
+import { useAccount, useCapabilities, useLogout, useTemporaryStorage } from './hooks/useRestricted'
 import Button from '@mui/material/Button'
 import { AccountButton } from './components/AccountStorage'
 import { focusAltlocTable, focusAltlocViewer } from './lib/focus-altloc-table'
@@ -155,12 +155,11 @@ const layoutJson = (restricted: boolean, altlocs: boolean): IJsonModel => ({
 })
 
 function App() { // @dsp obj-a1000002
-  const cpu = useCpu()
-  const restricted = useRestricted() && !cpu
+  const { homology, altlocs } = useCapabilities()
+  const restricted = !homology
   const logout = useLogout()
   const account = useAccount()
   const temporaryStorage = useTemporaryStorage()
-  const altlocs = !restricted || temporaryStorage
   const [initialModel] = useState(() => Model.fromJson(layoutJson(restricted, altlocs)))
   const modelRef = useRef(initialModel)
   const plugin = useStructureStore((s) => s.plugin)

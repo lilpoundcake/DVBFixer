@@ -90,6 +90,14 @@ Desktop accepts attachments with any extension, including files without an
 extension. Unknown formats download when opened. Reserved metadata names,
 upload limits and workspace quotas still apply.
 
+Command pickers filter workspace files by input type. For example, Cluster
+selects a topology and a trajectory separately. For SALIGN, select at least
+two templates and enter each chain ID with its original case. For Component Info, enter the
+CCD ID directly and select a CCD CIF file (or use online lookup on Desktop).
+Desktop and OneQ Full share the form schema. The server limits choices
+according to installed runtimes and licensing. A new GUI server checks that
+the CLI release matches its package version; restart after updating both.
+
 Open **Trash** at the bottom of Library or Workspace to restore a file or
 workspace, delete individual entries permanently, or empty the trash across
 your workspaces. The arrow beside the title opens a separate tab. Restore a

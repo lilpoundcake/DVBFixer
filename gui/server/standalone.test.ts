@@ -4,6 +4,7 @@ import http from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
 import crypto from 'node:crypto'
+import { execFileSync } from 'node:child_process'
 import {
   createStandaloneApplication,
   createStandaloneServer,
@@ -13,7 +14,8 @@ import {
   type StandaloneConfig,
 } from './standalone'
 import { parseAuthConfig } from './auth'
-import { createWorkspace, deleteWorkspace } from './workspace-api'
+import { createWorkspace, deleteWorkspace, workspaceRoot } from './workspace-api'
+import { initializeStorageQuota, workspaceLogicalBytes } from './storage-quota'
 
 const temporaryDirectories: string[] = []
 
@@ -185,6 +187,33 @@ describe('standalone configuration', () => {
 })
 
 describe('standalone HTTP server', () => {
+  it('exports long attachment names and restores without charging twice for metadata', async () => {
+    const config = fixture()
+    const instance = createStandaloneServer(config)
+    const address = await instance.start()
+    try {
+      const { id } = createWorkspace(config.dataRoot, 'Archive')
+      const api = `http://127.0.0.1:${address.port}/api`
+      const url = `${api}/workspaces/${id}`
+      const name = 'x'.repeat(140) + '.bin'
+      const response = await fetch(`${url}/import`, { method: 'POST', headers: { 'X-File-Name': name }, body: 'data' })
+      const file = await response.json()
+      const archive = Buffer.from(await (await fetch(`${url}/download`)).arrayBuffer())
+      expect(execFileSync('tar', ['-xzOf', '-', `files/imports/${name}`], { input: archive }).toString()).toBe('data')
+      const size = () => workspaceLogicalBytes(workspaceRoot(config.dataRoot, id))
+      const before = size()
+      expect((await fetch(`${url}/artifacts/${file.id}`, { method: 'DELETE' })).ok).toBe(true)
+      const { items, snapshot } = await (await fetch(`${api}/trash`)).json()
+      const restore = () => fetch(`${api}/trash`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'restore', key: items[0].key, snapshot }) })
+      initializeStorageQuota({ workspaceQuotaBytes: before - 1 })
+      expect((await restore()).status).toBe(409)
+      initializeStorageQuota({ workspaceQuotaBytes: before })
+      expect((await restore()).status).toBe(200)
+      expect(size()).toBe(before)
+    } finally { initializeStorageQuota(); await instance.close() }
+  })
+
   it('lets local Desktop users import attachments and manage their own trash without accounts', async () => {
     const config = fixture()
     const instance = createStandaloneServer(config)

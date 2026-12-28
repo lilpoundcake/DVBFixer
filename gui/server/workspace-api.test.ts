@@ -227,10 +227,12 @@ describe('workspace storage', () => {
     const root = temp()
     fs.mkdirSync(path.join(root, 'legacy'))
     fs.writeFileSync(path.join(root, 'legacy', 'template.pdb'), 'END\n')
+    fs.writeFileSync(path.join(root, 'template.pdb'), 'OTHER\n')
     fs.writeFileSync(path.join(root, 'target.fasta'), '>A\nAGS\n')
     fs.writeFileSync(path.join(root, 'index.json'), JSON.stringify([
       { id: '__root__', kind: 'folder', name: '__root__', children: ['folder-one', 'target.fasta'] },
-      { id: 'folder-one', kind: 'folder', name: 'Project One', children: ['legacy/template.pdb'] },
+      { id: 'folder-one', kind: 'folder', name: 'Project One', children: ['legacy/template.pdb', 'template.pdb'] },
+      { id: 'template', file: 'template.pdb', name: 'Second', kind: 'structure' },
       { id: 'legacy/template', file: 'legacy/template.pdb', name: 'Template', kind: 'structure' },
       { id: 'target', file: 'target.fasta', name: 'Target', kind: 'artifact' },
     ]))
@@ -238,6 +240,9 @@ describe('workspace storage', () => {
     const projects = listWorkspaces(root)
     expect(projects.map(project => project.name).sort()).toEqual(['Project One', 'Unsorted'])
     const project = projects.find(item => item.name === 'Project One')!
+    expect(project.artifacts.map(a => fs.readFileSync(resolveWorkspaceFile(root, project.id, a.file), 'utf8')).sort())
+      .toEqual(['END\n', 'OTHER\n'])
+    expect(artifactResponseHeaders('тест.pdb')['Content-Disposition']).toContain(encodeURIComponent('тест.pdb'))
     expect(project.artifacts[0].file).toMatch(/^files\//)
     expect(fs.existsSync(resolveWorkspaceFile(root, project.id, project.artifacts[0].file))).toBe(true)
     expect(() => resolveWorkspaceFile(root, project.id, '../index.json')).toThrow(/workspace artifact/)

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
 import Alert from '@mui/material/Alert'
-import { useCpu } from '../hooks/useRestricted'
+import { useCapabilities, useCpu } from '../hooks/useRestricted'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Checkbox from '@mui/material/Checkbox'
@@ -106,6 +106,7 @@ function cloneGroups(groups: AlignmentGroup[]): AlignmentGroup[] {
 
 export function HomologyPanel() {
   const cpu = useCpu()
+  const { diffusion } = useCapabilities()
   const [project, setProject] = useState<HomologyProject | null>(null)
   const [projects, setProjects] = useState<ProjectSummary[]>([])
   const [engines, setEngines] = useState<Record<string, EngineStatus>>({})
@@ -644,8 +645,9 @@ export function HomologyPanel() {
     }
   }
 
+  const unsupportedBackend = !diffusion && project?.modelOptions['--backend'] === 'diffusion'
   const runModel = async () => {
-    if (!project) return
+    if (!project || unsupportedBackend) return
     const backend = project.modelOptions['--backend'] === 'diffusion' ? 'diffusion' : 'modeller'
     setError('')
     setModelWarnings([])
@@ -959,9 +961,11 @@ export function HomologyPanel() {
             <Box sx={{ ...homologyToolbarSx, ...formActionRowSx }}>
               <FormControl size="small" sx={toolbarControlSx}><InputLabel>Backend</InputLabel><Select label="Backend" value={project.modelOptions['--backend'] ?? 'modeller'}
                 onChange={event => setModelBackend(String(event.target.value))}>
-                <MenuItem value="modeller">Modeller</MenuItem>{!cpu && <MenuItem value="diffusion">Diffusion</MenuItem>}
+                <MenuItem value="modeller">Modeller</MenuItem>{(diffusion || unsupportedBackend) &&
+                  <MenuItem disabled={!diffusion} value="diffusion">Diffusion</MenuItem>}
               </Select></FormControl>
-              {(project.modelOptions['--backend'] ?? 'modeller') === 'modeller' ? <>
+              {unsupportedBackend ? <Typography>Diffusion unavailable. Select Modeller to continue.</Typography>
+                : (project.modelOptions['--backend'] ?? 'modeller') === 'modeller' ? <>
                 <TextField sx={toolbarControlSx} size="small" type="number" label="Models" value={project.modelOptions['--num-models'] ?? 5}
                   onChange={event => update({ modelOptions: { ...project.modelOptions, '--num-models': Number(event.target.value) } })} />
                 <FormControl size="small" sx={toolbarControlSx}>
@@ -1042,7 +1046,7 @@ export function HomologyPanel() {
                 </FormControl>}
               </>}
               <Button sx={{ ...primaryActionSx, ml: 'auto' }} variant="contained"
-                 onClick={runModel} disabled={cpu?.modeller === false || busy !== '' || homologyJob.active || homologyJob.submitting || activeWorkspace?.effectiveRole === 'reader' || !project.alignmentGroups.length}>
+                 onClick={runModel} disabled={unsupportedBackend || cpu?.modeller === false || busy !== '' || homologyJob.active || homologyJob.submitting || activeWorkspace?.effectiveRole === 'reader' || !project.alignmentGroups.length}>
                  {cpu?.modeller === false ? 'License required' : (project.modelOptions['--backend'] ?? 'modeller') === 'diffusion' ? 'Run Diffusion' : 'Run Modeller'}</Button>
             </Box>
             <Typography variant="caption" color="text.secondary">

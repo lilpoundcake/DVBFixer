@@ -1,6 +1,7 @@
 # Deploy DVBFixer on OneQ
 
-This guide covers the `oneq-full` CPU image on `feat/oneq-full`. Use one
+This guide covers the `oneq-full` CPU image. Build the GUI and CLI from
+the same revision. Startup checks that their release versions match. Use one
 Linux/amd64 replica behind private HTTPS. The image supports persistent
 projects and disposable sessions. It includes no GPU runtime or diffusion
 weights. For the separate pilot and demo builds, see the [profile guide](README.md).

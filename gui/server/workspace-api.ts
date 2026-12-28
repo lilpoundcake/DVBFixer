@@ -2,12 +2,12 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
-import { Readable } from 'node:stream'
+import { pipeline, Readable } from 'node:stream'
 import zlib from 'node:zlib'
 import { errorStatus, readRequestBody } from './request-body'
 import { downloadPdb } from './pdb-download'
 import { localFileManagerRequest, revealInFileManager } from './file-manager'
-import type { ServerProfile } from './pilot'
+import { capabilities, type ServerProfile } from '../src/lib/profile'
 import type { ApiRouteHost } from './http-types'
 import {
   assertWorkspaceQuota, storageQuotaSettings, WorkspaceQuotaExceededError,
@@ -260,7 +260,7 @@ function tarOctal(value: number, width: number): Buffer {
   return Buffer.from(`${value.toString(8).padStart(width - 1, '0')}\0`, 'ascii')
 }
 
-function splitTarPath(name: string): { name: string; prefix: string } {
+function splitTarPath(name: string): { name: string; prefix: string } | null {
   if (Buffer.byteLength(name) <= 100) return { name, prefix: '' }
   const separators = [...name.matchAll(/\//g)].map(match => match.index!)
   for (const separator of separators.reverse()) {
@@ -270,12 +270,20 @@ function splitTarPath(name: string): { name: string; prefix: string } {
       return { name: basename, prefix }
     }
   }
-  throw new Error(`artifact path is too long for TAR archive: ${name}`)
+  return null
 }
 
-export function tarHeader(name: string, size: number, mtime: number): Buffer {
+export function tarHeader(name: string, size: number, mtime: number, type = '0'): Buffer {
   const header = Buffer.alloc(512)
   const tarPath = splitTarPath(name)
+  if (!tarPath) {
+    // POSIX pax records count their own decimal length and the UTF-8 bytes.
+    const field = ` path=${name}\n`
+    let length = Buffer.byteLength(field) + 1
+    while (length !== Buffer.byteLength(field) + String(length).length) length++
+    return Buffer.concat([tarHeader('PaxHeader', length, mtime, 'x'), Buffer.from(`${length}${field}`),
+      Buffer.alloc((512 - length % 512) % 512), tarHeader('PaxFile', size, mtime)])
+  }
   Buffer.from(tarPath.name).copy(header, 0)
   Buffer.from(tarPath.prefix).copy(header, 345)
   tarOctal(0o644, 8).copy(header, 100)
@@ -284,7 +292,7 @@ export function tarHeader(name: string, size: number, mtime: number): Buffer {
   tarOctal(size, 12).copy(header, 124)
   tarOctal(Math.floor(mtime / 1000), 12).copy(header, 136)
   header.fill(0x20, 148, 156)
-  header[156] = '0'.charCodeAt(0)
+  header[156] = type.charCodeAt(0)
   Buffer.from('ustar\0').copy(header, 257)
   Buffer.from('00').copy(header, 263)
   tarOctal([...header].reduce((sum, byte) => sum + byte, 0), 8).copy(header, 148)
@@ -297,7 +305,12 @@ async function* workspaceArchive(dataRoot: string, workspace: WorkspaceManifest)
     const stat = fs.statSync(file)
     if (!stat.isFile()) continue
     yield tarHeader(artifact.file, stat.size, stat.mtimeMs)
-    for await (const chunk of fs.createReadStream(file)) yield Buffer.from(chunk)
+    let written = 0
+    for await (const chunk of fs.createReadStream(file)) {
+      written += chunk.length
+      yield Buffer.from(chunk)
+    }
+    if (written !== stat.size) throw new Error('File changed during export')
     const padding = (512 - stat.size % 512) % 512
     if (padding) yield Buffer.alloc(padding)
   }
@@ -609,9 +622,8 @@ export function migrateWorkspaceOwnership(
   legacyOwnerPrincipalId: string,
   authenticationEnabled = false,
 ): void {
-  for (const id of workspaceDirectories(dataRoot).keys()) {
+  function migrate(id: string, file: string) {
     withWorkspaceManifestLock(dataRoot, id, () => {
-      const file = manifestPath(dataRoot, id)
       const parsed = JSON.parse(fs.readFileSync(file, 'utf8')) as WorkspaceManifest
       if (parsed.version === 1) {
         writeJsonAtomic(file, manifestV2(
@@ -634,6 +646,20 @@ export function migrateWorkspaceOwnership(
         writeJsonAtomic(file, migrated)
       }
     })
+  }
+  for (const id of workspaceDirectories(dataRoot).keys()) migrate(id, manifestPath(dataRoot, id))
+  const trash = path.join(dataRoot, '_workspace_trash')
+  if (!authenticationEnabled || !fs.lstatSync(trash, { throwIfNoEntry: false })?.isDirectory()) return
+  for (const entry of fs.readdirSync(trash, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue
+    const dir = path.join(trash, entry.name)
+    const file = path.join(dir, 'workspace.json')
+    if (!fs.lstatSync(file, { throwIfNoEntry: false })?.isFile()) continue
+    const id = workspaceIdAt(dir)
+    const marker = workspaceDeletionMarker(dataRoot, id)
+    if (!fs.lstatSync(marker, { throwIfNoEntry: false })?.isFile()) continue
+    const record = JSON.parse(fs.readFileSync(marker, 'utf8'))
+    if (record.workspaceId === id && record.trashName === entry.name) migrate(id, file)
   }
 }
 
@@ -749,7 +775,7 @@ function publishWorkspaceUnlocked(
   manifest: WorkspaceManifestV2,
   revision: number,
   upload?: { destination: string; content: Buffer; staged?: string },
-  movedToTrashBytes?: number,
+  trashDelta?: number,
 ): WorkspaceManifestV2 {
   const next: WorkspaceManifestV2 = {
     ...manifest,
@@ -760,8 +786,9 @@ function publishWorkspaceUnlocked(
   const existingBytes = fs.existsSync(file) ? fs.lstatSync(file).size : 0
   const delta = jsonByteLength(next) - existingBytes
   // Owners must still be able to free space after an administrator lowers a quota.
-  if (upload || movedToTrashBytes === undefined || delta + movedToTrashBytes > 0) {
-    assertWorkspaceQuota(root, Math.max(0, delta) + (upload?.content.length ?? 0), manifest.ownerPrincipalId,
+  if (upload || trashDelta === undefined || delta + trashDelta > 0) {
+    // New trash metadata is already on disk; restored metadata leaves after commit.
+    assertWorkspaceQuota(root, Math.max(0, delta + Math.min(0, trashDelta ?? 0)) + (upload?.content.length ?? 0), manifest.ownerPrincipalId,
       upload?.staged ? upload.content.length : 0)
   }
   if (upload) {
@@ -918,7 +945,8 @@ export function restoreTrashEntry(dataRoot: string, id: string, entry: string, p
   fs.renameSync(source, target)
   try {
     workspace.artifacts.push(artifact)
-    publishWorkspaceUnlocked(root, path.join(root, 'workspace.json'), workspace, workspace.revision)
+    publishWorkspaceUnlocked(root, path.join(root, 'workspace.json'), workspace, workspace.revision,
+      undefined, legacy ? undefined : -fs.statSync(path.join(entry, 'artifact.json')).size)
   } catch (error) {
     fs.renameSync(target, source)
     throw error
@@ -1105,7 +1133,8 @@ export function artifactResponseHeaders(filename: string): Record<string, string
   const activeContent = extension === '.html' || extension === '.xml' || !Object.hasOwn(CONTENT_TYPES, extension)
   return {
     'Content-Type': CONTENT_TYPES[extension] || 'application/octet-stream',
-    'Content-Disposition': `${activeContent ? 'attachment' : 'inline'}; filename="${filename.replace(/["\\]/g, '_')}"`,
+    'Content-Disposition': `${activeContent ? 'attachment' : 'inline'}; filename="${filename.replace(/[^ -~]|["\\]/g, '_')}"` +
+      (/[^ -~]/.test(filename) ? `; filename*=UTF-8''${encodeURIComponent(filename).replace(/['()*]/g, c => `%${c.charCodeAt(0).toString(16)}`)}` : ''),
     'X-Content-Type-Options': 'nosniff',
     ...(activeContent ? { 'Content-Security-Policy': "sandbox; default-src 'none'" } : {}),
   }
@@ -1207,10 +1236,16 @@ function ensureWorkspaceMigrationUnlocked(
       const realSource = existingRealPathInside(dataRoot, source)
       if (!realSource || !fs.statSync(realSource).isFile()) continue
       assigned.add(entry.file)
-      const relative = path.join('files', folder, path.basename(entry.file)).replace(/\\/g, '/')
-      const destination = path.join(workspaceRoot(dataRoot, workspace.id), relative)
-      fs.mkdirSync(path.dirname(destination), { recursive: true })
-      fs.copyFileSync(realSource, destination)
+      const base = workspaceRoot(dataRoot, workspace.id)
+      const directory = path.join(base, 'files', folder)
+      fs.mkdirSync(directory, { recursive: true })
+      const parsed = path.parse(entry.file)
+      let destination = path.join(directory, parsed.base)
+      for (let suffix = 2; fs.existsSync(destination); suffix++) {
+        destination = path.join(directory, `${parsed.name}_${suffix}${parsed.ext}`)
+      }
+      fs.copyFileSync(realSource, destination, fs.constants.COPYFILE_EXCL)
+      const relative = path.relative(base, destination).replace(/\\/g, '/')
       ownership.set(entry.file, { workspaceId: workspace.id, relative })
       artifacts.push({
         ...artifactFor(relative, folder || undefined), ...legacyMetadata(entry),
@@ -1457,6 +1492,7 @@ export function registerWorkspaceApi(
   profile?: ServerProfile,
 ): void {
   reconcilePendingWorkspaceDeletions(dataRoot)
+  const features = capabilities(profile)
   ensureRetiredWorkspaceIndexMigration(dataRoot, legacyOwnerPrincipalId, provisionalLocalOwner)
   migrateWorkspaceFolders(dataRoot, legacyOwnerPrincipalId)
   server.middlewares.use('/api/workspaces', async (req, res, next) => {
@@ -1528,7 +1564,7 @@ export function registerWorkspaceApi(
         ))
       }
       if (parts[1] === 'reveal' && parts.length === 2 && req.method === 'POST') {
-        if (profile) return sendJson(res, 403, { error: 'PILOT_OPERATION_DENIED' })
+        if (!features.reveal) return sendJson(res, 403, { error: 'PILOT_OPERATION_DENIED' })
         if (!localFileManagerRequest(req)) return sendJson(res, 403, { error: 'Requires a local GUI session' })
         const { artifactId } = JSON.parse((await readRequestBody(req, 4096)).toString('utf8'))
         const workspace = loadWorkspace(dataRoot, id, legacyOwnerPrincipalId)
@@ -1556,7 +1592,8 @@ export function registerWorkspaceApi(
         res.setHeader('Content-Type', 'application/gzip')
         res.setHeader('Content-Disposition', `attachment; filename="${filename}"`)
         res.setHeader('X-Content-Type-Options', 'nosniff')
-        return Readable.from(workspaceArchive(dataRoot, workspace)).pipe(zlib.createGzip()).pipe(res)
+        return pipeline(Readable.from(workspaceArchive(dataRoot, workspace)), zlib.createGzip(), res,
+          error => { if (error && !res.destroyed) res.destroy(error) })
       }
       if (parts[1] === 'rename' && req.method === 'PATCH') {
         const body = JSON.parse((await readRequestBody(req)).toString('utf8') || '{}')
@@ -1572,7 +1609,7 @@ export function registerWorkspaceApi(
         )
         const encoded = Array.isArray(req.headers['x-file-name']) ? req.headers['x-file-name'][0] : req.headers['x-file-name']
         const limit = storageQuotaSettings().maxUploadBytes
-        if (parts[1] === 'fetch-pdb' && profile && profile !== 'oneq-full') {
+        if (parts[1] === 'fetch-pdb' && !features.fetchPdb) {
           return sendJson(res, 403, { error: 'PILOT_OPERATION_DENIED' })
         }
         const download = parts[1] === 'fetch-pdb'
@@ -1582,7 +1619,7 @@ export function registerWorkspaceApi(
         const safe = path.basename(original).replace(/[^a-zA-Z0-9._-]+/g, '_')
         if (!safe || safe === '.' || safe === '..') return sendJson(res, 400, { error: 'invalid filename' })
         // Desktop and Full store arbitrary attachments. Only pilot/demo require PDB uploads.
-        if (profile && profile !== 'oneq-full' && !/\.pdb$/i.test(safe)) return sendJson(res, 422, { error: 'PILOT_OPERATION_DENIED' })
+        if (!features.attachments && !/\.pdb$/i.test(safe)) return sendJson(res, 422, { error: 'PILOT_OPERATION_DENIED' })
         if (isProtectedArtifactPath(safe)) return sendJson(res, 400, { error: 'reserved workspace metadata filename' })
         const content = download?.content ?? await readRequestBody(req, limit)
         if (!content.length) return sendJson(res, 400, { error: 'uploaded artifact is empty' })
@@ -1605,7 +1642,7 @@ export function registerWorkspaceApi(
               destination = path.join(directory, `${path.basename(safe, path.extname(safe))}_${Date.now()}${path.extname(safe)}`)
             }
             const artifact = artifactFor(path.relative(root, destination), 'imports')
-            if (!profile || profile === 'oneq-full') artifact.hidden = false
+            if (features.attachments) artifact.hidden = false
             if (download) artifact.pdbSource = download.source
             workspace.artifacts.push(artifact)
             publishWorkspaceUnlocked(root, path.join(root, 'workspace.json'), workspace, workspace.revision,

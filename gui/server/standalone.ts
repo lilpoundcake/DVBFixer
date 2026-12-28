@@ -6,7 +6,7 @@ import type { AddressInfo } from 'node:net'
 import connect, { type NextFunction } from 'connect'
 import serveStatic from 'serve-static'
 import { passwordHash } from './accounts'
-import { registerApiRoutes, resetApiShutdown, shutdownApiWork } from './api-routes'
+import { readServiceVersion, registerApiRoutes, resetApiShutdown, shutdownApiWork } from './api-routes'
 import type { ApiRouteHost } from './http-types'
 import { parseAuthConfig, resolveLegacyWorkspaceOwner, type AuthConfig } from './auth'
 import { parseCorsAllowedOrigins } from './cors'
@@ -342,7 +342,7 @@ async function main(): Promise<void> {
     if (!config.authConfig.enabled || !config.authConfig.bootstrapAdmin) throw new Error('Missing bootstrap username')
     config.authConfig = { ...config.authConfig, bootstrapHash: await passwordHash(secret) }
   }
-  assertDvbfixerAvailable(process.env, config.profile)
+  assertDvbfixerAvailable(process.env, config.profile, readServiceVersion(config.projectRoot))
   const instance = createStandaloneServer(config)
   const address = await instance.start()
   console.log(`DVBFixer server listening on http://${address.address}:${address.port}`)

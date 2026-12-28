@@ -330,7 +330,8 @@ def exercise():
     else:
         api(root + "/import", "POST", b"x" * 1048577, 413, filename="large.pdb")
     spec = api("/api/dvbfixer-spec")
-    assert {c["name"] for c in spec} == (DEMO_TOOLS | {"msa", "parametrize"} if FULL else DEMO_TOOLS if DEMO else {"diagnose", "renumber"})
+    full_tools = DEMO_TOOLS | {"msa", "parametrize", "cluster", "component-info", "reconstruct-component", "salign"}
+    assert {c["name"] for c in spec} == (full_tools if FULL else DEMO_TOOLS if DEMO else {"diagnose", "renumber"})
     api("/api/v1/openapi.json", status=404)
     api("/api/homology/engines", status=200 if FULL else 404)
     if not DEMO:
