@@ -161,7 +161,8 @@ function App() { // @dsp obj-a1000002
   const account = useAccount()
   const temporaryStorage = useTemporaryStorage()
   const altlocs = !restricted || temporaryStorage
-  const modelRef = useRef(Model.fromJson(layoutJson(restricted, altlocs)))
+  const [initialModel] = useState(() => Model.fromJson(layoutJson(restricted, altlocs)))
+  const modelRef = useRef(initialModel)
   const plugin = useStructureStore((s) => s.plugin)
   const secondaryPlugin = useStructureStore((s) => s.secondaryPlugin)
   const cameraSyncEnabled = useStructureStore((s) => s.cameraSyncEnabled)

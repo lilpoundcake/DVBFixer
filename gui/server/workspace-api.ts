@@ -260,30 +260,6 @@ function jsonByteLength(value: unknown): number {
   return Buffer.byteLength(`${JSON.stringify(value, null, 2)}\n`)
 }
 
-function writeBufferAtomic(file: string, content: Buffer, exclusive = false): void {
-  fs.mkdirSync(path.dirname(file), { recursive: true })
-  const temporary = path.join(
-    path.dirname(file),
-    `.${path.basename(file)}.${process.pid}.${crypto.randomUUID()}.tmp`,
-  )
-  let descriptor: number | undefined
-  try {
-    descriptor = fs.openSync(temporary, 'wx', 0o600)
-    fs.writeFileSync(descriptor, content)
-    fs.fsyncSync(descriptor)
-    fs.closeSync(descriptor)
-    descriptor = undefined
-    if (exclusive) {
-      fs.linkSync(temporary, file)
-      try { fs.unlinkSync(temporary) } catch { /* published; cleanup is best effort */ }
-    } else fs.renameSync(temporary, file)
-  } catch (error) {
-    if (descriptor !== undefined) fs.closeSync(descriptor)
-    try { fs.unlinkSync(temporary) } catch { /* best-effort cleanup */ }
-    throw error
-  }
-}
-
 function tarOctal(value: number, width: number): Buffer {
   if (!Number.isSafeInteger(value) || value < 0 || value.toString(8).length > width - 1) {
     throw new Error('value exceeds TAR numeric field capacity')
@@ -417,6 +393,7 @@ function folderName(name: string) {
 
 function withNamedDirectory<T>(
   dataRoot: string, workspace: WorkspaceManifest, source: string, publish: (root: string) => T,
+  parent = path.dirname(source),
 ): T {
   const release = acquireWorkspaceRunLock(dataRoot, workspace.id)
   try {
@@ -424,7 +401,6 @@ function withNamedDirectory<T>(
     try {
       return withWorkspaceDirectoryLock(dataRoot, () => {
         const base = folderName(workspace.name)
-        const parent = path.dirname(source)
         let destination = path.join(parent, base)
         const original = fs.lstatSync(source)
         for (let n = 2; ; n++) {
@@ -779,6 +755,8 @@ function publishWorkspaceUnlocked(
   file: string,
   manifest: WorkspaceManifestV2,
   revision: number,
+  upload?: { destination: string; content: Buffer; staged?: string },
+  movedToTrashBytes?: number,
 ): WorkspaceManifestV2 {
   const next: WorkspaceManifestV2 = {
     ...manifest,
@@ -787,8 +765,30 @@ function publishWorkspaceUnlocked(
     updatedAt: new Date().toISOString(),
   }
   const existingBytes = fs.existsSync(file) ? fs.lstatSync(file).size : 0
-  assertWorkspaceQuota(root, Math.max(0, jsonByteLength(next) - existingBytes), manifest.ownerPrincipalId)
-  writeJsonAtomic(file, next)
+  const delta = jsonByteLength(next) - existingBytes
+  // Owners must still be able to free space after an administrator lowers a quota.
+  if (upload || movedToTrashBytes === undefined || delta + movedToTrashBytes > 0) {
+    assertWorkspaceQuota(root, Math.max(0, delta) + (upload?.content.length ?? 0), manifest.ownerPrincipalId,
+      upload?.staged ? upload.content.length : 0)
+  }
+  if (upload) {
+    const directory = path.dirname(upload.destination)
+    fs.mkdirSync(directory, { recursive: true })
+    if (!existingRealPathInside(root, directory)) throw new Error('Invalid import directory')
+    if (upload.staged) fs.linkSync(upload.staged, upload.destination)
+    else {
+      const temp = path.join(directory, `.${crypto.randomUUID()}.tmp`)
+      try {
+        fs.writeFileSync(temp, upload.content, { flag: 'wx', mode: 0o600, flush: true })
+        fs.linkSync(temp, upload.destination)
+      } finally { fs.rmSync(temp, { force: true }) }
+    }
+  }
+  try { writeJsonAtomic(file, next) }
+  catch (error) {
+    if (upload) fs.unlinkSync(upload.destination)
+    throw error
+  }
   return next
 }
 
@@ -861,22 +861,76 @@ export function deleteWorkspaceArtifact(
     if (fs.existsSync(source)) {
       const trash = path.join(root, '.trash')
       fs.mkdirSync(trash, { recursive: true })
-      destination = path.join(trash, `${Date.now()}-${crypto.randomUUID()}-${path.basename(source)}`)
-      fs.renameSync(source, destination)
+      if (!fs.lstatSync(trash).isDirectory() || !fs.lstatSync(source).isFile() ||
+          !existingRealPathInside(root, source)) throw new Error('Invalid trash path')
+      const entry = path.join(trash, `${Date.now()}-${crypto.randomUUID()}`)
+      fs.mkdirSync(entry, { mode: 0o700 })
+      destination = path.join(entry, 'payload')
+      try {
+        writeJsonAtomic(path.join(entry, 'artifact.json'), artifact)
+        fs.renameSync(source, destination)
+      } catch (error) {
+        fs.rmSync(entry, { recursive: true, force: true })
+        throw error
+      }
     }
     workspace.artifacts.splice(artifactIndex, 1)
     if (workspace.primaryFile === artifact.file) workspace.primaryFile = null
     if (workspace.secondaryFile === artifact.file) workspace.secondaryFile = null
     try {
-      publishWorkspaceUnlocked(root, manifestPath(dataRoot, id), workspace, workspace.revision)
+      publishWorkspaceUnlocked(root, manifestPath(dataRoot, id), workspace, workspace.revision,
+        undefined, destination ? jsonByteLength(artifact) : 0)
     } catch (error) {
       if (destination && fs.existsSync(destination) && !fs.existsSync(source)) {
         fs.renameSync(destination, source)
+        fs.rmSync(path.dirname(destination), { recursive: true, force: true })
       }
       throw error
     }
     return true
   })
+}
+
+/** Called under the manifest lock with a freshly enumerated, owner-checked entry. */
+export function restoreTrashEntry(dataRoot: string, id: string, entry: string, project: boolean) {
+  if (project) {
+    const marker = workspaceDeletionMarker(dataRoot, id)
+    const record = JSON.parse(fs.readFileSync(marker, 'utf8'))
+    if (record.workspaceId !== id || record.trashName !== path.basename(entry) ||
+        workspaceDirectories(dataRoot).has(id)) throw new Error('Workspace conflict')
+    const workspace = JSON.parse(fs.readFileSync(path.join(entry, 'workspace.json'), 'utf8'))
+    return withNamedDirectory(dataRoot, workspace, entry, () => {
+      fs.unlinkSync(marker)
+    }, workspacesRoot(dataRoot))
+  }
+  const root = workspaceRoot(dataRoot, id)
+  const workspace = readWorkspace(dataRoot, id).workspace
+  const legacy = fs.lstatSync(entry).isFile()
+  const source = legacy ? entry : path.join(entry, 'payload')
+  const artifact: WorkspaceArtifact = legacy
+    ? { ...artifactFor(`files/imports/${path.basename(entry).replace(/^\d{13}-[a-f0-9-]{36}-/, '')}`, 'imports'), hidden: false }
+    : JSON.parse(fs.readFileSync(path.join(entry, 'artifact.json'), 'utf8'))
+  const parts = artifact.file.split('/')
+  if (parts.some(p => !p || p === '.' || p === '..' || p.includes('\\')) ||
+      parts[0].startsWith('.') || isProtectedArtifactPath(artifact.file) ||
+      workspace.artifacts.some(a => a.id === artifact.id || a.file === artifact.file)) throw new Error('File conflict')
+  let parent = root
+  for (const part of parts.slice(0, -1)) {
+    parent = path.join(parent, part)
+    if (!fs.existsSync(parent)) fs.mkdirSync(parent)
+    if (!fs.lstatSync(parent).isDirectory()) throw new Error('Invalid directory')
+  }
+  const target = path.join(root, artifact.file)
+  if (fs.lstatSync(target, { throwIfNoEntry: false })) throw new Error('File exists')
+  fs.renameSync(source, target)
+  try {
+    workspace.artifacts.push(artifact)
+    publishWorkspaceUnlocked(root, path.join(root, 'workspace.json'), workspace, workspace.revision)
+  } catch (error) {
+    fs.renameSync(target, source)
+    throw error
+  }
+  if (!legacy) fs.rmSync(entry, { recursive: true })
 }
 
 export function resolveWorkspaceFile(dataRoot: string, workspaceId: string, relative: string): string {
@@ -1341,6 +1395,9 @@ export function ensureRetiredWorkspaceIndexMigration(
   legacyOwnerPrincipalId = LOCAL_WORKSPACE_PRINCIPAL_ID,
   provisionalLocalOwner = false,
 ): void {
+  const projects = workspacesRoot(dataRoot)
+  if (['.migrated-v1', '.metadata-migrated-v1', '.artifact-index-migrated-v1']
+    .every(marker => fs.existsSync(path.join(projects, marker)))) return
   withGlobalMigrationLock(dataRoot, () => {
     ensureRetiredWorkspaceIndexMigrationUnlocked(dataRoot, legacyOwnerPrincipalId, provisionalLocalOwner)
   })
@@ -1537,35 +1594,40 @@ export function registerWorkspaceApi(
         if (isProtectedArtifactPath(safe)) return sendJson(res, 400, { error: 'reserved workspace metadata filename' })
         const content = download?.content ?? await readRequestBody(req, limit)
         if (!content.length) return sendJson(res, 400, { error: 'uploaded artifact is empty' })
-        const workspace = loadWorkspace(dataRoot, id, legacyOwnerPrincipalId)
-        assertWorkspaceAccess(workspace, principalId, 'writer')
-        const root = workspaceRoot(dataRoot, id)
-        const directory = path.join(root, 'files', 'imports')
-        fs.mkdirSync(directory, { recursive: true })
-        let destination = path.join(directory, safe)
-        if (download && fs.existsSync(destination)) return sendJson(res, 409, { error: `${safe} already exists in imports` })
-        if (fs.existsSync(destination)) destination = path.join(directory, `${path.basename(safe, path.extname(safe))}_${Date.now()}${path.extname(safe)}`)
-        const relative = path.relative(root, destination).replace(/\\/g, '/')
-        const artifact = artifactFor(relative, 'imports')
-        if (profile === 'oneq-full') artifact.hidden = false
-        if (download) artifact.pdbSource = download.source
-        const nextManifest = { ...workspace, artifacts: [...workspace.artifacts, artifact] }
-        assertWorkspaceQuota(root, content.length)
-        let published = false
+        // Large writes and fsync run on the I/O pool, outside the manifest lock.
+        // Recheck both ACL and quota at publication to cover concurrent changes.
+        const staged = content.length >= 262144 ? path.join(dataRoot, `.upload-${crypto.randomUUID()}.tmp`) : undefined
         try {
-          writeBufferAtomic(destination, content, !!download)
-          published = true
-          saveWorkspace(dataRoot, nextManifest)
+          if (staged) {
+            assertWorkspaceQuota(workspaceRoot(dataRoot, id), content.length)
+            await fs.promises.writeFile(staged, content, { flag: 'wx', mode: 0o600, flush: true })
+            if (res.destroyed) return
+          }
+          return withWorkspaceManifestLock(dataRoot, id, () => {
+            const workspace = readWorkspace(dataRoot, id, legacyOwnerPrincipalId).workspace
+            assertWorkspaceAccess(workspace, principalId, 'writer')
+            const root = workspaceRoot(dataRoot, id)
+            const directory = path.join(root, 'files', 'imports')
+            let destination = path.join(directory, safe)
+            if (!download && fs.existsSync(destination)) {
+              destination = path.join(directory, `${path.basename(safe, path.extname(safe))}_${Date.now()}${path.extname(safe)}`)
+            }
+            const artifact = artifactFor(path.relative(root, destination), 'imports')
+            if (profile === 'oneq-full') artifact.hidden = false
+            if (download) artifact.pdbSource = download.source
+            workspace.artifacts.push(artifact)
+            publishWorkspaceUnlocked(root, path.join(root, 'workspace.json'), workspace, workspace.revision,
+              { destination, content, staged })
+            return sendJson(res, 201, artifact)
+          })
         } catch (error) {
-          if (download && !published && (error as NodeJS.ErrnoException).code === 'EEXIST') {
+          if ((error as NodeJS.ErrnoException).code === 'EEXIST') {
             return sendJson(res, 409, { error: `${safe} already exists in imports` })
           }
-          if (published) {
-            try { fs.unlinkSync(destination) } catch { /* best-effort cleanup */ }
-          }
           throw error
+        } finally {
+          if (staged) await fs.promises.rm(staged, { force: true })
         }
-        return sendJson(res, 201, artifact)
       }
       if (parts[1] === 'artifacts' && parts[2] && req.method === 'DELETE') {
         if (!deleteWorkspaceArtifact(dataRoot, id, parts[2], principalId, legacyOwnerPrincipalId)) {

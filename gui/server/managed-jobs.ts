@@ -326,10 +326,17 @@ function prepareArgs(
   for (const field of def.flags.filter(field => field.type === 'artifact')) {
     const raw = values[field.flag]
     if (Array.isArray(raw)) {
-      values[field.flag] = raw.map(item => resolveWorkspaceFile(dataRoot, request.workspaceId, String(item)))
+      values[field.flag] = raw.map(item => {
+        const source = resolveWorkspaceFile(dataRoot, request.workspaceId, String(item))
+        if (field.flag === '--template') resolvedInputs.push({
+          artifactId: workspace.artifacts.find(a => a.file === item)?.id || null, file: String(item),
+          sha256: crypto.createHash('sha256').update(fs.readFileSync(source)).digest('hex'),
+        })
+        return source
+      })
     } else if (typeof raw === 'string' && raw.trim()) {
       const items = field.repeatable ? raw.split(',').map(item => item.trim()).filter(Boolean) : [raw]
-      if (request.command === 'transplant' || (request.command === 'minimize' && field.flag === '--dat')) {
+      if (request.command === 'transplant' || field.flag === '--fasta' || (request.command === 'minimize' && field.flag === '--dat')) {
         const source = resolveWorkspaceFile(dataRoot, request.workspaceId, raw)
         resolvedInputs.push({
           artifactId: workspace.artifacts.find(item => item.file === raw)?.id || null,
@@ -490,12 +497,18 @@ async function executeJob(
       const content = fs.readFileSync(report, 'utf8')
       const engines = ['dvbfixer-python-steric']
       if (profile === 'oneq-full') engines.push('molprobity-probe')
-      const valid = request.values?.['--format'] === 'json'
-        ? engines.includes(JSON.parse(content)?.steric?.actual_engine)
-        : engines.some(engine => content.includes(`Steric engine: ${engine} (`))
+      const noSterics = ['structural', 'chemistry'].includes(request.values?.['--only'])
+      const json = request.values?.['--format'] === 'json' ? JSON.parse(content) : undefined
+      const valid = noSterics
+        ? json ? json.steric?.status === 'not_requested' && Array.isArray(json.findings)
+          : content.includes('dvbfixer diagnose — ') && /^Loaded: \d+ atoms, \d+ residues, \d+ chains$/m.test(content)
+        : json ? engines.includes(json.steric?.actual_engine)
+          : engines.some(engine => content.includes(`Steric engine: ${engine} (`))
       if (!valid) throw new Error('Missing diagnostic report')
     }
-    if (succeeded && definition.outputMode === 'stdout' && result.stdout) {
+    const stdoutResult = definition.outputMode === 'stdout' || (record.command === 'zbs' && request.values?.['--dry-run'] === true)
+      || (record.command === 'msa' && request.values?.['--list-engines'] === true)
+    if (succeeded && stdoutResult && result.stdout) {
       const format = request.values?.['--format'] === 'json' ? 'json' : 'txt'
       fs.writeFileSync(path.join(directory, `${record.command}.${format}`), result.stdout, { mode: 0o600 })
     }
@@ -512,13 +525,14 @@ async function executeJob(
     const publications = manifests.map(file => readDiffusionPublication(path.join(directory, file)))
     let status: RunStatus = publications.some(item => item.status === 'validation_failed') ? 'validation_failed' : current.status as RunStatus
     const declaredPath = current.args.includes('-o') ? current.args[current.args.indexOf('-o') + 1] : null
-    const declared = definition.outputMode === 'stdout' ? `${record.command}.${request.values?.['--format'] === 'json' ? 'json' : 'txt'}`
+    const declared = stdoutResult ? `${record.command}.${request.values?.['--format'] === 'json' ? 'json' : 'txt'}`
       : declaredPath ? path.relative(nativeRoot || directory, declaredPath).split(path.sep).join('/') : null
     let outputs = current.status === 'succeeded' ? outputFiles(files, declared, manifests.map(file => path.dirname(file))) : []
-    // Parametrize writes beside the requested prefix using the fixed molecule name.
+    // Parametrize writes beside the requested prefix using the validated molecule name.
     if (profile === 'oneq-full' && request.command === 'parametrize' && current.status === 'succeeded') {
-      outputs = files.filter(file => ['LIG.itp', 'LIG.gro', 'posre_LIG.itp'].includes(file))
-      if (!outputs.includes('LIG.itp') || !outputs.includes('LIG.gro')) throw new Error('Missing ligand topology or coordinates')
+      const name = request.values?.['--name'] || 'LIG'
+      outputs = files.filter(file => [`${name}.itp`, `${name}.gro`, `posre_${name}.itp`].includes(file))
+      if (!outputs.includes(`${name}.itp`) || !outputs.includes(`${name}.gro`)) throw new Error('Missing ligand topology or coordinates')
     }
     const summary = await compactRun(directory, current.command, status, outputs)
     finalized = true
@@ -589,7 +603,8 @@ export function createManagedJob(
   const workspace = loadWorkspace(dataRoot, request.workspaceId)
   if (profile) {
     request = pilotRequest(request, profile)
-    for (const file of [request.inputFile, request.values?.['--donor'], request.values?.['--graft'], request.values?.['--dat']]) {
+    for (const file of [request.inputFile, request.values?.['--donor'], request.values?.['--graft'],
+      request.values?.['--dat'], request.values?.['--fasta'], ...(request.values?.['--template'] ?? [])]) {
       if (file === undefined) continue
       if (!workspace.artifacts.some(item => item.file === file && !item.hidden)
           || !fs.statSync(resolveWorkspaceFile(dataRoot, workspace.id, file)).isFile()) {

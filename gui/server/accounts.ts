@@ -9,6 +9,7 @@ import { ensureRequestId, routeLabel } from './request-observability'
 import type { ApiMiddleware } from './http-types'
 import { readRequestBody, errorStatus } from './request-body'
 import { adminResources, installQuotas, usage } from './admin-resources'
+import { changeTrash, trashEntries, trashView } from './trash'
 
 const day = 86400000
 const cookie = '__Host-dvbfixer'
@@ -72,12 +73,17 @@ export function accountMiddleware(root: string, config: Extract<AuthConfig, { en
     CREATE INDEX IF NOT EXISTS access_time ON access(time);
     CREATE INDEX IF NOT EXISTS event_time ON events(time);
     CREATE TABLE IF NOT EXISTS settings(defaultQuota INTEGER, totalQuota INTEGER, reserve INTEGER);
-    INSERT INTO settings SELECT 5368709120,0,67108864 WHERE NOT EXISTS (SELECT 1 FROM settings);`)
+    INSERT INTO settings(defaultQuota,totalQuota,reserve) SELECT 5368709120,0,67108864 WHERE NOT EXISTS (SELECT 1 FROM settings);`)
   const user = (id: string) => db.prepare('SELECT * FROM users WHERE id=?').get(id) as Account | undefined
   const audit = (actor: string, action: string, target = '') => {
     db.prepare('INSERT INTO events VALUES(?,?,?,?)').run(Date.now(), actor, action, target)
   }
   transaction(db, () => {
+    if (!db.prepare("SELECT 1 FROM pragma_table_info('settings') WHERE name='trashDays'").get()) {
+      db.exec('ALTER TABLE settings ADD COLUMN trashDays INTEGER NOT NULL DEFAULT 7')
+      db.exec('ALTER TABLE settings ADD COLUMN trashSince INTEGER NOT NULL DEFAULT 0')
+      db.prepare('UPDATE settings SET trashSince=?').run(Date.now())
+    }
     if (!db.prepare("SELECT 1 FROM pragma_table_info('users') WHERE name='deletedAt'").get()) {
       db.exec('ALTER TABLE users ADD COLUMN deletedAt INTEGER NOT NULL DEFAULT 0')
     }
@@ -90,7 +96,18 @@ export function accountMiddleware(root: string, config: Extract<AuthConfig, { en
     audit(config.bootstrapAdmin, 'bootstrap')
   })
   if (!user(legacyOwner)) throw new Error('Unknown legacy owner')
-  const settings = () => db.prepare('SELECT * FROM settings').get() as Record<string, number>
+  const settings = () => db.prepare('SELECT * FROM settings').get() as Record<string, number> & { trashDays: number; trashSince: number }
+  // Give existing trash a full retention window after migration. Skip busy jobs and retry later.
+  setInterval(() => {
+    try {
+      const policy = settings()
+      if (!policy.trashDays) return
+      for (const item of trashEntries(root, policy, undefined, true)) {
+        try { changeTrash(root, item, 'expire', (action, target) => audit('system', action, target)) }
+        catch { console.warn('Trash cleanup deferred for', item.key) }
+      }
+    } catch { console.warn('Trash cleanup unavailable') }
+  }, 3600000).unref()
   installQuotas(root, settings, id => user(id)?.quota ?? settings().defaultQuota)
   const revoke = (id: string) => db.prepare('DELETE FROM sessions WHERE id=?').run(id)
   let pruneAt = 0
@@ -203,6 +220,29 @@ export function accountMiddleware(root: string, config: Extract<AuthConfig, { en
         return send({ ok: true })
       }
       if (u.reset) return send({ error: 'Password change required' }, 403)
+      if ((get || post) && (route === '/account/trash' || route === '/v1/admin/trash')) {
+        const admin = route.startsWith('/v1/admin/')
+        if (admin && !u.admin) return send({ error: 'Administrator required' }, 403)
+        const owner = admin ? url.searchParams.get('owner') : u.id
+        check(owner && PRINCIPAL_ID_PATTERN.test(owner))
+        const data = post ? await body() : null
+        const latest = current()
+        check(latest && !latest.reset && (!admin || latest.admin))
+        const policy = settings()
+        const entries = trashEntries(root, policy, owner)
+        const view = trashView(entries)
+        if (get) return send({ ...view, days: policy.trashDays })
+        check(data && ['empty', 'restore', 'purge'].includes(data.action))
+        const selected = data.action === 'empty' ? entries : entries.filter(e => e.key === data.key)
+        check(selected.length && data.snapshot === view.snapshot, 'Trash has changed. Refresh first.')
+        try {
+          for (const item of selected) changeTrash(root, item, data.action === 'restore' ? 'restore' : 'purge',
+            (action, target) => audit(u.id, action, target))
+        } catch {
+          return send({ error: 'Could not finish. Check for active jobs, quota limits or conflicting filenames, then refresh.' }, 409)
+        }
+        return send({ ok: true })
+      }
       if (get && route === '/account') {
         const sessions = db.prepare(`SELECT created, until, sid=? AS isCurrent FROM sessions
           WHERE id=? AND until>? ORDER BY isCurrent DESC, created DESC`).all(u.sid, u.id, Date.now())
@@ -255,10 +295,12 @@ export function accountMiddleware(root: string, config: Extract<AuthConfig, { en
         check(current()?.admin)
         if (route.endsWith('/settings')) {
           const { defaultQuota, totalQuota, reserve } = data
+          const trashDays = data.trashDays ?? settings().trashDays
+          check(Number.isInteger(trashDays) && trashDays >= 0 && trashDays <= 3650)
           check([defaultQuota, totalQuota, reserve].every(validBytes) && defaultQuota > 0)
           transaction(db, () => {
-            log('storage settings', JSON.stringify({ before: settings(), defaultQuota, totalQuota, reserve }))
-            db.prepare('UPDATE settings SET defaultQuota=?, totalQuota=?, reserve=?').run(defaultQuota, totalQuota, reserve)
+            log('storage settings', JSON.stringify({ before: settings(), defaultQuota, totalQuota, reserve, trashDays }))
+            db.prepare('UPDATE settings SET defaultQuota=?, totalQuota=?, reserve=?, trashDays=?').run(defaultQuota, totalQuota, reserve, trashDays)
           })
           return send({ ok: true })
         }

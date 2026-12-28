@@ -4,9 +4,8 @@ import Button from '@mui/material/Button'
 import UploadFileIcon from '@mui/icons-material/UploadFile'
 import { useStructureStore } from '../stores/structureStore'
 import { useSelectionStore } from '../stores/selectionStore'
-import { useWorkspaceStore, workspaceFileUrl } from '../stores/workspaceStore'
+import { useWorkspaceStore } from '../stores/workspaceStore'
 import { structureMetaFromArtifact } from '../lib/workspace-metadata'
-import { apiFetch } from '../lib/api-client'
 import { useCpu, useRestricted } from '../hooks/useRestricted'
 import { useWorkspaceImportStore } from '../stores/workspaceImportStore'
 
@@ -51,9 +50,8 @@ export function FileLoader() { // @dsp obj-a1000005
       if (!activeWorkspace) throw new Error('Create or select a workspace before importing files')
       const { artifacts: [artifact] } = await useWorkspaceImportStore.getState().runBatch([file])
       if (!artifact || useWorkspaceStore.getState().active?.id !== activeWorkspace.id) return
-      const response = await apiFetch(workspaceFileUrl(activeWorkspace.id, artifact.file), { cache: 'no-store' })
-      if (!response.ok) throw new Error(`Imported file cannot be read: HTTP ${response.status}`)
-      const text = await response.text()
+      // Local imports are stored unchanged. Only open them after registration succeeds.
+      const text = await file.text()
       if (useWorkspaceStore.getState().active?.id !== activeWorkspace.id) return
       if (loadTargetSlot === 'primary') clearSelection()
       const format = detectFormat(artifact.file)

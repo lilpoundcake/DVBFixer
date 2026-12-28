@@ -9,7 +9,7 @@ import { gunzipSync } from 'node:zlib'
 import { registerApiRoutes } from './api-routes'
 import { passwordHash } from './accounts'
 import { parseAuthConfig } from './auth'
-import { workspaceRoot } from './workspace-api'
+import { deleteWorkspace, deleteWorkspaceArtifact, loadWorkspace, workspaceRoot } from './workspace-api'
 import { assertWorkspaceQuota } from './storage-quota'
 
 it('migrates users, enforces password sessions and owner quotas, audits read-only support access', async () => {
@@ -99,6 +99,38 @@ it('migrates users, enforces password sessions and owner quotas, audits read-onl
       expect((await request(`workspaces/${w}/import`, { ...user, 'X-File-Name': name }, {})).status).toBe(400)
     }
     const dir = workspaceRoot(root, w)
+    const bin = async () => (await request('account/trash', user)).json()
+    const original = loadWorkspace(root, w).artifacts[0]
+    deleteWorkspaceArtifact(root, w, original.id, 'Alice')
+    const deleted = await bin()
+    expect(deleted).toMatchObject({ days: 7, items: [{ name: original.file, project: false }] })
+    expect((await request('v1/admin/trash?owner=Alice', user)).status).toBe(403)
+    expect((await (await request('account/trash?owner=Alice', admin)).json()).items).toEqual([])
+    const restore = { action: 'restore', key: deleted.items[0].key, snapshot: deleted.snapshot }
+    expect((await request('account/trash', user, restore)).status).toBe(200)
+    expect(loadWorkspace(root, w).artifacts).toContainEqual(original)
+    expect(fs.readFileSync(path.join(dir, original.file), 'utf8')).toBe('{"example":true}')
+    const changeQuota = (quota: number) => request('v1/admin/users', admin, {
+      ...alice, ...profile, password: undefined, quota,
+    })
+    expect((await changeQuota(1)).status).toBe(200)
+    expect(() => assertWorkspaceQuota(dir, 1)).toThrow(/quota/)
+    deleteWorkspaceArtifact(root, w, original.id, 'Alice')
+    expect((await request('account/trash', user, { action: 'empty', snapshot: deleted.snapshot })).status).toBe(400)
+    const before = (await (await request('account', user)).json()).used
+    const currentBin = await bin()
+    expect((await request('v1/admin/trash?owner=Alice', admin, {
+      action: 'purge', key: currentBin.items[0].key, snapshot: currentBin.snapshot,
+    })).status).toBe(200)
+    expect((await (await request('account', user)).json()).used).toBe(before - currentBin.items[0].bytes)
+    expect((await changeQuota(10001)).status).toBe(200)
+    deleteWorkspace(root, other, 'Alice')
+    const project = await bin()
+    expect(project.items[0].project).toBe(true)
+    expect((await request('account/trash', user, { action: 'restore', key: project.items[0].key,
+      snapshot: project.snapshot })).status).toBe(200)
+    expect(loadWorkspace(root, other).name).toBe('Second')
+    expect((await bin()).items).toEqual([])
     fs.writeFileSync(path.join(dir, 'files', 'debug.txt'), 'hello')
     expect(() => assertWorkspaceQuota(workspaceRoot(root, other), 9999)).toThrow(/quota/)
     const preview = `v1/admin/preview?workspace=${w}&file=`

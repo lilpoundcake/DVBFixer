@@ -126,6 +126,24 @@ application checks at admission and publication. Running subprocesses can
 temporarily exceed limits; maintain physical storage limits and monitoring.
 Lowering quotas preserves existing files. Size the reserve for runtime peaks.
 
+**Trash** is available from the account page or the storage indicator. Owners
+can restore files and projects, permanently delete individual entries or empty
+their trash. Administrators select a user under **Storage → Trash by user**.
+Permanent deletion releases quota. Restoring a project restores its original
+ID and sharing permissions. Files deleted before this upgrade return to
+`files/imports` because their original paths were not recorded. A conflicting
+file is never overwritten. Restore the project first to access its file trash.
+
+The password server checks for expired entries hourly. The default retention
+is **7 days**; change **Storage → Trash days** (0 disables expiry). Existing
+trash gets a full retention period from the first upgraded startup. Shortening
+the period can make older items eligible on the next check. Restore, purge
+and automatic expiry are audited. Back up the volume before upgrading.
+
+The standalone server serves precompressed Brotli and gzip JS/CSS when the
+client accepts them. Preserve `Vary: Accept-Encoding` through ingress. The
+login page loads independently of the workspace and 3D viewer.
+
 **Dashboard** and **Jobs** summarize managed runs in retained active projects.
 **Files** allows audited read-only access including hidden diagnostics. Debug
 archives include available logs, job metadata and recorded inputs/outputs with

@@ -48,6 +48,11 @@ async function check() {
     }
     await ready()
     await login(initial)
+    const initialScripts = await page.evaluate(() => performance.getEntriesByType('resource')
+      .filter(e => e.name.endsWith('.js')).map(e => ({ name: new URL(e.name).pathname, size: e.encodedBodySize })))
+    console.log('Initial scripts', initialScripts)
+    assert.ok(initialScripts.length && !initialScripts.some(s => s.name.includes('/App-')))
+    assert.ok(initialScripts.reduce((n, s) => n + s.size, 0) < 250000)
     await field('old').fill(initial)
     await field('password').fill(changed)
     await field('confirm').fill(changed)
@@ -128,10 +133,17 @@ async function check() {
     const transfers = page.getByRole('region', { name: 'File transfers' })
     await transfers.getByText('Upload · example.binary').waitFor()
     await transfers.getByText('Completed', { exact: true }).waitFor()
+    await page.getByText('example', { exact: true }).first().click({ button: 'right' })
+    await page.getByText('Move file to trash', { exact: true }).click()
+    await button('All files (0)').waitFor()
     const opened = page.waitForEvent('popup')
     await account.click()
     const profile = await opened
     await profile.getByText(/of 2 GiB used/).waitFor()
+    await profile.getByText(/files\/imports\/example.binary/).waitFor()
+    profile.once('dialog', dialog => dialog.accept())
+    await profile.getByRole('button', { name: 'Empty trash' }).click()
+    await profile.getByText('Trash is empty.').waitFor()
     assert.equal(await profile.locator('input[type=password]').count(), 0)
     await profile.getByRole('button', { name: 'Edit profile' }).click()
     await profile.locator('input[name=name]').fill('Support team')
@@ -146,6 +158,24 @@ async function check() {
     await profile.getByText(/of 2 GiB used/).waitFor()
     await profile.close()
     await account.getByText('Support team').waitFor()
+    const schema = page.waitForResponse(r => r.url().includes('/api/dvbfixer-spec'))
+    await page.locator('.flexlayout__tab_button_content').filter({ hasText: /^DVBFixer$/ }).first().click()
+    const commands = await (await schema).json()
+    let controls = 0
+    for (const command of commands) {
+      if (command.name === 'altlocs') continue // Dedicated editor.
+      await page.getByRole('button', { name: /^Workflow group:/ }).click()
+      await page.getByRole('menuitem', { name: command.category, exact: true }).click()
+      await page.getByRole('menu', { name: `${command.category} tools` })
+        .getByRole('menuitem', { name: command.label, exact: true }).click()
+      await page.getByRole('tab', { name: command.label, selected: true, exact: true }).waitFor()
+      const actual = await page.locator('[data-cli-flag]').evaluateAll(nodes =>
+        nodes.filter(node => node.getClientRects().length && node.querySelector('input,select,textarea'))
+          .map(node => node.dataset.cliFlag))
+      assert.deepEqual(actual.sort(), command.flags.map(field => field.flag).sort(), command.name)
+      controls += actual.length
+    }
+    console.log(`Chrome: checked ${controls} controls against the Full API schema`)
     await button('Sign out').click()
     await button('Sign in').waitFor()
     docker('rm', '-f', container)

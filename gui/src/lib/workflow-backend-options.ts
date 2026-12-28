@@ -1,5 +1,16 @@
 import { diffusionSeeds } from './diffusion-seeds'
 
+/** Reconcile both arrival orders: a saved workspace or the server schema can load first. */
+export function formValues(commands: { name: string; flags: { flag: string; default?: unknown }[] }[],
+  saved: Record<string, Record<string, unknown>>) {
+  if (!commands.length) return saved
+  return Object.fromEntries(commands.map(command => {
+    const stored = saved[command.name] ?? {}
+    const fields = command.flags.map(field => [field.flag, stored[field.flag] ?? field.default] as const)
+    return [command.name, Object.fromEntries(fields.filter(([, value]) => value !== undefined))]
+  }))
+}
+
 /** Filter inactive form controls; CLI remains authoritative for option validation. */
 export function workflowOptionActive(command: string, flag: string, values: Record<string, unknown>): boolean {
   if (command !== 'model' && command !== 'zbs') return true

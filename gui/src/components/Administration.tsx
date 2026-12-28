@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import {
   Alert, Box, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel,
   IconButton, LinearProgress, Paper, Stack, Tab, Tabs, TextField, Tooltip, Typography,
@@ -7,7 +7,8 @@ import AutorenewIcon from '@mui/icons-material/Autorenew'
 import ContentCopyIcon from '@mui/icons-material/ContentCopy'
 import { accountRequest, bytes } from '../lib/accounts'
 import { downloadApiBlob } from '../lib/api-client'
-import { DiagnosticViewport } from './RunStructureInspection'
+import { Trash } from './Trash'
+const DiagnosticViewport = lazy(async () => ({ default: (await import('./RunStructureInspection')).DiagnosticViewport }))
 
 type User = { id: string; name: string; email: string; quota: number | null; admin: boolean; disabled: boolean; deletedAt: number
   expires: number; last: number; reset: boolean; locked: number }
@@ -123,6 +124,7 @@ function UserDialog({ user, close, save }: { user: User; close: () => void; save
 export function Administration({ logout }: { logout: () => void }) {
   const [overview, setOverview] = useState<Overview>()
   const [tab, setTab] = useState('Dashboard')
+  const [trashOwner, setTrashOwner] = useState('')
   const [query, setQuery] = useState('')
   const [days, setDays] = useState(30)
   const [error, setError] = useState('')
@@ -270,15 +272,25 @@ export function Administration({ logout }: { logout: () => void }) {
           <Typography sx={{ my: 2 }}>Projects including trash: {bytes(overview.used)} · Per workspace: {overview.workspaceQuota ? bytes(overview.workspaceQuota) : 'unlimited'}</Typography>
           <Box component="form" key={JSON.stringify(settings)} sx={row} onSubmit={e => {
             e.preventDefault()
-            const data = Object.fromEntries([...new FormData(e.currentTarget)].map(([k, v]) => [k, Math.round(Number(v) * gib)]))
+            const data = Object.fromEntries([...new FormData(e.currentTarget)].map(([k, v]) => [k, k === 'trashDays' ? Number(v) : Math.round(Number(v) * gib)]))
             void update('settings', data).catch(fail)
           }}>
             {Object.entries({ defaultQuota: 'Default per user', totalQuota: 'All projects (0 = unlimited)', reserve: 'Free space reserve' }).map(([k, label]) =>
               <TextField key={k} required name={k} label={`${label} · GiB`} defaultValue={settings[k] / gib} sx={{ minWidth: 230 }} />)}
+            <TextField name="trashDays" type="number" label="Trash days (0 = off)" defaultValue={settings.trashDays}
+              required slotProps={{ htmlInput: { min: 0, max: 3650, step: 1 } }} />
             <Button type="submit" variant="contained">Save limits</Button>
           </Box>
         </Paper>
       </>}
+      {tab === 'Storage' && <Paper variant="outlined" sx={{ p: 2 }}>
+        <TextField select label="Trash by user" value={trashOwner} sx={{ minWidth: 240 }}
+          slotProps={{ select: { native: true }, inputLabel: { shrink: true } }} onChange={e => setTrashOwner(e.target.value)}>
+          <option value="">Select user</option>
+          {users.map(user => <option key={user.id} value={user.id}>{user.id}</option>)}
+        </TextField>
+        {trashOwner && <Trash key={trashOwner} owner={trashOwner} changed={reload} />}
+      </Paper>}
       {(tab === 'Storage' || (tab === 'Files' && !folder)) && <Grid columns={['Owner', 'Workspace', 'Storage', 'Files']} rows={projectRows} />}
       {tab === 'Jobs' && <Grid columns={['Submitted', 'User', 'Project', 'Tool', 'Status', 'Duration', 'Exit', 'Inspect']}
         rows={jobs.filter(matches).map(j => {
@@ -316,8 +328,8 @@ export function Administration({ logout }: { logout: () => void }) {
     </Stack>
     <Dialog open={!!structure} maxWidth="lg" fullWidth onClose={() => setStructure(undefined)}>
       <DialogTitle>Read-only · {structure?.file}</DialogTitle>
-      <DialogContent>{structure && <DiagnosticViewport label={structure.file}
-        url={`/api/v1/admin/download?${new URLSearchParams(structure)}`} />}</DialogContent>
+      <DialogContent>{structure && <Suspense fallback={<LinearProgress />}><DiagnosticViewport label={structure.file}
+        url={`/api/v1/admin/download?${new URLSearchParams(structure)}`} /></Suspense>}</DialogContent>
       <DialogActions><Button onClick={() => setStructure(undefined)}>Close</Button></DialogActions>
     </Dialog>
     <Dialog open={!!preview} maxWidth="lg" fullWidth onClose={() => setPreview(undefined)}>

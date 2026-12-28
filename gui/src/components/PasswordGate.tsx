@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Alert, Box, Button, Checkbox, FormControlLabel, LinearProgress, Paper, Stack, TextField, Typography } from '@mui/material'
 import { AccountContext, LogoutContext } from '../hooks/useRestricted'
 import { bindPasswordSession } from '../lib/api-client'
 import { accountRequest } from '../lib/accounts'
 import { AccountStorage, WorkspaceUsageProvider } from './AccountStorage'
-import { Administration } from './Administration'
+const Administration = lazy(async () => ({ default: (await import('./Administration')).Administration }))
 
 type Principal = { id: string; name: string; email: string; admin: boolean; reset: boolean }
 const headers = { 'X-Dvb-Client': 'workspace', 'Content-Type': 'application/json' }
@@ -92,7 +92,11 @@ export function PasswordGate({ children }: { children: ReactNode }) {
           body: JSON.stringify({ ...data, remember: !!data.remember }) })
         if (!response.ok) throw new Error((await response.json()).error || 'Login failed')
         notifyOtherTabs()
-        location.reload()
+        const session = await fetch('/api/session', { headers, cache: 'no-store', signal: AbortSignal.timeout(30000) })
+        if (!session.ok) throw new Error('Session check failed')
+        const { principal, tab } = await session.json()
+        bindPasswordSession(tab)
+        setUser(principal)
       }
     } catch (e) { setError(e instanceof Error ? e.message : String(e)) }
     finally { setBusy(false) }
@@ -100,7 +104,7 @@ export function PasswordGate({ children }: { children: ReactNode }) {
   if (user === undefined) return <LinearProgress />
   if (user && !user.reset && !profile) {
     if (location.pathname === '/admin') return user.admin
-      ? <Administration logout={() => void logout()} />
+      ? <Suspense fallback={<LinearProgress />}><Administration logout={() => void logout()} /></Suspense>
       : <Alert severity="error">Administrator access required. <a href="/">Workspace</a></Alert>
     return <AccountContext.Provider value={user}>
       <LogoutContext.Provider value={() => void logout()}>

@@ -28,7 +28,7 @@ import { acceptManagedJobUpdate, createManagedJobRequest, isActiveManagedJob, ma
 import { structureMetaFromArtifact } from '../lib/workspace-metadata'
 import { apiFetch, apiSse } from '../lib/api-client'
 import { v1Client } from '../lib/v1-client'
-import { workflowOptionActive, workflowValues } from '../lib/workflow-backend-options'
+import { formValues, workflowOptionActive, workflowValues } from '../lib/workflow-backend-options'
 import { ToolOutput } from './ToolOutput'
 import { AltlocPanel } from './AltlocPanel'
 import { useCpu, useRestricted } from '../hooks/useRestricted'
@@ -73,6 +73,7 @@ interface CommandDef {
   inputs: FlagDef[]
   flags: FlagDef[]
   groups: Array<{ name: string; fields: string[] }>
+  unavailable?: [string, string[]][]
   outputExtension: string
   outputMode: 'file' | 'prefix' | 'directory' | 'stdout'
   hasOutput: boolean
@@ -503,27 +504,7 @@ export function DVBFixerPanel() {
       .then((data: CommandDef[]) => {
         setCommands(data)
         setCategory(current => current || data[0]?.category || '')
-        setValues(prev => {
-          // Preserve user-entered values per command; only fill in defaults
-          // for newly-arrived commands.
-          const next = { ...prev }
-          for (const c of data) {
-            if (!next[c.name]) {
-              next[c.name] = {}
-              for (const f of c.flags) {
-                if (f.default !== undefined) next[c.name][f.flag] = f.default
-              }
-            } else {
-              // Fill in defaults for any newly-added flags
-              for (const f of c.flags) {
-                if (next[c.name][f.flag] === undefined && f.default !== undefined) {
-                  next[c.name][f.flag] = f.default
-                }
-              }
-            }
-          }
-          return next
-        })
+        setValues(prev => formValues(data, prev))
       })
       .catch(() => {})
   }, [])
@@ -536,11 +517,10 @@ export function DVBFixerPanel() {
   }, [workspace, workspaceRevision, restricted])
 
   useEffect(() => {
-    const state = workspace?.toolState?.dvbfixer as any
-    if (!state) return
+    const state = workspace?.toolState?.dvbfixer ?? {}
     setInputFile(state.inputFile || '')
     setInputsByCommand(state.inputsByCommand || {})
-    setValues(current => ({ ...current, ...(state.values || {}) }))
+    setValues(formValues(commands, state.values || {}))
     if (state.category) setCategory(state.category)
   // Restore once when switching workspaces; autosave updates must not reset in-progress edits.
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -744,7 +724,7 @@ export function DVBFixerPanel() {
       // a real FASTA string; backend writes it to a file and injects
       // --fasta automatically. Empty string = nothing shipped (backend
       // ignores).
-      const fastaContent = activeCmd.name === 'model' ? buildFastaContent() : ''
+      const fastaContent = activeCmd.name === 'model' && !activeValues['--fasta'] ? buildFastaContent() : ''
       const { data, error: apiError, response } = await v1Client.POST(
         '/api/v1/workspaces/{workspaceId}/jobs', {
         params: { path: { workspaceId: workspace.id } },
@@ -840,6 +820,12 @@ export function DVBFixerPanel() {
             <Typography variant="caption" sx={{ color: 'text.secondary' }}>
               {activeCmd.description}
             </Typography>
+            {!!activeCmd.unavailable?.length && <details>
+              <summary>OneQ limits and server-managed options</summary>
+              {activeCmd.unavailable.map(([reason, flags]) => <Typography key={reason} component="p" variant="caption">
+                {reason}: <code>{flags.join(', ')}</code>
+              </Typography>)}
+            </details>}
 
             <Box sx={formActionRowSx}>
               {activeCmd.inputs.map((input, index) => {
@@ -938,7 +924,7 @@ export function DVBFixerPanel() {
              *  `model` command. The user pastes / parses one sequence per
              *  chain; on Run those get concatenated into a FASTA file
              *  passed via --fasta. */}
-            {activeCmd.name === 'model' && (
+            {activeCmd.name === 'model' && !activeValues['--fasta'] && (
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Box sx={{ ...formActionRowSx, alignItems: 'center' }}>
                   <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary' }}>
@@ -1023,7 +1009,6 @@ export function DVBFixerPanel() {
               const fields = group.fields
                 .map(flag => activeCmd.flags.find(field => field.flag === flag))
                 .filter((field): field is FlagDef => !!field)
-                 .filter(field => !(activeCmd.name === 'model' && field.flag === '--fasta'))
                 .filter(field => !(activeCmd.name === 'atom-names' && field.flag === '--verbose'))
                 .filter(field => workflowOptionActive(activeCmd.name, field.flag, activeValues))
               if (fields.length === 0) return null
@@ -1034,13 +1019,16 @@ export function DVBFixerPanel() {
                   </Typography>
                   <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 1.5 }}>
                     {fields.map(field => (
+                      <Box key={field.flag} data-cli-flag={field.flag} sx={{ minWidth: 0 }}>
                       <FlagControl
-                        key={field.flag}
                         flag={field}
                         value={activeValues[field.flag]}
                         artifactOptions={inputOptions}
                         onChange={(value) => setFlagValue(activeCmd.name, field.flag, value)}
                       />
+                      {field.type !== 'bool' && <Typography component="div" variant="caption" color="text.secondary"
+                        sx={{ fontFamily: 'monospace', fontSize: '0.65rem' }}>{field.flag}</Typography>}
+                      </Box>
                     ))}
                   </Box>
                 </Box>
@@ -1076,7 +1064,7 @@ function FlagControl({ flag, value, artifactOptions, onChange }: {
               {flag.label}
             </Typography>
             <Typography variant="caption" sx={{ color: 'text.secondary', fontFamily: 'monospace', fontSize: '0.65rem' }}>
-              {flag.flag}
+              {flag.flag}{flag.falseFlag && ` / ${flag.falseFlag}`}
             </Typography>
             {flag.help && <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary', fontSize: '0.65rem' }}>
               {flag.help}
@@ -1099,8 +1087,11 @@ function FlagControl({ flag, value, artifactOptions, onChange }: {
           onChange={(event) => onChange(event.target.value)}
           sx={{ fontSize: '0.75rem' }}
         >
-          {flag.flag === '--dat' && <MenuItem value="">Auto</MenuItem>}
-          {artifactOptions.filter(option => flag.flag !== '--dat' || /\.dat$/i.test(option.file)).map(option => (
+          {['--dat', '--fasta', '--variant-overrides'].includes(flag.flag) && <MenuItem value="">Auto</MenuItem>}
+          {artifactOptions.filter(option => flag.flag === '--fasta' ? /\.(fa|faa|fasta)$/i.test(option.file)
+            : flag.flag === '--variant-overrides' ? /\.json$/i.test(option.file)
+            : flag.flag === '--template' ? /\.(pdb|cif|mmcif)$/i.test(option.file)
+            : flag.flag !== '--dat' || /\.dat$/i.test(option.file)).map(option => (
             <MenuItem key={option.file} value={option.file} sx={{ fontSize: '0.75rem' }}>
               {option.file}
             </MenuItem>
@@ -1116,11 +1107,12 @@ function FlagControl({ flag, value, artifactOptions, onChange }: {
         <InputLabel sx={{ fontSize: '0.75rem' }}>{flag.label}</InputLabel>
         <Select
           label={flag.label}
-          value={value ?? ''}
+          multiple={flag.repeatable === true}
+          value={flag.repeatable ? (Array.isArray(value) ? value : value ? [value] : []) : value ?? ''}
           onChange={(e) => onChange(e.target.value)}
           sx={{ fontSize: '0.75rem' }}
         >
-          {flag.flag === '--diffusion-model' && <MenuItem value="">Auto</MenuItem>}
+          {!flag.repeatable && !flag.required && flag.default === undefined && <MenuItem value="">Auto</MenuItem>}
           {(flag.options ?? []).map(opt => (
             <MenuItem key={String(opt)} value={opt} sx={{ fontSize: '0.75rem' }}>{opt}</MenuItem>
           ))}
@@ -1133,6 +1125,7 @@ function FlagControl({ flag, value, artifactOptions, onChange }: {
   return (
     <TextField
       size="small"
+      fullWidth
       label={flag.flag === '--diffusion-seed' ? 'Seeds' : flag.label}
       value={value ?? ''}
       onChange={(e) => onChange(flag.type === 'number' && !flag.repeatable ? (e.target.value === '' ? '' : Number(e.target.value)) : e.target.value)}
@@ -1144,7 +1137,7 @@ function FlagControl({ flag, value, artifactOptions, onChange }: {
       error={flag.flag === '--diffusion-seed' && !!diffusionSeedError(value)}
       helperText={flag.flag === '--diffusion-seed'
         ? diffusionSeedError(value) || 'Comma- or space-separated, e.g. 1, 17, 148 or 1 17 148. Default: 7. Each seed requests a candidate; timeout covers the whole run.'
-        : flag.help}
+        : flag.repeatable ? `${flag.help ?? ''} Separate entries with ${flag.flag === '--scope-boundary' ? 'semicolons' : 'commas'}.` : flag.help}
       sx={{ '& .MuiInputBase-input': { fontSize: '0.75rem' }, '& .MuiFormHelperText-root': { fontSize: '0.65rem' } }}
     />
   )

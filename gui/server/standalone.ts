@@ -221,6 +221,21 @@ export function createStandaloneApplication(config: StandaloneConfig): connect.S
     auditLog: config.auditLog,
   })
   application.use('/api', (_request, response) => jsonNotFound(response))
+  // Only serve build-time compressed variants of public assets, never API data.
+  application.use((req, res, next) => {
+    const asset = req.url?.split('?')[0]
+    if (!asset || !/^\/assets\/[\w.-]+\.(js|css)$/.test(asset) || req.headers.range) return next()
+    res.setHeader('Vary', 'Accept-Encoding')
+    const accepted = (req.headers['accept-encoding'] ?? '').toLowerCase().split(',').map(s => s.trim())
+    for (const [encoding, suffix] of [['br', '.br'], ['gzip', '.gz']]) {
+      if (!accepted.includes(encoding) || !fs.existsSync(path.join(config.staticRoot, asset + suffix))) continue
+      req.url = asset + suffix
+      res.setHeader('Content-Encoding', encoding)
+      res.setHeader('Content-Type', asset.endsWith('.js') ? 'text/javascript' : 'text/css')
+      break
+    }
+    next()
+  })
   application.use(serveStatic(config.staticRoot, {
     index: false,
     setHeaders(response, file) {

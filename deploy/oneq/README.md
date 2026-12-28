@@ -60,7 +60,7 @@ and force ZBS to skip modeling. No valid license was used in the unlicensed smok
 The full profile adds FASTA MSA (MAFFT, MUSCLE 5, Clustal Omega), Homology
 alignment and Biopython structural fitting, CIF/mmCIF uploads, ANARCI/HMMER
 numbering, Reduce, Probe, the `tleap-reduce` preparation option, and ligand
-parameterization (GAFF2 with BCC or PySCF RESP; output molecule name `LIG`).
+parameterization (GAFF2 with BCC or PySCF RESP; molecule name defaults to `LIG`).
 OneQ Full accepts arbitrary file extensions and extensionless files in the
 workspace. Import files or drop files to store them. Unknown formats download
 as attachments. Tool-specific input formats, size limits and quotas still apply.
@@ -72,6 +72,15 @@ full build context. See [force field choices](DEPLOYMENT.md#5-force-fields-in-th
 Minimization uses CPU without solvent. No diffusion weights, GPU, external
 GROMACS executable or PSI4 environment. Model and ZBS use MODELLER only
 when authorized and validated. No change to desktop defaults.
+
+The Full forms show the CLI spelling next to each setting. Expand **OneQ
+limits and server-managed options** to see which paths, runtimes or settings
+are fixed. Renumber, Model and ZBS can select a FASTA from the workspace.
+Model also supports pasted sequences when no FASTA file is selected.
+Use commas for repeated fields, except Diagnose `--scope-boundary`, which
+uses semicolons between pairs (for example `A:1,A:2;B:5,B:6`).
+ZBS dry runs return a text plan. Model and ZBS allow 1–4 MODELLER workers
+and 1–10 candidates per count field. The CLI checks combinations.
 
 Minimize exposes 19 controls, including OpenMM CPU or Reference, named force
 fields, restraint constants, hydrogen rebuilding, connectivity inference,

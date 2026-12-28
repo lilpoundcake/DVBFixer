@@ -3,8 +3,10 @@ import { Alert, Box, Button, LinearProgress, Stack, Typography } from '@mui/mate
 import AccountCircleOutlined from '@mui/icons-material/AccountCircleOutlined'
 import { accountRequest, bytes } from '../lib/accounts'
 import { useWorkspaceStore } from '../stores/workspaceStore'
+import { Trash } from './Trash'
 
 type Usage = {
+  trashBytes: number
   used: number
   quota: number
   projects: { id: string; name: string; bytes: number; trashed: boolean }[]
@@ -53,6 +55,16 @@ export function WorkspaceUsageProvider({ children }: { children: ReactNode }) {
   const revision = useWorkspaceStore(s => s.revision)
   const workspaces = useWorkspaceStore(s => s.workspaces)
   const result = useUsage(revision, workspaces)
+  useEffect(() => {
+    if (typeof BroadcastChannel === 'undefined') return
+    const channel = new BroadcastChannel('dvbfixer-trash')
+    channel.onmessage = event => {
+      const state = useWorkspaceStore.getState()
+      void state.refresh().catch(() => {})
+      if (event.data === 'restore' && state.active) void state.reload().catch(() => {})
+    }
+    return () => channel.close()
+  }, [])
   return <UsageContext.Provider value={result}>{children}</UsageContext.Provider>
 }
 
@@ -67,6 +79,9 @@ export function WorkspaceUsageBar({ workspace }: { workspace?: string }) {
     </Typography>
     {usage && !failed && <>
       <StorageMeter usage={usage} />
+      {usage.trashBytes > 0 && <Button href="/account#trash" target="_blank" rel="noopener" size="small">
+        Trash: {bytes(usage.trashBytes)}
+      </Button>}
       {project && <Typography variant="caption" component="div" color="text.secondary" sx={{ mt: 0.4 }}>
         This workspace: {bytes(project.bytes)}
       </Typography>}
@@ -97,7 +112,6 @@ export function AccountStorage({ revoke }: { revoke: () => void }) {
   </Alert>
   if (!usage) return <LinearProgress aria-label="Loading storage" />
   const projects = usage.projects.filter(p => !p.trashed).sort((a, b) => b.bytes - a.bytes)
-  const trash = usage.projects.reduce((sum, p) => sum + (p.trashed ? p.bytes : 0), 0)
   return <Stack spacing={1.5}>
     <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
       <Typography variant="subtitle1">Storage</Typography>
@@ -114,11 +128,9 @@ export function AccountStorage({ revoke }: { revoke: () => void }) {
         <Typography noWrap title={p.name}>{p.name}</Typography>
         <Typography sx={{ whiteSpace: 'nowrap' }}>{bytes(p.bytes)}</Typography>
       </Stack>)}
-      <Stack direction="row" justifyContent="space-between" sx={{ py: 0.5 }}>
-        <Typography>Deleted workspaces</Typography><Typography>{bytes(trash)}</Typography>
-      </Stack>
     </Box>
-    <Typography variant="caption" color="text.secondary">Workspace sizes include run files, diagnostics and trash.</Typography>
+    <Typography variant="caption" color="text.secondary">Active: {bytes(usage.used - usage.trashBytes)} · Trash: {bytes(usage.trashBytes)}. Workspace sizes include run files, diagnostics and trash.</Typography>
+    <Trash changed={() => setRevision(n => n + 1)} />
     <details><summary>Active sessions ({usage.sessions.length})</summary>
       {usage.sessions.map(s => <p key={s.created}>{s.isCurrent ? 'This session' : 'Other session'} · {new Date(s.created).toLocaleString()}
         <br />Expires {new Date(s.until).toLocaleString()}</p>)}

@@ -118,6 +118,17 @@ async function importRequest(
   return { status: response.statusCode, body: responseBody ? JSON.parse(responseBody) : null }
 }
 
+it('publishes large asynchronous uploads without leaving staging files', async () => {
+  const root = temp(), workspace = createWorkspace(root, 'Large')
+  const content = Buffer.alloc(512 * 1024, 17)
+  const response = await importRequest(root, workspace.id, content, {
+    maxUploadBytes: content.length, workspaceQuotaBytes: DEFAULT_WORKSPACE_QUOTA_BYTES,
+  })
+  expect(response.status).toBe(201)
+  expect(fs.readFileSync(path.join(workspaceRoot(root, workspace.id), response.body.file)).equals(content)).toBe(true)
+  expect(fs.readdirSync(root).some(file => file.startsWith('.upload-'))).toBe(false)
+})
+
 it('authorizes read-only archived structure previews without promoting or extracting files', async () => {
   const dataRoot = temp(), workspace = createWorkspace(dataRoot, 'diagnostic preview', 'alice')
   const directory = path.join(workspaceRoot(dataRoot, workspace.id), 'runs', 'failed')

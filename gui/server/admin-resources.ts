@@ -17,7 +17,7 @@ function manifest(dir: string) {
   return { owner: ownerPrincipalId, name }
 }
 
-function inventory(root: string, owner?: string) {
+function inventory(root: string, owner?: string, measured?: Map<string, number>) {
   return [workspacesRoot(root), path.join(root, '_workspace_trash')].flatMap((base, index) => {
     if (index && !fs.existsSync(base)) return []
     if (!fs.lstatSync(base).isDirectory()) throw new Error('Invalid project directory')
@@ -28,7 +28,10 @@ function inventory(root: string, owner?: string) {
       if (!fs.existsSync(path.join(dir, 'workspace.json'))) return []
       const info = manifest(dir)
       if (owner && info.owner !== owner) return []
-      return [{ ...info, id: workspaceIdAt(dir), trashed: index === 1, bytes: workspaceLogicalBytes(dir) }]
+      const trash = { bytes: 0 }
+      const bytes = workspaceLogicalBytes(dir, trash)
+      measured?.set(path.resolve(dir), bytes)
+      return [{ ...info, id: workspaceIdAt(dir), trashed: index === 1, bytes, trashBytes: index ? bytes : trash.bytes }]
     })
   })
 }
@@ -38,7 +41,7 @@ const sum = (items: { bytes: number }[]) => items.reduce((total, item) => total 
 export function usage(root: string, owner?: string) {
   const projects = inventory(root, owner)
   const used = sum(projects)
-  if (owner) return { used, projects }
+  if (owner) return { used, projects, trashBytes: projects.reduce((n, p) => n + p.trashBytes, 0) }
   const disk = fs.statfsSync(root)
   const jobs = projects.filter(p => !p.trashed).flatMap(p => listManagedJobs(root, p.id)
     .map(j => ({ workspace: p.id, project: p.name, id: j.id, command: j.command, status: j.status,
@@ -49,10 +52,11 @@ export function usage(root: string, owner?: string) {
 }
 
 export function installQuotas(root: string, settings: () => Record<string, number>, limit: (owner: string) => number) {
-  registerOwnerQuota(workspacesRoot(root), (dir, additional, owner) => {
+  registerOwnerQuota(workspacesRoot(root), (dir, additional, owner, staged) => {
     const id = owner || manifest(dir).owner
     const { totalQuota, reserve } = settings()
-    const projects = inventory(root, totalQuota ? undefined : id)
+    const measured = new Map<string, number>()
+    const projects = inventory(root, totalQuota ? undefined : id, measured)
     function enforce(used: number, max: number) {
       if (used + additional > max || used >= max) {
         throw new WorkspaceQuotaExceededError({ quotaBytes: max, usedBytes: used, additionalBytes: additional,
@@ -62,7 +66,8 @@ export function installQuotas(root: string, settings: () => Record<string, numbe
     enforce(sum(projects.filter(p => p.owner === id)), limit(id))
     if (totalQuota) enforce(sum(projects), totalQuota)
     const disk = fs.statfsSync(root)
-    enforce(0, Math.max(0, disk.bavail * disk.bsize - reserve))
+    enforce(0, Math.max(0, disk.bavail * disk.bsize - reserve + staged))
+    return measured.get(path.resolve(dir))
   })
 }
 
