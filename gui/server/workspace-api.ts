@@ -186,13 +186,6 @@ class WorkspaceArtifactMutationError extends Error {
   readonly statusCode = 400
 }
 
-const ALLOWED = new Set([
-  '.pdb', '.cif', '.mmcif', '.gro', '.fasta', '.fa', '.faa', '.pir', '.aln',
-  '.xtc', '.trr', '.dcd', '.tpr', '.mol2', '.sdf', '.top', '.itp', '.dat',
-  '.json', '.txt', '.html', '.csv', '.log', '.md', '.yaml', '.yml', '.toml',
-  '.xml', '.pml', '.py', '.sh', '.mdp',
-])
-
 const CONTENT_TYPES: Record<string, string> = {
   '.pdb': 'chemical/x-pdb', '.cif': 'chemical/x-cif', '.mmcif': 'chemical/x-cif',
   '.gro': 'chemical/x-gromacs-gro', '.mol2': 'chemical/x-mol2', '.sdf': 'chemical/x-mdl-sdfile',
@@ -1588,9 +1581,8 @@ export function registerWorkspaceApi(
         const original = download?.name ?? decodeURIComponent(encoded || '')
         const safe = path.basename(original).replace(/[^a-zA-Z0-9._-]+/g, '_')
         if (!safe || safe === '.' || safe === '..') return sendJson(res, 400, { error: 'invalid filename' })
-        // Full OneQ stores arbitrary attachments. Job admission validates inputs separately.
+        // Desktop and Full store arbitrary attachments. Only pilot/demo require PDB uploads.
         if (profile && profile !== 'oneq-full' && !/\.pdb$/i.test(safe)) return sendJson(res, 422, { error: 'PILOT_OPERATION_DENIED' })
-        if (profile !== 'oneq-full' && !ALLOWED.has(path.extname(safe).toLowerCase())) return sendJson(res, 400, { error: `unsupported artifact type: ${original}` })
         if (isProtectedArtifactPath(safe)) return sendJson(res, 400, { error: 'reserved workspace metadata filename' })
         const content = download?.content ?? await readRequestBody(req, limit)
         if (!content.length) return sendJson(res, 400, { error: 'uploaded artifact is empty' })
@@ -1613,7 +1605,7 @@ export function registerWorkspaceApi(
               destination = path.join(directory, `${path.basename(safe, path.extname(safe))}_${Date.now()}${path.extname(safe)}`)
             }
             const artifact = artifactFor(path.relative(root, destination), 'imports')
-            if (profile === 'oneq-full') artifact.hidden = false
+            if (!profile || profile === 'oneq-full') artifact.hidden = false
             if (download) artifact.pdbSource = download.source
             workspace.artifacts.push(artifact)
             publishWorkspaceUnlocked(root, path.join(root, 'workspace.json'), workspace, workspace.revision,

@@ -9,6 +9,8 @@ import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined'
 import { PasswordGate } from './PasswordGate'
+import { TrashSync } from './AccountStorage'
+import { Trash } from './Trash'
 import { apiFetch, clearApiToken, getApiToken, setApiToken } from '../lib/api-client'
 import { useApiToken } from '../hooks/useApiToken'
 import { CpuContext, LogoutContext, RestrictedContext, TemporaryStorageContext } from '../hooks/useRestricted'
@@ -142,11 +144,17 @@ export function AuthGate({ children, showLogout = true }: AuthGateProps) {
     </RestrictedContext.Provider>
   )
   if (phase === 'authenticated') {
+    const workspaceTrash = !restricted || !!cpu
+    if (workspaceTrash && window.location.hash === '#trash') return (
+      <Paper sx={{ maxWidth: 760, mx: 'auto', my: 2, p: 2 }}><Trash standalone /></Paper>
+    )
     return (
       <LogoutContext.Provider value={authenticationRequired && showLogout ? clearApiToken : null}>
         <RestrictedContext.Provider value={restricted}>
           <CpuContext.Provider value={cpu}>
-            <TemporaryStorageContext.Provider value={temporaryStorage}>{children}</TemporaryStorageContext.Provider>
+            <TemporaryStorageContext.Provider value={temporaryStorage}>
+              {workspaceTrash ? <TrashSync>{children}</TrashSync> : children}
+            </TemporaryStorageContext.Provider>
           </CpuContext.Provider>
         </RestrictedContext.Provider>
       </LogoutContext.Provider>

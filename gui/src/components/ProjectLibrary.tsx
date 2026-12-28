@@ -36,7 +36,7 @@ import { useWorkspaceStore, workspaceFileUrl, type WorkspaceArtifact, type Works
 import { useSelectionStore } from '../stores/selectionStore'
 import { reorderVisibleArtifacts } from '../lib/workspace-order'
 import { structureMetaFromArtifact } from '../lib/workspace-metadata'
-import { apiFetch, downloadApiBlob, openApiBlob } from '../lib/api-client'
+import { apiFetch, downloadApiBlob } from '../lib/api-client'
 import { useWorkspaceImportStore } from '../stores/workspaceImportStore'
 import { useCpu, useRestricted } from '../hooks/useRestricted'
 import { UI, actionGroupSx, panelToolbarSx, workspaceRowColors, workspaceRunColors } from '../ui/layout'
@@ -93,9 +93,9 @@ export function ProjectLibrary({ mode = 'library' }: { mode?: 'library' | 'works
       if (/\.(fasta|fa|faa|pir|aln|json|txt|html|csv|log|dat|top|itp|mdp|md|ya?ml|toml|xml|pml|py|sh|mol2|sdf)$/i.test(artifact.file)) {
         setTextPreview({ workspaceId: workspace.id, file: artifact.file, name: artifact.name })
         window.dispatchEvent(new Event('dvbfixer:open-text-viewer'))
-      } else if (cpu) {
+      } else {
         await downloadApiBlob(workspaceFileUrl(workspace.id, artifact.file), artifact.file.split('/').pop() || artifact.name)
-      } else await openApiBlob(workspaceFileUrl(workspace.id, artifact.file))
+      }
       return
     }
     const target = slot === 'primary' ? plugin : secondaryPlugin
@@ -123,7 +123,7 @@ export function ProjectLibrary({ mode = 'library' }: { mode?: 'library' | 'works
     } catch (reason: any) {
       setError(`Failed to load ${artifact.name}: ${reason.message || String(reason)}`)
     } finally { setLoading(false) }
-  }, [clearSelection, cpu, plugin, secondaryPlugin, setError, setFileName, setLoading, setMeta, setSecondaryFileName, setTextPreview, updateWorkspace])
+  }, [clearSelection, plugin, secondaryPlugin, setError, setFileName, setLoading, setMeta, setSecondaryFileName, setTextPreview, updateWorkspace])
 
   useEffect(() => { setSelectedArtifacts(new Set()); setExpandedRuns(new Set()); selectionAnchor.current = null }, [active?.id])
 

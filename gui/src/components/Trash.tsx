@@ -6,7 +6,9 @@ import { accountRequest, bytes } from '../lib/accounts'
 type Item = { key: string; project: boolean; name: string; workspaceName: string; bytes: number; deleted: number; expires: number }
 type Bin = { items: Item[]; snapshot: string; days: number }
 
-export function Trash({ owner, changed, inWorkspace }: { owner?: string; changed: () => void; inWorkspace?: boolean }) {
+export function Trash({ owner, changed, inWorkspace, standalone }: {
+  owner?: string; changed?: () => void; inWorkspace?: boolean; standalone?: boolean
+}) {
   const [bin, setBin] = useState<Bin>()
   const section = useRef<HTMLDivElement>(null)
   const updates = useRef<BroadcastChannel | null>(null)
@@ -17,7 +19,7 @@ export function Trash({ owner, changed, inWorkspace }: { owner?: string; changed
   const [busy, setBusy] = useState(false)
   const [confirmation, setConfirmation] = useState<{ item?: Item; snapshot: string }>()
   const [revision, refresh] = useState(0)
-  const route = owner ? `v1/admin/trash?owner=${encodeURIComponent(owner)}` : 'account/trash'
+  const route = standalone ? 'trash' : owner ? `v1/admin/trash?owner=${encodeURIComponent(owner)}` : 'account/trash'
   useEffect(() => {
     if (typeof BroadcastChannel === 'undefined') return
     const channel = new BroadcastChannel('dvbfixer-trash')
@@ -46,7 +48,7 @@ export function Trash({ owner, changed, inWorkspace }: { owner?: string; changed
     }
     catch (e) { setError(String(e)) }
     finally {
-      setBusy(false); setBin(undefined); refresh(n => n + 1); changed()
+      setBusy(false); setBin(undefined); refresh(n => n + 1); changed?.()
       if (updates.current) updates.current.postMessage(action)
       else if (typeof BroadcastChannel !== 'undefined') {
         const channel = new BroadcastChannel('dvbfixer-trash')
@@ -60,7 +62,7 @@ export function Trash({ owner, changed, inWorkspace }: { owner?: string; changed
       <Stack direction="row" alignItems="center" spacing={0.5}>
         <Typography variant="subtitle1">Trash{bin && ` · ${bytes(bin.items.reduce((sum, item) => sum + item.bytes, 0))}`}</Typography>
         {inWorkspace && <Tooltip title="Open trash in a new tab">
-          <IconButton href="/account#trash" target="_blank" rel="noopener" aria-label="Open trash in a new tab">
+          <IconButton href={standalone ? '/#trash' : '/account#trash'} target="_blank" rel="noopener" aria-label="Open trash in a new tab">
             <OpenInNew fontSize="small" />
           </IconButton>
         </Tooltip>}
@@ -70,7 +72,8 @@ export function Trash({ owner, changed, inWorkspace }: { owner?: string; changed
     </Stack>
     {error && <Alert severity="error">{error}</Alert>}
     {(!bin && !error || busy) && <LinearProgress />}
-    {bin && <Typography variant="caption">Trash counts toward storage. {bin.days ? `Automatic deletion after ${bin.days} days.` : 'Automatic deletion is off.'}</Typography>}
+    {bin && <Typography variant="caption">{standalone ? 'Automatic deletion is off. Trash counts toward workspace storage.'
+      : `Trash counts toward storage. ${bin.days ? `Automatic deletion after ${bin.days} days.` : 'Automatic deletion is off.'}`}</Typography>}
     {bin && !bin.items.length && <Typography variant="body2">Trash is empty.</Typography>}
     <Stack sx={{ maxHeight: '40vh', overflow: 'auto' }}>
       {bin?.items.map(item => <Stack key={item.key} sx={{ py: 1, borderTop: 1, borderColor: 'divider', overflowWrap: 'anywhere' }}>

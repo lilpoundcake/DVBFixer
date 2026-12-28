@@ -75,6 +75,28 @@ export function trashView(entries: Entry[]) {
   }
 }
 
+/** Only act on a fresh, owner-scoped inventory matching the confirmed dialog. */
+export function applyTrashAction(root: string, entries: Entry[], body: unknown, audit: Audit) {
+  if (!body || typeof body !== 'object') return { status: 400, body: { error: 'Invalid trash request' } }
+  const { action, key, snapshot } = body as Record<string, unknown>
+  if (action !== 'restore' && action !== 'purge' && action !== 'empty') {
+    return { status: 400, body: { error: 'Invalid trash action' } }
+  }
+  const selected = action === 'empty' ? entries : entries.filter(e => e.key === key)
+  if (!selected.length || snapshot !== trashView(entries).snapshot) {
+    return { status: 400, body: { error: 'Trash has changed. Refresh first.' } }
+  }
+  try {
+    if (action === 'empty') {
+      const busy = emptyTrash(root, selected, audit)
+      if (busy) return { status: 409, body: { error: `Deleted ${selected.length - busy} of ${selected.length}. Busy workspaces: ${busy} items remain. Retry when jobs finish.` } }
+    } else changeTrash(root, selected[0], action, audit)
+  } catch {
+    return { status: 409, body: { error: 'Could not finish. Check for active jobs, quota limits or conflicting filenames, then refresh.' } }
+  }
+  return { status: 200, body: { ok: true } }
+}
+
 export function changeTrash(root: string, item: Entry, action: 'restore' | 'purge' | 'expire', audit: Audit) {
   changeGroup(root, [item], action, audit)
 }

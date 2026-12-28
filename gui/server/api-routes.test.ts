@@ -2,6 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import connect from 'connect'
+import { createHash } from 'node:crypto'
+import { once } from 'node:events'
+import { createWorkspace, deleteWorkspace } from './workspace-api'
 import { apiPlugin } from './api-plugin'
 import { parseAuthConfig } from './auth'
 import { pilotCommands } from './pilot'
@@ -44,6 +48,7 @@ describe('host-neutral API composition', () => {
     }))
     registerApiRoutes(host, { projectRoot: temp(), profile: 'oneq-pilot', authConfig })
     expect(mounts).not.toContain('/api/homology')
+    expect(mounts).not.toContain('/api/trash')
     expect(mounts.filter(m => m === '/api/workspaces')).toHaveLength(1)
     expect(mounts.filter(m => m === '/api/v1')).toHaveLength(2)
     expect(pilotCommands.map(c => c.name).sort()).toEqual(['diagnose', 'renumber'])
@@ -52,6 +57,31 @@ describe('host-neutral API composition', () => {
       expect(command.groups.flatMap(g => g.fields)).toEqual(command.flags.map(f => f.flag))
     }
   })
+  it.each([undefined, 'oneq-full'] as const)('scopes bearer trash to the authenticated owner (%s)', async profile => {
+    const root = temp()
+    const app = connect()
+    const token = Buffer.alloc(32, 7).toString('base64url')
+    const authConfig = parseAuthConfig(JSON.stringify({ version: 1, principals: [
+      { id: 'alice', tokenSha256: createHash('sha256').update(token).digest('hex') },
+    ] }))
+    registerApiRoutes({ middlewares: app }, { projectRoot: root, dataRoot: root, profile, authConfig })
+    for (const owner of ['alice', 'Alice']) deleteWorkspace(root, createWorkspace(root, owner, owner).id, owner)
+    const server = app.listen(0, '127.0.0.1')
+    await once(server, 'listening')
+    try {
+      const address = server.address()
+      if (!address || typeof address === 'string') throw new Error('Expected TCP server')
+      const url = `http://127.0.0.1:${address.port}/api/trash?owner=Alice`
+      const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }
+      expect((await fetch(url)).status).toBe(401)
+      const bin = await (await fetch(url, { headers })).json()
+      expect(bin.items).toMatchObject([{ name: 'alice' }])
+      const body = JSON.stringify({ action: 'empty', snapshot: bin.snapshot })
+      expect((await fetch(url, { headers, method: 'POST', body })).status).toBe(200)
+      expect(fs.readdirSync(path.join(root, '_workspace_trash'))).toHaveLength(1)
+    } finally { server.close() }
+  })
+
   it('registers the complete route surface in stable order', () => {
     const projectRoot = temp()
     const { host, mounts } = registrar()
@@ -65,6 +95,7 @@ describe('host-neutral API composition', () => {
       '/api',
       '/api/health',
       '/api/session',
+      '/api/trash',
       '/api/workspaces',
       '/api/homology',
       '/api/v1', // persistent Homology modeling; legacy endpoint remains mounted

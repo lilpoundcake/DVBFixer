@@ -86,9 +86,16 @@ Use a file's context menu to download it. Download a workspace from Library
 as a `.tar.gz` archive. Rename and reorder files without relying on display names
 to identify their format. Shift and Cmd/Ctrl support multi-selection.
 
-Trash actions are recoverable; files move to workspace trash rather than being
-immediately erased. Internal manifests and temporary helper files are hidden
-from ordinary file pickers.
+Desktop accepts attachments with any extension, including files without an
+extension. Unknown formats download when opened. Reserved metadata names,
+upload limits and workspace quotas still apply.
+
+Open **Trash** at the bottom of Library or Workspace to restore a file or
+workspace, delete individual entries permanently, or empty the trash across
+your workspaces. The arrow beside the title opens a separate tab. Restore a
+deleted workspace first to access its file trash. Desktop keeps deleted items
+until you explicitly remove them. Internal manifests and temporary helper
+files stay hidden from ordinary file pickers.
 
 ### Compact run storage
 

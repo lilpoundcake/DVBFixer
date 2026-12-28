@@ -9,7 +9,7 @@ import { ensureRequestId, routeLabel } from './request-observability'
 import type { ApiMiddleware } from './http-types'
 import { readRequestBody, errorStatus } from './request-body'
 import { adminResources, installQuotas, usage } from './admin-resources'
-import { changeTrash, emptyTrash, trashEntries, trashView } from './trash'
+import { applyTrashAction, changeTrash, trashEntries, trashView } from './trash'
 
 const day = 86400000
 const cookie = '__Host-dvbfixer'
@@ -230,21 +230,9 @@ export function accountMiddleware(root: string, config: Extract<AuthConfig, { en
         check(latest && !latest.reset && (!admin || latest.admin))
         const policy = settings()
         const entries = trashEntries(root, policy, owner)
-        const view = trashView(entries)
-        if (get) return send({ ...view, days: policy.trashDays })
-        check(data && ['empty', 'restore', 'purge'].includes(data.action))
-        const selected = data.action === 'empty' ? entries : entries.filter(e => e.key === data.key)
-        check(selected.length && data.snapshot === view.snapshot, 'Trash has changed. Refresh first.')
-        try {
-          const record = (action: string, target: string) => audit(u.id, action, target)
-          if (data.action === 'empty') {
-            const busy = emptyTrash(root, selected, record)
-            if (busy) return send({ error: `Deleted ${selected.length - busy} of ${selected.length}. Busy workspaces: ${busy} items remain. Retry when jobs finish.` }, 409)
-          } else changeTrash(root, selected[0], data.action, record)
-        } catch {
-          return send({ error: 'Could not finish. Check for active jobs, quota limits or conflicting filenames, then refresh.' }, 409)
-        }
-        return send({ ok: true })
+        if (get) return send({ ...trashView(entries), days: policy.trashDays })
+        const result = applyTrashAction(root, entries, data, (action, target) => audit(u.id, action, target))
+        return send(result.body, result.status)
       }
       if (get && route === '/account') {
         const sessions = db.prepare(`SELECT created, until, sid=? AS isCurrent FROM sessions

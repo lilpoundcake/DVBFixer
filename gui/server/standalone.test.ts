@@ -13,6 +13,7 @@ import {
   type StandaloneConfig,
 } from './standalone'
 import { parseAuthConfig } from './auth'
+import { createWorkspace, deleteWorkspace } from './workspace-api'
 
 const temporaryDirectories: string[] = []
 
@@ -184,6 +185,51 @@ describe('standalone configuration', () => {
 })
 
 describe('standalone HTTP server', () => {
+  it('lets local Desktop users import attachments and manage their own trash without accounts', async () => {
+    const config = fixture()
+    const instance = createStandaloneServer(config)
+    const address = await instance.start()
+    const api = `http://127.0.0.1:${address.port}/api`
+    const trash = async () => (await fetch(`${api}/trash`)).json()
+    const act = (action: string, snapshot: string, key?: string) => fetch(`${api}/trash`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, snapshot, key }),
+    })
+    try {
+      const { id } = createWorkspace(config.dataRoot, 'My files')
+      const other = createWorkspace(config.dataRoot, 'Private', 'other')
+      deleteWorkspace(config.dataRoot, other.id, 'other')
+      const url = `${api}/workspaces/${id}`
+      const bytes = Buffer.from([0, 255, 17])
+      const upload = (name: string) => fetch(`${url}/import`, {
+        method: 'POST', headers: { 'X-File-Name': name, 'Content-Type': 'application/octet-stream' }, body: bytes,
+      })
+      expect((await upload('workspace.json')).status).toBe(400)
+      for (const name of ['_notes.odd', 'LICENSE']) {
+        const response = await upload(name)
+        expect(response.status).toBe(201)
+        const file = await response.json()
+        expect(file).toMatchObject({ kind: 'artifact', hidden: false })
+        const download = await fetch(`${url}/files/${file.file}`)
+        expect(download.headers.get('content-disposition')).toContain('attachment')
+        expect(Buffer.from(await download.arrayBuffer())).toEqual(bytes)
+        expect((await fetch(`${url}/artifacts/${file.id}`, { method: 'DELETE' })).ok).toBe(true)
+      }
+      const bin = await trash()
+      expect(bin.days).toBe(0)
+      expect(bin.items).toHaveLength(2)
+      expect((await act('restore', bin.snapshot, bin.items[0].key)).ok).toBe(true)
+      expect((await act('empty', bin.snapshot)).status).toBe(400)
+      const remaining = await trash()
+      expect((await act('purge', remaining.snapshot, remaining.items[0].key)).ok).toBe(true)
+      deleteWorkspace(config.dataRoot, id, 'local')
+      const deleted = await trash()
+      expect(deleted.items).toMatchObject([{ project: true, name: 'My files' }])
+      expect((await act('empty', deleted.snapshot)).ok).toBe(true)
+      expect((await trash()).items).toEqual([])
+      expect(fs.readdirSync(path.join(config.dataRoot, '_workspace_trash'))).toHaveLength(1)
+    } finally { await instance.close() }
+  })
+
   it('serves protected process-local Prometheus metrics when enabled', async () => {
     const token = Buffer.alloc(32, 7).toString('base64url')
     const config = fixture()

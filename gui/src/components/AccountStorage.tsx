@@ -4,6 +4,7 @@ import DeleteOutline from '@mui/icons-material/DeleteOutline'
 import AccountCircleOutlined from '@mui/icons-material/AccountCircleOutlined'
 import { accountRequest, bytes } from '../lib/accounts'
 import { useWorkspaceStore } from '../stores/workspaceStore'
+import { useCpu, useRestricted } from '../hooks/useRestricted'
 import { Trash } from './Trash'
 
 type Usage = {
@@ -56,6 +57,10 @@ export function WorkspaceUsageProvider({ children }: { children: ReactNode }) {
   const revision = useWorkspaceStore(s => s.revision)
   const workspaces = useWorkspaceStore(s => s.workspaces)
   const result = useUsage(revision, workspaces)
+  return <UsageContext.Provider value={result}><TrashSync>{children}</TrashSync></UsageContext.Provider>
+}
+
+export function TrashSync({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (typeof BroadcastChannel === 'undefined') return
     const channel = new BroadcastChannel('dvbfixer-trash')
@@ -66,19 +71,22 @@ export function WorkspaceUsageProvider({ children }: { children: ReactNode }) {
     }
     return () => channel.close()
   }, [])
-  return <UsageContext.Provider value={result}>{children}</UsageContext.Provider>
+  return children
 }
 
 export function WorkspaceUsageBar({ workspace }: { workspace?: string }) {
   const state = useContext(UsageContext)
   const [open, setOpen] = useState(false)
-  if (!state) return null
-  const { usage, failed } = state
+  const restricted = useRestricted()
+  const cpu = useCpu()
+  if (!state && restricted && !cpu) return null
+  const { usage, failed } = state ?? {}
   const project = workspace && usage?.projects.find(p => !p.trashed && p.id === workspace)
   return <Box sx={{ flex: '1 1 152px', minWidth: 0, mr: 'auto', fontVariantNumeric: 'tabular-nums' }}>
-    <Typography variant="caption" component="div" color="text.secondary" sx={{ lineHeight: '16px', mb: 0.4 }}>
+    {state && <Typography variant="caption" component="div" color="text.secondary" sx={{ lineHeight: '16px', mb: 0.4 }}>
       {failed ? 'Storage unavailable' : usage ? `Storage: ${bytes(usage.used)} / ${bytes(usage.quota)}` : 'Storage…'}
-    </Typography>
+    </Typography>}
+    {(!state || failed) && <Button startIcon={<DeleteOutline />} onClick={() => setOpen(true)}>Trash</Button>}
     {usage && !failed && <>
       <StorageMeter usage={usage} />
       <Stack direction="row" alignItems="center" justifyContent="space-between" flexWrap="wrap" sx={{ mt: 0.5, columnGap: 1 }}>
@@ -89,9 +97,9 @@ export function WorkspaceUsageBar({ workspace }: { workspace?: string }) {
           onClick={() => setOpen(true)}>Trash: {bytes(usage.trashBytes)}</Button>
       </Stack>
     </>}
-    <Dialog open={open} onClose={() => setOpen(false)} slotProps={{ paper: { 'aria-label': 'Account trash' } }}
+    <Dialog open={open} onClose={() => setOpen(false)} slotProps={{ paper: { 'aria-label': state ? 'Account trash' : 'Trash' } }}
       fullWidth maxWidth="sm">
-      <DialogContent><Trash inWorkspace changed={() => {
+      <DialogContent><Trash inWorkspace standalone={!state} changed={() => {
         if (typeof BroadcastChannel !== 'undefined') return
         const state = useWorkspaceStore.getState()
         void state.refresh().catch(() => {})

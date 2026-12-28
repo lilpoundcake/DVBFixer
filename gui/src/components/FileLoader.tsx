@@ -81,11 +81,11 @@ export function FileLoader() { // @dsp obj-a1000005
   const handleFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || [])
     const file = files[0]
-    if (cpu && (files.length > 1 || (file && !/\.(pdb|cif|mmcif)$/i.test(file.name)))) {
+    if (!restricted && (files.length > 1 || (file && !/\.(pdb|cif|mmcif)$/i.test(file.name)))) {
       void useWorkspaceImportStore.getState().importFiles(files)
     } else if (file) void loadFile(file)
     if (inputRef.current) inputRef.current.value = ''
-  }, [cpu, loadFile])
+  }, [restricted, loadFile])
 
   return (
     <>
@@ -96,13 +96,13 @@ export function FileLoader() { // @dsp obj-a1000005
         startIcon={<UploadFileIcon />}
         onClick={() => inputRef.current?.click()}
       >
-        {cpu ? 'Import files' : 'Import structure'} {secondaryPlugin ? `→ ${loadTargetSlot === 'secondary' ? 'B' : 'A'}` : ''}
+        {restricted ? 'Import structure' : 'Import files'} {secondaryPlugin ? `→ ${loadTargetSlot === 'secondary' ? 'B' : 'A'}` : ''}
       </Button>
       <input
         ref={inputRef}
         type="file"
-        multiple={!!cpu}
-        accept={cpu ? undefined : restricted ? '.pdb' : '.pdb,.cif,.mmcif'}
+        multiple={!restricted}
+        accept={restricted ? '.pdb' : undefined}
         onChange={handleFileInput}
         style={{ display: 'none' }}
       />

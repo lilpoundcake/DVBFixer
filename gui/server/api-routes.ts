@@ -37,6 +37,8 @@ import {
 } from './request-observability'
 import { ApiMetrics, parseMetricsConfig, type MetricsConfig } from './metrics'
 import { accountMiddleware } from './accounts'
+import { applyTrashAction, trashEntries, trashView } from './trash'
+import { errorStatus, readRequestBody } from './request-body'
 import { createAuditSink, parseAuditLogConfig, type AuditLogConfig } from './audit-log'
 export { runDvbfixer } from './dvbfixer-runner'
 export { buildArgs } from './command-args'
@@ -161,6 +163,28 @@ export function registerApiRoutes(server: ApiRouteHost, options: ApiRouteOptions
         return sendJson(res, 200, { principal: getApiPrincipal(req) })
       })
       const principalId = (request: IncomingMessage) => getApiPrincipal(request).id
+      if (!passwords && (!profile || profile === 'oneq-full')) server.middlewares.use('/api/trash', async (req, res, next) => {
+        if (req.url?.split('?')[0] !== '/') return next()
+        if (req.method !== 'GET' && req.method !== 'POST') return sendJson(res, 405, { error: 'Method not allowed' })
+        try {
+          let data: unknown
+          if (req.method === 'POST') {
+            if (req.headers['content-type']?.split(';')[0].trim().toLowerCase() !== 'application/json') {
+              return sendJson(res, 415, { error: 'Expected JSON' })
+            }
+            const raw = await readRequestBody(req, 8192)
+            try { data = JSON.parse(raw.toString()) }
+            catch { return sendJson(res, 400, { error: 'Invalid JSON' }) }
+          }
+          const entries = trashEntries(structuresDir, { trashSince: 0, trashDays: 0 }, principalId(req))
+          if (req.method === 'GET') return sendJson(res, 200, { ...trashView(entries), days: 0 })
+          // Local and bearer sessions have no password account database or expiry worker.
+          const result = applyTrashAction(structuresDir, entries, data, () => {})
+          return sendJson(res, result.status, result.body)
+        } catch (error) {
+          return sendJson(res, errorStatus(error), { error: 'Could not access trash' })
+        }
+      })
       registerWorkspaceApi(server, structuresDir, principalId, legacyWorkspaceOwner, !authConfig.enabled, profile)
       if (!profile || profile === 'oneq-full') {
         const cpu = profile === 'oneq-full'
