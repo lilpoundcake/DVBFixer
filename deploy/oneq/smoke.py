@@ -318,7 +318,11 @@ def exercise():
     api(root + "/files/" + file, status=404, user="bob")
     api(root + "/reveal", "POST", {}, 403)
     api(root + "/fetch-pdb", "POST", {}, 400 if FULL else 403)
-    api(root + "/import", "POST", PDB, 422, filename="pair.sh" if FULL else "pair.cif")
+    if FULL:
+        attachment = api(root + "/import", "POST", b"attachment", 201, filename="notes.bin")
+        assert attachment["kind"] == "artifact"
+    else:
+        api(root + "/import", "POST", PDB, 422, filename="pair.cif")
     if args.persistent:
         assert "temporary storage only" not in docker("logs", NAME).stderr
         large = b"REMARK   1 storage check\n" * 45000 + PDB

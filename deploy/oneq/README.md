@@ -61,7 +61,9 @@ The full profile adds FASTA MSA (MAFFT, MUSCLE 5, Clustal Omega), Homology
 alignment and Biopython structural fitting, CIF/mmCIF uploads, ANARCI/HMMER
 numbering, Reduce, Probe, the `tleap-reduce` preparation option, and ligand
 parameterization (GAFF2 with BCC or PySCF RESP; output molecule name `LIG`).
-Use the Library for FASTA, SDF and MOL2 uploads.
+OneQ Full accepts arbitrary file extensions and extensionless files in the
+workspace. Import files or drop files to store them. Unknown formats download
+as attachments. Tool-specific input formats, size limits and quotas still apply.
 The optional **Fetch from PDB** action needs outbound HTTPS to `files.rcsb.org`
 and uses the same upload limit. Pilot and demo retain local imports only.
 `top` defaults to Amber19SB and also offers Amber99SB-ILDN/Lipid21 and

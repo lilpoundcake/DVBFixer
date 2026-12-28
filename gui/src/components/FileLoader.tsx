@@ -8,6 +8,7 @@ import { useWorkspaceStore, workspaceFileUrl, type WorkspaceArtifact } from '../
 import { structureMetaFromArtifact } from '../lib/workspace-metadata'
 import { apiFetch } from '../lib/api-client'
 import { useCpu, useRestricted } from '../hooks/useRestricted'
+import { useWorkspaceImportStore } from '../stores/workspaceImportStore'
 
 function detectFormat(filename: string): 'pdb' | 'mmcif' {
   const lower = filename.toLowerCase()
@@ -87,10 +88,13 @@ export function FileLoader() { // @dsp obj-a1000005
   }, [activeWorkspace, clearSelection, loadTargetSlot, plugin, refreshWorkspaces, reloadWorkspace, saveWorkspace, secondaryPlugin, setError, setFileName, setLoading, setMeta, setSecondaryFileName, updateWorkspace])
 
   const handleFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (file) loadFile(file)
+    const files = Array.from(e.target.files || [])
+    const file = files[0]
+    if (cpu && (files.length > 1 || (file && !/\.(pdb|cif|mmcif)$/i.test(file.name)))) {
+      void useWorkspaceImportStore.getState().importFiles(files)
+    } else if (file) void loadFile(file)
     if (inputRef.current) inputRef.current.value = ''
-  }, [loadFile])
+  }, [cpu, loadFile])
 
   return (
     <>
@@ -100,12 +104,13 @@ export function FileLoader() { // @dsp obj-a1000005
         startIcon={<UploadFileIcon />}
         onClick={() => inputRef.current?.click()}
       >
-        Import structure {secondaryPlugin ? `→ ${loadTargetSlot === 'secondary' ? 'B' : 'A'}` : ''}
+        {cpu ? 'Import files' : 'Import structure'} {secondaryPlugin ? `→ ${loadTargetSlot === 'secondary' ? 'B' : 'A'}` : ''}
       </Button>
       <input
         ref={inputRef}
         type="file"
-        accept={restricted ? '.pdb' : '.pdb,.cif,.mmcif'}
+        multiple={!!cpu}
+        accept={cpu ? undefined : restricted ? '.pdb' : '.pdb,.cif,.mmcif'}
         onChange={handleFileInput}
         style={{ display: 'none' }}
       />

@@ -342,7 +342,7 @@ function App() { // @dsp obj-a1000002
           )}
           <FileLoader />
           {account?.admin && <Button href="/admin" target="_blank" rel="noopener">Administration</Button>}
-          {account && <AccountButton id={account.id} />}
+          {account && <AccountButton id={account.id} name={account.name} />}
           {logout && (
             <Tooltip title="Sign out">
               <IconButton aria-label="Sign out" onClick={logout}>

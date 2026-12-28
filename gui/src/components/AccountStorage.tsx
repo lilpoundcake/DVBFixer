@@ -74,10 +74,10 @@ export function WorkspaceUsageBar({ workspace }: { workspace?: string }) {
   </Box>
 }
 
-export function AccountButton({ id }: { id: string }) {
+export function AccountButton({ id, name }: { id: string; name: string }) {
   return <Button href="/account" target="_blank" rel="noopener" startIcon={<AccountCircleOutlined />}
     title={`My account · ${id}`} aria-label={`My account · ${id}`} sx={{ whiteSpace: 'nowrap' }}>
-    My account
+    <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '18ch' }}>{name || id}</Box>
   </Button>
 }
 

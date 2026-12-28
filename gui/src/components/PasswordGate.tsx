@@ -24,7 +24,12 @@ export function PasswordGate({ children }: { children: ReactNode }) {
     if (typeof BroadcastChannel === 'undefined') return
     const channel = new BroadcastChannel('dvbfixer-session')
     channelRef.current = channel
-    channel.onmessage = () => location.reload()
+    channel.onmessage = event => {
+      if (event.data === 'changed') location.reload()
+      if (event.data?.type === 'profile' && typeof event.data.name === 'string') {
+        setUser(current => current && current.id === event.data.id ? { ...current, name: event.data.name } : current)
+      }
+    }
     return () => { channelRef.current = null; channel.close() }
   }, [])
   useEffect(() => {
@@ -61,6 +66,7 @@ export function PasswordGate({ children }: { children: ReactNode }) {
       const { name, email } = await accountRequest<Pick<Principal, 'name' | 'email'>>('account/profile',
         { name: data.get('name'), email: data.get('email') })
       setUser({ ...user, name, email })
+      channelRef.current?.postMessage({ type: 'profile', id: user.id, name })
       setEditing(false)
       setSaved(true)
     } catch (e) { setError(e instanceof Error ? e.message : String(e)) }

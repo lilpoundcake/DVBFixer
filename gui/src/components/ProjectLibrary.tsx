@@ -90,6 +90,8 @@ export function ProjectLibrary({ mode = 'library' }: { mode?: 'library' | 'works
       if (/\.(fasta|fa|faa|pir|aln|json|txt|html|csv|log|dat|top|itp|mdp|md|ya?ml|toml|xml|pml|py|sh|mol2|sdf)$/i.test(artifact.file)) {
         setTextPreview({ workspaceId: workspace.id, file: artifact.file, name: artifact.name })
         window.dispatchEvent(new Event('dvbfixer:open-text-viewer'))
+      } else if (cpu) {
+        await downloadApiBlob(workspaceFileUrl(workspace.id, artifact.file), artifact.file.split('/').pop() || artifact.name)
       } else await openApiBlob(workspaceFileUrl(workspace.id, artifact.file))
       return
     }
@@ -102,7 +104,7 @@ export function ProjectLibrary({ mode = 'library' }: { mode?: 'library' | 'works
       if (!response.ok) throw new Error(`HTTP ${response.status}`)
       await target.clear()
       const data = await target.builders.data.rawData({ data: await response.text(), label: artifact.file })
-      const format = /\.(cif|mmcif)$/i.test(artifact.file) ? 'mmcif' : 'pdb'
+      const format = /\.(cif|mmcif)$/i.test(artifact.file) ? 'mmcif' : /\.gro$/i.test(artifact.file) ? 'gro' : 'pdb'
       const trajectory = await target.builders.structure.parseTrajectory(data, format)
       await target.builders.structure.hierarchy.applyPreset(trajectory, 'default', {
         structure: { name: 'model', params: {} },
@@ -118,7 +120,7 @@ export function ProjectLibrary({ mode = 'library' }: { mode?: 'library' | 'works
     } catch (reason: any) {
       setError(`Failed to load ${artifact.name}: ${reason.message || String(reason)}`)
     } finally { setLoading(false) }
-  }, [clearSelection, plugin, secondaryPlugin, setError, setFileName, setLoading, setMeta, setSecondaryFileName, setTextPreview, updateWorkspace])
+  }, [clearSelection, cpu, plugin, secondaryPlugin, setError, setFileName, setLoading, setMeta, setSecondaryFileName, setTextPreview, updateWorkspace])
 
   useEffect(() => { setSelectedArtifacts(new Set()); setExpandedRuns(new Set()); selectionAnchor.current = null }, [active?.id])
 
@@ -293,7 +295,7 @@ export function ProjectLibrary({ mode = 'library' }: { mode?: 'library' | 'works
       {mode === 'library' ? (
         <Tooltip title="New workspace"><IconButton aria-label="New workspace" size="small" sx={{ ml: 'auto' }} onClick={() => createWorkspace()}><AddIcon fontSize="small" /></IconButton></Tooltip>
       ) : <>
-        <input ref={uploadRef} accept={cpu ? '.pdb,.cif,.mmcif,.fa,.faa,.fasta,.mol2,.sdf' : restricted ? '.pdb' : undefined} hidden multiple type="file" onChange={event => {
+        <input ref={uploadRef} accept={restricted && !cpu ? '.pdb' : undefined} hidden multiple type="file" onChange={event => {
           const files = Array.from(event.target.files || [])
           event.target.value = ''
           void importFiles(files)

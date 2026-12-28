@@ -84,6 +84,20 @@ it('migrates users, enforces password sessions and owner quotas, audits read-onl
     }
     const w = await create('First')
     const other = await create('Second')
+    for (const name of ['attachment.bin', 'README', '_notes.tsv', 'photo.svg', 'archive.zip', 'stdout.log']) {
+      const upload = await request(`workspaces/${w}/import`, { ...user, 'X-File-Name': name }, { example: true })
+      expect(upload.status).toBe(201)
+      const artifact = await upload.json()
+      expect(artifact).toMatchObject({ kind: 'artifact', hidden: false })
+      const url = `workspaces/${w}/files/${artifact.file}`
+      const read = await request(url, user)
+      if (name !== 'stdout.log') expect(read.headers.get('content-disposition')).toContain('attachment')
+      expect(await read.json()).toEqual({ example: true })
+      expect((await request(url, admin)).status).toBe(404)
+    }
+    for (const name of ['..', 'workspace.json', 'homology-project.json']) {
+      expect((await request(`workspaces/${w}/import`, { ...user, 'X-File-Name': name }, {})).status).toBe(400)
+    }
     const dir = workspaceRoot(root, w)
     fs.writeFileSync(path.join(dir, 'files', 'debug.txt'), 'hello')
     expect(() => assertWorkspaceQuota(workspaceRoot(root, other), 9999)).toThrow(/quota/)

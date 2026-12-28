@@ -1055,7 +1055,7 @@ export function applyArtifactMetadataPatch(
 
 export function artifactResponseHeaders(filename: string): Record<string, string> {
   const extension = path.extname(filename).toLowerCase()
-  const activeContent = extension === '.html' || extension === '.xml'
+  const activeContent = extension === '.html' || extension === '.xml' || !Object.hasOwn(CONTENT_TYPES, extension)
   return {
     'Content-Type': CONTENT_TYPES[extension] || 'application/octet-stream',
     'Content-Disposition': `${activeContent ? 'attachment' : 'inline'}; filename="${filename.replace(/["\\]/g, '_')}"`,
@@ -1529,9 +1529,10 @@ export function registerWorkspaceApi(
           ? await downloadPdb(JSON.parse((await readRequestBody(req, 1024)).toString()), limit) : null
         const original = download?.name ?? decodeURIComponent(encoded || '')
         const safe = path.basename(original).replace(/[^a-zA-Z0-9._-]+/g, '_')
-        const allowed = profile === 'oneq-full' ? /\.(pdb|cif|mmcif|fasta|fa|faa|mol2|sdf)$/i : /\.pdb$/i
-        if (profile && !allowed.test(safe)) return sendJson(res, 422, { error: 'PILOT_OPERATION_DENIED' })
-        if (!safe || !ALLOWED.has(path.extname(safe).toLowerCase())) return sendJson(res, 400, { error: `unsupported artifact type: ${original}` })
+        if (!safe || safe === '.' || safe === '..') return sendJson(res, 400, { error: 'invalid filename' })
+        // Full OneQ stores arbitrary attachments. Job admission validates inputs separately.
+        if (profile && profile !== 'oneq-full' && !/\.pdb$/i.test(safe)) return sendJson(res, 422, { error: 'PILOT_OPERATION_DENIED' })
+        if (profile !== 'oneq-full' && !ALLOWED.has(path.extname(safe).toLowerCase())) return sendJson(res, 400, { error: `unsupported artifact type: ${original}` })
         if (isProtectedArtifactPath(safe)) return sendJson(res, 400, { error: 'reserved workspace metadata filename' })
         const content = download?.content ?? await readRequestBody(req, limit)
         if (!content.length) return sendJson(res, 400, { error: 'uploaded artifact is empty' })
@@ -1545,6 +1546,7 @@ export function registerWorkspaceApi(
         if (fs.existsSync(destination)) destination = path.join(directory, `${path.basename(safe, path.extname(safe))}_${Date.now()}${path.extname(safe)}`)
         const relative = path.relative(root, destination).replace(/\\/g, '/')
         const artifact = artifactFor(relative, 'imports')
+        if (profile === 'oneq-full') artifact.hidden = false
         if (download) artifact.pdbSource = download.source
         const nextManifest = { ...workspace, artifacts: [...workspace.artifacts, artifact] }
         assertWorkspaceQuota(root, content.length)
