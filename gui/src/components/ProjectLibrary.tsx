@@ -38,6 +38,7 @@ import { useWorkspaceImportStore } from '../stores/workspaceImportStore'
 import { useCpu, useRestricted } from '../hooks/useRestricted'
 import { UI, actionGroupSx, panelToolbarSx, workspaceRowColors, workspaceRunColors } from '../ui/layout'
 import { ArtifactFileIdentity, LibraryName } from './ArtifactFileIdentity'
+import { WorkspaceUsageBar } from './AccountStorage'
 import { visibleWorkspaceArtifacts } from '../lib/artifact-presentation'
 import { selectWorkspaceContextRow, selectWorkspaceRows, workspaceRowArtifactIds, workspaceRunRows, workspaceRunRowBands } from '../lib/workspace-run-groups'
 
@@ -450,7 +451,10 @@ export function ProjectLibrary({ mode = 'library' }: { mode?: 'library' | 'works
         {!active.artifacts.length && <Box sx={{ p: 2, textAlign: 'center' }}><Typography variant="caption" color="text.secondary">Import files to begin.</Typography></Box>}
       </List>
     </>}
-    <Box sx={{ ...actionGroupSx, p: 1, width: '100%', boxSizing: 'border-box', justifyContent: 'flex-end' }}><Button size="small" variant="outlined" onClick={() => refresh()}>Refresh</Button></Box>
+    <Box sx={{ ...actionGroupSx, p: 1, width: '100%', boxSizing: 'border-box', justifyContent: 'flex-end' }}>
+      <WorkspaceUsageBar workspace={mode === 'workspace' ? active?.id : undefined} />
+      <Button size="small" variant="outlined" onClick={() => refresh()}>Refresh</Button>
+    </Box>
     <Menu open={!!contextMenu} onClose={() => setContextMenu(null)} anchorReference="anchorPosition"
       anchorPosition={contextMenu ? { top: contextMenu.mouseY, left: contextMenu.mouseX } : undefined}>
       {contextMenu?.kind !== 'run' && <MenuItem onClick={() => {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { Alert, Box, Button, LinearProgress, Stack, Typography } from '@mui/material'
 import AccountCircleOutlined from '@mui/icons-material/AccountCircleOutlined'
 import { accountRequest, bytes } from '../lib/accounts'
@@ -11,7 +11,7 @@ type Usage = {
   sessions: { created: number; until: number; isCurrent: number }[]
 }
 
-function useUsage(revision = 0) {
+function useUsage(revision: number, workspaces?: unknown[]) {
   const [usage, setUsage] = useState<Usage>()
   const [failed, setFailed] = useState(false)
   useEffect(() => {
@@ -37,7 +37,7 @@ function useUsage(revision = 0) {
       window.removeEventListener('focus', refresh)
       document.removeEventListener('visibilitychange', refresh)
     }
-  }, [revision])
+  }, [revision, workspaces])
   return { usage, failed }
 }
 
@@ -47,18 +47,37 @@ function StorageMeter({ usage }: { usage: Usage }) {
     color={percent >= 95 ? 'error' : percent >= 80 ? 'warning' : 'primary'} sx={{ borderRadius: 2 }} />
 }
 
-export function AccountButton({ id }: { id: string }) {
+const UsageContext = createContext<ReturnType<typeof useUsage> | null>(null)
+
+export function WorkspaceUsageProvider({ children }: { children: ReactNode }) {
   const revision = useWorkspaceStore(s => s.revision)
-  const { usage, failed } = useUsage(revision)
+  const workspaces = useWorkspaceStore(s => s.workspaces)
+  const result = useUsage(revision, workspaces)
+  return <UsageContext.Provider value={result}>{children}</UsageContext.Provider>
+}
+
+export function WorkspaceUsageBar({ workspace }: { workspace?: string }) {
+  const state = useContext(UsageContext)
+  if (!state) return null
+  const { usage, failed } = state
+  const project = workspace && usage?.projects.find(p => !p.trashed && p.id === workspace)
+  return <Box sx={{ flex: '1 1 152px', minWidth: 0, mr: 'auto', fontVariantNumeric: 'tabular-nums' }}>
+    <Typography variant="caption" component="div" color="text.secondary" sx={{ lineHeight: '16px', mb: 0.4 }}>
+      {failed ? 'Storage unavailable' : usage ? `Storage: ${bytes(usage.used)} / ${bytes(usage.quota)}` : 'Storage…'}
+    </Typography>
+    {usage && !failed && <>
+      <StorageMeter usage={usage} />
+      {project && <Typography variant="caption" component="div" color="text.secondary" sx={{ mt: 0.4 }}>
+        This workspace: {bytes(project.bytes)}
+      </Typography>}
+    </>}
+  </Box>
+}
+
+export function AccountButton({ id }: { id: string }) {
   return <Button href="/account" target="_blank" rel="noopener" startIcon={<AccountCircleOutlined />}
-    title={`My account · ${id}`} aria-label={`My account · ${id}`} sx={{ gap: 0.75, whiteSpace: 'nowrap' }}>
+    title={`My account · ${id}`} aria-label={`My account · ${id}`} sx={{ whiteSpace: 'nowrap' }}>
     My account
-    <Box component="span" sx={{ textAlign: 'left', px: 1, borderLeft: 1, borderColor: 'divider', color: 'text.secondary' }}>
-      <Typography component="span" sx={{ display: 'block', fontSize: 11, lineHeight: '15px', fontVariantNumeric: 'tabular-nums' }}>
-        {failed ? 'Storage unavailable' : usage ? `Storage: ${bytes(usage.used)} / ${bytes(usage.quota)}` : 'Storage…'}
-      </Typography>
-      {usage && !failed && <StorageMeter usage={usage} />}
-    </Box>
   </Button>
 }
 

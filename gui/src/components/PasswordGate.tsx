@@ -3,7 +3,7 @@ import { Alert, Box, Button, Checkbox, FormControlLabel, LinearProgress, Paper, 
 import { AccountContext, LogoutContext } from '../hooks/useRestricted'
 import { bindPasswordSession } from '../lib/api-client'
 import { accountRequest } from '../lib/accounts'
-import { AccountStorage } from './AccountStorage'
+import { AccountStorage, WorkspaceUsageProvider } from './AccountStorage'
 import { Administration } from './Administration'
 
 type Principal = { id: string; name: string; email: string; admin: boolean; reset: boolean }
@@ -97,7 +97,9 @@ export function PasswordGate({ children }: { children: ReactNode }) {
       ? <Administration logout={() => void logout()} />
       : <Alert severity="error">Administrator access required. <a href="/">Workspace</a></Alert>
     return <AccountContext.Provider value={user}>
-      <LogoutContext.Provider value={() => void logout()}>{children}</LogoutContext.Provider>
+      <LogoutContext.Provider value={() => void logout()}>
+        <WorkspaceUsageProvider>{children}</WorkspaceUsageProvider>
+      </LogoutContext.Provider>
     </AccountContext.Provider>
   }
   return <Box sx={{ height: '100dvh', overflow: 'auto', bgcolor: '#eef2f8', p: 3 }}>
