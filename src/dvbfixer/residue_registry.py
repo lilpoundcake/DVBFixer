@@ -19,6 +19,19 @@ SIALIC_RESNAMES = frozenset({"SIA", "ANE5", "BNE5", "ANE5AC", "BNE5AC"})
 GLYCAM_PROTEIN_RESNAMES = frozenset({"NLN", "OLS", "OLT"})
 GLYCAM_CAP_RESNAMES = frozenset({"ROH", "OME", "TBT", "CMET"})
 
+# Names in OpenMM amber14/lipid17.xml. Do not infer a four-letter lipid
+# from a truncated prefix (e.g. POP could refer to several head groups).
+LIPID17_RESNAMES = frozenset(
+    tail + head
+    for tail in ("DL", "DM", "DP", "DS", "DO", "PO", "SD", "DA")
+    for head in ("PC", "PE", "PS", "PA", "PG")
+) | {"CHL1"}
+
+# Standard PDB nucleotides and AMBER termini. The template name DAN
+# collides with a PDB small molecule; never use it as evidence for DNA.
+DNA_RESNAMES = frozenset(base + end for base in ("DA", "DC", "DG", "DT") for end in ("", "3", "5"))
+RNA_RESNAMES = frozenset(base + end for base in ("A", "C", "G", "U") for end in ("", "3", "5"))
+
 _GLYCAM_LINKAGE_CHARS = frozenset("0123456789VWUZXYTSRQPvwuzxytsr")
 _GLYCAM_ANOMER_CHARS = frozenset({"A", "B"})
 

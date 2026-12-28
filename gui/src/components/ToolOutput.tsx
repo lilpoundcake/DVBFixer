@@ -5,7 +5,7 @@ import Divider from '@mui/material/Divider'
 import Alert from '@mui/material/Alert'
 import OpenInNewIcon from '@mui/icons-material/OpenInNew'
 import type { ToolReportPreview } from '../lib/tool-output'
-import { anchorRefinementNotices, diagnosticLine, outputErrors } from '../lib/tool-output'
+import { anchorRefinementNotices, diagnosticLine, forceFieldNotices, outputErrors } from '../lib/tool-output'
 import { inlineActionSx } from '../ui/layout'
 import type { DiffusionOutcomes } from '../lib/managed-jobs'
 import { DiffusionSeedOutcomes } from './DiffusionSeedOutcomes'
@@ -40,6 +40,7 @@ export function ToolOutput({ stdout, stderr, reports = [], outputFile, onOpenFil
 }) {
   const reportTitle = reports.some(report => /diagnose/i.test(report.file)) ? 'Diagnostic report' : 'Output report'
   const anchorNotices = anchorRefinementNotices(stdout, stderr)
+  const fields = forceFieldNotices(stdout, stderr)
   const errors = outputErrors(stdout, stderr, ...reports.map(report => report.text))
   const streamSection = (stream: OutputStream, text: string) => text ? <Box key={stream} sx={{ p: 1 }}>
     <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1, mb: 0.5 }}>
@@ -63,6 +64,10 @@ export function ToolOutput({ stdout, stderr, reports = [], outputFile, onOpenFil
       <Typography variant="body2" sx={{ fontWeight: 700 }}>Errors / validation failures</Typography>
       {errors.slice(0, 12).map(error => <Typography variant="body2" key={error} sx={{ overflowWrap: 'anywhere' }}>{error}</Typography>)}
       {errors.length > 12 && <Typography variant="caption">Additional errors are highlighted in the report and run log below.</Typography>}
+    </Alert>}
+    {fields.lines.length > 0 && <Alert severity={fields.warning ? 'warning' : 'info'} sx={{ mb: 1 }}>
+      <Typography variant="body2" sx={{ fontWeight: 700 }}>Force field selection and coverage</Typography>
+      {fields.lines.map(line => <Typography key={line} variant="body2" sx={{ overflowWrap: 'anywhere' }}>{line}</Typography>)}
     </Alert>}
     {anchorNotices.length > 0 && <Alert severity="warning" sx={{ mb: 1 }}>
       <Typography variant="body2" sx={{ fontWeight: 700 }}>Observed-coordinate diagnostics</Typography>

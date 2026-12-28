@@ -45,6 +45,8 @@ import { SettingsPanel } from './components/SettingsPanel'
 import { TextFileViewer } from './components/TextFileViewer'
 import { AltlocTable } from './components/AltlocTable'
 import { useAltlocViewer } from './hooks/useAltlocViewer'
+import LogoutIcon from '@mui/icons-material/Logout'
+import { useCpu, useLogout, useRestricted, useTemporaryStorage } from './hooks/useRestricted'
 import { focusAltlocTable, focusAltlocViewer } from './lib/focus-altloc-table'
 import { useStructureStore } from './stores/structureStore'
 import { useSelectionStore } from './stores/selectionStore'
@@ -71,7 +73,11 @@ const PANEL_TYPES = PANEL_DEFINITIONS.map(panel => {
 
 let tabCounter = 0
 
-const layoutJson: IJsonModel = {
+function visible(component: string, restricted: boolean, altlocs: boolean) {
+  return component === 'altlocs' ? altlocs : !restricted || component !== 'homology'
+}
+
+const layoutJson = (restricted: boolean, altlocs: boolean): IJsonModel => ({
   global: {
     tabEnableRename: false,
     tabSetEnableMaximize: true,
@@ -114,7 +120,7 @@ const layoutJson: IJsonModel = {
           {
             type: 'tabset',
             weight: 65,
-            children: DEFAULT_MAIN_PANELS.map(panel => ({ type: 'tab' as const, ...panel })),
+            children: DEFAULT_MAIN_PANELS.filter(p => visible(p.component, restricted, altlocs)).map(panel => ({ type: 'tab' as const, ...panel })),
           },
           {
             type: 'row',
@@ -135,7 +141,7 @@ const layoutJson: IJsonModel = {
                   { type: 'tab', name: 'Elements', component: 'elements' },
                   { type: 'tab', name: 'Interactions', component: 'interactions' },
                   { type: 'tab', name: 'Clashes', component: 'clashes' },
-                  PINNED_ALTLOC_TAB,
+                  ...(altlocs ? [PINNED_ALTLOC_TAB] : []),
                 ],
               },
             ],
@@ -144,10 +150,15 @@ const layoutJson: IJsonModel = {
       },
     ],
   },
-}
+})
 
 function App() { // @dsp obj-a1000002
-  const modelRef = useRef(Model.fromJson(layoutJson))
+  const cpu = useCpu()
+  const restricted = useRestricted() && !cpu
+  const logout = useLogout()
+  const temporaryStorage = useTemporaryStorage()
+  const altlocs = !restricted || temporaryStorage
+  const modelRef = useRef(Model.fromJson(layoutJson(restricted, altlocs)))
   const plugin = useStructureStore((s) => s.plugin)
   const secondaryPlugin = useStructureStore((s) => s.secondaryPlugin)
   const cameraSyncEnabled = useStructureStore((s) => s.cameraSyncEnabled)
@@ -177,6 +188,7 @@ function App() { // @dsp obj-a1000002
   }, [])
 
   useEffect(() => {
+    if (!altlocs) return
     const review = () => { focusAltlocTable(modelRef.current); focusAltlocViewer(modelRef.current) }
     const focus = () => focusAltlocViewer(modelRef.current)
     window.addEventListener('dvbfixer:open-altlocs', review)
@@ -185,7 +197,7 @@ function App() { // @dsp obj-a1000002
       window.removeEventListener('dvbfixer:open-altlocs', review)
       window.removeEventListener('dvbfixer:focus-altloc-viewer', focus)
     }
-  }, [])
+  }, [altlocs])
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -326,8 +338,20 @@ function App() { // @dsp obj-a1000002
             </Tooltip>
           )}
           <FileLoader />
+          {logout && (
+            <Tooltip title="Sign out">
+              <IconButton aria-label="Sign out" onClick={logout}>
+                <LogoutIcon />
+              </IconButton>
+            </Tooltip>
+          )}
         </Toolbar>
       </AppBar>
+      {temporaryStorage && (
+        <Typography role="status" variant="body2" sx={{ bgcolor: 'warning.light', color: 'warning.contrastText', px: 2, py: 0.5 }}>
+          Demo: temporary storage. Download results now. Workspaces may disappear on restart.
+        </Typography>
+      )}
 
       <div style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
         <Layout
@@ -343,7 +367,7 @@ function App() { // @dsp obj-a1000002
         onClose={() => { setMenuAnchor(null); setMenuTabSetId(null) }}
         sx={{ '& .MuiPaper-root': { minWidth: 160 } }}
       >
-        {PANEL_TYPES.map(pt => (
+        {PANEL_TYPES.filter(pt => visible(pt.component, restricted, altlocs)).map(pt => (
           <MenuItem key={pt.component} onClick={() => handleAddPanel(pt.component, pt.name)} sx={{ fontSize: '0.75rem', py: 0.5 }}>
             <ListItemIcon sx={{ minWidth: 28 }}>{pt.icon}</ListItemIcon>
             <ListItemText sx={{ '& .MuiTypography-root': { fontSize: '0.75rem' } }}>{pt.name}</ListItemText>

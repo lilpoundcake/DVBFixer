@@ -111,7 +111,8 @@ already exited.
   are never artifacts.
 - Client revision conflicts must not overwrite newer tool state or newly
   registered artifacts. Frontend retries rebase only pending fields.
-- Managed jobs publish artifacts only after exit code zero. Failure and
+- Generic managed jobs publish artifacts only for registry `successCodes`
+  (`diagnose`: 0 or 1 for a completed report; normally 0). Failure and
   cancellation leave the viewer and manifest artifact list unchanged, although
   private partial files may remain in the job directory.
 - Scientific materialization stays in Python. TypeScript may validate,

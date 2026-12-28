@@ -16,11 +16,34 @@ export function diagnosticLine(raw: string): { text: string; severity?: 'error' 
   // eslint-disable-next-line no-control-regex -- Render terminal text without ANSI codes.
   const text = raw.replace(/\u001b\[[0-9;]*m/g, '')
   const normalized = text.trim().replace(/^!!! (?:ERROR|WARNING) !!!\s*/, '').replace(/^\[(?:ERROR|WARNING)\]\s*/, '')
-  if (/^ERROR\b/.test(normalized) && !/^ERROR:\s*0\b/.test(normalized)) return { text, severity: 'error' }
+  if ((/^ERROR\b/.test(normalized) || /^error:/i.test(normalized)) && !/^error:\s*0\b/i.test(normalized)) {
+    return { text, severity: 'error' }
+  }
   // Historical runs already declare scientific rejection, but labelled it WARNING.
   if (/^(?:WARNING:\s*)?Diffusion candidate (?:REJECTED:|was published but failed independent DVBFixer validation)/.test(normalized)) return { text, severity: 'error' }
   if (/^WARNING\b/.test(normalized)) return { text, severity: 'warning' }
   return { text }
+}
+
+/** Show the CLI's actual choices. Do not infer template matches from names in the browser. */
+export function forceFieldNotices(...streams: string[]): { lines: string[]; warning: boolean } {
+  const lines = new Set<string>()
+  let warning = false
+  for (const stream of streams) {
+    let afterSelection = false
+    for (const raw of stream.split('\n')) {
+      const text = diagnosticLine(raw).text.trim().replace(/^!!! WARNING !!!\s*|^\[WARNING\]\s*/, '')
+      const selection = text.startsWith('FF: ')
+      const problem = text.startsWith('WARNING: FF coverage:')
+      if (selection || problem || /^(FF (coverage|bundle): |Using force field: )/.test(text)
+          || (afterSelection && text.startsWith('→ '))) {
+        warning ||= problem
+        if (lines.size < 16 || (problem && lines.size < 24)) lines.add(text.slice(0, 512))
+      }
+      afterSelection = selection
+    }
+  }
+  return { lines: [...lines], warning }
 }
 
 /** Presentation only: surface explicit Python errors, never infer geometry. */
@@ -42,7 +65,7 @@ export function jobErrorSummary(error: string): string {
   const explicit = outputErrors(error)[0]
   const reason = explicit || error.split('\n').map(line => diagnosticLine(line).text.trim())
     .find(line => line && !/^===|^[!\s]+$|DIAGNOSTIC SUMMARY|^WARNING\b/.test(line)) || 'Run failed. See logs for details.'
-  const text = reason.replace(/^ERROR:\s*/, '')
+  const text = reason.replace(/^ERROR:\s*/i, '')
   return text.length > 240 ? `${text.slice(0, 237)}…` : text
 }
 

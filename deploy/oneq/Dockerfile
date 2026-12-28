@@ -1,0 +1,155 @@
+ARG PILOT_PLATFORM=linux/amd64
+ARG NODE_IMAGE=node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e
+ARG PYTHON_IMAGE=python:3.12-slim-bookworm@sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae7809f096f50e36311ac3d0b2
+
+# Run npm, V8, Rollup and esbuild natively even on ARM BuildKit workers.
+FROM --platform=$BUILDPLATFORM ${NODE_IMAGE} AS web
+ARG BUILDPLATFORM
+WORKDIR /app
+ENV npm_config_legacy_peer_deps=true
+COPY gui/package*.json ./
+COPY gui/scripts ./scripts
+RUN echo "Building GUI on $BUILDPLATFORM" && node -p 'process.arch' && npm ci --no-audit --no-fund
+COPY gui/ .
+RUN npm run build
+RUN find node_modules -type f \( -iname 'license*' -o -iname 'notice*' -o -iname 'copying*' \) \
+    -print0 | tar --null -T - -czf client-notices.tar.gz
+# Use the root lock and just the external packages imported by the server.
+WORKDIR /runtime
+COPY gui/package*.json ./
+RUN node -e "const p=require('./package.json'); const dependencies=Object.fromEntries(['connect','serve-static','@sinclair/typebox'].map(k=>[k,p.dependencies[k]]));require('fs').writeFileSync('package.json',JSON.stringify({dependencies}))" && \
+    npm ci --omit=dev --ignore-scripts --no-audit --no-fund && npm ls --all --json >node-inventory.json
+# Only portable JS dependencies can cross from the builder to the runtime.
+RUN test -z "$(find node_modules -type f \( -name '*.node' -o -name '*.so*' -o -perm /111 \) -print -quit)"
+
+# Copy the target binary without executing it under the builder's QEMU.
+FROM --platform=${PILOT_PLATFORM} ${NODE_IMAGE} AS runtime-node
+
+FROM --platform=${PILOT_PLATFORM} ${PYTHON_IMAGE} AS runtime-python
+
+FROM --platform=$BUILDPLATFORM mambaorg/micromamba:2.9.0@sha256:7b93def90e48d6d7744938e31c29172e03b19bc9f56f0db512039f18efd21529 AS mamba
+FROM --platform=$BUILDPLATFORM ${PYTHON_IMAGE} AS cpu
+ARG PILOT_PLATFORM
+COPY --from=mamba /bin/micromamba /bin/micromamba
+COPY deploy/oneq/cpu-linux-64.lock /
+RUN test "$PILOT_PLATFORM" = linux/amd64 && micromamba create -y --no-rc --platform linux-64 --no-pyc --skip-run-link-scripts \
+    -r /mamba -p /opt/cpu -f /cpu-linux-64.lock >/tmp/install.log && \
+    test "$(find /opt/cpu -name '*post-link*' -printf '%f\n' | sort | xargs)" = ".modeller-post-link.sh .openmpi-post-link.sh" && \
+    rm -rf /mamba
+RUN config=/opt/cpu/lib/modeller-10.8/modlib/modeller/config.py && \
+    grep -q '^license = ' "$config" && \
+    printf '\nimport os\nfrom pathlib import Path\nif os.getenv("DVBFIXER_MODELLER_FILE"):\n    license = Path(os.environ["DVBFIXER_MODELLER_FILE"]).read_text()\n' >>"$config"
+
+# Open Babel format plugins link against X11 even for headless PDB reads.
+# Use signed Bookworm indexes and extract amd64 data without running maintainer scripts.
+FROM --platform=$BUILDPLATFORM ${PYTHON_IMAGE} AS libraries
+WORKDIR /debs
+RUN sed -i 's|http://deb.debian.org|https://deb.debian.org|g' /etc/apt/sources.list.d/debian.sources && \
+    apt-get -o APT::Architecture=amd64 update && \
+    apt-get -o APT::Architecture=amd64 download libxrender1 libxext6 libx11-6 libx11-data libxcb1 libxau6 libxdmcp6 libbsd0 && \
+    mkdir -p /extra/app && \
+    for package in *.deb; do \
+      dpkg-deb -x "$package" /extra && \
+      dpkg-deb -W --showformat='${Package}\t${Architecture}\t${Version}\n' "$package" >>/extra/app/library-inventory.txt || exit 1; \
+    done
+
+# PDBFixer is source-only on PyPI. Build its portable wheel natively, then
+# resolve the entire runtime in one transaction using only x86-64 or pure wheels.
+FROM --platform=$BUILDPLATFORM ${PYTHON_IMAGE} AS science
+ARG BUILDPLATFORM
+ARG PILOT_PLATFORM
+ENV PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
+RUN test "$PILOT_PLATFORM" = linux/amd64 && echo "Preparing amd64 wheels on $BUILDPLATFORM" && \
+    pip install setuptools==80.9.0 wheel==0.45.1 && \
+    pip wheel --no-build-isolation --no-deps --wheel-dir=/wheels pdbfixer==1.12.0
+RUN pip install --target=/packages --no-compile --only-binary=:all: \
+    --platform manylinux_2_34_x86_64 --platform manylinux_2_28_x86_64 \
+    --platform manylinux_2_17_x86_64 --platform manylinux2014_x86_64 \
+    --implementation cp --python-version 3.12 --abi cp312 \
+    setuptools==80.9.0 wheel==0.45.1 numpy==2.2.6 scipy==1.15.3 biopython==1.85 \
+    propka==3.5.1 gemmi==0.7.5 openbabel-wheel==3.1.1.23 rdkit==2025.9.6 pillow==12.2.0 \
+    MDAnalysis==2.10.0 plotly==6.5.0 \
+    openmm==8.4.0 /wheels/pdbfixer-1.12.0-py3-none-any.whl && \
+    rm /packages/OpenMM.libs/lib/plugins/*OpenCL.so
+COPY --from=runtime-python /var/lib/dpkg/status /target-dpkg/status
+COPY --from=runtime-python /usr/local/lib/python3.12/site-packages/pip-*.dist-info/ /base/pip.dist-info/
+RUN mkdir -p /rootfs/app /rootfs/usr/local/bin && install -d -o 10001 -g 10001 /rootfs/data && \
+    printf '#!/usr/local/bin/python\nfrom dvbfixer.cli import main\nraise SystemExit(main())\n' >/rootfs/usr/local/bin/dvbfixer && \
+    printf '#!/usr/local/bin/python\nfrom dvbfixer.openbabel_cli import obminimize\nobminimize()\n' >/rootfs/usr/local/bin/obminimize && \
+    chmod 755 /rootfs/usr/local/bin/dvbfixer /rootfs/usr/local/bin/obminimize && \
+    install -m 755 /packages/bin/obabel /packages/bin/propka3 /packages/bin/pdbfixer /rootfs/usr/local/bin/ && \
+    pip list --format=freeze --path=/base --path=/packages >/rootfs/app/python-inventory.txt && \
+    dpkg-query --admindir=/target-dpkg -W -f='${Package}\t${Architecture}\t${Version}\n' >/rootfs/app/os-inventory.txt
+
+# No RUN in any target stage. Verify imports and CLI behavior in the image smoke.
+FROM runtime-python AS demo
+COPY --from=libraries /extra/ /
+COPY --from=science /rootfs/ /
+WORKDIR /app
+COPY --from=science /packages/ /usr/local/lib/python3.12/site-packages/
+COPY src/dvbfixer /usr/local/lib/python3.12/site-packages/dvbfixer
+COPY FF/amber19sb.ff/ /usr/local/share/dvbfixer/FF/amber19sb.ff/
+COPY --from=runtime-node /usr/local/bin/node /usr/local/bin/node
+COPY --from=runtime-node /usr/local/LICENSE /app/NODE-LICENSE
+COPY --from=web /runtime/node_modules ./node_modules
+COPY --from=web /runtime/node-inventory.json ./
+COPY --from=web /app/client-notices.tar.gz ./
+COPY --from=web /app/dist ./dist
+COPY --from=web /app/dist-server ./dist-server
+COPY gui/package.json LICENSE ./
+COPY THIRD_PARTY_NOTICES ./THIRD_PARTY_NOTICES
+COPY deploy/oneq/OpenMM-Licenses.txt ./THIRD_PARTY_NOTICES/
+# The GUI and CLI share the same BSD-3-Clause text.
+COPY LICENSE GUI-LICENSE
+ENV DVBFIXER_SERVER_PROFILE=oneq-pilot DVBFIXER_GUI_DATA_DIR=/data HOME=/tmp TMPDIR=/tmp XDG_CACHE_HOME=/tmp/cache
+USER 10001:10001
+ENTRYPOINT ["node","dist-server/server.js"]
+
+FROM --platform=$BUILDPLATFORM ${PYTHON_IMAGE} AS cpu-wheels
+RUN pip wheel --no-deps -w /wheels openmmforcefields==0.15.1 && \
+    pip install --no-deps --no-compile --only-binary=:all: --target=/extras \
+    --platform manylinux_2_35_x86_64 --platform manylinux_2_34_x86_64 \
+    --platform manylinux_2_28_x86_64 --platform manylinux_2_17_x86_64 --platform manylinux2014_x86_64 \
+    --implementation cp --python-version 3.12 --abi cp312 \
+    /wheels/*.whl openmm==8.4.0 openbabel-wheel==3.1.1.23 propka==3.5.1 \
+    acpype==2026.10.15 typer==0.20.0 click==8.2.1 shellingham==1.5.4 \
+    pdb2pqr==3.8.0 mmcif-pdbx==2.1.0 && \
+    rm /extras/OpenMM.libs/lib/plugins/*OpenCL.so && \
+    sed -i '1s|^#!.*python.*|#!/opt/cpu/bin/python|' /extras/bin/* && \
+    mv /extras/bin /scripts && \
+    printf '#!/opt/cpu/bin/python\nfrom dvbfixer.cli import main\nraise SystemExit(main())\n' >/scripts/dvbfixer && \
+    printf '#!/opt/cpu/bin/python\nfrom dvbfixer.openbabel_cli import obminimize\nobminimize()\n' >/scripts/obminimize && \
+    chmod 755 /scripts/*
+COPY --from=runtime-python /var/lib/dpkg/status /target-dpkg/status
+RUN dpkg-query --admindir=/target-dpkg -W -f='${Package}\t${Architecture}\t${Version}\n' >/os-inventory.txt && \
+    pip list --format=freeze --path=/extras >/wheel-inventory.txt && \
+    install -d -o 10001 -g 10001 /mounts/data
+
+FROM runtime-python AS full
+COPY --from=cpu-wheels /mounts/ /
+COPY --from=libraries /extra/ /
+COPY --from=cpu /opt/cpu /opt/cpu
+COPY --from=cpu-wheels /extras/ /opt/cpu/lib/python3.12/site-packages/
+COPY --from=cpu-wheels /scripts/ /opt/cpu/bin/
+COPY src/dvbfixer /opt/cpu/lib/python3.12/site-packages/dvbfixer
+COPY FF/amber19sb.ff/ /opt/cpu/share/dvbfixer/FF/amber19sb.ff/
+COPY FF/amber99sb-ildn-lipid21.ff/ /opt/cpu/share/dvbfixer/FF/amber99sb-ildn-lipid21.ff/
+COPY FF/charmm36_ljpme-jul2022.ff/ /opt/cpu/share/dvbfixer/FF/charmm36_ljpme-jul2022.ff/
+COPY --from=runtime-node /usr/local/bin/node /usr/local/bin/node
+WORKDIR /app
+COPY --from=runtime-node /usr/local/LICENSE ./NODE-LICENSE
+COPY --from=web /runtime/node_modules ./node_modules
+COPY --from=web /runtime/node-inventory.json ./
+COPY --from=cpu-wheels /os-inventory.txt /wheel-inventory.txt ./
+COPY --from=web /app/client-notices.tar.gz ./
+COPY --from=web /app/dist ./dist
+COPY --from=web /app/dist-server ./dist-server
+COPY gui/package.json LICENSE deploy/oneq/cpu-start.py deploy/oneq/cpu-linux-64.lock ./
+COPY THIRD_PARTY_NOTICES ./THIRD_PARTY_NOTICES
+COPY deploy/oneq/OpenMM-Licenses.txt ./THIRD_PARTY_NOTICES/
+COPY LICENSE GUI-LICENSE
+ENV PATH=/opt/cpu/bin:$PATH AMBERHOME=/opt/cpu PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 \
+    DVBFIXER_SERVER_PROFILE=oneq-full DVBFIXER_GUI_DATA_DIR=/tmp/dvbfixer HOME=/tmp TMPDIR=/tmp XDG_CACHE_HOME=/tmp/cache \
+    OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 OPENMM_CPU_THREADS=1
+USER 10001:10001
+ENTRYPOINT ["/opt/cpu/bin/python","-I","/app/cpu-start.py"]

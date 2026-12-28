@@ -8,11 +8,14 @@ import Paper from '@mui/material/Paper'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined'
-import LogoutIcon from '@mui/icons-material/Logout'
 import { apiFetch, clearApiToken, getApiToken, setApiToken } from '../lib/api-client'
 import { useApiToken } from '../hooks/useApiToken'
+import { CpuContext, LogoutContext, RestrictedContext, TemporaryStorageContext } from '../hooks/useRestricted'
 
 interface HealthResponse {
+  restricted?: boolean
+  cpu?: { modeller: boolean }
+  temporaryStorage?: boolean
   authenticationRequired?: boolean
 }
 
@@ -29,6 +32,10 @@ async function validateSession(signal?: AbortSignal): Promise<Response> {
 
 export function AuthGate({ children, showLogout = true }: AuthGateProps) {
   const storedToken = useApiToken()
+  const [validatedToken, setValidatedToken] = useState<string | null>(null)
+  const [restricted, setRestricted] = useState(false)
+  const [cpu, setCpu] = useState<{ modeller: boolean }>()
+  const [temporaryStorage, setTemporaryStorage] = useState(false)
   const [phase, setPhase] = useState<GatePhase>('probing')
   const [authenticationRequired, setAuthenticationRequired] = useState<boolean | null>(null)
   const [tokenInput, setTokenInput] = useState('')
@@ -49,6 +56,9 @@ export function AuthGate({ children, showLogout = true }: AuthGateProps) {
         })
         if (!response.ok) throw new Error(`Health check failed: HTTP ${response.status}`)
         const health = await response.json() as HealthResponse
+        setRestricted(health.restricted === true)
+        setCpu(health.cpu)
+        setTemporaryStorage(health.temporaryStorage === true)
         const required = health.authenticationRequired === true
         setAuthenticationRequired(required)
         if (!required) {
@@ -63,7 +73,11 @@ export function AuthGate({ children, showLogout = true }: AuthGateProps) {
         }
         setPhase('validating')
         const session = await validateSession(controller.signal)
-        if (session.ok) setPhase('authenticated')
+        if (controller.signal.aborted) return
+        if (session.ok) {
+          setValidatedToken(token)
+          setPhase('authenticated')
+        }
         else {
           setPhase('signed-out')
           setError(session.status === 401 ? 'Your session has expired. Enter a valid access token.' : `Session check failed: HTTP ${session.status}`)
@@ -77,12 +91,14 @@ export function AuthGate({ children, showLogout = true }: AuthGateProps) {
     return () => controller.abort()
   }, [probeAttempt])
 
+  // Workspace autosaves, viewer state and pending requests live outside React.
+  // Discard the whole document before another principal can sign in, including
+  // when a 401 expires the active session.
+  const sessionEnded = phase === 'authenticated' && authenticationRequired &&
+    (!storedToken || storedToken !== validatedToken)
   useEffect(() => {
-    if (authenticationRequired && !storedToken && phase === 'authenticated') {
-      setTokenInput('')
-      setPhase('signed-out')
-    }
-  }, [authenticationRequired, phase, storedToken])
+    if (sessionEnded) window.location.reload()
+  }, [sessionEnded])
 
   const submitToken = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -103,6 +119,7 @@ export function AuthGate({ children, showLogout = true }: AuthGateProps) {
         return
       }
       setTokenInput('')
+      setValidatedToken(candidate)
       setPhase('authenticated')
     } catch (reason) {
       clearApiToken()
@@ -111,34 +128,16 @@ export function AuthGate({ children, showLogout = true }: AuthGateProps) {
     }
   }
 
-  const logout = () => {
-    clearApiToken()
-    setTokenInput('')
-    setError(null)
-    setPhase('signed-out')
-  }
-
+  if (sessionEnded) return null
   if (phase === 'authenticated') {
     return (
-      <>
-        {children}
-        {authenticationRequired && showLogout && (
-          <Button
-            aria-label="Sign out"
-            color="inherit"
-            onClick={logout}
-            startIcon={<LogoutIcon />}
-            sx={{
-              position: 'fixed', top: 8, right: 12, zIndex: theme => theme.zIndex.tooltip - 1,
-              color: 'common.white', borderColor: 'rgba(255,255,255,0.4)',
-              '&:hover': { borderColor: 'common.white', backgroundColor: 'rgba(255,255,255,0.1)' },
-            }}
-            variant="outlined"
-          >
-            Sign out
-          </Button>
-        )}
-      </>
+      <LogoutContext.Provider value={authenticationRequired && showLogout ? clearApiToken : null}>
+        <RestrictedContext.Provider value={restricted}>
+          <CpuContext.Provider value={cpu}>
+            <TemporaryStorageContext.Provider value={temporaryStorage}>{children}</TemporaryStorageContext.Provider>
+          </CpuContext.Provider>
+        </RestrictedContext.Provider>
+      </LogoutContext.Provider>
     )
   }
 

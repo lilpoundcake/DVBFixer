@@ -35,6 +35,7 @@ import { reorderVisibleArtifacts } from '../lib/workspace-order'
 import { structureMetaFromArtifact } from '../lib/workspace-metadata'
 import { apiFetch, downloadApiBlob, openApiBlob } from '../lib/api-client'
 import { useWorkspaceImportStore } from '../stores/workspaceImportStore'
+import { useCpu, useRestricted } from '../hooks/useRestricted'
 import { UI, actionGroupSx, panelToolbarSx, workspaceRowColors, workspaceRunColors } from '../ui/layout'
 import { ArtifactFileIdentity, LibraryName } from './ArtifactFileIdentity'
 import { visibleWorkspaceArtifacts } from '../lib/artifact-presentation'
@@ -42,6 +43,8 @@ import { selectWorkspaceContextRow, selectWorkspaceRows, workspaceRowArtifactIds
 
 export function ProjectLibrary({ mode = 'library' }: { mode?: 'library' | 'workspace' }) {
   const uploadRef = useRef<HTMLInputElement>(null)
+  const restricted = useRestricted()
+  const cpu = useCpu()
   const renameInput = useRef<HTMLInputElement>(null)
   const importFiles = useWorkspaceImportStore(state => state.importFiles)
   const importing = useWorkspaceImportStore(state => state.importing)
@@ -289,7 +292,7 @@ export function ProjectLibrary({ mode = 'library' }: { mode?: 'library' | 'works
       {mode === 'library' ? (
         <Tooltip title="New workspace"><IconButton aria-label="New workspace" size="small" sx={{ ml: 'auto' }} onClick={() => createWorkspace()}><AddIcon fontSize="small" /></IconButton></Tooltip>
       ) : <>
-        <input ref={uploadRef} hidden multiple type="file" onChange={event => {
+        <input ref={uploadRef} accept={cpu ? '.pdb,.cif,.mmcif,.fa,.faa,.fasta,.mol2,.sdf' : restricted ? '.pdb' : undefined} hidden multiple type="file" onChange={event => {
           const files = Array.from(event.target.files || [])
           event.target.value = ''
           void importFiles(files)
@@ -320,7 +323,7 @@ export function ProjectLibrary({ mode = 'library' }: { mode?: 'library' | 'works
           </Tooltip>
           <Menu anchorEl={importAnchor} open={!!importAnchor} onClose={() => setImportAnchor(null)}>
             <MenuItem onClick={() => { setImportAnchor(null); uploadRef.current?.click() }}>Local files…</MenuItem>
-            <MenuItem onClick={() => { setImportAnchor(null); setFetchWorkspace(active?.id ?? null) }}>Fetch from PDB…</MenuItem>
+            {(!restricted || cpu) && <MenuItem onClick={() => { setImportAnchor(null); setFetchWorkspace(active?.id ?? null) }}>Fetch from PDB…</MenuItem>}
           </Menu>
           {active && fetchWorkspace === active.id && <FetchPdbDialog workspaceId={active.id}
             viewer={loadTarget === 'primary' ? 'A' : 'B'} onClose={() => setFetchWorkspace(null)}
@@ -456,7 +459,7 @@ export function ProjectLibrary({ mode = 'library' }: { mode?: 'library' | 'works
         setRenameDraft(contextMenu.name)
         setContextMenu(null)
       }}>Rename</MenuItem>}
-      {contextMenu && contextMenu.kind !== 'run' && ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname) &&
+      {!restricted && contextMenu && contextMenu.kind !== 'run' && ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname) &&
         <MenuItem onClick={() => revealContextItem(contextMenu)}>
           {navigator.platform.startsWith('Mac') ? 'Show in Finder' :
             navigator.platform.startsWith('Win') ? 'Show in File Explorer' : 'Show in File Manager'}

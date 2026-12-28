@@ -31,6 +31,7 @@ import { v1Client } from '../lib/v1-client'
 import { workflowOptionActive, workflowValues } from '../lib/workflow-backend-options'
 import { ToolOutput } from './ToolOutput'
 import { AltlocPanel } from './AltlocPanel'
+import { useCpu, useRestricted } from '../hooks/useRestricted'
 import { ToolGroupMenu } from './ToolGroupMenu'
 import { loadToolReports, type ToolReportPreview } from '../lib/tool-output'
 import { orderToolTabs } from '../lib/tool-tab-order'
@@ -273,6 +274,8 @@ function HighlightedFastaInput({
 }
 
 export function DVBFixerPanel() {
+  const cpu = useCpu()
+  const restricted = useRestricted() && !cpu
   const [commands, setCommands] = useState<CommandDef[]>([])
   const [tabIdx, setTabIdx] = useState(0)
   const [category, setCategory] = useState('')
@@ -528,8 +531,9 @@ export function DVBFixerPanel() {
   useEffect(() => { fetchSpec() }, [fetchSpec])
 
   useEffect(() => {
-    setStructures((workspace?.artifacts || []).filter(item => !item.hidden).map(item => ({ id: item.id, file: item.file, name: item.name, kind: item.kind, artifactType: item.artifactType })))
-  }, [workspace, workspaceRevision])
+    setStructures((workspace?.artifacts || []).filter(item => !item.hidden && (!restricted || /\.pdb$/i.test(item.file)))
+      .map(item => ({ id: item.id, file: item.file, name: item.name, kind: item.kind, artifactType: item.artifactType })))
+  }, [workspace, workspaceRevision, restricted])
 
   useEffect(() => {
     const state = workspace?.toolState?.dvbfixer as any
@@ -1095,7 +1099,8 @@ function FlagControl({ flag, value, artifactOptions, onChange }: {
           onChange={(event) => onChange(event.target.value)}
           sx={{ fontSize: '0.75rem' }}
         >
-          {artifactOptions.map(option => (
+          {flag.flag === '--dat' && <MenuItem value="">Auto</MenuItem>}
+          {artifactOptions.filter(option => flag.flag !== '--dat' || /\.dat$/i.test(option.file)).map(option => (
             <MenuItem key={option.file} value={option.file} sx={{ fontSize: '0.75rem' }}>
               {option.file}
             </MenuItem>

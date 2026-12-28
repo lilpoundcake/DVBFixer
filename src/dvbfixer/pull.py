@@ -20,6 +20,7 @@ from openmm.unit import angstrom, kelvin, nanometer, picosecond
 
 from dvbfixer.cli_types import atom_spec, nonnegative_int, positive_float
 from dvbfixer.ffutils import PROTEIN_RESIDUES, SOLVENT_IONS
+from dvbfixer.ffutils.pdb_output import write_pdb
 from dvbfixer.residue_registry import is_sugar_resname
 
 # Default force field (protein only)
@@ -355,10 +356,11 @@ def run_pull(topology, positions, free_indices, bond_pairs, ff_files, max_iter, 
     """
     from openmm.unit import nanometer as nm_unit
 
-    from dvbfixer.ffutils import load_forcefield
+    from dvbfixer.ffutils import load_forcefield, report_ff_exclusions
 
     # Strip non-protein residues
     stripped_top, stripped_pos, removed = strip_hetatm(topology, positions)
+    report_ff_exclusions(removed)
 
     if removed and verbose:
         print(f"Stripped {len(removed)} non-protein residues for minimization")
@@ -495,7 +497,7 @@ def write_output(topology, positions, output_path, bond_info_list, input_path=No
     from dvbfixer.pdbutils import append_before_end, build_serial_map
 
     with open(output_path, 'w') as f:
-        PDBFile.writeFile(topology, positions, f, keepIds=True)
+        write_pdb(topology, positions, f)
 
     serial_map = build_serial_map(output_path)
     atoms = list(topology.atoms())

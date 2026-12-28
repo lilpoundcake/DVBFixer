@@ -8,6 +8,7 @@ import { buildArgs } from './command-args'
 import { readDiffusionPublication } from './diffusion-bundle'
 import { COMMANDS } from './dvbfixer-spec'
 import { runDvbfixerArgs, type DvbfixerRunOptions } from './dvbfixer-runner'
+import { pilotRequest, type ServerProfile } from './pilot'
 import { errorStatus, readRequestBody } from './request-body'
 import { assertWorkspaceQuota, WorkspaceQuotaExceededError } from './storage-quota'
 import type { ApiRouteHost } from './http-types'
@@ -328,6 +329,13 @@ function prepareArgs(
       values[field.flag] = raw.map(item => resolveWorkspaceFile(dataRoot, request.workspaceId, String(item)))
     } else if (typeof raw === 'string' && raw.trim()) {
       const items = field.repeatable ? raw.split(',').map(item => item.trim()).filter(Boolean) : [raw]
+      if (request.command === 'transplant' || (request.command === 'minimize' && field.flag === '--dat')) {
+        const source = resolveWorkspaceFile(dataRoot, request.workspaceId, raw)
+        resolvedInputs.push({
+          artifactId: workspace.artifacts.find(item => item.file === raw)?.id || null,
+          file: raw, sha256: crypto.createHash('sha256').update(fs.readFileSync(source)).digest('hex'),
+        })
+      }
       values[field.flag] = field.repeatable
         ? items.map(item => resolveWorkspaceFile(dataRoot, request.workspaceId, item))
         : resolveWorkspaceFile(dataRoot, request.workspaceId, raw)
@@ -410,6 +418,7 @@ async function executeJob(
   request: ManagedJobRequest,
   controller: AbortController,
   release: () => void,
+  profile?: ServerProfile,
 ): Promise<void> {
   let current = record
   let nativeRoot: string | undefined
@@ -439,6 +448,7 @@ async function executeJob(
     }
     persistJob(dataRoot, current)
     const result = await runDvbfixerArgs(record.command, prepared.args, directory, {
+      profile,
       signal: controller.signal,
       onStart: () => {
         current = { ...current, status: 'running', startedAt: new Date().toISOString() }
@@ -468,6 +478,23 @@ async function executeJob(
     fs.writeFileSync(path.join(directory, 'stderr.log'), result.stderr)
     const definition = COMMANDS.find(command => command.name === record.command)!
     const succeeded = definition.successCodes.includes(result.code)
+      && (!profile || !result.failure || result.failure === 'nonzero-exit')
+    if (profile && succeeded && !controller.signal.aborted && record.command === 'diagnose') {
+      // An uncaught Python exception can also exit 1. Require a completed report.
+      const report = prepared.args[prepared.args.indexOf('-o') + 1]
+      const limit = Number(process.env.DVBFIXER_MAX_OUTPUT_BYTES || 10 * 1024 * 1024)
+      const stat = fs.lstatSync(report)
+      if (!Number.isSafeInteger(limit) || !stat.isFile() || stat.size > limit) {
+        throw new Error('Invalid or oversized diagnostic report')
+      }
+      const content = fs.readFileSync(report, 'utf8')
+      const engines = ['dvbfixer-python-steric']
+      if (profile === 'oneq-full') engines.push('molprobity-probe')
+      const valid = request.values?.['--format'] === 'json'
+        ? engines.includes(JSON.parse(content)?.steric?.actual_engine)
+        : engines.some(engine => content.includes(`Steric engine: ${engine} (`))
+      if (!valid) throw new Error('Missing diagnostic report')
+    }
     if (succeeded && definition.outputMode === 'stdout' && result.stdout) {
       const format = request.values?.['--format'] === 'json' ? 'json' : 'txt'
       fs.writeFileSync(path.join(directory, `${record.command}.${format}`), result.stdout, { mode: 0o600 })
@@ -488,6 +515,11 @@ async function executeJob(
     const declared = definition.outputMode === 'stdout' ? `${record.command}.${request.values?.['--format'] === 'json' ? 'json' : 'txt'}`
       : declaredPath ? path.relative(nativeRoot || directory, declaredPath).split(path.sep).join('/') : null
     let outputs = current.status === 'succeeded' ? outputFiles(files, declared, manifests.map(file => path.dirname(file))) : []
+    // Parametrize writes beside the requested prefix using the fixed molecule name.
+    if (profile === 'oneq-full' && request.command === 'parametrize' && current.status === 'succeeded') {
+      outputs = files.filter(file => ['LIG.itp', 'LIG.gro', 'posre_LIG.itp'].includes(file))
+      if (!outputs.includes('LIG.itp') || !outputs.includes('LIG.gro')) throw new Error('Missing ligand topology or coordinates')
+    }
     const summary = await compactRun(directory, current.command, status, outputs)
     finalized = true
     if (fs.existsSync(cancelFile)) controller.abort()
@@ -547,13 +579,24 @@ export function createManagedJob(
   request: ManagedJobRequest,
   requestedByPrincipalId = 'local',
   serviceVersion = 'unknown',
+  profile?: ServerProfile,
 ): ManagedJobRecord {
   if (!acceptingManagedJobs) throw httpError(503, 'server is shutting down')
   if (!request.workspaceId) throw httpError(400, 'workspaceId is required')
   if (typeof request.command !== 'string' || !request.command.trim()) {
     throw httpError(400, 'command is required')
   }
-  loadWorkspace(dataRoot, request.workspaceId)
+  const workspace = loadWorkspace(dataRoot, request.workspaceId)
+  if (profile) {
+    request = pilotRequest(request, profile)
+    for (const file of [request.inputFile, request.values?.['--donor'], request.values?.['--graft'], request.values?.['--dat']]) {
+      if (file === undefined) continue
+      if (!workspace.artifacts.some(item => item.file === file && !item.hidden)
+          || !fs.statSync(resolveWorkspaceFile(dataRoot, workspace.id, file)).isFile()) {
+        throw httpError(422, 'Expected a visible workspace artifact', 'PILOT_OPERATION_DENIED')
+      }
+    }
+  }
   const policy = executionPolicy(request.command)
   if (!policy) {
     throw httpError(422, `unknown command: ${request.command}`, 'UNSUPPORTED_OPERATION')
@@ -566,7 +609,7 @@ export function createManagedJob(
     )
   }
   const reserved = reserveManagedJob(dataRoot, request, requestedByPrincipalId, serviceVersion)
-  trackManagedJob(executeJob(dataRoot, reserved.record, request, reserved.controller, reserved.release), reserved.record.id)
+  trackManagedJob(executeJob(dataRoot, reserved.record, request, reserved.controller, reserved.release, profile), reserved.record.id)
   return reserved.record
 }
 
@@ -773,6 +816,7 @@ export function registerManagedJobApi(
   principalSource: (request: IncomingMessage) => string = () => 'local',
   legacyOwnerPrincipalId = 'local',
   serviceVersion = 'unknown',
+  profile?: ServerProfile,
 ): void {
   server.middlewares.use('/api/v1', async (request: IncomingMessage, response: ServerResponse, next) => {
     const route = (request.url || '').split('?')[0]
@@ -815,7 +859,7 @@ export function registerManagedJobApi(
         }
         body.workspaceId = workspaceId
         assertWorkspaceAccess(loadWorkspace(dataRoot, workspaceId, legacyOwnerPrincipalId), principalId, 'writer')
-        return sendJson(response, 202, createManagedJob(dataRoot, body, principalId, serviceVersion))
+        return sendJson(response, 202, createManagedJob(dataRoot, body, principalId, serviceVersion, profile))
       }
       if (request.method === 'GET' && !jobId) {
         assertWorkspaceAccess(loadWorkspace(dataRoot, workspaceId, legacyOwnerPrincipalId), principalId)

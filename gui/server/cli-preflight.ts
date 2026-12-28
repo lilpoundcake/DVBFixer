@@ -1,11 +1,12 @@
 import { spawnSync } from 'node:child_process'
-import { commandConfiguration } from './dvbfixer-runner'
+import type { ServerProfile } from './pilot'
+import { childEnvironment, commandConfiguration } from './dvbfixer-runner'
 
 /** Fail before listening/opening a browser, without importing scientific backends. */
-export function assertDvbfixerAvailable(environment: NodeJS.ProcessEnv = process.env): string {
+export function assertDvbfixerAvailable(environment: NodeJS.ProcessEnv = process.env, profile?: ServerProfile): string {
   const { executable, prefix } = commandConfiguration(environment)
   const result = spawnSync(executable, [...prefix, '--version'], {
-    env: environment, encoding: 'utf8', timeout: 5000, maxBuffer: 64 * 1024,
+    env: childEnvironment(environment, profile), encoding: 'utf8', timeout: 5000, maxBuffer: 64 * 1024,
   })
   if (result.error || result.status !== 0) {
     const detail = result.error?.message || result.stderr?.trim() || `exit ${result.status}`

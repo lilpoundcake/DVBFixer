@@ -1,9 +1,51 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import { ToolOutput } from './ToolOutput'
-import { anchorRefinementNotices, outputErrors } from '../lib/tool-output'
+import { anchorRefinementNotices, forceFieldNotices, outputErrors } from '../lib/tool-output'
 
 describe('tool output presentation', () => {
+  it('promotes a fatal Minimize FF coverage error above the selection and deduplicates stderr', () => {
+    const error = 'Error: FF coverage: OpenMM particle count differs from the final topology'
+    const stderr = `!!! ERROR !!! ${error}\nDIAGNOSTIC SUMMARY: 1 error(s), 0 warning(s)\n  [ERROR] ${error}`
+    expect(outputErrors(stderr, 'Error: 0 findings\nError estimates')).toEqual([error])
+    const html = renderToStaticMarkup(<ToolOutput stdout="FF: amber  (explicit selection)" stderr={stderr} />)
+    const summary = html.split('Force field selection and coverage')[0]
+    expect(summary.match(/Errors \/ validation failures|OpenMM particle count differs from the final topology/g))
+      .toEqual(['Errors / validation failures', 'OpenMM particle count differs from the final topology'])
+  })
+
+  it('keeps coverage warnings from stderr summaries after the normal notice limit', () => {
+    const selections = Array.from({ length: 20 }, (_, i) => `FF: selection ${i}`).join('\n')
+    const warning = 'WARNING: FF coverage: OpenMM could not parameterize the requested topology.'
+    const summary = `  [WARNING] ${warning}\r\n`
+    const notices = forceFieldNotices(selections, `\x1b[33m!!! WARNING !!! ${warning}\x1b[0m\r\n${summary}`)
+    expect(notices.warning).toBe(true)
+    expect(notices.lines).toHaveLength(17)
+    expect(notices.lines.at(-1)).toBe(warning)
+    expect(forceFieldNotices('', summary)).toEqual({ lines: [warning], warning: true })
+  })
+
+  it('shows topology and bundle messages without inventing coverage or joining streams', () => {
+    const top = 'Using force field: amber19sb'
+    const bundle = 'FF bundle: amber14-all includes ff14SB, DNA.OL15, RNA.OL3 and Lipid17'
+    const selection = 'FF: amber14  (explicit selection)'
+    expect(forceFieldNotices(`${top}\n${selection}\n  → amber14-all.xml\n${bundle}\n${selection}`,
+      '→ unrelated')).toEqual({ lines: [top, selection, '→ amber14-all.xml', bundle], warning: false })
+  })
+
+  it('distinguishes selected XMLs from actual coverage and retains exclusions after fallback', () => {
+    const selection = 'FF: amber+lipid  (Amber14-all for Lipid17; lipid: POPC)'
+    const warning = 'WARNING: FF coverage: excluded 2 residues from minimization (lipid: POPC)'
+    const coverage = 'FF coverage: OpenMM system built for 5 residues and 84 particles (protein: ALA)'
+    const stdout = `${selection}\n  → amber14-all.xml\n${warning}\n${coverage}`
+    expect(forceFieldNotices(stdout, `!!! WARNING !!! ${warning}`)).toEqual({
+      lines: [selection, '→ amber14-all.xml', warning, coverage], warning: true,
+    })
+    expect(forceFieldNotices('→ unrelated\nWARNING: other').lines).toEqual([])
+    const html = renderToStaticMarkup(<ToolOutput stdout={stdout} stderr="" />)
+    expect(html).toContain('Force field selection and coverage')
+    expect(html.indexOf(warning)).toBeLessThan(html.indexOf('Output &amp; diagnostics'))
+  })
   it('puts actual errors above warnings and highlights only error lines', () => {
     const error = 'ERROR: W/ASP28: N–CA–C bond angle = 79.1°; allowed range: 95–125°.'
     const stdout = `WARNING: experimental profile\n${error}`

@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process'
+import type { ServerProfile } from './pilot'
 import { createJobProgressDecoder, type JobProgress, type JobTimings } from './job-progress'
 
 const DEFAULT_MAX_CONCURRENT_PROCESSES = 2
@@ -143,6 +144,7 @@ export async function shutdownDvbfixerProcesses(): Promise<void> {
 }
 
 export interface DvbfixerRunOptions {
+  profile?: ServerProfile
   timeoutMs?: number
   maxOutputBytes?: number
   killGraceMs?: number
@@ -150,6 +152,19 @@ export interface DvbfixerRunOptions {
   onStart?: () => void
   onProgress?: (event: JobProgress) => void
   onTimings?: (timings: JobTimings) => void
+}
+
+export function childEnvironment(environment: NodeJS.ProcessEnv, profile?: ServerProfile): NodeJS.ProcessEnv {
+  const cpu = profile === 'oneq-full' || environment.DVBFIXER_SERVER_PROFILE === 'oneq-full'
+  if (!profile && !cpu) return { ...environment }
+  return {
+    PATH: '/usr/local/bin:/usr/bin:/bin', LANG: 'C.UTF-8', LC_ALL: 'C.UTF-8',
+    ...(cpu && { PATH: '/opt/cpu/bin:/usr/local/bin:/usr/bin:/bin', AMBERHOME: '/opt/cpu',
+      DVBFIXER_MODELLER_FILE: environment.DVBFIXER_MODELLER_FILE }),
+    HOME: '/tmp', TMPDIR: '/tmp', XDG_CACHE_HOME: '/tmp/cache',
+    PYTHONNOUSERSITE: '1', PYTHONDONTWRITEBYTECODE: '1',
+    OPENBLAS_NUM_THREADS: '1', OMP_NUM_THREADS: '1', OPENMM_CPU_THREADS: '1',
+  }
 }
 
 export function commandConfiguration(environment: NodeJS.ProcessEnv = process.env): { executable: string; prefix: string[] } {
@@ -296,7 +311,7 @@ export function runDvbfixerArgs(
       try {
         options.onStart?.()
         if (settled) return
-        const environment = { ...process.env }
+        const environment = childEnvironment(process.env, options.profile)
         delete environment.DVBFIXER_JOB_PROGRESS_FD
         delete environment.DVBFIXER_JOB_TIMINGS
         if (options.onProgress) environment.DVBFIXER_JOB_PROGRESS_FD = '3'

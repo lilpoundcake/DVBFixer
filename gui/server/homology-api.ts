@@ -823,6 +823,7 @@ export function registerHomologyApi(
   root: string,
   principalSource: (request: IncomingMessage) => string = () => 'local',
   legacyOwnerPrincipalId = 'local',
+  cpu = false,
 ): void {
   const withRunLease = async <T,>(workspaceId: string, operation: () => Promise<T>): Promise<T> => {
     const release = acquireWorkspaceRunLock(root, workspaceId)
@@ -925,6 +926,7 @@ export function registerHomologyApi(
         )))
       }
       if (req.method === 'POST' && parts[0] === 'model') {
+        if (cpu) return sendJson(res, 403, { error: 'Use licensed managed modeling jobs' })
         const incoming = JSON.parse(await readBody(req)) as HomologyProject & { workspaceId?: string }
         if (!incoming.workspaceId) return sendJson(res, 400, { error: 'workspaceId is required' })
         const { workspaceId, ...project } = incoming
@@ -944,6 +946,7 @@ export function registerHomologyJobApi(
   server: ApiRouteHost, dataRoot: string,
   principalSource: (request: IncomingMessage) => string = () => 'local',
   legacyOwnerPrincipalId = 'local', serviceVersion = 'unknown',
+  cpu = false,
 ): void {
   server.middlewares.use('/api/v1', async (request, response, next) => {
     const match = (request.url || '').split('?')[0].match(/^\/workspaces\/([^/]+)\/homology\/jobs$/)
@@ -967,6 +970,7 @@ export function registerHomologyJobApi(
       }
       if (!Value.Check(HomologyJobRequestSchema, body)) throw invalid('request body does not match HomologyJobRequest')
       const project = structuredClone(body.project) as HomologyProject
+      if (cpu && project.modelOptions?.['--backend'] === 'diffusion') throw invalid('CPU service supports MODELLER only')
       const storageRoot = workspaceRoot(dataRoot, workspaceId)
       try {
         validatedModelArgs(project.modelOptions)

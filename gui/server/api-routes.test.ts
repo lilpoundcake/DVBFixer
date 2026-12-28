@@ -3,6 +3,8 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { apiPlugin } from './api-plugin'
+import { parseAuthConfig } from './auth'
+import { pilotCommands } from './pilot'
 import { readServiceVersion, registerApiRoutes } from './api-routes'
 import type { ApiMiddleware } from './http-types'
 import { assertDvbfixerAvailable } from './cli-preflight'
@@ -35,6 +37,21 @@ afterEach(() => temporaryDirectories.splice(0).forEach(directory =>
   fs.rmSync(directory, { recursive: true, force: true })))
 
 describe('host-neutral API composition', () => {
+  it('limits pilot mounts and interactive options together', () => {
+    const { host, mounts } = registrar()
+    const authConfig = parseAuthConfig(JSON.stringify({
+      version: 1, principals: [{ id: 'alice', tokenSha256: 'a'.repeat(64) }],
+    }))
+    registerApiRoutes(host, { projectRoot: temp(), profile: 'oneq-pilot', authConfig })
+    expect(mounts).not.toContain('/api/homology')
+    expect(mounts.filter(m => m === '/api/workspaces')).toHaveLength(1)
+    expect(mounts.filter(m => m === '/api/v1')).toHaveLength(2)
+    expect(pilotCommands.map(c => c.name).sort()).toEqual(['diagnose', 'renumber'])
+    for (const command of pilotCommands) {
+      expect(command.batch).toBe(false)
+      expect(command.groups.flatMap(g => g.fields)).toEqual(command.flags.map(f => f.flag))
+    }
+  })
   it('registers the complete route surface in stable order', () => {
     const projectRoot = temp()
     const { host, mounts } = registrar()

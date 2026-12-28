@@ -5,6 +5,26 @@ Compatibility entry point for coding harnesses that discover this filename.
 before making changes. If this file and `AGENTS.md` disagree, follow
 `AGENTS.md` and report the drift.
 
+## OneQ pilot branch
+
+`feat/oneq-demo` adds explicit `oneq-demo` with `DVBFIXER_GUI_DATA_DIR=/tmp/dvbfixer`
+for disposable testing without PVC. Use `smoke.py --demo` and verify the
+temporary storage warning. The image defaults to `oneq-pilot`; never
+silently substitute demo storage when the pilot mount fails.
+The expanded CPU demo exposes 17 tools via `gui/server/pilot.ts` plus
+workspace-scoped Naming and Altlocs handlers (counted in those 17).
+Keep child environments isolated. See `deploy/oneq/README.md` for the
+fixed backend settings, CLI-only checks and distribution gates.
+
+See [local runbook and acceptance gates](deploy/oneq/README.md). Based on
+`5388b975` (0.10.12), `oneq-pilot` is standalone-only. Require individual
+bearer principals and a new mount at `/data` or `/data/dvbfixer` matching
+`DVBFIXER_GUI_DATA_DIR`. Only `diagnose` (including exit 1
+with a verified Python report) and `renumber` (`seqres`) are admitted.
+Use `python3 deploy/oneq/smoke.py` after building. OneQ identity, networking,
+resource enforcement, storage durability and restore remain unverified.
+No registry publication or deployment has been authorized.
+
 ## Project
 
 **dvbfixer** is a Python package and CLI for preparing PDB/PDBx structural
