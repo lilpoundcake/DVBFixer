@@ -1,8 +1,8 @@
-# OneQ closed pilot — DVBFixer 0.12.0
+# OneQ closed pilot — DVBFixer 0.12.1
 
 Local container candidate only. One Linux/amd64 replica, CPU, trusted pilot
 users and ordinary low-risk PDBs. No platform manifest or registry publication.
-Keep the Node port private. The application version is 0.12.0; record
+Keep the Node port private. The application version is 0.12.1; record
 `git rev-parse HEAD` and the registry digest together in the operator release log.
 
 ## Full CPU image (default build target)
