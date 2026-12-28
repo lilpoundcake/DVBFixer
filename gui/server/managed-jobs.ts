@@ -80,6 +80,10 @@ export interface ManagedJobRequest {
 interface ActiveRun { owner: string; controller?: AbortController }
 const activeRuns = new Map<string, ActiveRun>()
 const activeJobWork = new Set<Promise<void>>()
+
+export function hasManagedWork(): boolean {
+  return activeRuns.size > 0 || activeJobWork.size > 0
+}
 interface JobSubscriber { response: ServerResponse; authorize(): void }
 const subscribers = new Map<string, Set<JobSubscriber>>()
 let acceptingManagedJobs = true

@@ -40,6 +40,8 @@ if os.environ.get("FAKE_GUI_FAILURE"):
     sys.exit(7)
 time.sleep(float(os.environ.get("FAKE_GUI_DELAY", "0")))
 server = http.server.HTTPServer(("127.0.0.1", int(os.environ["DVBFIXER_PORT"])), http.server.BaseHTTPRequestHandler)
+import socket
+channel = socket.socket(fileno=int(os.environ["DVBFIXER_DESKTOP_CONTROL_FD"]))
 with (root / "starts").open("a") as stream: stream.write("started\\n")
 def stop(*_):
     (root / "stopped").write_text("graceful")
@@ -48,7 +50,14 @@ signal.signal(signal.SIGTERM, stop)
 fd = int(os.environ["DVBFIXER_DESKTOP_READY_FD"])
 os.write(fd, (json.dumps({"version": 1, "pid": os.getpid(), "host": "127.0.0.1", "port": server.server_port}) + "\\n").encode())
 os.close(fd)
-server.serve_forever()
+while True:
+    action = channel.recv(1)
+    if not action: break
+    if (root / "busy").exists(): channel.sendall(b"B")
+    elif action == b"R":
+        channel.sendall(b"R")
+        break
+    else: channel.sendall(b"I")
 ''')
     node.chmod(0o755)
     return prefix
@@ -126,6 +135,41 @@ def test_missing_runtime_and_nonprivate_state_fail_closed(tmp_path):
     with pytest.raises(OSError):
         gui._open_private(linked)
     assert original.read_text() == "user data"
+
+
+def test_refresh_same_release_and_busy_guard(tmp_path, monkeypatch):
+    prefix = desktop(tmp_path)
+    root = gui.installed_gui(prefix)
+    state = tmp_path / "runtime"
+    monkeypatch.setattr(gui, "state_directory", lambda *_: state)
+
+    def run(*args):
+        return subprocess.run(command(prefix, state, *args), env=environment(),
+                              capture_output=True, text=True, timeout=10)
+
+    gui.refresh_desktop(prefix)
+    assert "No GUI" in run("--status").stdout
+    process = subprocess.Popen(command(prefix, state, "--no-browser"), env=environment())
+    try:
+        first = wait_state(state, process)
+        url = gui._control(first, "status")["url"]
+        (root / "dist-server/server.js").write_text("// updated")
+        busy = root / "busy"
+        busy.touch()
+        assert "busy" in run("--status").stdout
+        assert "deferred" in run("--no-browser").stderr
+        assert run("--restart").returncode == 1
+        assert wait_state(state, process) == first
+        busy.unlink()
+        assert "restarted" in run("--no-browser").stdout
+        (root / "dist/index.html").write_text("new client")
+        gui.refresh_desktop(prefix)
+        assert "restarted" in run("--restart", "--no-browser").stdout
+        assert url in run("--status").stdout
+        assert len((root / "starts").read_text().splitlines()) == 4
+    finally:
+        process.terminate()
+        process.wait(timeout=10)
 
 
 def test_readiness_reuse_and_explicit_stop(tmp_path):

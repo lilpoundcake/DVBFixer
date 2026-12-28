@@ -6,6 +6,8 @@ import FormControlLabel from '@mui/material/FormControlLabel'
 import ToggleButton from '@mui/material/ToggleButton'
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 import { useStructureStore } from '../stores/structureStore'
+import { useEffect, useState } from 'react'
+import { apiFetch } from '../lib/api-client'
 
 /**
  * App-wide preferences. Currently a single toggle for auto-orienting
@@ -13,6 +15,19 @@ import { useStructureStore } from '../stores/structureStore'
  * localStorage via the store (see `setAutoOrientOnLoad`).
  */
 export function SettingsPanel() {
+  const [server, setServer] = useState('')
+  useEffect(() => {
+    const controller = new AbortController()
+    const refresh = () => {
+      void apiFetch('/api/health', { cache: 'no-store', signal: controller.signal })
+        .then(response => response.json())
+        .then(({ version, build }) => setServer(version ? `Server ${version}${build ? ` · Build ${build}` : ''}` : ''))
+        .catch(() => setServer('Server unavailable'))
+    }
+    refresh()
+    window.addEventListener('focus', refresh)
+    return () => { controller.abort(); window.removeEventListener('focus', refresh) }
+  }, [])
   const autoOrientOnLoad = useStructureStore(s => s.autoOrientOnLoad)
   const setAutoOrientOnLoad = useStructureStore(s => s.setAutoOrientOnLoad)
   const alignmentLabelMode = useStructureStore(s => s.alignmentLabelMode)
@@ -20,6 +35,7 @@ export function SettingsPanel() {
 
   return (
     <Box sx={{ p: 1.5, height: '100%', overflow: 'auto', display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+      {server && <Typography variant="caption" color="text.secondary">{server}</Typography>}
       <Box>
         <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 1 }}>
           Viewer

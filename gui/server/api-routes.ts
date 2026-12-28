@@ -153,6 +153,8 @@ export function registerApiRoutes(server: ApiRouteHost, options: ApiRouteOptions
         try { fs.accessSync(structuresDir, fs.constants.R_OK | fs.constants.W_OK); storageWritable = true } catch { /* reported below */ }
         return sendJson(res, storageWritable ? 200 : 503, {
           status: storageWritable ? 'ready' : 'degraded', version: serviceVersion, storageWritable,
+          ...(/^[a-f0-9]{16}$/.test(process.env.DVBFIXER_DESKTOP_BUILD ?? '') &&
+            { build: process.env.DVBFIXER_DESKTOP_BUILD }),
           authenticationRequired: authConfig.enabled,
           ...(passwords && { passwords: true }),
           ...(profile && { restricted: true, profile }),

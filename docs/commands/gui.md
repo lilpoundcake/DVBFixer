@@ -26,8 +26,19 @@ dvbfixer gui --stop
 Stopping also cancels managed child processes through the server's normal
 shutdown path. Closing only the browser does not stop the server.
 
-Repeated launch reopens the running instance for that installation and workspace
-data directory. An unrelated service occupying a port is never assumed to be
+Repeated launch compares the running build with the installed server bundle,
+client entry point and package metadata. A changed build restarts on the same
+port even when the version number is unchanged. The Desktop installer also
+checks the default data directory after a successful build and launcher check.
+Use `--data-dir` again for a custom location. Refresh open browser tabs after updates.
+
+- `dvbfixer gui --status` shows the URL, version, running and installed build
+  IDs and activity. Settings shows the server version and Desktop build ID.
+- `dvbfixer gui --restart` also restarts an unchanged build, or starts Desktop
+  if stopped. Active jobs, queued work and uploads defer the restart. Retry
+  when idle. Older launchers require a one-time `--stop` after checking Job Monitor.
+
+An unrelated service occupying a port is never assumed to be
 DVBFixer. No API credential is passed in a browser URL.
 Changing authentication settings requires stopping the existing instance first;
 the launcher refuses to silently reuse a server with different authentication.

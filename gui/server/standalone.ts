@@ -2,7 +2,8 @@ import http, { type Server } from 'node:http'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import type { AddressInfo } from 'node:net'
+import { Socket, type AddressInfo } from 'node:net'
+import { hasManagedWork } from './managed-jobs'
 import connect, { type NextFunction } from 'connect'
 import serveStatic from 'serve-static'
 import { passwordHash } from './accounts'
@@ -10,7 +11,7 @@ import { readServiceVersion, registerApiRoutes, resetApiShutdown, shutdownApiWor
 import type { ApiRouteHost } from './http-types'
 import { parseAuthConfig, resolveLegacyWorkspaceOwner, type AuthConfig } from './auth'
 import { parseCorsAllowedOrigins } from './cors'
-import { parseDvbfixerMaxConcurrentProcesses, parseDvbfixerMaxQueuedProcesses } from './dvbfixer-runner'
+import { getDvbfixerProcessAdmissionSnapshot, parseDvbfixerMaxConcurrentProcesses, parseDvbfixerMaxQueuedProcesses } from './dvbfixer-runner'
 import { parseStorageQuotaSettings, type StorageQuotaSettings } from './storage-quota'
 import { parseRateLimitConfig, type RateLimitConfig } from './rate-limit'
 import {
@@ -333,6 +334,8 @@ export function notifyDesktopReady(fd: number, address: AddressInfo): void {
 
 async function main(): Promise<void> {
   const readyFd = desktopReadyFd()
+  const controlFd = process.env.DVBFIXER_DESKTOP_CONTROL_FD
+  delete process.env.DVBFIXER_DESKTOP_CONTROL_FD
   // The one-shot descriptor must not leak into later scientific child jobs.
   delete process.env.DVBFIXER_DESKTOP_READY_FD
   const config = loadStandaloneConfig()
@@ -359,6 +362,27 @@ async function main(): Promise<void> {
   process.once('SIGINT', () => { void shutdown('SIGINT') })
   process.once('SIGTERM', () => { void shutdown('SIGTERM') })
   if (readyFd !== undefined) {
+    if (controlFd !== undefined) {
+      // Private inherited socket. Check and close admission in one event-loop turn.
+      const channel = new Socket({ fd: Number(controlFd), readable: true, writable: true })
+      channel.unref()
+      channel.on('error', () => channel.destroy())
+      let writes = 0
+      instance.server.prependListener('request', (req, res) => {
+        if (req.method === 'GET' || req.method === 'HEAD') return
+        writes++
+        res.once('close', () => { writes-- })
+      })
+      channel.on('data', data => {
+        const { active, queued } = getDvbfixerProcessAdmissionSnapshot()
+        if (stopping || writes || active || queued || hasManagedWork()) {
+          channel.write('B')
+        } else if (data.toString() === 'R') {
+          channel.write('R')
+          void shutdown('Desktop restart')
+        } else channel.write('I')
+      })
+    }
     try { notifyDesktopReady(readyFd, address) } catch (error) {
       await instance.close()
       throw error
