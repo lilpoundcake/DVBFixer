@@ -51,9 +51,28 @@ async function check() {
     await field('old').fill(initial)
     await field('password').fill(changed)
     await field('confirm').fill(changed)
+    // Hold one request at the proxy, then retry from the same form.
+    let release
+    const stalled = new Promise(resolve => { release = resolve })
+    await page.route('**/api/account/password', async route => {
+      await stalled
+      await route.abort()
+    }, { times: 1 })
     await button('Change password').click()
+    await button('Changing password…').waitFor()
+    await page.getByText(/Password change timed out/).waitFor({ timeout: 40000 })
+    release()
+    await field('old').fill('incorrect-current-password')
+    await button('Change password').click()
+    await page.getByText('Incorrect current password').waitFor()
+    await field('old').fill(initial)
+    await button('Change password').click()
+    await page.getByText('Password changed. Sign in with your new password.').waitFor()
     await button('Sign in').waitFor()
-    await login(changed)
+    assert.equal(await field('password').inputValue(), '')
+    await field('id').fill('operator')
+    await field('password').fill(changed)
+    await button('Sign in').click()
     await tab('Users').click()
     await button('Add user').click()
     await field('id').fill('analyst')
@@ -79,7 +98,7 @@ async function check() {
     await page.getByText('analyst', { exact: true }).waitFor()
     await tab('Storage').click()
     assert.equal(await field('defaultQuota').inputValue(), '2')
-    console.log('Chrome: bootstrap, password change, account creation, quotas, audit, logout and volume restart passed')
+    console.log('Chrome: bootstrap, password timeout, retry, password change, account creation, quotas, audit, logout and volume restart passed')
   } catch (error) {
     if (container) console.error(docker('logs', '--tail', '12', container))
     throw error

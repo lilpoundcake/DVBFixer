@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Alert, Box, Button, Checkbox, FormControlLabel, LinearProgress, Paper, Stack, TextField, Typography } from '@mui/material'
 import { AccountContext, LogoutContext } from '../hooks/useRestricted'
 import { bindPasswordSession } from '../lib/api-client'
@@ -8,29 +8,28 @@ import { Administration } from './Administration'
 type Principal = { id: string; name: string; admin: boolean; reset: boolean }
 type Details = { used: number; quota: number; projects: unknown[]; sessions: { created: number; until: number }[] }
 const headers = { 'X-Dvb-Client': 'workspace', 'Content-Type': 'application/json' }
-function notifyOtherTabs() {
-  if (typeof BroadcastChannel === 'undefined') return
-  const channel = new BroadcastChannel('dvbfixer-session')
-  channel.postMessage('changed')
-  channel.close()
-}
 
 export function PasswordGate({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<Principal | null>()
   const [details, setDetails] = useState<Details>()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [changed, setChanged] = useState(false)
+  const channelRef = useRef<BroadcastChannel | null>(null)
+  const notifyOtherTabs = () => channelRef.current?.postMessage('changed')
   const profile = location.pathname === '/account'
   useEffect(() => {
     if (typeof BroadcastChannel === 'undefined') return
     const channel = new BroadcastChannel('dvbfixer-session')
+    channelRef.current = channel
     channel.onmessage = () => location.reload()
-    return () => channel.close()
+    return () => { channelRef.current = null; channel.close() }
   }, [])
   useEffect(() => {
     const controller = new AbortController()
     void (async () => {
-      const response = await fetch('/api/session', { headers, signal: controller.signal, cache: 'no-store' })
+      const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(30000)])
+      const response = await fetch('/api/session', { headers, signal, cache: 'no-store' })
       if (response.status === 401) return setUser(null)
       if (!response.ok) throw new Error('Session check failed')
       const { principal, tab } = await response.json()
@@ -53,23 +52,28 @@ export function PasswordGate({ children }: { children: ReactNode }) {
   }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (busy) return
     const data = Object.fromEntries(new FormData(event.currentTarget))
     setBusy(true)
     setError('')
     try {
       if (user) {
         if (data.password !== data.confirm) throw new Error('Passwords do not match')
-        await accountRequest('account/password', { old: data.old, password: data.password })
+        const result = await accountRequest<{ ok: boolean }>('account/password', { old: data.old, password: data.password })
+        if (!result.ok) throw new Error('Password change was not confirmed')
+        setDetails(undefined)
+        setUser(null)
+        setChanged(true)
         notifyOtherTabs()
-        location.replace('/')
       } else {
-        const response = await fetch('/api/account/login', { method: 'POST', headers,
+        const response = await fetch('/api/account/login', { method: 'POST', headers, signal: AbortSignal.timeout(30000),
           body: JSON.stringify({ ...data, remember: !!data.remember }) })
         if (!response.ok) throw new Error((await response.json()).error || 'Login failed')
         notifyOtherTabs()
         location.reload()
       }
-    } catch (e) { setError(String(e)); setBusy(false) }
+    } catch (e) { setError(e instanceof Error ? e.message : String(e)) }
+    finally { setBusy(false) }
   }
   if (user === undefined) return <LinearProgress />
   if (user && !user.reset && !profile) {
@@ -82,10 +86,10 @@ export function PasswordGate({ children }: { children: ReactNode }) {
   }
   return <Box sx={{ height: '100dvh', overflow: 'auto', bgcolor: '#eef2f8', p: 3 }}>
     <Paper elevation={3} sx={{ maxWidth: 430, mx: 'auto', mt: '6vh', p: 4, borderTop: '4px solid #26497a' }}>
-      <Stack component="form" spacing={2} onSubmit={submit}>
+      <Stack key={user ? 'change' : 'login'} component="form" spacing={2} onSubmit={submit} aria-busy={busy}>
         <Typography variant="overline" color="primary">DVBFixer · OneQ</Typography>
         <Typography variant="h5">{user ? user.name || user.id : 'Sign in'}</Typography>
-        {error && <Alert severity="error">{error}</Alert>}
+        {changed && <Alert severity="success">Password changed. Sign in with your new password.</Alert>}
         {details && <>
           <Typography>{bytes(details.used)} of {bytes(details.quota)} · {details.projects.length} workspaces including trash</Typography>
           <LinearProgress variant="determinate" value={Math.min(100, details.used / Math.max(1, details.quota) * 100)} />
@@ -102,9 +106,13 @@ export function PasswordGate({ children }: { children: ReactNode }) {
           autoComplete={user ? 'new-password' : 'current-password'} />
         {user ? <TextField required type="password" name="confirm" label="Confirm new password" autoComplete="new-password" />
           : <FormControlLabel control={<Checkbox name="remember" />} label="Remember me for 30 days" />}
-        <Button type="submit" variant="contained" disabled={busy}>{user ? 'Change password' : 'Sign in'}</Button>
+        {error && <Alert severity="error">{error}</Alert>}
+        {busy && <LinearProgress />}
+        <Button type="submit" variant="contained" disabled={busy}>
+          {user ? (busy ? 'Changing password…' : 'Change password') : (busy ? 'Signing in…' : 'Sign in')}
+        </Button>
         {user ? <Stack direction="row">{!user.reset && <Button href="/">Workspace</Button>}
-          <Button onClick={() => void logout()}>Sign out</Button></Stack>
+          <Button disabled={busy} onClick={() => void logout()}>Sign out</Button></Stack>
           : <Typography variant="caption">Forgot your password? Contact your administrator.</Typography>}
       </Stack>
     </Paper>
