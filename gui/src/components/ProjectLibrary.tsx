@@ -5,6 +5,7 @@ import ButtonGroup from '@mui/material/ButtonGroup'
 import { FetchPdbDialog } from './FetchPdbDialog'
 import CircularProgress from '@mui/material/CircularProgress'
 import IconButton from '@mui/material/IconButton'
+import RefreshIcon from '@mui/icons-material/Refresh'
 import List from '@mui/material/List'
 import ListItemButton from '@mui/material/ListItemButton'
 import ListItemText from '@mui/material/ListItemText'
@@ -459,9 +460,10 @@ export function ProjectLibrary({ mode = 'library' }: { mode?: 'library' | 'works
         {!active.artifacts.length && <Box sx={{ p: 2, textAlign: 'center' }}><Typography variant="caption" color="text.secondary">Import files to begin.</Typography></Box>}
       </List>
     </>}
-    <Box sx={{ ...actionGroupSx, p: 1, width: '100%', boxSizing: 'border-box', justifyContent: 'flex-end' }}>
+    <Box sx={{ ...actionGroupSx, p: 1, width: '100%', boxSizing: 'border-box', justifyContent: 'flex-end',
+      alignItems: 'flex-start', borderTop: 1, borderColor: 'divider' }}>
       <WorkspaceUsageBar workspace={mode === 'workspace' ? active?.id : undefined} />
-      <Button size="small" variant="outlined" onClick={() => refresh()}>Refresh</Button>
+      <Tooltip title="Refresh"><IconButton aria-label="Refresh" onClick={() => refresh()}><RefreshIcon fontSize="small" /></IconButton></Tooltip>
     </Box>
     <Menu open={!!contextMenu} onClose={() => setContextMenu(null)} anchorReference="anchorPosition"
       anchorPosition={contextMenu ? { top: contextMenu.mouseY, left: contextMenu.mouseX } : undefined}>

@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { createHash } from 'node:crypto'
 import { restoreTrashEntry, workspaceIdAt, workspacesRoot } from './workspace-api'
-import { acquireWorkspaceRunLock, withWorkspaceManifestLock } from './workspace-lock'
+import { acquireWorkspaceRunLock, withWorkspaceManifestLock, WorkspaceManifestLockError, WorkspaceRunLockError } from './workspace-lock'
 import { workspaceLogicalBytes } from './storage-quota'
 
 const day = 86400000
@@ -76,21 +76,54 @@ export function trashView(entries: Entry[]) {
 }
 
 export function changeTrash(root: string, item: Entry, action: 'restore' | 'purge' | 'expire', audit: Audit) {
+  changeGroup(root, [item], action, audit)
+}
+
+/** Reuse the locks for a whole workspace. A running job only blocks its own group. */
+export function emptyTrash(root: string, entries: Entry[], audit: Audit) {
+  const groups = new Map<string, Entry[]>()
+  for (const entry of entries) {
+    const group = groups.get(entry.workspace) ?? []
+    group.push(entry)
+    groups.set(entry.workspace, group)
+  }
+  let busy = 0
+  for (const group of groups.values()) {
+    try { changeGroup(root, group, 'purge', audit) }
+    catch (error) {
+      if (!(error instanceof WorkspaceRunLockError || error instanceof WorkspaceManifestLockError)) throw error
+      busy += group.length
+    }
+  }
+  return busy
+}
+
+function changeGroup(root: string, items: Entry[], action: 'restore' | 'purge' | 'expire', audit: Audit) {
+  const item = items[0]
   withWorkspaceManifestLock(root, item.id, () => {
-    const { workspace, file, id, owner, project } = item
+    const { workspace, id, owner, project } = item
     if (!fs.lstatSync(workspace).isDirectory() || workspaceIdAt(workspace) !== id ||
         JSON.parse(fs.readFileSync(path.join(workspace, 'workspace.json'), 'utf8')).ownerPrincipalId !== owner ||
-        (!project && !fs.lstatSync(path.dirname(file)).isDirectory()) || fs.lstatSync(file).isSymbolicLink()) {
+        (!project && !fs.lstatSync(path.dirname(item.file)).isDirectory()) ||
+        items.some(e => e.id !== id || e.owner !== owner || e.project !== project || fs.lstatSync(e.file).isSymbolicLink())) {
       throw new Error('Trash changed')
     }
-    if (action === 'restore') restoreTrashEntry(root, id, file, project)
+    const record = (e: Entry) => audit(`${action} trash`, JSON.stringify({ owner, id, project, key: e.key, name: e.name }))
+    if (action === 'restore') {
+      restoreTrashEntry(root, id, item.file, project)
+      record(item)
+    }
     else {
       const release = acquireWorkspaceRunLock(root, id)
       try {
         const diagnose = acquireWorkspaceRunLock(root, id, 'diagnose')
-        try { fs.rmSync(file, { recursive: true }) } finally { diagnose() }
+        try {
+          for (const entry of items) {
+            fs.rmSync(entry.file, { recursive: true })
+            record(entry)
+          }
+        } finally { diagnose() }
       } finally { release() }
     }
-    audit(`${action} trash`, JSON.stringify({ owner, id, project, key: item.key, name: item.name }))
   })
 }

@@ -9,7 +9,7 @@ import { ensureRequestId, routeLabel } from './request-observability'
 import type { ApiMiddleware } from './http-types'
 import { readRequestBody, errorStatus } from './request-body'
 import { adminResources, installQuotas, usage } from './admin-resources'
-import { changeTrash, trashEntries, trashView } from './trash'
+import { changeTrash, emptyTrash, trashEntries, trashView } from './trash'
 
 const day = 86400000
 const cookie = '__Host-dvbfixer'
@@ -236,8 +236,11 @@ export function accountMiddleware(root: string, config: Extract<AuthConfig, { en
         const selected = data.action === 'empty' ? entries : entries.filter(e => e.key === data.key)
         check(selected.length && data.snapshot === view.snapshot, 'Trash has changed. Refresh first.')
         try {
-          for (const item of selected) changeTrash(root, item, data.action === 'restore' ? 'restore' : 'purge',
-            (action, target) => audit(u.id, action, target))
+          const record = (action: string, target: string) => audit(u.id, action, target)
+          if (data.action === 'empty') {
+            const busy = emptyTrash(root, selected, record)
+            if (busy) return send({ error: `Deleted ${selected.length - busy} of ${selected.length}. Busy workspaces: ${busy} items remain. Retry when jobs finish.` }, 409)
+          } else changeTrash(root, selected[0], data.action, record)
         } catch {
           return send({ error: 'Could not finish. Check for active jobs, quota limits or conflicting filenames, then refresh.' }, 409)
         }

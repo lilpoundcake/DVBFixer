@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import {
   Alert, Box, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel,
-  IconButton, LinearProgress, Paper, Stack, Tab, Tabs, TextField, Tooltip, Typography,
+  IconButton, LinearProgress, MenuItem, Paper, Stack, Tab, Tabs, TextField, Tooltip, Typography,
 } from '@mui/material'
 import AutorenewIcon from '@mui/icons-material/Autorenew'
 import ContentCopyIcon from '@mui/icons-material/ContentCopy'
@@ -284,10 +284,13 @@ export function Administration({ logout }: { logout: () => void }) {
         </Paper>
       </>}
       {tab === 'Storage' && <Paper variant="outlined" sx={{ p: 2 }}>
-        <TextField select label="Trash by user" value={trashOwner} sx={{ minWidth: 240 }}
-          slotProps={{ select: { native: true }, inputLabel: { shrink: true } }} onChange={e => setTrashOwner(e.target.value)}>
-          <option value="">Select user</option>
-          {users.map(user => <option key={user.id} value={user.id}>{user.id}</option>)}
+        <TextField select size="small" label="Trash by user" value={trashOwner}
+          sx={{ width: '100%', maxWidth: 320, mb: 1.5, '& .MuiSelect-select': { display: 'flex', alignItems: 'center', height: '100%' } }}
+          slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }} onChange={e => setTrashOwner(e.target.value)}>
+          <MenuItem value="">Select user</MenuItem>
+          {users.map(user => <MenuItem key={user.id} value={user.id}>
+            <Typography component="span" variant="body2" noWrap title={user.id}>{user.id}</Typography>
+          </MenuItem>)}
         </TextField>
         {trashOwner && <Trash key={trashOwner} owner={trashOwner} changed={reload} />}
       </Paper>}

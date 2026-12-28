@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
-import { Alert, Box, Button, LinearProgress, Stack, Typography } from '@mui/material'
+import { Alert, Box, Button, Dialog, DialogActions, DialogContent, LinearProgress, Stack, Typography } from '@mui/material'
+import DeleteOutline from '@mui/icons-material/DeleteOutline'
 import AccountCircleOutlined from '@mui/icons-material/AccountCircleOutlined'
 import { accountRequest, bytes } from '../lib/accounts'
 import { useWorkspaceStore } from '../stores/workspaceStore'
@@ -70,6 +71,7 @@ export function WorkspaceUsageProvider({ children }: { children: ReactNode }) {
 
 export function WorkspaceUsageBar({ workspace }: { workspace?: string }) {
   const state = useContext(UsageContext)
+  const [open, setOpen] = useState(false)
   if (!state) return null
   const { usage, failed } = state
   const project = workspace && usage?.projects.find(p => !p.trashed && p.id === workspace)
@@ -79,13 +81,24 @@ export function WorkspaceUsageBar({ workspace }: { workspace?: string }) {
     </Typography>
     {usage && !failed && <>
       <StorageMeter usage={usage} />
-      {usage.trashBytes > 0 && <Button href="/account#trash" target="_blank" rel="noopener" size="small">
-        Trash: {bytes(usage.trashBytes)}
-      </Button>}
-      {project && <Typography variant="caption" component="div" color="text.secondary" sx={{ mt: 0.4 }}>
-        This workspace: {bytes(project.bytes)}
-      </Typography>}
+      <Stack direction="row" alignItems="center" justifyContent="space-between" flexWrap="wrap" sx={{ mt: 0.5, columnGap: 1 }}>
+        {project && <Typography variant="caption" color="text.secondary">
+          Workspace: {bytes(project.bytes)}
+        </Typography>}
+        <Button startIcon={<DeleteOutline />} size="small" sx={{ px: 0.5, ml: 'auto', fontSize: '0.75rem' }}
+          onClick={() => setOpen(true)}>Trash: {bytes(usage.trashBytes)}</Button>
+      </Stack>
     </>}
+    <Dialog open={open} onClose={() => setOpen(false)} slotProps={{ paper: { 'aria-label': 'Account trash' } }}
+      fullWidth maxWidth="sm">
+      <DialogContent><Trash inWorkspace changed={() => {
+        if (typeof BroadcastChannel !== 'undefined') return
+        const state = useWorkspaceStore.getState()
+        void state.refresh().catch(() => {})
+        if (state.active) void state.reload().catch(() => {})
+      }} /></DialogContent>
+      <DialogActions><Button onClick={() => setOpen(false)}>Close</Button></DialogActions>
+    </Dialog>
   </Box>
 }
 

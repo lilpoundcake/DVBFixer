@@ -126,13 +126,17 @@ application checks at admission and publication. Running subprocesses can
 temporarily exceed limits; maintain physical storage limits and monitoring.
 Lowering quotas preserves existing files. Size the reserve for runtime peaks.
 
-**Trash** is available from the account page or the storage indicator. Owners
-can restore files and projects, permanently delete individual entries or empty
+**Trash** opens directly from the storage indicator. Use **Open trash in a new
+tab** beside the dialog title to manage the same items on the account page.
+Owners can restore files and projects, permanently delete individual entries or empty
 their trash. Administrators select a user under **Storage → Trash by user**.
 Permanent deletion releases quota. Restoring a project restores its original
 ID and sharing permissions. Files deleted before this upgrade return to
 `files/imports` because their original paths were not recorded. A conflicting
 file is never overwritten. Restore the project first to access its file trash.
+**Empty trash** covers all workspaces of the selected account. A busy workspace
+keeps its items until you retry after its jobs finish. The dialog reports
+how many items were deleted and how many remain.
 
 The password server checks for expired entries hourly. The default retention
 is **7 days**; change **Storage → Trash days** (0 disables expiry). Existing
