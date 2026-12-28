@@ -89,6 +89,37 @@ def _run_top(path: Path, out_dir: Path, *extra: str) -> Path:
     return top
 
 
+def test_gromacs_terminal_oxygens_preserve_amber19sb_coordinates(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str],
+) -> None:
+    peptide = _write_peptide(tmp_path / "input.pdb", [("ALA", 6, ""), ("ILE", 7, "")])
+    _run_top(peptide, tmp_path / "standard")
+    aliases = {"O": "OC2", "OXT": "OC1"}
+    lines = peptide.read_text().splitlines(keepends=True)
+    for i, line in enumerate(lines):
+        name = line[12:16].strip()
+        if line.startswith("ATOM") and line[22:26].strip() == "7" and name in aliases:
+            lines[i] = line[:12] + f"{aliases.pop(name):^4}" + line[16:]
+    assert not aliases
+    peptide.write_text("".join(lines))
+    _run_top(peptide, tmp_path / "gromacs")
+    # top preserves the user's names. Compare all other fields in output order,
+    # including the distinct coordinates and topology indices of both oxygens.
+    for filename in ("conf.pdb", "Protein_chain_A.itp"):
+        standard = (tmp_path / "standard" / filename).read_text().split()
+        gromacs = (tmp_path / "gromacs" / filename).read_text().split()
+        assert {"OC1", "OC2"} <= set(gromacs)
+        canonical = {"OC1": "OXT", "OC2": "O"}
+        assert [canonical.get(token, token) for token in gromacs] == standard
+
+    peptide.write_text("".join(line for line in lines if line[12:16].strip() != "OC1"))
+    with pytest.raises(SystemExit) as exc:
+        _run_top(peptide, tmp_path / "incomplete")
+    assert exc.value.code == 1
+    assert "missing required heavy atom" in capsys.readouterr().err
+    assert not (tmp_path / "incomplete/topol.top").exists()
+
+
 def _section_atom_types(path: Path, section: str) -> set[str]:
     result: set[str] = set()
     current = ""

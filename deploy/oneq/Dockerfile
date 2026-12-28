@@ -1,3 +1,10 @@
+# DVBFixer on OneQ: edit PROFILE below, then click Deploy.
+#   full  - Web GUI with the full CPU stack (default)
+#   demo  - Web GUI with a lightweight CPU stack
+#   cli   - Full CPU stack for the OneQ terminal; no HTTP port
+ARG PROFILE=full
+
+# Build settings
 ARG PILOT_PLATFORM=linux/amd64
 ARG NODE_IMAGE=node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e
 ARG PYTHON_IMAGE=python:3.12-slim-bookworm@sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae7809f096f50e36311ac3d0b2
@@ -125,7 +132,7 @@ RUN dpkg-query --admindir=/target-dpkg -W -f='${Package}\t${Architecture}\t${Ver
     pip list --format=freeze --path=/extras >/wheel-inventory.txt && \
     install -d -o 10001 -g 10001 /mounts/data
 
-FROM runtime-python AS full
+FROM runtime-python AS cpu-runtime
 COPY --from=cpu-wheels /mounts/ /
 COPY --from=libraries /extra/ /
 COPY --from=cpu /opt/cpu /opt/cpu
@@ -135,21 +142,45 @@ COPY src/dvbfixer /opt/cpu/lib/python3.12/site-packages/dvbfixer
 COPY FF/amber19sb.ff/ /opt/cpu/share/dvbfixer/FF/amber19sb.ff/
 COPY FF/amber99sb-ildn-lipid21.ff/ /opt/cpu/share/dvbfixer/FF/amber99sb-ildn-lipid21.ff/
 COPY FF/charmm36_ljpme-jul2022.ff/ /opt/cpu/share/dvbfixer/FF/charmm36_ljpme-jul2022.ff/
-COPY --from=runtime-node /usr/local/bin/node /usr/local/bin/node
 WORKDIR /app
+COPY --from=cpu-wheels /os-inventory.txt /wheel-inventory.txt ./
+COPY LICENSE deploy/oneq/cpu-start.py deploy/oneq/cpu-linux-64.lock ./
+COPY THIRD_PARTY_NOTICES ./THIRD_PARTY_NOTICES
+COPY deploy/oneq/OpenMM-Licenses.txt ./THIRD_PARTY_NOTICES/
+ENV PATH=/opt/cpu/bin:$PATH AMBERHOME=/opt/cpu PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 \
+    HOME=/tmp TMPDIR=/tmp XDG_CACHE_HOME=/tmp/cache \
+    OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 OPENMM_CPU_THREADS=1
+USER 10001:10001
+
+FROM cpu-runtime AS cli
+WORKDIR /data
+COPY --chmod=755 deploy/oneq/cli-start.py /app/dvbfixer
+ENV PATH=/app:$PATH
+ENTRYPOINT ["/app/dvbfixer"]
+CMD ["--oneq-terminal"]
+
+FROM cpu-runtime AS full
+COPY --from=runtime-node /usr/local/bin/node /usr/local/bin/node
 COPY --from=runtime-node /usr/local/LICENSE ./NODE-LICENSE
 COPY --from=web /runtime/node_modules ./node_modules
 COPY --from=web /runtime/node-inventory.json ./
-COPY --from=cpu-wheels /os-inventory.txt /wheel-inventory.txt ./
 COPY --from=web /app/client-notices.tar.gz ./
 COPY --from=web /app/dist ./dist
 COPY --from=web /app/dist-server ./dist-server
-COPY gui/package.json LICENSE deploy/oneq/cpu-start.py deploy/oneq/cpu-linux-64.lock ./
-COPY THIRD_PARTY_NOTICES ./THIRD_PARTY_NOTICES
-COPY deploy/oneq/OpenMM-Licenses.txt ./THIRD_PARTY_NOTICES/
+COPY gui/package.json ./
 COPY LICENSE GUI-LICENSE
-ENV PATH=/opt/cpu/bin:$PATH AMBERHOME=/opt/cpu PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 \
-    DVBFIXER_SERVER_PROFILE=oneq-full DVBFIXER_GUI_DATA_DIR=/tmp/dvbfixer HOME=/tmp TMPDIR=/tmp XDG_CACHE_HOME=/tmp/cache \
-    OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 OPENMM_CPU_THREADS=1
-USER 10001:10001
+ENV DVBFIXER_SERVER_PROFILE=oneq-full DVBFIXER_GUI_DATA_DIR=/tmp/dvbfixer
 ENTRYPOINT ["/opt/cpu/bin/python","-I","/app/cpu-start.py"]
+
+# Unknown FROM names can resolve to registry images. Require an explicit
+# allowlist check on the native builder before exporting the selected image.
+FROM --platform=$BUILDPLATFORM ${PYTHON_IMAGE} AS check-profile
+ARG PROFILE
+RUN case "$PROFILE" in full|demo|cli) printf '%s\n' "$PROFILE" >/profile ;; \
+    *) echo "PROFILE must be full, demo or cli" >&2; exit 1 ;; esac
+
+FROM full AS oneq-full
+FROM demo AS oneq-demo
+FROM cli AS oneq-cli
+FROM oneq-${PROFILE} AS release
+COPY --from=check-profile /profile /app/profile

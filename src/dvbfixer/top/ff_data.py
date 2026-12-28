@@ -262,12 +262,13 @@ _ION_ATOMTYPE_NAMES = {'Na', 'K', 'Cl', 'C0', 'MG', 'Zn'}
 # Known atom name differences between AMBER RTP and PDB/IUPAC naming.
 # Key = RTP name, value = PDB name.
 # Applied per-residue after detecting which convention the PDB uses.
+_TERMINAL_OXYGEN_NAMES = {'OC1': 'OXT', 'OC2': 'O'}
 _EXPLICIT_RENAMES = {
     # ILE: AMBER uses CD, PDB/IUPAC uses CD1
     'CD': 'CD1',
     'HD1': 'HD11', 'HD2': 'HD12', 'HD3': 'HD13',
     # C-terminal: AMBER RTP uses OC1/OC2, PDB uses OXT/O
-    'OC1': 'OXT', 'OC2': 'O',
+    **_TERMINAL_OXYGEN_NAMES,
 }
 
 

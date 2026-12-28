@@ -1,4 +1,4 @@
-"""Initialize a private runtime-only MODELLER key before starting Node."""
+"""Initialize a private runtime-only MODELLER key for Full or CLI."""
 import os
 from pathlib import Path
 import subprocess
@@ -9,8 +9,6 @@ import tempfile
 def configure():
     key = os.environ.pop("KEY_MODELLER", "").strip()
     os.environ.pop("DVBFIXER_MODELLER_FILE", None)
-    if os.environ.get("DVBFIXER_SERVER_PROFILE") != "oneq-full":
-        raise SystemExit("Full CPU image requires DVBFIXER_SERVER_PROFILE=oneq-full")
     if not key or len(key) > 256 or not key.isascii() or not key.isprintable():
         return False
     directory = Path(tempfile.mkdtemp(prefix="oneq-", dir="/tmp"))
@@ -36,5 +34,7 @@ def configure():
 
 
 if __name__ == "__main__":
+    if os.environ.get("DVBFIXER_SERVER_PROFILE") != "oneq-full":
+        raise SystemExit("Full CPU image requires DVBFIXER_SERVER_PROFILE=oneq-full")
     print("MODELLER enabled" if configure() else "MODELLER unavailable", flush=True)
     os.execv("/usr/local/bin/node", ["node", "/app/dist-server/server.js"])

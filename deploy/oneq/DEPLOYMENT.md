@@ -4,12 +4,12 @@ This guide covers the `oneq-full` CPU image. Build the GUI and CLI from
 the same revision. Startup checks that their release versions match. Use one
 Linux/amd64 replica behind private HTTPS. The image supports persistent
 projects and disposable sessions. It includes no GPU runtime or diffusion
-weights. For the separate pilot and demo builds, see the [profile guide](README.md).
+weights. For terminal-only CLI and demo deployments, see the [profile guide](README.md).
 
 ## 1. Build and verify the image
 
 Use the repository root as the build context and `deploy/oneq/Dockerfile`
-as the Dockerfile. Select the final `full` stage (default). Leave the entrypoint
+as the Dockerfile. Keep `ARG PROFILE=full` (default). Leave the entrypoint
 and command unchanged. The build runs tools on the builder architecture and
 stages amd64 binaries, including when the builder is ARM64.
 

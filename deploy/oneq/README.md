@@ -5,7 +5,50 @@ users and ordinary low-risk PDBs. No platform manifest or registry publication.
 Keep the Node port private. The application version is 0.12.1; record
 `git rev-parse HEAD` and the registry digest together in the operator release log.
 
-## Full CPU image (default build target)
+## Select a profile
+
+In the OneQ Dockerfile editor, change `ARG PROFILE=full` near the top of
+`deploy/oneq/Dockerfile` and click **Deploy**. Use the repository root as the
+build context. Leave the build target unset. The choice applies at build time.
+
+| PROFILE | Runtime |
+|---|---|
+| `full` (default) | Web GUI and full CPU environment |
+| `demo` | Web GUI with a smaller CPU environment |
+| `cli` | Full CPU environment, terminal only |
+
+For local builds, `--target cli`, `--target demo` and `--target full` also
+work and take precedence over `PROFILE`.
+
+## CLI
+
+Set `ARG PROFILE=cli`. Leave the startup command empty and disable HTTP
+ingress and HTTP probes. Open the deployed container's terminal and run
+`dvbfixer --help`. Mount writable storage at `/data` for files that must
+survive replacement (UID/GID 10001:10001). Provide private writable `/tmp`.
+CLI has no Web GUI, workspace ACLs or HTTP authentication. Restrict terminal
+access to trusted users: everyone with shell access can read runtime secrets.
+
+```sh
+docker build --platform linux/amd64 --build-arg PROFILE=cli \
+  -f deploy/oneq/Dockerfile -t dvbfixer:oneq-cli .
+python3 deploy/oneq/cli-smoke.py dvbfixer:oneq-cli
+
+# Interactive deployment
+docker run -d --name oneq-cli -v "$PWD:/data" dvbfixer:oneq-cli
+docker exec -it oneq-cli sh
+# In the shell: dvbfixer diagnose input.pdb
+# After exiting the shell: docker stop oneq-cli
+
+# One command, with the CLI's exit status
+docker run --rm -v "$PWD:/data" dvbfixer:oneq-cli diagnose input.pdb
+```
+
+The Full licensing requirements below also apply to CLI. Supply optional
+`KEY_MODELLER` via runtime secrets only. Each `dvbfixer` invocation validates
+the supplied key and removes its temporary license file on normal exit.
+
+## Full CPU image (default profile)
 
 Start with the [OneQ deployment guide](DEPLOYMENT.md) for environment
 variables, secrets, storage, force fields, verification and troubleshooting.
