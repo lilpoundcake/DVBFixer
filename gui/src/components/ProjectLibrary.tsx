@@ -20,6 +20,8 @@ import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import AddIcon from '@mui/icons-material/Add'
+import CheckIcon from '@mui/icons-material/Check'
+import ListIcon from '@mui/icons-material/List'
 import FolderOpenIcon from '@mui/icons-material/FolderOpen'
 import UploadFileIcon from '@mui/icons-material/UploadFile'
 import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward'
@@ -262,7 +264,9 @@ export function ProjectLibrary({ mode = 'library' }: { mode?: 'library' | 'works
     try { await useWorkspaceStore.getState().save() } catch (reason: any) { setError(reason.message || String(reason)) }
   }
 
-  const rows = workspaceRunRows(visibleWorkspaceArtifacts(active?.artifacts || [], structuresOnly), expandedRuns)
+  const allFiles = visibleWorkspaceArtifacts(active?.artifacts || [], false)
+  const filtered = structuresOnly ? visibleWorkspaceArtifacts(allFiles, true) : allFiles
+  const rows = workspaceRunRows(filtered, expandedRuns)
   const rowBands = workspaceRunRowBands(rows)
   const visibleArtifactIds = [...new Set(rows.flatMap(workspaceRowArtifactIds))]
   const selectRow = (index: number, modifiers: { shiftKey?: boolean; ctrlKey?: boolean; metaKey?: boolean }) => {
@@ -366,10 +370,12 @@ export function ProjectLibrary({ mode = 'library' }: { mode?: 'library' | 'works
     {mode === 'workspace' && active && <>
       <Box role="toolbar" aria-label="Workspace files" sx={panelToolbarSx}>
         <Box sx={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>
-          <Tooltip title={structuresOnly ? 'Show all files' : 'Show structures only'}>
-            <Button size="small" variant="outlined" aria-pressed={structuresOnly}
-              sx={{ bgcolor: structuresOnly ? 'action.selected' : undefined }}
-              onClick={() => setStructuresOnly(only => !only)}>Structures only</Button>
+          <Tooltip describeChild title={structuresOnly ? 'Show all files' : 'Show structures only'}>
+            <Button size="small" variant={structuresOnly ? 'contained' : 'outlined'} aria-pressed={structuresOnly}
+              startIcon={structuresOnly ? <CheckIcon /> : <ListIcon />}
+              onClick={() => setStructuresOnly(only => !only)}>
+              {structuresOnly ? `Structures only (${filtered.length}/${allFiles.length})` : `All files (${allFiles.length})`}
+            </Button>
           </Tooltip>
         </Box>
         <Box role="group" aria-label="Selected files" sx={{ ...actionGroupSx, flexWrap: 'nowrap', flexShrink: 0, gap: 0.5 }}>

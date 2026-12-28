@@ -1,6 +1,5 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Alert, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Stack, TextField, Typography } from '@mui/material'
-import { apiFetch } from '../lib/api-client'
 import { useWorkspaceStore, type WorkspaceArtifact } from '../stores/workspaceStore'
 import { useWorkspaceImportStore } from '../stores/workspaceImportStore'
 
@@ -13,6 +12,7 @@ export function FetchPdbDialog({ workspaceId, viewer, onOpen, onClose }: {
   const [open, setOpen] = useState(true)
   const [statuses, setStatuses] = useState<Record<string, string>>({})
   const [error, setError] = useState('')
+  const background = useRef(false)
   const busy = useWorkspaceImportStore(state => state.importing)
   const ids = [...new Set(input.toUpperCase().split(/[\s,]+/).filter(Boolean))]
   const invalid = ids.filter(id => !/^(?:[1-9][A-Z0-9]{3}|PDB_[A-Z0-9]{8})$/.test(id))
@@ -21,40 +21,20 @@ export function FetchPdbDialog({ workspaceId, viewer, onOpen, onClose }: {
   async function submit() {
     const workspace = useWorkspaceStore.getState()
     if (!valid || useWorkspaceImportStore.getState().importing || workspace.active?.id !== workspaceId) return
-    useWorkspaceImportStore.setState({ importing: true })
     setStatuses({})
     setError('')
-    const imported: WorkspaceArtifact[] = []
     try {
-      await workspace.save()
-      for (const id of ids) {
-        if (useWorkspaceStore.getState().active?.id !== workspaceId) break
-        setStatuses(current => ({ ...current, [id]: 'Downloading…' }))
-        try {
-          const response = await apiFetch(`/api/workspaces/${encodeURIComponent(workspaceId)}/fetch-pdb`, {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ id, format, assembly: Number(assembly) }),
-          })
-          const body = await response.json()
-          if (!response.ok) throw new Error(body.error || `HTTP ${response.status}`)
-          imported.push(body)
-          setStatuses(current => ({ ...current, [id]: 'Imported' }))
-        } catch (reason) {
-          const message = reason instanceof Error ? reason.message : String(reason)
-          setStatuses(current => ({ ...current, [id]: message }))
-        }
-      }
-      if (imported.length) {
-        if (useWorkspaceStore.getState().active?.id === workspaceId) await workspace.reload()
-        await workspace.refresh()
+      const { artifacts: imported } = await useWorkspaceImportStore.getState().runBatch(
+        ids.map(id => ({ id, format, assembly: Number(assembly) })),
+        (id, status) => setStatuses(current => ({ ...current, [id]: status })),
+      )
+      if (imported.length && !background.current) {
         if (useWorkspaceStore.getState().active?.id !== workspaceId) return
         if (open) await onOpen(imported[0])
         if (ids.length === 1) onClose()
       }
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : String(reason))
-    } finally {
-      useWorkspaceImportStore.setState({ importing: false })
     }
   }
 
@@ -82,7 +62,7 @@ export function FetchPdbDialog({ workspaceId, viewer, onOpen, onClose }: {
       </Stack>
     </DialogContent>
     <DialogActions>
-      <Button disabled={busy} onClick={onClose}>Close</Button>
+      <Button onClick={() => { background.current = true; onClose() }}>{busy ? 'Continue in background' : 'Close'}</Button>
       <Button variant="contained" disabled={!valid || busy} onClick={submit}>{busy ? 'Fetching…' : 'Fetch'}</Button>
     </DialogActions>
   </Dialog>

@@ -4,7 +4,7 @@ import Button from '@mui/material/Button'
 import UploadFileIcon from '@mui/icons-material/UploadFile'
 import { useStructureStore } from '../stores/structureStore'
 import { useSelectionStore } from '../stores/selectionStore'
-import { useWorkspaceStore, workspaceFileUrl, type WorkspaceArtifact } from '../stores/workspaceStore'
+import { useWorkspaceStore, workspaceFileUrl } from '../stores/workspaceStore'
 import { structureMetaFromArtifact } from '../lib/workspace-metadata'
 import { apiFetch } from '../lib/api-client'
 import { useCpu, useRestricted } from '../hooks/useRestricted'
@@ -30,9 +30,7 @@ export function FileLoader() { // @dsp obj-a1000005
   const setError = useStructureStore((s) => s.setError)
   const clearSelection = useSelectionStore((s) => s.clearSelection)
   const activeWorkspace = useWorkspaceStore((s) => s.active)
-  const saveWorkspace = useWorkspaceStore((s) => s.save)
-  const reloadWorkspace = useWorkspaceStore((s) => s.reload)
-  const refreshWorkspaces = useWorkspaceStore((s) => s.refresh)
+  const importing = useWorkspaceImportStore(s => s.importing)
   const updateWorkspace = useWorkspaceStore((s) => s.update)
 
   const loadFile = useCallback(async (file: File) => {
@@ -48,21 +46,16 @@ export function FileLoader() { // @dsp obj-a1000005
 
     setLoading(true)
     setError(null)
-    if (loadTargetSlot === 'primary') clearSelection()
 
     try {
       if (!activeWorkspace) throw new Error('Create or select a workspace before importing files')
-      await saveWorkspace()
-      const upload = await apiFetch(`/api/workspaces/${encodeURIComponent(activeWorkspace.id)}/import`, {
-        method: 'POST', headers: { 'X-File-Name': encodeURIComponent(file.name) }, body: file,
-      })
-      const artifact = await upload.json() as WorkspaceArtifact & { error?: string }
-      if (!upload.ok) throw new Error(artifact.error || `Import failed: HTTP ${upload.status}`)
-      await reloadWorkspace()
-      await refreshWorkspaces()
+      const { artifacts: [artifact] } = await useWorkspaceImportStore.getState().runBatch([file])
+      if (!artifact || useWorkspaceStore.getState().active?.id !== activeWorkspace.id) return
       const response = await apiFetch(workspaceFileUrl(activeWorkspace.id, artifact.file), { cache: 'no-store' })
       if (!response.ok) throw new Error(`Imported file cannot be read: HTTP ${response.status}`)
       const text = await response.text()
+      if (useWorkspaceStore.getState().active?.id !== activeWorkspace.id) return
+      if (loadTargetSlot === 'primary') clearSelection()
       const format = detectFormat(artifact.file)
 
       await targetPlugin.clear()
@@ -85,7 +78,7 @@ export function FileLoader() { // @dsp obj-a1000005
     } finally {
       setLoading(false)
     }
-  }, [activeWorkspace, clearSelection, loadTargetSlot, plugin, refreshWorkspaces, reloadWorkspace, saveWorkspace, secondaryPlugin, setError, setFileName, setLoading, setMeta, setSecondaryFileName, updateWorkspace])
+  }, [activeWorkspace, clearSelection, loadTargetSlot, plugin, secondaryPlugin, setError, setFileName, setLoading, setMeta, setSecondaryFileName, updateWorkspace])
 
   const handleFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || [])
@@ -100,6 +93,7 @@ export function FileLoader() { // @dsp obj-a1000005
     <>
       <Button
         variant="outlined"
+        disabled={importing}
         size="small"
         startIcon={<UploadFileIcon />}
         onClick={() => inputRef.current?.click()}

@@ -1527,6 +1527,7 @@ export function registerWorkspaceApi(
         }
         const download = parts[1] === 'fetch-pdb'
           ? await downloadPdb(JSON.parse((await readRequestBody(req, 1024)).toString()), limit) : null
+        if (res.destroyed) return
         const original = download?.name ?? decodeURIComponent(encoded || '')
         const safe = path.basename(original).replace(/[^a-zA-Z0-9._-]+/g, '_')
         if (!safe || safe === '.' || safe === '..') return sendJson(res, 400, { error: 'invalid filename' })

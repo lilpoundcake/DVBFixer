@@ -12,6 +12,7 @@ import { fetchJobMonitorPage, MonitorHttpError, pollJobMonitor, type JobMonitorP
 import { DiffusionSeedOutcomes } from './DiffusionSeedOutcomes'
 import { jobErrorSummary } from '../lib/tool-output'
 import { RunStructureInspection } from './RunStructureInspection'
+import { ImportMonitor } from './ImportMonitor'
 
 const jobKey = (job: ManagedJobRecord) => `${job.workspaceId}:${job.id}`
 
@@ -103,6 +104,7 @@ export function JobMonitor() {
       </Typography>
     </Box>
     <Box component="section" aria-label="Tasks" sx={{ p: 1, flex: 1, minHeight: 0, overflow: 'auto' }}>
+    <ImportMonitor />
     <Typography variant="subtitle2" sx={{ mb: 1 }}>Tasks · {jobs.length} loaded</Typography>
     <Typography variant="caption" color="text.secondary">Active tasks first; completed tasks newest first. Older history loads on demand.</Typography>
     {error && <Alert severity="warning">{error}</Alert>}
