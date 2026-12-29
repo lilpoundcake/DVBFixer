@@ -89,7 +89,8 @@ def main() -> None:
             resource_tracker.ensure_running()
     with tee_output(
         None if informational else batch_options.log_file,
-        structured_stdout=(
+        # Wrapped help text can contain words such as "ERROR findings".
+        structured_stdout=informational or (
             command == "diagnose" and not batch_options.input_dir and _diagnose_json_stdout(argv)
         ),
     ), measure(command, not informational and batch_options.timings,

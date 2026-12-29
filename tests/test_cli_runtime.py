@@ -7,6 +7,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 from dvbfixer import __version__
 from dvbfixer.batch import add_runtime_help
 from dvbfixer.cli import _diagnose_json_stdout
@@ -35,6 +37,18 @@ def test_log_file_tees_python_and_child_streams(tmp_path: Path) -> None:
     for message in ("python-out", "python-err", "child-out", "child-err"):
         assert message in combined_terminal
         assert message in combined_log
+
+
+@pytest.mark.parametrize("flag", ["-h", "--help"])
+def test_help_text_is_not_classified_as_diagnostics(flag: str) -> None:
+    result = subprocess.run(
+        [sys.executable, "-m", "dvbfixer.cli", "zbs", flag],
+        capture_output=True, text=True, check=True,
+        env={**os.environ, "PYTHONPATH": str(Path(__file__).parents[1] / "src"), "COLUMNS": "80"},
+    )
+    assert "ERROR findings" in result.stdout
+    for marker in ("!!! ERROR !!!", "!!! WARNING !!!", "DIAGNOSTIC SUMMARY"):
+        assert marker not in result.stdout + result.stderr
 
 
 def test_cli_run_header_goes_to_stderr_and_log(tmp_path: Path) -> None:
