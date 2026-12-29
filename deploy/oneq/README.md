@@ -18,6 +18,11 @@ Leave target, entrypoint and startup command unset. For local builds pass
 `--target cli` takes precedence. Changing a server environment variable
 cannot switch images.
 
+The pinned base images use `mirror.gcr.io`. If the builder cannot reach a
+mirror entry, override `NODE_IMAGE`, `PYTHON_IMAGE` or `MAMBA_IMAGE` with
+the corresponding `docker.io` reference, keeping the repository path and
+SHA-256 digest. See [build diagnostics](ACCEPTANCE.md#slow-or-interrupted-exports).
+
 Run the [local and target acceptance checks](ACCEPTANCE.md) for your image.
 Only the authorized operator should publish via reviewed private CI. Record
 the source commit, profile and registry digest together. Deploy by digest,

@@ -6,8 +6,9 @@ ARG PROFILE=full
 
 # Build settings
 ARG ONEQ_PLATFORM=linux/amd64
-ARG NODE_IMAGE=node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e
-ARG PYTHON_IMAGE=python:3.12-slim-bookworm@sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae7809f096f50e36311ac3d0b2
+ARG NODE_IMAGE=mirror.gcr.io/library/node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e
+ARG PYTHON_IMAGE=mirror.gcr.io/library/python:3.12-slim-bookworm@sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae7809f096f50e36311ac3d0b2
+ARG MAMBA_IMAGE=mirror.gcr.io/mambaorg/micromamba:2.9.0@sha256:7b93def90e48d6d7744938e31c29172e03b19bc9f56f0db512039f18efd21529
 
 # Run npm, V8, Rollup and esbuild natively even on ARM BuildKit workers.
 FROM --platform=$BUILDPLATFORM ${NODE_IMAGE} AS web
@@ -34,16 +35,26 @@ FROM --platform=${ONEQ_PLATFORM} ${NODE_IMAGE} AS runtime-node
 
 FROM --platform=${ONEQ_PLATFORM} ${PYTHON_IMAGE} AS runtime-python
 
-FROM --platform=$BUILDPLATFORM mambaorg/micromamba:2.9.0@sha256:7b93def90e48d6d7744938e31c29172e03b19bc9f56f0db512039f18efd21529 AS mamba
+FROM --platform=$BUILDPLATFORM ${MAMBA_IMAGE} AS mamba
 FROM --platform=$BUILDPLATFORM ${PYTHON_IMAGE} AS cpu
 ARG ONEQ_PLATFORM
 COPY --from=mamba /bin/micromamba /bin/micromamba
 COPY deploy/oneq/cpu-linux-64.lock /
-RUN test "$ONEQ_PLATFORM" = linux/amd64 && micromamba create -y --no-rc --platform linux-64 --no-pyc --skip-run-link-scripts \
-    -r /mamba -p /opt/cpu -f /cpu-linux-64.lock >/tmp/install.log && \
+# Keep runtime data, SSL, notices and share/doc. Split before the first
+# snapshot so the exporter can compress independent layers without copy-up.
+RUN test "$ONEQ_PLATFORM" = linux/amd64 && \
+    micromamba create -y --no-rc --platform linux-64 --no-pyc --skip-run-link-scripts \
+    -r /mamba -p /opt/cpu -f /cpu-linux-64.lock && \
     test "$(find /opt/cpu -name '*post-link*' -printf '%f\n' | sort | xargs)" = ".modeller-post-link.sh .openmpi-post-link.sh" && \
-    rm -rf /mamba
-RUN config=/opt/cpu/lib/modeller-10.8/modlib/modeller/config.py && \
+    rm -rf /mamba /opt/cpu/etc/conda/test-files /opt/cpu/share/man /opt/cpu/share/info \
+        /opt/cpu/lib/pkgconfig /opt/cpu/share/pkgconfig /opt/cpu/lib/cmake && \
+    find /opt/cpu ! -type d \( -name '*.pyc' -o -name '*.pyo' -o -name '*.a' -o -name '*.la' \) -delete && \
+    find /opt/cpu/include ! -type d \( -name '*.h' -o -name '*.hpp' -o -name '*.hxx' \) -delete && \
+    find /opt/cpu -type d -empty -name __pycache__ -delete && \
+    mkdir /mkl && mv /opt/cpu/lib/libmkl* /mkl/ && \
+    mv /opt/cpu/lib/python3.12 /python-lib && \
+    mv /opt/cpu/lib /native-lib
+RUN config=/native-lib/modeller-10.8/modlib/modeller/config.py && \
     grep -q '^license = ' "$config" && \
     printf '\nimport os\nfrom pathlib import Path\nif os.getenv("DVBFIXER_MODELLER_FILE"):\n    license = Path(os.environ["DVBFIXER_MODELLER_FILE"]).read_text()\n' >>"$config"
 
@@ -137,6 +148,9 @@ FROM runtime-python AS cpu-runtime
 COPY --from=cpu-wheels /mounts/ /
 COPY --from=libraries /extra/ /
 COPY --from=cpu /opt/cpu /opt/cpu
+COPY --from=cpu /native-lib/ /opt/cpu/lib/
+COPY --from=cpu /mkl/ /opt/cpu/lib/
+COPY --from=cpu /python-lib/ /opt/cpu/lib/python3.12/
 COPY --from=cpu-wheels /extras/ /opt/cpu/lib/python3.12/site-packages/
 COPY --from=cpu-wheels /scripts/ /opt/cpu/bin/
 COPY src/dvbfixer /opt/cpu/lib/python3.12/site-packages/dvbfixer

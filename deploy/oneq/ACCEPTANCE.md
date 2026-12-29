@@ -76,6 +76,30 @@ git archive HEAD LICENSE THIRD_PARTY_NOTICES src/dvbfixer FF/amber19sb.ff \
   docker build --target demo --platform linux/amd64 -f deploy/oneq/Dockerfile -t dvbfixer:oneq-demo -
 ```
 
+### Slow or interrupted exports
+
+Capture the builder's elapsed time, exit status, termination reason and
+`--progress=plain` log. An incomplete `exporting layers` line identifies the
+last reported phase. Check the worker and registry events before attributing
+it to a timeout. The CPU lock is explicit: the micromamba step downloads,
+verifies, extracts and links packages. A base-image mirror does not cache
+these packages.
+
+- Check the job deadline and cancellation events, worker memory peak and OOM
+  events, and free space and inodes on the **builder** filesystem. On a
+  self-managed builder, use `docker buildx du` to inspect cache usage.
+  Avoid clearing shared caches as a routine retry.
+- Compare the same commit with a warm cache. Check for `CACHED` on the CPU
+  install and verify whether the worker persists BuildKit state across jobs.
+  On ephemeral CI, use an approved private cache with `--cache-from` and
+  `--cache-to` if available. Check access and licensing before exporting cache.
+- Record `docker history --no-trunc IMAGE` after a successful local build.
+  Separate compression and local image loading from registry transfer time.
+  Check registry quotas, upload errors and proxy timeouts for remote exports.
+  When using Buildx with a registry exporter, `compression=gzip,compression-level=1`
+  trades a larger transfer for less compression work. The Dockerfile cannot
+  set the exporter's compression or the job deadline.
+
 ## Target host
 
 Keep user access closed until the applicable checks pass.

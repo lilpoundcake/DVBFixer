@@ -29,6 +29,17 @@ try:
         if command -v node; then exit 1; fi
     """)
     assert "Usage: dvbfixer" in docker("exec", container, "dvbfixer", "--help").stdout
+    docker("exec", container, "/opt/cpu/bin/python", "-I", "-c", """
+import ctypes
+import ssl
+from pathlib import Path
+import numpy, scipy, openmm, acpype, pyscf
+assert ssl.create_default_context().cert_store_stats()["x509_ca"] > 0
+ctypes.CDLL("/opt/cpu/lib/libmkl_rt.so")
+assert Path("/opt/cpu/share/doc/qhull/COPYING.txt").is_file()
+assert Path("/opt/cpu/include/gemmi/third_party/tao/LICENSE").is_file()
+assert not Path("/opt/cpu/etc/conda/test-files").exists()
+""")
     docker("stop", "-t", "5", container)
     assert docker("wait", container).stdout.strip() == "0"
 finally:

@@ -34,6 +34,14 @@ docker run --rm --platform linux/amd64 --pull=never --network none --entrypoint 
 
 ## CPU environments
 
+The lock records installation inputs. The Full and CLI runtime omits conda
+package test fixtures, compiled Python caches, static archives, selected
+development headers, build metadata and manual pages. It retains the certificate
+store, package notices and scientific data. The build separates Python, MKL,
+other native libraries and the rest of the prefix for export. They are restored
+under the original `/opt/cpu` paths. Use a development environment for compiling
+extensions.
+
 **Full and CLI** use the [explicit lock](cpu-linux-64.lock) with SHA-256
 package digests, Python 3.12, NumPy 1.26, Biopython 1.85 and OpenFF Toolkit
 Base 0.18.1 with matching constraints and XML dependencies. Micromamba links

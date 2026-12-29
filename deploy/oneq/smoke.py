@@ -145,6 +145,8 @@ assert platform.machine() == 'x86_64'
 import sys
 full = sys.prefix == '/opt/cpu'
 if full:
+    import ssl
+    assert ssl.create_default_context().cert_store_stats()['x509_ca'] > 0
     import anarci, parmed, openff.toolkit, openmmforcefields, pyscf, acpype, netCDF4
     assert {openmm.Platform.getPlatform(i).getName() for i in range(openmm.Platform.getNumPlatforms())} == {'CPU', 'Reference'}
     from dvbfixer.antibody import require_anarci
