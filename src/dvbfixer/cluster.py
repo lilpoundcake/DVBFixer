@@ -919,7 +919,7 @@ def plot_ramachandran(prefix, torsion_data, torsion_labels, cluster_ids,
             height=550, width=1200,
             title_text=lk.label,
             showlegend=True,
-            legend=dict(font_size=10),
+            legend=dict(font_size=10, itemsizing='constant'),
         )
 
         safe_label = lk.label.replace(':', '_').replace('->', '_')
@@ -978,6 +978,7 @@ def plot_timeseries(prefix, torsion_data, torsion_labels, cluster_ids,
         width=1200,
         title_text='Torsion angle time series',
         showlegend=True,
+        legend=dict(itemsizing='constant'),
     )
 
     path = f"{prefix}_timeseries.html"
