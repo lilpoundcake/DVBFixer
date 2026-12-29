@@ -8,6 +8,22 @@ Backfilled from git history — commits before v0.3.0 are grouped by
 feature area rather than by strict release. Older entries are
 best-effort summaries; consult `git log` for exact provenance.
 
+## [0.13.1] — 2026-12-29
+
+### Fixed
+
+- OneQ CLI now initializes `KEY_MODELLER` from the prefix launcher even when
+  a system volume hides `/app`. Rebuild the CLI image and replace the container
+  to apply the fix. Full and Demo still require their application files in `/app`.
+- Desktop updates move obsolete build inputs aside before compiling the GUI.
+- CLI help no longer triggers diagnostic summaries for words in help text.
+- Cluster scatter plots use larger legend markers while retaining small data points.
+
+### Changed
+
+- OneQ builds use digest-pinned base images through `mirror.gcr.io`. Full and
+  CLI omit unused development files and split the CPU runtime into smaller layers.
+
 ## [0.13.0] — 2026-12-29
 
 ### Removed

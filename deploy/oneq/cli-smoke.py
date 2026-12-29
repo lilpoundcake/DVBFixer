@@ -29,6 +29,17 @@ try:
         if command -v node; then exit 1; fi
     """)
     assert "Usage: dvbfixer" in docker("exec", container, "dvbfixer", "--help").stdout
+    # A terminal may reset PATH and select the prefix launcher directly.
+    fake = "invalid-smoke-key"
+    for launcher in ("/app/dvbfixer", "/opt/cpu/bin/dvbfixer"):
+        probe = docker("exec", "-e", f"KEY_MODELLER={fake}", container, launcher, "--version")
+        assert "KEY_MODELLER was supplied but MODELLER initialization failed" in probe.stderr
+        assert fake not in probe.stdout + probe.stderr
+        assert probe.stdout.startswith("dvbfixer ")
+    assert not docker("exec", container, "find", "/tmp", "-name", "license").stdout
+    masked = docker(*run, "--rm", "--tmpfs", "/app", "-e", f"KEY_MODELLER={fake}", image, "--version")
+    assert "KEY_MODELLER was supplied but MODELLER initialization failed" in masked.stderr
+    assert fake not in masked.stdout + masked.stderr
     docker("exec", container, "/opt/cpu/bin/python", "-I", "-c", """
 import ctypes
 import ssl

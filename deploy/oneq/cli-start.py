@@ -18,8 +18,12 @@ def main():
     # Each terminal exec gets the container's original environment. Nested
     # commands inherit the validated file and leave cleanup to their parent.
     secret = None
-    if "KEY_MODELLER" in os.environ and runpy.run_path("/app/cpu-start.py")["configure"]():
-        secret = Path(os.environ["DVBFIXER_MODELLER_FILE"])
+    if "KEY_MODELLER" in os.environ:
+        if runpy.run_path("/opt/cpu/libexec/dvbfixer/cpu-start.py")["configure"]():
+            secret = Path(os.environ["DVBFIXER_MODELLER_FILE"])
+        else:
+            print("WARNING: KEY_MODELLER was supplied but MODELLER initialization failed. "
+                  "Check the runtime secret and run dvbfixer doctor.", file=sys.stderr)
     try:
         from dvbfixer.cli import main as cli
 

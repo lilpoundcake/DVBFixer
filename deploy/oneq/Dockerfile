@@ -169,9 +169,11 @@ USER 10001:10001
 
 FROM cpu-runtime AS cli
 WORKDIR /data
+# Keep the CLI and its license helper usable even if a mount hides /app.
+COPY deploy/oneq/cpu-start.py /opt/cpu/libexec/dvbfixer/cpu-start.py
+COPY --chmod=755 deploy/oneq/cli-start.py /opt/cpu/bin/dvbfixer
 COPY --chmod=755 deploy/oneq/cli-start.py /app/dvbfixer
-ENV PATH=/app:$PATH
-ENTRYPOINT ["/app/dvbfixer"]
+ENTRYPOINT ["/opt/cpu/bin/dvbfixer"]
 CMD ["--oneq-terminal"]
 
 FROM cpu-runtime AS full

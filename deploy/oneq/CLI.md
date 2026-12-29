@@ -26,6 +26,23 @@ with different access rights into separate deployments and volumes.
   invocation validates a supplied key and cleans up its temporary license
   file on normal exit. Replace the Pod and discard scratch on rotation.
 
+If MODELLER reports `Invalid license key: XXXX`, check the terminal without
+printing the secret:
+
+```sh
+command -v dvbfixer
+test -n "${KEY_MODELLER:-}" && echo "Secret present" || echo "Secret missing"
+dvbfixer doctor
+```
+
+Check the `Modeller` line. Older images could skip initialization when a
+shell selected `/opt/cpu/bin/dvbfixer`. On those images use `/app/dvbfixer`
+if present. Rebuild and replace the container if that path is missing.
+The CLI entrypoint and license helper now live under `/opt/cpu`. Keep mounts
+at `/data` so the inventories in `/app` remain accessible. If the variable
+is missing, check runtime secret injection into the terminal and replace
+the Pod. Never print the key or put it in a command argument.
+
 ## Local check
 
 Run from the repository root. The example gives the container one read-only

@@ -173,7 +173,7 @@ to `activate`. Check `micromamba env list` if unsure.
 ```bash
 micromamba activate dvbfixer-standard
 dvbfixer --version
-# dvbfixer 0.13.0
+# dvbfixer 0.13.1
 dvbfixer doctor --profile standard
 dvbfixer msa --list-engines
 ```

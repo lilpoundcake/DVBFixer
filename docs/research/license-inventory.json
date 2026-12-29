@@ -6,7 +6,7 @@
     "LICENSE": "38956e39a1e8aaa69f298c335c312cad66335fa04e73dc37b677827ce5f33900",
     "MANIFEST.in": "fbd5daabf6e189b5c29123e7838429f5d63b49b1bd63d893b17b42a92dc4db60",
     "deploy/boltz-2/per-step-callback.patch": "8e193714caae7815687506c92fe8c67cf6b43fee203f4b95f98ff73ce8418fc5",
-    "deploy/oneq/Dockerfile": "87750f07415511f6be65ad0ca0b2f6e2bc014cdf6520a066e96edbde05eac35e",
+    "deploy/oneq/Dockerfile": "cb337c6939cbe94223de14028eda7b96c539dba070eda3a795f74801681bed99",
     "deploy/oneq/Dockerfile.dockerignore": "836cb3014f33a0821650c4a6d632abc982d3af981d3eeed71c22410739040d12",
     "deploy/oneq/cpu-linux-64.lock": "156d74e23a7e3624abb2a7241ae9183e67c3e56857ea42f7511b1d6eb2b5856f",
     "deploy/openmm-cuda122/environment.yml": "1c2e433f5eb12a6f837737e0755a1f003f37ad1d7629d4370117a4acb0496f17",
@@ -33,10 +33,10 @@
     "environments/standard-probe.yml": "d5304ab275a5987c4cae68b329f42bbed855694a78dcd796924b5186e559848b",
     "environments/standard.yml": "413f9bbd8d17c0f90e632460a1c77ba9eaae1da741ae6ba2fac6abe1470445c2",
     "gui/LICENSE": "38956e39a1e8aaa69f298c335c312cad66335fa04e73dc37b677827ce5f33900",
-    "gui/package-lock.json": "de6c32ba8c3a750209715c55523f79b0e28bd79279adb648b1fbac087ce34677",
-    "gui/package.json": "fe10f357edd93ae6c336233056a2e2af540cce441334577a836179be2fef9c35",
+    "gui/package-lock.json": "cadab20f56a680ac0693bf8b6d81c7254f21145f5e34fe8744dc034ca7139feb",
+    "gui/package.json": "6d13774d37ee3975c1c43a202d25ac125af2bc41650d8f1b8185583a10fbd938",
     "gui/public/LICENSE": "38956e39a1e8aaa69f298c335c312cad66335fa04e73dc37b677827ce5f33900",
-    "pyproject.toml": "474b45e76a4b7f296407ce6a3377c689eeb85ed1637986ce0d1264cba751ce0b",
+    "pyproject.toml": "00f2a4dc151ef8cba0b2677880a66cbd4811060ef2b84b9605ff7c4a8a6678ed",
     "src/dvbfixer/data/installation-profiles.toml": "0be7b52ff41e99ba604b3ab56e94a47822cff3a6b43763afe2cabeb1784a3f7a"
   },
   "kind": "declaration-inventory-not-sbom",
@@ -58,7 +58,7 @@
   "project_license_declaration": {
     "text": "BSD-3-Clause"
   },
-  "project_version": "0.13.0",
+  "project_version": "0.13.1",
   "record_count": 820,
   "records": [
     {
@@ -12069,7 +12069,7 @@
       "dependency_enumeration": "pending",
       "id": "review-input:deploy/oneq/Dockerfile",
       "license_review": "unknown",
-      "sha256": "87750f07415511f6be65ad0ca0b2f6e2bc014cdf6520a066e96edbde05eac35e",
+      "sha256": "cb337c6939cbe94223de14028eda7b96c539dba070eda3a795f74801681bed99",
       "source": "deploy/oneq/Dockerfile"
     },
     {
