@@ -31,12 +31,15 @@ printing the secret:
 
 ```sh
 command -v dvbfixer
+test -r /opt/cpu/libexec/dvbfixer/cpu-start.py && echo "License helper present"
 test -n "${KEY_MODELLER:-}" && echo "Secret present" || echo "Secret missing"
 dvbfixer doctor
 ```
 
-Check the `Modeller` line. Older images could skip initialization when a
-shell selected `/opt/cpu/bin/dvbfixer`. On those images use `/app/dvbfixer`
+Check the `Modeller` line. In Full, a terminal starts independently of the
+web server and needs its own `KEY_MODELLER` environment variable. Full through
+0.13.2 and CLI before 0.13.1 could skip initialization when a shell selected
+`/opt/cpu/bin/dvbfixer`. On those images use `/app/dvbfixer`
 if present. Rebuild and replace the container if that path is missing.
 The CLI entrypoint and license helper now live under `/opt/cpu`. Keep mounts
 at `/data` so the inventories in `/app` remain accessible. If the variable

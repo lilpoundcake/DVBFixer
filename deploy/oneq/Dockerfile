@@ -136,7 +136,6 @@ RUN pip wheel --no-deps -w /wheels openmmforcefields==0.15.1 && \
     rm /extras/OpenMM.libs/lib/plugins/*OpenCL.so && \
     sed -i '1s|^#!.*python.*|#!/opt/cpu/bin/python|' /extras/bin/* && \
     mv /extras/bin /scripts && \
-    printf '#!/opt/cpu/bin/python\nfrom dvbfixer.cli import main\nraise SystemExit(main())\n' >/scripts/dvbfixer && \
     printf '#!/opt/cpu/bin/python\nfrom dvbfixer.openbabel_cli import obminimize\nobminimize()\n' >/scripts/obminimize && \
     chmod 755 /scripts/*
 COPY --from=runtime-python /var/lib/dpkg/status /target-dpkg/status
@@ -153,6 +152,10 @@ COPY --from=cpu /mkl/ /opt/cpu/lib/
 COPY --from=cpu /python-lib/ /opt/cpu/lib/python3.12/
 COPY --from=cpu-wheels /extras/ /opt/cpu/lib/python3.12/site-packages/
 COPY --from=cpu-wheels /scripts/ /opt/cpu/bin/
+# Terminal execs in Full bypass the web entrypoint. Both CPU profiles must
+# initialize their own runtime secret, including when a mount hides /app.
+COPY deploy/oneq/cpu-start.py /opt/cpu/libexec/dvbfixer/cpu-start.py
+COPY --chmod=755 deploy/oneq/cli-start.py /opt/cpu/bin/dvbfixer
 COPY src/dvbfixer /opt/cpu/lib/python3.12/site-packages/dvbfixer
 COPY FF/amber19sb.ff/ /opt/cpu/share/dvbfixer/FF/amber19sb.ff/
 COPY FF/amber99sb-ildn-lipid21.ff/ /opt/cpu/share/dvbfixer/FF/amber99sb-ildn-lipid21.ff/
@@ -169,9 +172,6 @@ USER 10001:10001
 
 FROM cpu-runtime AS cli
 WORKDIR /data
-# Keep the CLI and its license helper usable even if a mount hides /app.
-COPY deploy/oneq/cpu-start.py /opt/cpu/libexec/dvbfixer/cpu-start.py
-COPY --chmod=755 deploy/oneq/cli-start.py /opt/cpu/bin/dvbfixer
 COPY --chmod=755 deploy/oneq/cli-start.py /app/dvbfixer
 ENTRYPOINT ["/opt/cpu/bin/dvbfixer"]
 CMD ["--oneq-terminal"]

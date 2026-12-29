@@ -28,6 +28,7 @@ if args.persistent and not args.full:
 FULL = args.full
 PROFILE_LABEL = "Full" if FULL else "Demo"
 IMAGE = args.image or ("dvbfixer:oneq-full" if FULL else "dvbfixer:oneq-demo")
+VERSION = json.loads((Path(__file__).resolve().parents[2] / "gui/package.json").read_text())["version"]
 TEMPORARY = not args.persistent
 ENV = Path(__file__).with_name("full.env.example" if FULL else "demo.env.example")
 NAME = "oneq-smoke-" + secrets.token_hex(8)
@@ -73,7 +74,7 @@ def start(extra=()):
             if health["status"] == "ready":
                 assert health["restricted"] and health["authenticationRequired"]
                 assert health.get("temporaryStorage", False) is TEMPORARY
-                assert health["version"] == "0.13.1"
+                assert health["version"] == VERSION
                 if FULL:
                     assert health["cpu"] == {"modeller": False}
                 return
@@ -172,7 +173,7 @@ def output(*args):
 
 assert output('node', '-p', 'process.arch').strip() == 'x64'
 assert 'Open Babel' in output('obabel', '-V')
-assert output('dvbfixer', '--version').strip() == 'dvbfixer 0.13.1'
+assert output('dvbfixer', '--version').strip() == 'dvbfixer ' + sys.argv[1]
 if full:
     help_text = output('dvbfixer', 'homology', '--help')
     assert all(flag in help_text for flag in ('--num-loops', '--no-loop-refine', '--modeller-workers'))
@@ -184,7 +185,7 @@ assert sorted(packages.splitlines()) == sorted(Path('os-inventory.txt').read_tex
 """
     result = docker("run", "--platform=linux/amd64", "--rm", "--pull=never", "--read-only", "--network=none",
                     "--tmpfs", "/tmp:size=64m,mode=1777", "--entrypoint", "python",
-                    IMAGE, "-c", probe, check=False)
+                    IMAGE, "-c", probe, VERSION, check=False)
     if result.returncode:
         raise RuntimeError(result.stdout + result.stderr)
     print("Target architecture, CLI, imports, pip check and inventories passed")
@@ -351,6 +352,12 @@ def exercise():
         start(extra=("-e", "KEY_MODELLER=" + fake, "-e", "DVBFIXER_MODELLER_FILE=/tmp/stale-license"))
         logs = docker("logs", NAME)
         assert fake not in logs.stdout + logs.stderr
+        # A terminal exec inherits the container environment, not the web
+        # process's validated license file. Exercise its own initialization.
+        probe = docker("exec", NAME, "/opt/cpu/bin/dvbfixer", "--version")
+        assert "KEY_MODELLER was supplied but MODELLER initialization failed" in probe.stderr
+        assert fake not in probe.stdout + probe.stderr
+        assert probe.stdout.startswith("dvbfixer ")
         assert not docker("exec", NAME, "find", "/tmp", "-name", "license").stdout
         lipid_coverage()
         stop()

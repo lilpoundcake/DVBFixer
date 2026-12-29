@@ -8,6 +8,16 @@ Backfilled from git history — commits before v0.3.0 are grouped by
 feature area rather than by strict release. Older entries are
 best-effort summaries; consult `git log` for exact provenance.
 
+## [0.13.3] — 2026-12-30
+
+### Fixed
+
+- OneQ Full terminal commands now validate `KEY_MODELLER` independently of
+  the web server using the same launcher as OneQ CLI. Rebuild the image and
+  replace the container to apply the fix.
+- OneQ smoke tests check terminal license initialization in Full and use
+  the current release version for CLI and health endpoint checks.
+
 ## [0.13.2] — 2026-12-29
 
 ### Fixed
