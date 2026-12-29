@@ -13,8 +13,44 @@ pytest.importorskip("openmm", reason="needs OpenMM Topology")
 from openmm.app import Element, Topology  # noqa: E402
 
 from dvbfixer.minimize.pipeline import (  # noqa: E402
+    _add_solvent,
     _drop_spurious_inter_aa_bonds,
+    _variant_templates,
 )
+
+
+def test_solvation_rebinds_disulfide_and_thiolate_templates() -> None:
+    """1GL0: stale pre-solvent keys leave internal CYX ambiguous with CYM."""
+    from openmm import Vec3
+    from openmm.app import ForceField, Modeller
+    from openmm.unit import nanometer
+
+    ff = ForceField("amber19/protein.ff19SB.xml", "amber19/tip3p.xml")
+    top = Topology()
+    chain = top.addChain("E")
+    groups = []
+    # Only topology matters here. Include a shared resSeq at the N terminus.
+    for name, template, number, code in (
+        ("CYX", "NCYX", "42", " "), ("CYX", "CYX", "42", "A"),
+        ("CYM", "CYM", "43", " "), ("ALA", "CALA", "44", " "),
+    ):
+        residue = top.addResidue(name, chain, number, code)
+        spec = ff._templates[template]
+        atoms = [top.addAtom(a.name, a.element, residue) for a in spec.atoms]
+        for i, j in spec.bonds:
+            top.addBond(atoms[i], atoms[j])
+        group = {a.name: a for a in atoms}
+        if groups:
+            top.addBond(groups[-1]["C"], group["N"])
+        groups.append(group)
+    top.addBond(groups[0]["SG"], groups[1]["SG"])
+    positions = [Vec3(i * 0.02, 0, 0) for i in range(top.getNumAtoms())]
+    modeller = Modeller(top, positions * nanometer)
+    original = _variant_templates(top, ff)
+    rebound = _add_solvent(modeller, ff, 0.7 * nanometer, original)
+    assert not original.keys() & rebound.keys()
+    assert list(rebound.values()) == ["NCYX", "CYX", "CYM"]
+    ff.createSystem(modeller.topology, ignoreExternalBonds=True, residueTemplates=rebound)
 
 
 def _make_two_residues() -> tuple[Topology, list]:

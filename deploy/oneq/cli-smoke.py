@@ -1,8 +1,8 @@
 """Verify terminal, one-shot CLI and disposable volume persistence on a local amd64 image."""
 import argparse
 import json
-from pathlib import Path
 import subprocess
+from pathlib import Path
 
 
 def docker(*args, check=True):
@@ -29,6 +29,11 @@ try:
         if command -v node; then exit 1; fi
     """)
     assert "Usage: dvbfixer" in docker("exec", container, "dvbfixer", "--help").stdout
+    for flag in ("--help", "-h"):
+        help_result = docker("exec", "-t", "-e", "COLUMNS=80", container, "dvbfixer", "zbs", flag)
+        output = help_result.stdout + help_result.stderr
+        assert "usage: dvbfixer zbs" in output
+        assert "DIAGNOSTIC SUMMARY" not in output and "!!! ERROR !!!" not in output
     # A terminal may reset PATH and select the prefix launcher directly.
     fake = "invalid-smoke-key"
     for launcher in ("/app/dvbfixer", "/opt/cpu/bin/dvbfixer"):

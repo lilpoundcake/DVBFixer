@@ -79,6 +79,11 @@ async function check() {
     await field('password').fill(changed)
     await button('Sign in').click()
     await tab('Users').click()
+    const expectedVersion = require('../../gui/package.json').version
+    const health = await (await fetch(`${base}/api/health`, { cache: 'no-store' })).json()
+    assert.equal(health.version, expectedVersion)
+    await page.getByText(`v${expectedVersion}`, { exact: true }).waitFor()
+    console.log(`Chrome: admin and health match v${expectedVersion}`)
     await button('Add user').click()
     await field('id').fill('analyst')
     await button('Generate temporary password').click()

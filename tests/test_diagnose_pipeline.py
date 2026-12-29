@@ -292,6 +292,9 @@ def test_json_output_keeps_unicode_readable(
     assert "Ångström" in out
     assert "\\u00c5" not in out
     assert "\\u2014" not in out
+    report = tmp_workdir / "postflight.json"
+    _run([str(in_pdb), "--format", "json", "-o", str(report)])
+    assert "Ångström" in report.read_text(encoding="utf-8")
 
 
 def test_json_reports_persistent_chirality_repair_history(

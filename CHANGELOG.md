@@ -8,6 +8,20 @@ Backfilled from git history — commits before v0.3.0 are grouped by
 feature area rather than by strict release. Older entries are
 best-effort summaries; consult `git log` for exact provenance.
 
+## [0.13.2] — 2026-12-29
+
+### Fixed
+
+- `zbs` and `minimize` preserve explicit protein template assignments across
+  solvation, resolving the OpenMM CYM/CYX ambiguity seen with 1GL0.
+- `diagnose` writes reports in UTF-8 even under an ASCII locale, so Unicode
+  findings no longer interrupt `zbs` postflight reporting.
+
+### Added
+
+- OneQ smoke tests check both `zbs` help flags for false diagnostics and
+  compare the administration page and health endpoint versions with the release.
+
 ## [0.13.1] — 2026-12-29
 
 ### Fixed

@@ -266,6 +266,29 @@ def _report_template_failure(forcefield, topology):
 
 
 @stage("minimize.setup_and_run")
+def _variant_templates(topology, forcefield):
+    """Bind explicit protein variants to residues of the current OpenMM topology."""
+    templates = {}
+    for chain in topology.chains():
+        residues = list(chain.residues())
+        for res in residues:
+            if res.name not in ('CYX', 'CYM', 'HIE', 'HID', 'HIP', 'LYN'):
+                continue
+            prefix = 'N' if res is residues[0] else 'C' if res is residues[-1] else ''
+            if prefix and prefix + res.name in forcefield._templates:
+                templates[res] = prefix + res.name
+            elif res.name in forcefield._templates:
+                templates[res] = res.name
+    return templates
+
+
+def _add_solvent(modeller, forcefield, padding, templates):
+    modeller.addSolvent(forcefield, model='tip3p', padding=padding,
+                        residueTemplates=templates)
+    # addSolvent replaces even the solute Residue objects (1GL0 E:42).
+    return _variant_templates(modeller.topology, forcefield) if templates else {}
+
+
 def minimize(topology, positions, new_atom_indices, args, amber_renames=None):
     """Set up system with solvent, apply selective restraints, minimize.
 
@@ -836,37 +859,14 @@ def minimize(topology, positions, new_atom_indices, args, amber_renames=None):
         print(f"  Dropped {_dropped} spurious inter-residue bond(s) "
               f"before createSystem")
 
-    # Build residueTemplates for protein variants only (CYX, HIE/HID/HIP, LYN).
+    # Build residueTemplates for protein variants only.
     # Avoids GLYCAM FF template ambiguity (e.g. CYS without HG matches both
     # CYM and CYX). Sugars are left to auto-match — forcing them is too risky
     # since PDB sugar names like BGL may exist in GLYCAM with different atoms.
     # Built before pre-solvent check so the check uses the same disambiguation
     # as the real createSystem (otherwise pre-check fails on CYX/CYM and
     # triggers an unnecessary fallback to legacy strip-and-splice).
-    res_templates = {}
-    if has_heterogens:
-        n_term_keys = set()
-        c_term_keys = set()
-        for chain in modeller.topology.chains():
-            rl = list(chain.residues())
-            if rl:
-                n_term_keys.add((chain.id, int(rl[0].id)))
-                c_term_keys.add((chain.id, int(rl[-1].id)))
-        for res in modeller.topology.residues():
-            if res.name not in ('CYX', 'HIE', 'HID', 'HIP', 'LYN'):
-                continue
-            try:
-                key = (res.chain.id, int(res.id))
-            except (ValueError, TypeError):
-                continue
-            is_terminal = key in n_term_keys or key in c_term_keys
-            if is_terminal:
-                term_name = ('N' if key in n_term_keys else 'C') + res.name
-                if term_name in forcefield._templates:
-                    res_templates[res] = term_name
-                    continue
-            if res.name in forcefield._templates:
-                res_templates[res] = res.name
+    res_templates = _variant_templates(modeller.topology, forcefield) if has_heterogens else {}
 
     # If heterogens are present, pre-validate they can be parametrized
     # before addSolvent (which internally calls createSystem and would
@@ -917,8 +917,8 @@ def minimize(topology, positions, new_atom_indices, args, amber_renames=None):
     if not args.no_solvent:
         print("Adding solvent...")
         with stage("minimize.solvent"):
-            modeller.addSolvent(forcefield, model='tip3p',
-                                padding=args.padding * nanometer)
+            res_templates = _add_solvent(modeller, forcefield, args.padding * nanometer,
+                                         res_templates)
 
     print("Creating system...")
     from openmm.app import NoCutoff

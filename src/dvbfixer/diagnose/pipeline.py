@@ -462,7 +462,7 @@ def main(argv: list[str] | None = None) -> None:
         )
 
     if args.output:
-        Path(args.output).write_text(report_text + "\n")
+        Path(args.output).write_text(report_text + "\n", encoding="utf-8")
     else:
         print(report_text)
 
